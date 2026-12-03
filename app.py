@@ -272,7 +272,7 @@ class Handler(BaseHTTPRequestHandler):
                                         "total": json.loads(row["result"])["total"]} for row in rows])
         if route == "/":
             path = WEB / "index.html"
-        elif re.fullmatch(r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|ico|woff2)", route):
+        elif re.fullmatch(r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2)", route):
             path = WEB / route.lstrip("/")
         else:
             raise RequestError(404, "页面不存在")

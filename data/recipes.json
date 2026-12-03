@@ -1,32 +1,818 @@
 {
   "luosifen": {
-    "duration":24,"difficulty":"入门",
-    "amounts":[{"id":"noodles","name":"米粉","target":120,"tolerance":15,"max":240},{"id":"bamboo","name":"酸笋","target":30,"tolerance":8,"max":90},{"id":"peanut","name":"花生","target":15,"tolerance":5,"max":60}],
-    "seasonings":[{"id":"spice","name":"香辛料","start":2,"end":8},{"id":"bamboo","name":"酸笋","start":9,"end":15},{"id":"chili","name":"红油","start":16,"end":23}],
-    "heat":[{"id":"broth","name":"熬螺蛳汤","level":2,"seconds":20,"tolerance":5},{"id":"noodle","name":"烫米粉","level":3,"seconds":9,"tolerance":3},{"id":"finish","name":"合汤装碗","level":1,"seconds":5,"tolerance":2}]
+    "duration": 24,
+    "difficulty": "入门",
+    "amounts": [
+      {
+        "id": "noodles",
+        "name": "米粉",
+        "target": 120,
+        "tolerance": 15,
+        "max": 240
+      },
+      {
+        "id": "bamboo",
+        "name": "酸笋",
+        "target": 30,
+        "tolerance": 8,
+        "max": 90
+      },
+      {
+        "id": "peanut",
+        "name": "花生",
+        "target": 15,
+        "tolerance": 5,
+        "max": 60
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "spice",
+        "name": "香辛料",
+        "start": 2,
+        "end": 8
+      },
+      {
+        "id": "bamboo",
+        "name": "酸笋",
+        "start": 9,
+        "end": 15
+      },
+      {
+        "id": "chili",
+        "name": "红油",
+        "start": 16,
+        "end": 23
+      }
+    ],
+    "heat": [
+      {
+        "id": "broth",
+        "name": "熬螺蛳汤",
+        "level": 2,
+        "seconds": 20,
+        "tolerance": 5
+      },
+      {
+        "id": "noodle",
+        "name": "烫米粉",
+        "level": 3,
+        "seconds": 9,
+        "tolerance": 3
+      },
+      {
+        "id": "finish",
+        "name": "合汤装碗",
+        "level": 1,
+        "seconds": 5,
+        "tolerance": 2
+      }
+    ]
   },
   "guilin": {
-    "duration":24,"difficulty":"入门",
-    "amounts":[{"id":"noodles","name":"米粉","target":130,"tolerance":15,"max":240},{"id":"beef","name":"卤牛肉","target":45,"tolerance":10,"max":100},{"id":"bean","name":"酥黄豆","target":18,"tolerance":5,"max":60}],
-    "seasonings":[{"id":"brine","name":"卤水","start":2,"end":8},{"id":"beef","name":"肉片","start":9,"end":15},{"id":"bean","name":"酥黄豆","start":16,"end":23}],
-    "heat":[{"id":"brine","name":"温卤水","level":1,"seconds":15,"tolerance":5},{"id":"noodle","name":"烫米粉","level":3,"seconds":10,"tolerance":3},{"id":"mix","name":"温热拌合","level":1,"seconds":5,"tolerance":2}]
+    "duration": 24,
+    "difficulty": "入门",
+    "amounts": [
+      {
+        "id": "noodles",
+        "name": "米粉",
+        "target": 130,
+        "tolerance": 15,
+        "max": 240
+      },
+      {
+        "id": "beef",
+        "name": "卤牛肉",
+        "target": 45,
+        "tolerance": 10,
+        "max": 100
+      },
+      {
+        "id": "bean",
+        "name": "酥黄豆",
+        "target": 18,
+        "tolerance": 5,
+        "max": 60
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "brine",
+        "name": "卤水",
+        "start": 2,
+        "end": 8
+      },
+      {
+        "id": "beef",
+        "name": "肉片",
+        "start": 9,
+        "end": 15
+      },
+      {
+        "id": "bean",
+        "name": "酥黄豆",
+        "start": 16,
+        "end": 23
+      }
+    ],
+    "heat": [
+      {
+        "id": "brine",
+        "name": "温卤水",
+        "level": 1,
+        "seconds": 15,
+        "tolerance": 5
+      },
+      {
+        "id": "noodle",
+        "name": "烫米粉",
+        "level": 3,
+        "seconds": 10,
+        "tolerance": 3
+      },
+      {
+        "id": "mix",
+        "name": "温热拌合",
+        "level": 1,
+        "seconds": 5,
+        "tolerance": 2
+      }
+    ]
   },
   "oil-tea": {
-    "duration":24,"difficulty":"进阶",
-    "amounts":[{"id":"tea","name":"茶叶","target":15,"tolerance":4,"max":60},{"id":"ginger","name":"生姜","target":12,"tolerance":4,"max":55},{"id":"rice","name":"炒米","target":25,"tolerance":6,"max":80}],
-    "seasonings":[{"id":"ginger","name":"生姜","start":2,"end":7},{"id":"tea","name":"茶叶","start":8,"end":14},{"id":"salt","name":"盐","start":15,"end":22}],
-    "heat":[{"id":"pound","name":"加热捶打","level":1,"seconds":12,"tolerance":3},{"id":"boil","name":"加水煮茶","level":3,"seconds":15,"tolerance":4},{"id":"simmer","name":"转小火浸煮","level":1,"seconds":10,"tolerance":3}]
+    "duration": 24,
+    "difficulty": "进阶",
+    "amounts": [
+      {
+        "id": "tea",
+        "name": "茶叶",
+        "target": 15,
+        "tolerance": 4,
+        "max": 60
+      },
+      {
+        "id": "ginger",
+        "name": "生姜",
+        "target": 12,
+        "tolerance": 4,
+        "max": 55
+      },
+      {
+        "id": "rice",
+        "name": "炒米",
+        "target": 25,
+        "tolerance": 6,
+        "max": 80
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "ginger",
+        "name": "生姜",
+        "start": 2,
+        "end": 7
+      },
+      {
+        "id": "tea",
+        "name": "茶叶",
+        "start": 8,
+        "end": 14
+      },
+      {
+        "id": "salt",
+        "name": "盐",
+        "start": 15,
+        "end": 22
+      }
+    ],
+    "heat": [
+      {
+        "id": "pound",
+        "name": "加热捶打",
+        "level": 1,
+        "seconds": 12,
+        "tolerance": 3
+      },
+      {
+        "id": "boil",
+        "name": "加水煮茶",
+        "level": 3,
+        "seconds": 15,
+        "tolerance": 4
+      },
+      {
+        "id": "simmer",
+        "name": "转小火浸煮",
+        "level": 1,
+        "seconds": 10,
+        "tolerance": 3
+      }
+    ]
   },
   "mapo": {
-    "duration":24,"difficulty":"进阶",
-    "amounts":[{"id":"tofu","name":"豆腐","target":180,"tolerance":20,"max":300},{"id":"paste","name":"豆瓣酱","target":20,"tolerance":5,"max":70},{"id":"pepper","name":"花椒","target":5,"tolerance":2,"max":30}],
-    "seasonings":[{"id":"paste","name":"豆瓣酱","start":2,"end":7},{"id":"starch","name":"水淀粉","start":9,"end":15},{"id":"pepper","name":"花椒末","start":17,"end":22}],
-    "heat":[{"id":"fry","name":"煸炒酱料","level":2,"seconds":8,"tolerance":2},{"id":"cook","name":"烧制豆腐","level":2,"seconds":18,"tolerance":4},{"id":"finish","name":"收汁","level":3,"seconds":5,"tolerance":2}]
+    "duration": 24,
+    "difficulty": "进阶",
+    "amounts": [
+      {
+        "id": "tofu",
+        "name": "豆腐",
+        "target": 180,
+        "tolerance": 20,
+        "max": 300
+      },
+      {
+        "id": "paste",
+        "name": "豆瓣酱",
+        "target": 20,
+        "tolerance": 5,
+        "max": 70
+      },
+      {
+        "id": "pepper",
+        "name": "花椒",
+        "target": 5,
+        "tolerance": 2,
+        "max": 30
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "paste",
+        "name": "豆瓣酱",
+        "start": 2,
+        "end": 7
+      },
+      {
+        "id": "starch",
+        "name": "水淀粉",
+        "start": 9,
+        "end": 15
+      },
+      {
+        "id": "pepper",
+        "name": "花椒末",
+        "start": 17,
+        "end": 22
+      }
+    ],
+    "heat": [
+      {
+        "id": "fry",
+        "name": "煸炒酱料",
+        "level": 2,
+        "seconds": 8,
+        "tolerance": 2
+      },
+      {
+        "id": "cook",
+        "name": "烧制豆腐",
+        "level": 2,
+        "seconds": 18,
+        "tolerance": 4
+      },
+      {
+        "id": "finish",
+        "name": "收汁",
+        "level": 3,
+        "seconds": 5,
+        "tolerance": 2
+      }
+    ]
   },
   "longjing": {
-    "duration":24,"difficulty":"进阶",
-    "amounts":[{"id":"leaves","name":"鲜茶叶","target":80,"tolerance":12,"max":180}],
-    "seasonings":[{"id":"first","name":"鲜叶入锅","start":2,"end":8},{"id":"second","name":"转入回潮","start":9,"end":15},{"id":"third","name":"回锅整形","start":16,"end":23}],
-    "heat":[{"id":"kill","name":"高温杀青","level":3,"seconds":14,"tolerance":4},{"id":"shape","name":"压扁整形","level":2,"seconds":18,"tolerance":4},{"id":"dry","name":"干燥收尾","level":1,"seconds":9,"tolerance":3}]
+    "duration": 24,
+    "difficulty": "进阶",
+    "amounts": [
+      {
+        "id": "leaves",
+        "name": "鲜茶叶",
+        "target": 80,
+        "tolerance": 12,
+        "max": 180
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "first",
+        "name": "鲜叶入锅",
+        "start": 2,
+        "end": 8
+      },
+      {
+        "id": "second",
+        "name": "转入回潮",
+        "start": 9,
+        "end": 15
+      },
+      {
+        "id": "third",
+        "name": "回锅整形",
+        "start": 16,
+        "end": 23
+      }
+    ],
+    "heat": [
+      {
+        "id": "kill",
+        "name": "高温杀青",
+        "level": 3,
+        "seconds": 14,
+        "tolerance": 4
+      },
+      {
+        "id": "shape",
+        "name": "压扁整形",
+        "level": 2,
+        "seconds": 18,
+        "tolerance": 4
+      },
+      {
+        "id": "dry",
+        "name": "干燥收尾",
+        "level": 1,
+        "seconds": 9,
+        "tolerance": 3
+      }
+    ]
+  },
+  "shaxian": {
+    "duration": 24,
+    "difficulty": "公开配方",
+    "label": "沙县扁肉",
+    "reference": {
+      "title": "《沙县小吃 扁肉》团体标准附录 B",
+      "url": "https://www.ttbz.org.cn/Home/PdfFileStreamGet/c3RuLDU2NDcz?t=1641085317#page=14"
+    },
+    "amounts": [
+      {
+        "id": "0",
+        "name": "瘦猪肉",
+        "target": 500,
+        "tolerance": 45,
+        "max": 875
+      },
+      {
+        "id": "1",
+        "name": "面皮",
+        "target": 150,
+        "tolerance": 14,
+        "max": 262
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "0",
+        "name": "加工肉馅",
+        "start": 1,
+        "end": 5
+      },
+      {
+        "id": "1",
+        "name": "用面皮包馅",
+        "start": 7,
+        "end": 11
+      },
+      {
+        "id": "2",
+        "name": "下锅煮制",
+        "start": 13,
+        "end": 17
+      },
+      {
+        "id": "3",
+        "name": "盛入汤碗",
+        "start": 19,
+        "end": 23
+      }
+    ],
+    "heat": [
+      {
+        "id": "0",
+        "name": "加热汤水",
+        "level": 3,
+        "seconds": 12,
+        "tolerance": 3
+      },
+      {
+        "id": "1",
+        "name": "煮扁肉",
+        "level": 2,
+        "seconds": 11,
+        "tolerance": 3
+      },
+      {
+        "id": "2",
+        "name": "保温备汤",
+        "level": 1,
+        "seconds": 6,
+        "tolerance": 3
+      }
+    ]
+  },
+  "cn-14668": {
+    "duration": 24,
+    "difficulty": "公开配方",
+    "label": "佛跳墙坛炖练习",
+    "reference": {
+      "title": "福建省商务厅 · 佛跳墙公开菜谱",
+      "url": "https://swt.fujian.gov.cn/xxgk/jgzn/jgcs/fwyfzc/mcpx/202209/t20220905_5987423.htm"
+    },
+    "amounts": [
+      {
+        "id": "0",
+        "name": "冬笋",
+        "target": 500,
+        "tolerance": 45,
+        "max": 875
+      },
+      {
+        "id": "1",
+        "name": "水发香菇",
+        "target": 200,
+        "tolerance": 18,
+        "max": 350
+      },
+      {
+        "id": "2",
+        "name": "火腿腱肉",
+        "target": 150,
+        "tolerance": 14,
+        "max": 262
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "0",
+        "name": "预备食材",
+        "start": 1,
+        "end": 5
+      },
+      {
+        "id": "1",
+        "name": "汇入高汤",
+        "start": 7,
+        "end": 11
+      },
+      {
+        "id": "2",
+        "name": "原料入坛",
+        "start": 13,
+        "end": 17
+      },
+      {
+        "id": "3",
+        "name": "封坛炖制",
+        "start": 19,
+        "end": 23
+      }
+    ],
+    "heat": [
+      {
+        "id": "0",
+        "name": "食材预处理",
+        "level": 2,
+        "seconds": 12,
+        "tolerance": 3
+      },
+      {
+        "id": "1",
+        "name": "煨汤调味",
+        "level": 2,
+        "seconds": 16,
+        "tolerance": 3
+      },
+      {
+        "id": "2",
+        "name": "封坛慢炖",
+        "level": 1,
+        "seconds": 28,
+        "tolerance": 3
+      }
+    ]
+  },
+  "duck": {
+    "duration": 24,
+    "difficulty": "公开配方",
+    "label": "挂炉烤鸭练习",
+    "reference": {
+      "title": "中国烹饪研究院公开示例 · 挂炉烤鸭",
+      "url": "https://www.hokwokleung.com/viewtopic.php?t=1233"
+    },
+    "amounts": [
+      {
+        "id": "0",
+        "name": "鸭坯",
+        "target": 2500,
+        "tolerance": 225,
+        "max": 4375
+      },
+      {
+        "id": "1",
+        "name": "佐餐甜面酱",
+        "target": 100,
+        "tolerance": 9,
+        "max": 175
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "0",
+        "name": "整理鸭坯",
+        "start": 1,
+        "end": 5
+      },
+      {
+        "id": "1",
+        "name": "处理表皮",
+        "start": 7,
+        "end": 11
+      },
+      {
+        "id": "2",
+        "name": "挂入烤炉",
+        "start": 13,
+        "end": 17
+      },
+      {
+        "id": "3",
+        "name": "片鸭装盘",
+        "start": 19,
+        "end": 23
+      }
+    ],
+    "heat": [
+      {
+        "id": "0",
+        "name": "热炉准备",
+        "level": 3,
+        "seconds": 12,
+        "tolerance": 3
+      },
+      {
+        "id": "1",
+        "name": "挂炉烤制",
+        "level": 3,
+        "seconds": 24,
+        "tolerance": 3
+      },
+      {
+        "id": "2",
+        "name": "静置片鸭",
+        "level": 1,
+        "seconds": 7,
+        "tolerance": 3
+      }
+    ]
+  },
+  "dezhou": {
+    "duration": 24,
+    "difficulty": "公开配方",
+    "label": "齐鲁风味德州扒鸡",
+    "reference": {
+      "title": "《中国名菜齐鲁风味》 · 德州扒鸡",
+      "url": "https://szzy.7lue.cn/read/3dac685b0a2e1ca985bd7e47bfe33543/810c080ded67029e42e081931cf41116.md"
+    },
+    "amounts": [
+      {
+        "id": "0",
+        "name": "鸡",
+        "target": 500,
+        "tolerance": 45,
+        "max": 875
+      },
+      {
+        "id": "1",
+        "name": "口蘑",
+        "target": 10,
+        "tolerance": 1,
+        "max": 18
+      },
+      {
+        "id": "2",
+        "name": "姜",
+        "target": 5,
+        "tolerance": 1,
+        "max": 9
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "0",
+        "name": "整理鸡坯",
+        "start": 1,
+        "end": 5
+      },
+      {
+        "id": "1",
+        "name": "处理表皮",
+        "start": 7,
+        "end": 11
+      },
+      {
+        "id": "2",
+        "name": "入锅上色",
+        "start": 13,
+        "end": 17
+      },
+      {
+        "id": "3",
+        "name": "加料焖煨",
+        "start": 19,
+        "end": 23
+      }
+    ],
+    "heat": [
+      {
+        "id": "0",
+        "name": "鸡坯整型准备",
+        "level": 1,
+        "seconds": 8,
+        "tolerance": 3
+      },
+      {
+        "id": "1",
+        "name": "油炸上色",
+        "level": 3,
+        "seconds": 11,
+        "tolerance": 3
+      },
+      {
+        "id": "2",
+        "name": "慢火焖煨",
+        "level": 1,
+        "seconds": 26,
+        "tolerance": 3
+      }
+    ]
+  },
+  "mooncake": {
+    "duration": 24,
+    "difficulty": "公开配方",
+    "label": "广式莲蓉月饼皮",
+    "reference": {
+      "title": "《食品加工技术（下册）》表 3-23",
+      "url": "https://oss0.changxianggu.com/book/chapter/269_9787040578355.pdf#page=59"
+    },
+    "amounts": [
+      {
+        "id": "0",
+        "name": "低筋面粉",
+        "target": 1000,
+        "tolerance": 90,
+        "max": 1750
+      },
+      {
+        "id": "1",
+        "name": "糖浆",
+        "target": 760,
+        "tolerance": 68,
+        "max": 1330
+      },
+      {
+        "id": "2",
+        "name": "花生油",
+        "target": 220,
+        "tolerance": 20,
+        "max": 385
+      },
+      {
+        "id": "3",
+        "name": "枧水",
+        "target": 20,
+        "tolerance": 2,
+        "max": 35
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "0",
+        "name": "过筛面粉",
+        "start": 1,
+        "end": 5
+      },
+      {
+        "id": "1",
+        "name": "调好液体料",
+        "start": 7,
+        "end": 11
+      },
+      {
+        "id": "2",
+        "name": "合成饼皮面团",
+        "start": 13,
+        "end": 17
+      },
+      {
+        "id": "3",
+        "name": "包馅压模",
+        "start": 19,
+        "end": 23
+      }
+    ],
+    "heat": [
+      {
+        "id": "0",
+        "name": "饼皮预备",
+        "level": 1,
+        "seconds": 8,
+        "tolerance": 3
+      },
+      {
+        "id": "1",
+        "name": "入炉烘烤",
+        "level": 2,
+        "seconds": 18,
+        "tolerance": 3
+      },
+      {
+        "id": "2",
+        "name": "出炉降温",
+        "level": 1,
+        "seconds": 10,
+        "tolerance": 3
+      }
+    ]
+  },
+  "cn-23598": {
+    "duration": 24,
+    "difficulty": "工序模拟",
+    "label": "凯里酸汤鱼",
+    "reference": {
+      "title": "凯里酸汤鱼团体标准 · 公开工序",
+      "url": "https://www.ttbz.org.cn/Home/PdfFileStreamGet/c3QsMTUwMjcx#page=7",
+      "weights": "练习用量为模拟数值。"
+    },
+    "amounts": [
+      {
+        "id": "0",
+        "name": "凯里酸汤",
+        "target": 200,
+        "tolerance": 18,
+        "max": 350
+      },
+      {
+        "id": "1",
+        "name": "搭配高汤",
+        "target": 400,
+        "tolerance": 36,
+        "max": 700
+      },
+      {
+        "id": "2",
+        "name": "淡水鱼",
+        "target": 500,
+        "tolerance": 45,
+        "max": 875
+      }
+    ],
+    "seasonings": [
+      {
+        "id": "0",
+        "name": "调配酸汤",
+        "start": 1,
+        "end": 5
+      },
+      {
+        "id": "1",
+        "name": "熬制汤料",
+        "start": 7,
+        "end": 11
+      },
+      {
+        "id": "2",
+        "name": "下鱼煮制",
+        "start": 13,
+        "end": 17
+      },
+      {
+        "id": "3",
+        "name": "盛出装盘",
+        "start": 19,
+        "end": 23
+      }
+    ],
+    "heat": [
+      {
+        "id": "0",
+        "name": "酸汤加热",
+        "level": 2,
+        "seconds": 11,
+        "tolerance": 3
+      },
+      {
+        "id": "1",
+        "name": "煮鱼",
+        "level": 3,
+        "seconds": 14,
+        "tolerance": 3
+      },
+      {
+        "id": "2",
+        "name": "调味收尾",
+        "level": 1,
+        "seconds": 7,
+        "tolerance": 3
+      }
+    ]
   }
 }

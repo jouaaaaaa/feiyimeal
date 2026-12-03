@@ -8,14 +8,27 @@ const favorites = new Set(Array.isArray(favoriteData) ? favoriteData : []);
 let catalog;
 let byId;
 let dispose;
-let route = "home";
+let route = "map";
 
 function image(item) {
   if (Number.isInteger(item.image)) {
     return `<div class="card-image food-image" role="img" aria-label="${esc(item.name)}示意图"
       style="--x:${(item.image % 3) * 50}%;--y:${Math.floor(item.image / 3) * 100}%"></div>`;
   }
+  if (Number.isInteger(item.motif)) {
+    const x = (item.motif % 4) * 100 / 3;
+    const y = Math.floor(item.motif / 4) * 50;
+    return `<div class="food-postcard" role="img" aria-label="${esc(item.name)}介绍图，${esc(item.category)}主题插画">
+      <span class="postcard-art" style="--x:${x}%;--y:${y}%"></span>
+      <div><small>${esc(item.city)} · ${esc(item.category)}</small><strong>${esc(item.name)}</strong>
+        <span>${esc(item.level ?? "国家级")}</span></div>
+    </div>`;
+  }
   return `<div class="card-image food-fallback"><span>${esc(item.province)}</span><small>${esc(item.category)}</small></div>`;
+}
+
+function levelLabel(item) {
+  return item.related ? "非遗关联示例" : `${item.registry?.originalLevel ?? item.level ?? "国家级"}非遗`;
 }
 
 function card(item, kitchen = false) {
@@ -27,7 +40,8 @@ function card(item, kitchen = false) {
     <button type="button" class="save-btn" data-favorite="${esc(item.id)}" aria-pressed="${favorite}" aria-label="收藏${esc(item.name)}">${favorite ? "♥" : "♡"}</button>
     <div class="card-content">
       <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(kitchen ? level.difficulty : item.category)}</span></div>
-      <h3><a href="#${target}/${esc(item.id)}">${esc(item.name)}</a></h3>
+      <h3><a href="#${target}/${esc(item.id)}">${esc(kitchen ? level.label ?? item.name : item.name)}</a></h3>
+      <span class="heritage-level">${esc(levelLabel(item))}</span>
       <p>${esc(item.summary)}</p>
       <a class="text-link" href="#${target}/${esc(item.id)}">${kitchen ? "开始练习" : "查看档案"}</a>
     </div>
@@ -37,31 +51,6 @@ function card(item, kitchen = false) {
 function page(title, subtitle, content, className = "") {
   return `<div class="wrap page ${className}"><div class="page-head">
     <h1>${esc(title)}</h1><p class="subtitle">${esc(subtitle)}</p></div>${content}</div>`;
-}
-
-function home() {
-  const { dishes, recipes } = catalog;
-  main.innerHTML = `<div class="wrap">
-    <section class="hero" aria-label="寻味非遗">
-      <div class="hero-copy">
-        <p class="hero-kicker">中国饮食非遗数字档案</p>
-        <h1>从一味，<span>识一方。</span></h1>
-        <p>从一碗柳州螺蛳粉出发，读地方饮食的来处，亲手练一遍称量、投放和火候。</p>
-        <div class="actions"><a class="button primary" href="#atlas">探索美食图谱</a><a class="button ghost" href="#kitchen">进入烹饪工坊</a></div>
-      </div>
-    </section>
-    <section class="stat-band" aria-label="平台内容">
-      <a href="#atlas"><strong>${dishes.length}</strong><span>精选饮食档案</span></a>
-      <a href="#map"><strong>${new Set(dishes.map(item => item.province)).size}</strong><span>省级地区</span></a>
-      <a href="#kitchen"><strong>${Object.keys(recipes).length}</strong><span>可玩烹饪关卡</span></a>
-    </section>
-    <section class="home-section" aria-labelledby="local-title">
-      <div class="section-head"><div><h2 id="local-title">从广西好味出发</h2><p class="subtitle">三种地方风味，三门手艺。</p></div>
-        <a href="#atlas" class="text-link">全部美食档案</a>
-      </div>
-      <div class="grid">${dishes.filter(item => item.province === "广西").map(item => card(item)).join("")}</div>
-    </section>
-  </div>`;
 }
 
 function atlas(params) {
@@ -76,17 +65,22 @@ function atlas(params) {
       <input type="search" name="q" aria-label="搜索美食" placeholder="搜索菜名、食材或技法">
       <select name="province" aria-label="省级地区">${options("province", "所有地区")}</select>
       <select name="category" aria-label="饮食类别">${options("category", "所有类别")}</select>
+      <select name="level" aria-label="非遗级别">${options("level", "全部级别")}</select>
     </div><p class="results" role="status"></p>
     <div class="active-relation"${relation ? "" : " hidden"}>
       <button class="chip" type="button">${relation ? esc(relationNames[relation] + " · " + params.get(relation)) : ""} ×</button>
-    </div><div class="grid" id="atlas-list"></div>`);
+    </div><div class="grid" id="atlas-list"></div><button class="button more-items" id="more-atlas" type="button" hidden>显示更多</button>`);
   const form = main.querySelector(".filters");
   const search = form.querySelector("[name=q]");
   const province = form.querySelector("[name=province]");
   const category = form.querySelector("[name=category]");
+  const level = form.querySelector("[name=level]");
+  const more = main.querySelector("#more-atlas");
+  let shown = 48;
   search.value = params.get("q") ?? "";
   province.value = params.get("province") ?? "";
   category.value = params.get("category") ?? "";
+  level.value = params.get("level") ?? "";
   const relationElement = main.querySelector(".active-relation");
   function apply(updateUrl = false) {
     const q = search.value.trim().toLocaleLowerCase();
@@ -97,21 +91,24 @@ function atlas(params) {
       const connections = { city: [dish.city], ingredient: dish.ingredients, technique: dish.techniques };
       return (!province.value || dish.province === province.value) &&
         (!category.value || dish.category === category.value) &&
+        (!level.value || dish.level === level.value) &&
         (!relation || connections[relation].includes(params.get(relation))) &&
         tokens.every(token => words.includes(token));
     });
     main.querySelector(".results").textContent = `找到 ${results.length} 条档案`;
-    main.querySelector("#atlas-list").innerHTML = results.length ? results.map(item => card(item)).join("") :
+    main.querySelector("#atlas-list").innerHTML = results.length ? results.slice(0, shown).map(item => card(item)).join("") :
       '<p class="muted">试试其他关键词或清除筛选。</p>';
+    more.hidden = results.length <= shown;
     if (updateUrl) {
       const query = new URLSearchParams();
-      for (const field of [search, province, category]) if (field.value) query.set(field.name, field.value);
+      for (const field of [search, province, category, level]) if (field.value) query.set(field.name, field.value);
       if (relation) query.set(relation, params.get(relation));
       const searchParams = query.toString();
       history.replaceState(null, "", "#atlas" + (searchParams ? "?" + searchParams : ""));
     }
   }
-  for (const input of form.children) input.addEventListener("input", () => apply(true));
+  for (const input of form.children) input.addEventListener("input", () => { shown = 48; apply(true); });
+  more.addEventListener("click", () => { shown += 48; apply(); });
   relationElement.querySelector("button").addEventListener("click", () => {
     relation = undefined;
     relationElement.hidden = true;
@@ -127,9 +124,10 @@ function detail(item) {
   main.innerHTML = `<div class="wrap page">
     <a class="text-link back" href="#atlas">返回美食图谱</a>
     <div class="detail"><div>${image(item)}</div><section class="panel">
-      <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${item.related ? "非遗关联菜品" : "国家级非遗名录档案"}</span></div>
-      <div class="page-head"><h1>${esc(item.name)}</h1><p class="subtitle">${esc(item.summary)}</p></div>
+      <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(item.category)}</span></div>
+      <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span><p class="subtitle">${esc(item.summary)}</p></div>
       <p>${esc(item.note)}</p>
+      ${item.registry ? `<p class="source small muted">${esc([item.registry.code, item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
       <p class="source small"><a class="text-link" href="${esc(item.source)}" target="_blank" rel="noopener noreferrer">${esc(item.title)} ↗</a></p>
       <div class="actions">
         ${level ? `<a class="button primary" href="#cook/${esc(item.id)}">练习这道风味</a>` : ""}
@@ -150,15 +148,56 @@ function detail(item) {
   </div>`;
 }
 
+function mapDescription(item) {
+  const recipe = catalog.recipes[item.id];
+  return `<article class="map-intro">${image(item)}
+    <div class="map-intro-copy"><h3>${esc(item.name)}</h3>
+      <span class="heritage-level">${esc(levelLabel(item))}</span>
+      <p>${esc(item.summary)}</p>
+      ${item.registry ? `<p class="muted small">${esc([item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
+      <div class="actions">
+        <a href="#dish/${esc(item.id)}" class="button">查看完整介绍</a>
+        ${recipe ? `<a href="#cook/${esc(item.id)}" class="button primary">${recipe.difficulty === "公开配方" ? "公开配方练习" : "开始练习"}</a>` : ""}
+      </div>
+    </div>
+  </article>`;
+}
+
 function map(id) {
-  main.innerHTML = page("全国寻味", "沿着地域索引，找各地饮食技艺的流布地。",
-    `<div class="map-layout"><aside class="panel map-side">
-      <h2>地域索引</h2><div class="chips" id="map-regions"></div><ul class="city-list" id="map-cities"></ul>
-    </aside><div class="map-stage">
-      <div id="live-map" role="region" hidden aria-label="高德饮食技艺分布地图"></div>
-      <p id="map-status" role="status"></p><div class="map-cards" id="map-dossiers"></div>
-    </div></div>`);
-  dispose = mountMap(main, catalog.dishes, catalog.amapKey, card, id);
+  main.innerHTML = `<div class="wrap map-page">
+    <div class="map-heading"><div><h1>中国非遗美食地图</h1>
+    <p class="subtitle">点开地图上的地点，看看当地的饮食技艺。</p></div>
+      <a class="text-link" href="#coverage">查看收录范围</a></div>
+    <div class="map-toolbar">
+      <input class="input" id="map-search" type="search" aria-label="搜索地点或美食" placeholder="搜索地点、项目或食材">
+      <select class="input" id="map-province" aria-label="筛选省级地区"><option value="">全国地区</option></select>
+      <select class="input" id="map-level" aria-label="筛选非遗级别"><option value="">全部级别</option></select>
+      <p id="map-count" class="small muted" role="status"></p>
+    </div>
+    <div class="atlas-layout">
+      <section class="atlas-map" aria-label="互动地图">
+        <div id="map-raster" tabindex="0" aria-label="中国地图，可滚动查看放大区域">
+          <div id="map-frame"><img src="/assets/china-standard.jpg" alt="中国标准地图" fetchpriority="high">
+            <div id="map-pins" aria-label="非遗所在地"></div></div>
+        </div>
+        <div id="live-map" hidden role="region" aria-label="高德地图"></div>
+        <div class="map-bottom">
+          <p class="small muted">底图：自然资源部标准地图 · 审图号 <span>GS(2023)2762号</span></p>
+          <button type="button" id="map-provider" class="chip" hidden>切换高德地图</button>
+          <div class="zoom-buttons" aria-label="地图缩放">
+            <button type="button" class="icon-button" data-zoom="out" aria-label="缩小">−</button>
+            <button type="button" class="icon-button" data-zoom="reset" aria-label="返回全图">全图</button>
+            <button type="button" class="icon-button" data-zoom="in" aria-label="放大">＋</button>
+          </div>
+        </div>
+      </section>
+      <aside class="atlas-index" aria-label="地点与项目">
+        <section id="map-selected" hidden aria-label="所选地点项目"></section>
+        <div class="place-index-head"><h2>地点索引</h2><p class="small muted">点位表示申报地或代表性传承地。可按非遗级别筛选。</p></div>
+        <div id="map-places"></div>
+      </aside>
+    </div></div>`;
+  dispose = mountMap(main, catalog.dishes, catalog.amapKey, mapDescription, id);
 }
 
 function kitchen() {
@@ -167,11 +206,36 @@ function kitchen() {
 }
 
 function cook(item, recipe) {
+  const description = recipe.difficulty === "公开配方" ? "称量数值参考公开资料，火候与时间轴为教学模拟。"
+    : recipe.reference?.weights ?? "称量与火候使用教学模拟数值。";
   main.innerHTML = `<div class="wrap page game"><a href="#kitchen" class="text-link back">返回烹饪工坊</a>
-    <div class="page-head"><h1>${esc(item.name)}</h1><p class="subtitle">${esc(recipe.difficulty)} · 教学模拟参数</p></div>
+    <div class="page-head"><h1>${esc(recipe.label ?? item.name)}</h1>
+      <span class="heritage-level">${esc(levelLabel(item))}</span><p class="subtitle">${esc(description)}</p>
+      ${recipe.reference ? `<p class="small source"><a class="text-link" href="${esc(recipe.reference.url)}" target="_blank" rel="noopener noreferrer">${esc(recipe.reference.title)} ↗</a></p>` : ""}</div>
     <ol class="steps" aria-label="关卡进度"></ol>
     <section class="panel game-stage" id="game-stage"></section></div>`;
   dispose = mountGame(main, item, recipe, catalog);
+}
+
+function coverage() {
+  const levelOrder = ["国家级", "省级", "市级", "县级", "相关示例"];
+  const totals = new Map();
+  for (const item of catalog.dishes) {
+    if (!totals.has(item.level)) totals.set(item.level, {count: 0, provinces: new Set()});
+    const group = totals.get(item.level);
+    group.count++;
+    group.provinces.add(item.province);
+  }
+  main.innerHTML = page("名录收录范围", "以公开名录的地域子项为单位。一个地点可包含多个项目，同一技艺的不同申报地分别保留。",
+    `<div class="panel"><table class="coverage-table">
+      <thead><tr><th scope="col">级别</th><th scope="col">收录数</th><th scope="col">已收录省级地区</th></tr></thead>
+      <tbody>${levelOrder.filter(name => totals.has(name)).map(name => {
+        const group = totals.get(name);
+        return `<tr><th scope="row"><a class="text-link" href="#atlas?level=${encodeURIComponent(name)}">${esc(name)}</a></th><td>${group.count}</td><td>${esc([...group.provinces].sort((a,b) => a.localeCompare(b,"zh-CN")).join("、"))}</td></tr>`;
+      }).join("")}</tbody></table>
+      <p class="subtitle">国家级范围为五批公开名录中筛出的饮食相关项目。地方记录按已核对公告分批收录。区级与县级一起筛选。</p>
+      <p class="source"><a class="text-link" href="https://www.ihchina.cn/project" target="_blank" rel="noopener noreferrer">查看国家级公开名录 ↗</a></p>
+    </div>`);
 }
 
 function saved() {
@@ -208,20 +272,20 @@ function render(navigating = false) {
   dispose = undefined;
   const [path, query] = hash.split("?", 2);
   const [view, id] = path.split("/", 2);
-  route = view || "home";
-  const activeNav = route === "dish" ? "atlas" : route === "cook" ? "kitchen" : route;
+  route = !view || view === "home" ? "map" : view;
+  const activeNav = route === "dish" ? "atlas" : route === "cook" ? "kitchen" : route === "coverage" ? "map" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
     if (element.dataset.nav === activeNav) element.setAttribute("aria-current", "page");
     else element.removeAttribute("aria-current");
   }
   switch (route) {
-    case "home": home(); break;
     case "atlas": atlas(new URLSearchParams(query)); break;
     case "dish": if (byId.has(id)) detail(byId.get(id)); else notFound(); break;
     case "map": map(id); break;
     case "kitchen": kitchen(); break;
     case "cook": if (byId.has(id) && catalog.recipes[id]) cook(byId.get(id), catalog.recipes[id]); else notFound(); break;
     case "saved": saved(); break;
+    case "coverage": coverage(); break;
     default: notFound();
   }
   if (navigating) {

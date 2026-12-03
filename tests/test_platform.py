@@ -22,8 +22,8 @@ def perfect(recipe):
 
 class Scoring(unittest.TestCase):
     def test_all_levels_can_reach_full_score(self):
-        self.assertEqual(len(app.RECIPES), 5)
-        self.assertEqual(len(app.BY_ID), 15)
+        self.assertGreaterEqual(len(app.RECIPES), 11)
+        self.assertGreaterEqual(len(app.BY_ID), 500)
         for dish, recipe in app.RECIPES.items():
             with self.subTest(dish=dish):
                 self.assertIn(dish, app.BY_ID)
@@ -84,7 +84,7 @@ class Api(unittest.TestCase):
 
     def test_score_history_ownership_and_retries(self):
         self.assertEqual(self.request("/api/health"), {"ok": True})
-        self.assertEqual(len(self.request("/api/catalog")["dishes"]), 15)
+        self.assertEqual(len(self.request("/api/catalog")["dishes"]), len(app.BY_ID))
         data = self.submission()
         first = self.request("/api/score", data)
         self.assertEqual(first["result"]["total"], 100)
