@@ -404,3 +404,21 @@ input[type="range"] { width: 100%; accent-color: var(--rust); }
   .kitchen-controls .button { padding-inline: .48rem; font-size: .84rem; }
   .kitchen-station, .kitchen-counter, .kitchen-bubble { font-size: .73rem; padding: .3rem .36rem; }
 }
+
+.kitchen-beat { position: relative; height: 1.6rem; min-width: 8rem; max-width: 20rem; flex: 1; background: #422d23; border-radius: .4rem; }
+.kitchen-beat::before { content: ""; position: absolute; inset: .18rem 30% .18rem 38%; border-radius: .22rem; background: #579178; }
+.kitchen-beat.ready::before { background: #97d3a5; }
+.kitchen-beat span {
+  position: absolute; left: clamp(.7rem, var(--beat, 0%), calc(100% - .7rem)); top: 50%;
+  transform: translate(-50%, -50%); color: #2f201a; background: #ffe7ad;
+  font-weight: 800; border-radius: 50%; width: 1.4rem; height: 1.4rem; line-height: 1.4rem; text-align: center;
+}
+.kitchen-skill-results { background: #eddfc8; border-radius: .5rem; padding: .65rem .8rem; }
+@media (prefers-reduced-motion: reduce) {
+  .kitchen-beat span { left: 53%; }
+}
+
+.game .steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 570px) {
+  .game .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

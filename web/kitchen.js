@@ -1,9 +1,19 @@
-import { esc, uuid } from "./common.js";
+import { uuid } from "./common.js";
 import { showResult } from "./game-result.js";
 import { createKitchenScene, stationNames } from "./kitchen-scene.js";
 import { HEAT_NAMES } from "./rules.js";
 
-const labels = ["备料", "下厨", "火候", "上桌"];
+const phases = [0, 4, 1, 2, 5, 3];
+const labels = ["备料", "下厨", "火候", "上桌", "备料手法", "收尾手法"];
+const techniques = {
+  cut: ["落刀", "在砧板上往下划", "↓"],
+  press: ["揉压", "在面团或原料上横划", "↔"],
+  flip: ["颠锅", "从锅里向上划", "↑"],
+  stir: ["翻拌", "在锅里左右来回划", "↔"],
+  mix: ["拌料", "沿备料碗横划", "↔"],
+  brush: ["刷面", "在烤盘前横划", "↔"],
+};
+const goal = 5;
 const oldStations = {
   luosifen: "pot", lanzhou: "pot", guilin: "pot", xiaolong: "steam", duck: "oven",
   shaobing: "oven", mooncake: "oven", huotui: "prep", fensi: "pot", dezhou: "pot", shaxian: "pot",
@@ -42,6 +52,8 @@ export function mountKitchen(root, dish, recipe, catalog, fallback) {
   }
 
   let phase, answers, attempt, picked, heatIndex, dial, start, elapsed, manual;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let drill, skillResults, feedbackUntil;
   let lastSecond;
   let active = true;
   const seconds = () => Math.floor(elapsed);
@@ -49,6 +61,8 @@ export function mountKitchen(root, dish, recipe, catalog, fallback) {
 
   function reset() {
     phase = 0;
+    skillResults = [];
+    drill = null;
     attempt = uuid();
     answers = { amounts: Object.fromEntries(recipe.amounts.map(rule => [rule.id, 0])), events: [], heat: {} };
     picked = recipe.amounts[0];
@@ -64,6 +78,7 @@ export function mountKitchen(root, dish, recipe, catalog, fallback) {
 
   function enter(next) {
     phase = next;
+    drill = null;
     start = null;
     elapsed = 0;
     lastSecond = -1;
@@ -105,7 +120,50 @@ export function mountKitchen(root, dish, recipe, catalog, fallback) {
     }
   }
 
+  function beat(now) {
+    return ((now - drill.began) % 1250) / 1250;
+  }
+
+  function playGesture(vector) {
+    if (!drill || drill.hits >= goal) return;
+    const now = performance.now();
+    if (now < feedbackUntil) return;
+    const [name] = techniques[drill.kind];
+    const position = beat(now);
+    const horizontal = ["press", "stir", "brush", "mix"].includes(drill.kind);
+    const direction = !vector || (horizontal ? Math.abs(vector.dx) > Math.abs(vector.dy) :
+      (drill.kind === "cut" ? vector.dy : -vector.dy) > Math.abs(vector.dx) * .7);
+    const accurate = position >= .38 && position <= .70;
+    const hit = direction && (reducedMotion || !vector || (position >= .24 && position <= .84));
+    drill.combo = hit ? drill.combo + 1 : 0;
+    if (hit) {
+      drill.hits++;
+      if (accurate || reducedMotion) drill.perfect++;
+    } else drill.misses++;
+    drill.best = Math.max(drill.best, drill.combo);
+    feedbackUntil = now + 340;
+    scene.skillMove(hit);
+    scene.setLabel(hit ? (accurate ? "精准！" : `${name}成功`) : direction ? "跟着节拍再试一次" : "试试箭头方向");
+    counter.textContent = `${drill.hits} / ${goal}`;
+    setStatus(`连击 ${drill.combo} · 精准 ${drill.perfect}`);
+    if (drill.hits === goal) {
+      skillResults.push({ name, ...drill });
+      controls.querySelector("[data-gesture]").disabled = true;
+      controls.querySelector("[data-forward]").disabled = false;
+      scene.setLabel(`${name}完成`);
+    }
+  }
+
   function tick(now) {
+    if (drill && drill.hits < goal) {
+      const position = beat(now);
+      drill.meter.style.setProperty("--beat", `${position * 100}%`);
+      drill.meter.classList.toggle("ready", position >= .38 && position <= .70);
+      if (feedbackUntil && now >= feedbackUntil) {
+        feedbackUntil = 0;
+        scene.setLabel(techniques[drill.kind][1]);
+      }
+    }
     if (start === null) return;
     const limit = phase === 1 ? recipe.duration : 60;
     elapsed = Math.min(limit, Math.max(0, (now - start) / 1000));
@@ -154,7 +212,7 @@ export function mountKitchen(root, dish, recipe, catalog, fallback) {
     answers.heat[section.id] = { level: dial, seconds: Math.max(1, seconds()) };
     scene.turn(0, false);
     heatIndex += 1;
-    enter(heatIndex === recipe.heat.length ? 3 : 2);
+    enter(heatIndex === recipe.heat.length ? 5 : 2);
   }
 
   function fire() {
@@ -181,6 +239,7 @@ export function mountKitchen(root, dish, recipe, catalog, fallback) {
   }
 
   function interact(id, dropped = false) {
+    if (id === "gesture") { playGesture(dropped); return; }
     if (phase === 0) {
       if (id === "scale") {
         setAmount(amountDelta());
@@ -225,8 +284,8 @@ export function mountKitchen(root, dish, recipe, catalog, fallback) {
     help.open = false;
     help.hidden = phase === 3;
     view.dataset.phase = labels[phase];
-    stepBar.innerHTML = labels.map((label, index) =>
-      `<li${index === phase ? ' aria-current="step" tabindex="-1"' : ""}>${index === 2 && prep ? "工序" : label}</li>`).join("");
+    stepBar.innerHTML = phases.map(index =>
+      `<li${index === phase ? ' aria-current="step" tabindex="-1"' : ""}>${index === 2 && prep ? "工序" : labels[index]}</li>`).join("");
     controls.innerHTML = "";
     setStatus("");
     counter.textContent = "";
@@ -267,11 +326,33 @@ export function mountKitchen(root, dish, recipe, catalog, fallback) {
       updateClock();
       return;
     }
+    if (phase === 4 || phase === 5) {
+      const cuttable = recipe.amounts.find(ingredient => /肉|鱼|姜|葱|蒜|豆腐|笋|菜|芋|萝卜/.test(ingredient.name));
+      const kind = phase === 4 ? (["oven", "steam", "prep"].includes(station) ? "press" : cuttable ? "cut" : "mix") :
+        ({ wok: "flip", oven: "brush", prep: "press" }[station] ?? "stir");
+      const [name, instruction, arrow] = techniques[kind];
+      scene.skill(kind, kind === "cut" ? cuttable.name : recipe.amounts[0].name);
+      stationName.textContent = name;
+      scene.setLabel(instruction);
+      counter.textContent = `0 / ${goal}`;
+      controls.innerHTML = `<div class="kitchen-beat" aria-hidden="true"><span>${arrow}</span></div>
+        <button type="button" class="button" data-gesture>${name}（按键）</button>
+        <button type="button" class="button primary" data-forward disabled>${phase === 4 ? "下厨" : "上桌"} →</button>`;
+      hint.textContent = `${instruction}。节拍进入绿色区时出手可获得精准。移动鼠标或用一根手指操作，也可按键。`;
+      drill = { kind, began: performance.now(), hits: 0, perfect: 0, misses: 0, combo: 0, best: 0,
+        meter: controls.querySelector(".kitchen-beat") };
+      feedbackUntil = 0;
+      return;
+    }
     scene.serve(recipe.amounts.map(rule => rule.name), station === "oven");
     scene.setLabel("完成 · 请上桌");
     result.hidden = false;
     const key = attempt;
     showResult(result, dish, recipe, catalog, answers, key, () => active && attempt === key, reset);
+    const skills = document.createElement("p");
+    skills.className = "kitchen-skill-results";
+    skills.textContent = skillResults.map(({ name, perfect, best }) => `${name}：精准 ${perfect}/${goal}，最高 ${best} 连击`).join(" · ");
+    result.querySelector(".scoreline").after(skills);
     result.scrollIntoView({ block: "nearest", behavior: "instant" });
   }
 
@@ -281,7 +362,8 @@ export function mountKitchen(root, dish, recipe, catalog, fallback) {
     if (!button) return;
     if (button.hasAttribute("data-minus")) setAmount(-amountDelta());
     if (button.hasAttribute("data-plus")) setAmount(amountDelta());
-    if (button.hasAttribute("data-forward")) enter(phase + 1);
+    if (button.hasAttribute("data-forward")) enter(phases[phases.indexOf(phase) + 1]);
+    if (button.hasAttribute("data-gesture")) playGesture();
     if (button.hasAttribute("data-clock")) toggleClock();
     if (button.hasAttribute("data-mode")) { manual = !manual; render(); }
     if (button.hasAttribute("data-clear")) { answers.events = []; enter(1); }

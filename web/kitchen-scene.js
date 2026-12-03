@@ -227,6 +227,16 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
   halo.rotation.x = -Math.PI / 2;
   scene.add(halo);
 
+  const workspace = new Group();
+  kitchen.add(workspace);
+  const ingredients = new Group();
+  const tool = new Group();
+  workspace.add(ingredients, tool);
+  box(tool, 0x693d24, 0, 0, .46, .11, .105, .78);
+  const blade = box(tool, 0xb3c6bc, 0, 0, -.19, .41, .065, .55);
+  const spoon = mesh(tool, ball, copper, [0, 0, -.22], [.23, .073, .32]);
+  let skillKind, skillCount = 0, skillAt = 0;
+
   let active = [];
   let fx = [];
   let mode = "amount";
@@ -332,6 +342,8 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     }
     active = [];
     scale.visible = mode === "amount";
+    workspace.visible = mode === "skill";
+    workspace.position.z = appliance === "oven" ? 1.03 : 0;
     plate.visible = mode === "served";
     Object.values(equipment).forEach(object => { object.visible = false; });
     stove.visible = false;
@@ -363,6 +375,45 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     }
     halo.visible = false;
     actionLabel.hidden = true;
+  }
+
+  function skill(kind, name) {
+    const equipmentKind = ["cut", "press", "mix"].includes(kind) ? "prep" : appliance;
+    configure("skill", equipmentKind, []);
+    equipment[equipmentKind].visible = true;
+    stove.visible = !["prep", "oven"].includes(equipmentKind);
+    skillKind = kind;
+    skillCount = 0;
+    skillAt = 0;
+    ingredients.clear();
+    ingredients.position.set(0, equipmentKind === "prep" ? .63 : 1.28, -.08);
+    for (let i = 0; i < 8; i++) {
+      const piece = new Group();
+      const angle = i * 2.399;
+      piece.position.set(Math.sin(angle) * .34, 0, Math.cos(angle) * .31);
+      ingredients.add(piece);
+      makeFood(piece, name, i, .105);
+    }
+    tool.position.set(.43, ingredients.position.y + .42, .1);
+    blade.visible = kind === "cut";
+    spoon.visible = !blade.visible;
+  }
+
+  function skillMove(hit) {
+    skillAt = performance.now();
+    if (!hit) return;
+    skillCount++;
+    for (const [index, piece] of ingredients.children.entries()) {
+      if (skillKind === "cut") {
+        piece.scale.multiplyScalar(.91);
+        piece.position.multiplyScalar(1.09);
+      } else if (skillKind === "press") {
+        piece.scale.y = Math.max(.38, 1 - skillCount * .11);
+        piece.position.x *= 1.07;
+      } else {
+        piece.rotation.y += index * .4;
+      }
+    }
   }
 
   function select(id) {
@@ -439,7 +490,7 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
   canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); onLost(); }, { signal, once: true });
   canvas.addEventListener("pointerdown", event => {
     if (pointer) return;
-    const entry = getObject(event);
+    const entry = mode === "skill" ? null : getObject(event);
     pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, entry,
       origin: entry?.object.parent === items ? entry.object.position.clone() : null };
     canvas.setPointerCapture(event.pointerId);
@@ -450,7 +501,7 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
       return;
     }
     const delta = event.clientX - pointer.x;
-    if (!pointer.entry && !reducedMotion) aim = Math.max(-.52, Math.min(.52, .12 + delta * .0036));
+    if (mode !== "skill" && !pointer.entry && !reducedMotion) aim = Math.max(-.52, Math.min(.52, .12 + delta * .0036));
     if (pointer.origin && Math.hypot(delta, event.clientY - pointer.y) > 12) {
       pointRay(event);
       const distance = (.43 - ray.ray.origin.y) / ray.ray.direction.y;
@@ -463,6 +514,19 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     const { entry, x, y, origin } = pointer;
     if (origin) entry.object.position.copy(origin);
     pointer = null;
+    if (mode === "skill") {
+      ingredients.getWorldPosition(point);
+      const center = project(point);
+      const bounds = canvas.getBoundingClientRect();
+      const dx = event.clientX - x, dy = event.clientY - y;
+      const length = Math.hypot(dx, dy);
+      if (length < 24) return;
+      const t = Math.max(0, Math.min(1, ((center.x + bounds.left - x) * dx + (center.y + bounds.top - y) * dy) / (length * length)));
+      if (Math.hypot(x + dx * t - center.x - bounds.left, y + dy * t - center.y - bounds.top) < Math.max(47, width * .105)) {
+        onAction("gesture", { dx, dy });
+      }
+      return;
+    }
     if (!entry?.enabled) return;
     const moved = Math.hypot(event.clientX - x, event.clientY - y) > 12;
     if (!moved || (entry.id !== "station" && entry.id !== "scale" && ["scale", "station"].includes(getObject(event, true)?.id))) {
@@ -486,6 +550,16 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     camera.position.set(Math.sin(azimuth) * 10, 8.7, Math.cos(azimuth) * 10);
     camera.lookAt(0, .57, .12);
     camera.updateMatrixWorld();
+    if (mode === "skill") {
+      const travel = Math.max(0, Math.min(1, (now - skillAt) / 410));
+      const stroke = reducedMotion ? 0 : Math.sin(travel * Math.PI);
+      const lift = skillKind === "flip" ? stroke * .58 : 0;
+      tool.position.x = .43 - stroke * .52;
+      tool.rotation.x = -stroke * .52;
+      tool.rotation.y = ["mix", "stir"].includes(skillKind) ? stroke * 1.8 : 0;
+      ingredients.rotation.y = ["mix", "stir"].includes(skillKind) ? skillCount * .66 + stroke * .6 : 0;
+      ingredients.position.y = (["cut", "press", "mix"].includes(skillKind) ? .63 : 1.28) + lift;
+    }
     scene.updateMatrixWorld();
     for (const { anchor, control } of active) {
       const position = project(point.copy(anchor));
@@ -540,5 +614,5 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     canvas.remove();
   }
 
-  return { configure, select, markUsed, setSample, motion, turn, serve, setLabel, dispose };
+  return { configure, select, markUsed, setSample, motion, turn, serve, setLabel, skill, skillMove, dispose };
 }

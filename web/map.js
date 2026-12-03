@@ -1,5 +1,7 @@
 import { esc } from "./common.js";
 import { onlineMapNames, prepareOnlineMap } from "./online-map.js";
+import { prepareGeographicMap } from "./geographic-map.js";
+const providerNames = { ...onlineMapNames, geographic: "行政区地图" };
 const levels = ["国家级", "省级", "市级", "县级", "相关示例"];
 const MAX_ZOOM = 6;
 const PIN_DISTANCE = 23;
@@ -52,7 +54,8 @@ export function mountMap(root, dishes, keys, showCard, openingId) {
   for (const [kind, name] of Object.entries(onlineMapNames)) {
     if (keys[kind]) mapSwitch.add(new Option(name, kind));
   }
-  mapSwitch.parentElement.hidden = mapSwitch.options.length < 2;
+  mapSwitch.add(new Option(providerNames.geographic, "geographic"));
+  mapSwitch.parentElement.hidden = false;
 
   function buttonFor(place) {
     const selectedState = place.key === selected;
@@ -169,9 +172,9 @@ export function mountMap(root, dishes, keys, showCard, openingId) {
 
   function updateZoomControls() {
     const value = map ? map.getZoom() : zoom;
-    zoomOut.disabled = value <= (map ? 3 : 1);
-    zoomIn.disabled = value >= (map ? 16 : MAX_ZOOM);
-    zoomReadout.textContent = map ? `级别 ${Math.round(value)}` : `${Math.round(value * 100)}%`;
+    zoomOut.disabled = value <= (map ? (map.minZoom ?? 3) : 1);
+    zoomIn.disabled = value >= (map ? (map.maxZoom ?? 16) : MAX_ZOOM);
+    zoomReadout.textContent = map && !map.minZoom ? `级别 ${Math.round(value)}` : `${Math.round(value * 100)}%`;
   }
 
   function viewportCenter() {
@@ -274,10 +277,10 @@ export function mountMap(root, dishes, keys, showCard, openingId) {
     const fail = () => {
       if (!alive) return;
       showDefault();
-      result.textContent += ` · ${onlineMapNames[kind]}暂不可用`;
+      result.textContent += ` · ${providerNames[kind]}暂不可用`;
     };
     try {
-      const mount = await prepareOnlineMap(kind, keys[kind]);
+      const mount = await (kind === "geographic" ? prepareGeographicMap() : prepareOnlineMap(kind, keys[kind]));
       if (!alive) return;
       closeOnlineMap();
       const canvas = document.createElement("div");
@@ -286,8 +289,8 @@ export function mountMap(root, dishes, keys, showCard, openingId) {
       mapRegion.hidden = false;
       map = mount(canvas, updateZoomControls, fail);
       raster.hidden = true;
-      mapRegion.setAttribute("aria-label", onlineMapNames[kind]);
-      credit.textContent = `底图：${onlineMapNames[kind]}`;
+      mapRegion.setAttribute("aria-label", providerNames[kind]);
+      credit.textContent = kind === "geographic" ? "行政区边界：阿里云 DataV.GeoAtlas" : `底图：${providerNames[kind]}`;
       drawProviderPins(Boolean(province.value || search.value.trim()));
       updateZoomControls();
     } catch {
@@ -359,10 +362,8 @@ export function mountMap(root, dishes, keys, showCard, openingId) {
   resize.observe(raster);
   updateZoomControls();
   filter();
-  if (keys.tianditu) {
-    mapSwitch.value = "tianditu";
-    switchMap();
-  }
+  mapSwitch.value = keys.tianditu ? "tianditu" : "geographic";
+  switchMap();
   return () => {
     alive = false;
     clearTimeout(timer);

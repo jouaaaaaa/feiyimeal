@@ -198,12 +198,12 @@ class Handler(BaseHTTPRequestHandler):
                 hosts += " https://*.tianditu.gov.cn"
             policy = (
                 "default-src 'self'; script-src 'self' 'unsafe-eval'" + hosts +
-                "; style-src 'self' 'unsafe-inline'" + hosts + "; connect-src 'self'" + hosts +
+                "; style-src 'self' 'unsafe-inline'" + hosts + "; connect-src 'self' https://geo.datav.aliyun.com" + hosts +
                 "; img-src 'self' data: blob:" + hosts +
                 "; font-src 'self' data:" + hosts + "; worker-src 'self' blob:"
             )
         else:
-            policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+            policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://geo.datav.aliyun.com"
         self.send_header("Content-Security-Policy", policy + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
         self.end_headers()
         if self.command != "HEAD":
