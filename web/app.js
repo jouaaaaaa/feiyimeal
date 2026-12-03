@@ -245,7 +245,7 @@ function cook(item, recipe, id) {
         <strong>跟着学</strong><span>按提示一步步称料、下锅和装盘</span>
       </button>
       <button class="button kitchen-mode" type="button" data-mode="free" aria-pressed="false">
-        <strong>自由探索</strong><span>选任意工作台，反复试手法</span>
+        <strong>自由探索</strong><span>可跳步或顺着做，盛盘后看评分</span>
       </button>
     </div>
     <p class="scope-note">虚拟厨房按你的节奏推进。游戏里的档位和动作是演练，实做用时请看下方菜谱。切换模式会开启一轮新的练习。</p>
@@ -326,7 +326,7 @@ function saved() {
     const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "short" });
     target.innerHTML = `<ul class="history">${rows.map(row => `<li>
       <a class="text-link" href="#cook/${esc(row.dish)}">${esc(catalog.recipes[row.dish]?.label ?? byId.get(row.dish)?.name ?? row.dish)}</a>
-      <span>${row.total} 分</span><time datetime="${esc(row.time)}">${esc(dateFormat.format(new Date(row.time)))}</time>
+      <span>${row.total} 分${row.mode === "exploration" ? " · 自由探索" : ""}</span><time datetime="${esc(row.time)}">${esc(dateFormat.format(new Date(row.time)))}</time>
     </li>`).join("")}</ul>`;
   }).catch(() => { if (target.isConnected) target.textContent = "暂时无法加载记录，请刷新后重试。"; });
 }

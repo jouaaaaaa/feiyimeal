@@ -1,0 +1,43 @@
+import { api, esc } from "./common.js";
+import { EXPLORATION_VERSION, scoreExploration } from "./rules.js";
+
+export function showExplorationResult(section, recipe, dishId, attempt, answers, signal) {
+  const resultForUI = scoreExploration(recipe, answers);
+  section.hidden = false;
+  section.innerHTML = `<h3>自由探索评分 <strong data-total></strong></h3>
+    <div class="exploration-breakdown" data-breakdown></div>
+    <ul data-feedback></ul><p class="small muted" data-save role="status"></p>`;
+  const saveStatus = section.querySelector("[data-save]");
+
+  function draw(result) {
+    section.querySelector("[data-total]").textContent = `${result.total} / 100`;
+    section.querySelector("[data-breakdown]").innerHTML = [
+      ["amounts", "配比", 35], ["events", "烹调步骤", 40], ["technique", "手法", 25],
+    ].map(([key, label, max]) => `<span>${label}<strong>${result.breakdown[key]} / ${max}</strong></span>`).join("");
+    section.querySelector("[data-feedback]").innerHTML = result.feedback.length ?
+      result.feedback.map(({ text }) => `<li>${esc(text)}</li>`).join("") :
+      "<li>配比、顺序和手法都完成了。</li>";
+  }
+
+  async function save() {
+    saveStatus.textContent = "正在保存练习记录…";
+    try {
+      const saved = await api("/api/score", { attempt, dish: dishId, answers, version: EXPLORATION_VERSION });
+      if (!signal.aborted && section.isConnected) {
+        draw(saved.result);
+        saveStatus.textContent = "成绩已保存，可以在「我的收藏」查看。";
+      }
+    } catch {
+      if (signal.aborted || !section.isConnected) return;
+      saveStatus.textContent = "评分仍可查看。记录暂未保存。";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "chip";
+      retry.textContent = "重试保存";
+      retry.addEventListener("click", save, { once: true });
+      saveStatus.append(" ", retry);
+    }
+  }
+  draw(resultForUI);
+  save();
+}

@@ -16,7 +16,7 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from rules import RULESET_VERSION, score
+from rules import EXPLORATION_VERSION, RULESET_VERSION, score, score_exploration
 
 ROOT = Path(__file__).resolve().parent
 WEB = (ROOT / "web").resolve()
@@ -268,17 +268,18 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response({"ok": True})
         if route == "/api/catalog":
             return self.json_response({"dishes": DISHES, "recipes": RECIPES,
-                                       "version": RULESET_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0,
+                                       "version": RULESET_VERSION, "explorationVersion": EXPLORATION_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0,
                                        "amapKey": AMAP_KEY, "tiandituKey": TIANDITU_KEY})
         if route == "/api/history":
             player = self.player()
             with database() as db:
                 rows = db.execute(
-                    "SELECT dish, scored_at, result FROM attempts WHERE player=? ORDER BY scored_at DESC, rowid DESC LIMIT 25",
+                    "SELECT dish, scored_at, result, rules_version FROM attempts WHERE player=? ORDER BY scored_at DESC, rowid DESC LIMIT 25",
                     (player,),
                 ).fetchall()
             return self.json_response([{"dish": row["dish"], "time": row["scored_at"],
-                                        "total": json.loads(row["result"])["total"]} for row in rows])
+                                        "total": json.loads(row["result"])["total"],
+                                        "mode": "exploration" if row["rules_version"] == EXPLORATION_VERSION else "legacy"} for row in rows])
         if route == "/":
             path = WEB / "index.html"
         elif re.fullmatch(r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route):
@@ -308,20 +309,22 @@ class Handler(BaseHTTPRequestHandler):
         dish_id = body.get("dish")
         if not isinstance(dish_id, str) or dish_id not in RECIPES:
             raise RequestError(404, "找不到这个关卡")
-        if body.get("version") != RULESET_VERSION:
+        version = body.get("version")
+        if type(version) is not int or version not in (RULESET_VERSION, EXPLORATION_VERSION):
             raise RequestError(409, "关卡规则已更新，请刷新页面")
         with database() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT dish, result FROM attempts WHERE player=? AND attempt=?", (player, attempt)).fetchone()
+            row = db.execute("SELECT dish, result, rules_version FROM attempts WHERE player=? AND attempt=?", (player, attempt)).fetchone()
             if row:
-                if row["dish"] != dish_id:
+                if row["dish"] != dish_id or row["rules_version"] != version:
                     raise RequestError(409, "关卡记录与菜品不一致")
                 result = json.loads(row["result"])
             else:
-                result = score(RECIPES[dish_id], body.get("answers"))
+                calculate = score_exploration if version == EXPLORATION_VERSION else score
+                result = calculate(RECIPES[dish_id], body.get("answers"))
                 db.execute(
                     "INSERT INTO attempts (player,attempt,dish,rules_version,scored_at,result) VALUES (?,?,?,?,?,?)",
-                    (player, attempt, dish_id, RULESET_VERSION,
+                    (player, attempt, dish_id, version,
                      datetime.now(timezone.utc).isoformat(timespec="seconds"), json.dumps(result, ensure_ascii=False)),
                 )
                 db.execute(

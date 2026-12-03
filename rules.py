@@ -3,6 +3,7 @@
 from math import floor
 
 RULESET_VERSION = 1
+EXPLORATION_VERSION = 2
 HEAT_NAMES = {1: "小火", 2: "中火", 3: "大火"}
 
 
@@ -14,6 +15,21 @@ def bounded(value, minimum, maximum):
 
 def ratio(points, parts, maximum):
     return floor(maximum * sum(points) / parts + 0.5)
+
+
+def score_amounts(rules, amounts, feedback):
+    amount_points = []
+    for rule in rules:
+        value = bounded(amounts[rule["id"]], 0, rule["max"])
+        delta = value - rule["target"]
+        within = abs(delta) <= rule["tolerance"]
+        amount_points.append(1 if within else max(0, 1 - (abs(delta) - rule["tolerance"]) / max(1, rule["target"])))
+        if not within:
+            unit = rule.get("unit", "克")
+            low = rule["target"] - rule["tolerance"]
+            high = rule["target"] + rule["tolerance"]
+            feedback.append(dict(stage="称量", text=f"{rule['name']}称了 {value} {unit}，练习范围是 {low}–{high} {unit}。"))
+    return amount_points
 
 
 def score(recipe, answers):
@@ -40,18 +56,9 @@ def score(recipe, answers):
         actual[key] = (index, timestamp)
         last_time = timestamp
 
-    amount_points, seasoning_points, heat_points = [], [], []
+    seasoning_points, heat_points = [], []
     feedback = []
-    for rule in recipe["amounts"]:
-        value = bounded(amounts[rule["id"]], 0, rule["max"])
-        delta = value - rule["target"]
-        within = abs(delta) <= rule["tolerance"]
-        amount_points.append(1 if within else max(0, 1 - (abs(delta) - rule["tolerance"]) / max(1, rule["target"])))
-        if not within:
-            unit = rule.get("unit", "克")
-            low = rule["target"] - rule["tolerance"]
-            high = rule["target"] + rule["tolerance"]
-            feedback.append(dict(stage="称量", text=f"{rule['name']}称了 {value} {unit}，练习范围是 {low}–{high} {unit}。"))
+    amount_points = score_amounts(recipe["amounts"], amounts, feedback)
 
     for index, rule in enumerate(recipe["seasonings"]):
         hit = actual.get(rule["id"])
@@ -87,3 +94,48 @@ def score(recipe, answers):
         "heat": ratio(heat_points, len(recipe["heat"]), 30),
     }
     return dict(total=sum(categories.values()), breakdown=categories, feedback=feedback)
+
+def score_exploration(recipe, answers):
+    if not isinstance(answers, dict):
+        raise ValueError("缺少自由探索记录")
+    amounts, actions = answers.get("amounts"), answers.get("actions")
+    practice = ("prepared", "finished", "usedHeat")
+    if (not isinstance(amounts, dict) or amounts.keys() != {rule["id"] for rule in recipe["amounts"]} or
+            not isinstance(actions, list) or len(actions) > len(recipe["seasonings"]) or
+            any(type(answers.get(key)) is not bool for key in practice)):
+        raise ValueError("自由探索记录格式错误")
+    expected = [rule["id"] for rule in recipe["seasonings"]]
+    if any(not isinstance(key, str) or key not in expected for key in actions) or len(set(actions)) != len(actions):
+        raise ValueError("烹调操作记录有误")
+
+    feedback = []
+    amount_points = score_amounts(recipe["amounts"], amounts, feedback)
+    picked = {key: index for index, key in enumerate(actions)}
+    order_points = []
+    for index, rule in enumerate(recipe["seasonings"]):
+        at = picked.get(rule["id"])
+        order_points.append(0 if at is None else (1 if at == index else 0.5))
+        if at is None:
+            feedback.append(dict(stage="烹调", text=f"这次没有做「{rule['name']}」。"))
+        elif at != index:
+            feedback.append(dict(stage="烹调", text=f"参考顺序中，「{rule['name']}」在第 {index + 1} 步。"))
+
+    cold = recipe.get("station") == "prep"
+    technique = (15 if cold else 10) if answers["prepared"] else 0
+    technique += 10 if answers["finished"] else 0
+    if not answers["prepared"]:
+        feedback.append(dict(stage="手法", text="可以先练一次切配、拌料或揉压。"))
+    if not answers["finished"]:
+        feedback.append(dict(stage="手法", text="试试在烹调台对已下料的食材完成一次收尾手法。"))
+    if not cold:
+        if answers["usedHeat"]:
+            technique += 5
+        else:
+            feedback.append(dict(stage="手法", text="下料后可以开火、启用蒸锅或打开烤箱，再练一次锅里的操作。"))
+
+    breakdown = {
+        "amounts": ratio(amount_points, len(recipe["amounts"]), 35),
+        "events": ratio(order_points, len(expected), 40),
+        "technique": technique,
+    }
+    return dict(total=sum(breakdown.values()), breakdown=breakdown, feedback=feedback, mode="exploration")

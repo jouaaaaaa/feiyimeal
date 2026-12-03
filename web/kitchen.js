@@ -1,16 +1,19 @@
-import { esc } from "./common.js";
+import { esc, uuid } from "./common.js";
 import { createKitchenScene, stationNames } from "./kitchen-scene.js";
 import { HEAT_NAMES } from "./rules.js";
+import { showExplorationResult } from "./exploration-result.js";
 
-const stations = ["amount", "prep", "cook", "heat", "finish", "serve"];
-const names = { amount: "称量", prep: "备料手法", cook: "下料", heat: "档位", finish: "收尾手法", serve: "装盘" };
+const stations = ["amount", "prep", "cook", "serve"];
+const names = { amount: "称量", prep: "处理食材", cook: "烹调", serve: "装盘" };
+const advance = { amount: "去处理食材 →", prep: "去烹调 →" };
 const gestures = {
   cut: ["落刀", "在砧板上的食材处往下划 ↓"],
   press: ["揉压", "在备料台上横划 ↔"],
   mix: ["拌料", "沿备料碗横划 ↔"],
-  flip: ["颠锅", "沿锅面往上划 ↑"],
+  flip: ["翻炒", "沿锅面往上划 ↑"],
   stir: ["翻拌", "沿锅面横划 ↔"],
   brush: ["刷面", "在烤盘前横划 ↔"],
+  cover: ["合上蒸盖", "在蒸笼前横划 ↔"],
 };
 const coarseAmount = item => Math.max(1, Math.min(item.tolerance || 1, Math.round(item.target / 4)));
 const legacyStations = { luosifen: "pot", guilin: "pot", lanzhou: "pot", fensi: "pot", xiaolong: "steam", shaobing: "oven", shaxian: "pot", duck: "oven", mooncake: "oven", dezhou: "pot" };
@@ -34,7 +37,8 @@ export function mountKitchen(stage, dishId, recipe, mode) {
     <div class="kitchen-interface">
       <div class="kitchen-controls"></div>
       <p class="kitchen-status small" role="status"></p>
-    </div>`;
+    </div>
+    <section class="exploration-result" aria-label="练习结算" hidden></section>`;
 
   const view = stage.querySelector(".kitchen-view");
   const pins = stage.querySelector(".kitchen-pins");
@@ -44,15 +48,24 @@ export function mountKitchen(stage, dishId, recipe, mode) {
   const counter = stage.querySelector(".kitchen-counter");
   const title = stage.querySelector("h2");
   const nav = stage.querySelector(".kitchen-stations");
+  const result = stage.querySelector(".exploration-result");
   const applianceName = stationNames[station] ?? "工作台";
   const amounts = new Map(recipe.amounts.map(item => [item.id, 0]));
   const added = [];
+  const actions = [];
+  let prepMoves = 0;
   const practiced = new Set();
   const cuttable = recipe.amounts.find(item => /肉|鱼|姜|葱|蒜|豆腐|笋|菜|芋|萝卜/.test(item.name));
   const order = recipe.seasonings;
   let active = "amount";
   let picked = recipe.amounts[0];
-  let dial = 0;
+  let heating = false;
+  let fireLevel = 2;
+  let usedHeat = false;
+  const heater = station === "oven" ? ["启动烤箱", "关闭烤箱"] :
+    station === "steam" ? ["开始加热蒸笼", "关闭蒸笼加热"] : ["开火", "关火"];
+  const hasFlame = station === "wok" || station === "pot";
+  const finish = ({ wok: "flip", oven: "brush", steam: "cover", prep: "press" }[station] ?? "stir");
   let plated = false;
   let scene;
 
@@ -62,9 +75,14 @@ export function mountKitchen(stage, dishId, recipe, mode) {
     return `${item.name} ${item.target} ${item.unit ?? "克"}`;
   }
 
-  function drill() {
-    return active === "prep" ? (["oven", "steam", "prep"].includes(station) ? "press" : cuttable ? "cut" : "mix")
-      : ({ wok: "flip", oven: "brush", prep: "press" }[station] ?? "stir");
+  function prepGesture() {
+    return ["oven", "steam", "prep"].includes(station) ? "press" : cuttable ? "cut" : "mix";
+  }
+
+  function portion(id) {
+    const action = order.findIndex(item => item.id === id);
+    const matched = recipe.amounts.find(item => order[action]?.name.includes(item.name));
+    return (matched ?? recipe.amounts[action % recipe.amounts.length]).name;
   }
 
   function nextIngredient() {
@@ -73,8 +91,8 @@ export function mountKitchen(stage, dishId, recipe, mode) {
 
   function goalReached() {
     if (active === "amount") return !nextIngredient();
-    if (active === "cook") return added.length === order.length;
-    if (active === "heat") return dial > 0;
+    if (active === "cook") return Boolean(added.length) &&
+      (!guided || added.length === order.length && practiced.has("finish"));
     return practiced.has(active);
   }
 
@@ -84,14 +102,14 @@ export function mountKitchen(stage, dishId, recipe, mode) {
 
   function fallbackScene() {
     const methods = {};
-    for (const method of ["select", "setSample", "motion", "addPortion", "turn", "serve", "skillMove", "dispose"]) {
+    for (const method of ["select", "setSample", "motion", "addPortion", "stirCook", "turn", "serve", "skillMove", "dispose"]) {
       methods[method] = () => {};
     }
     return {
       ...methods,
       configure(kind, _, items) {
         const marker = kind === "amount" ? { id: "scale", name: "电子秤加量" }
-          : kind === "heat" || kind === "events" ? { id: "station", name: applianceName } : null;
+          : null;
         pins.innerHTML = [...items, ...(marker ? [marker] : [])].map(item => button(item.id, item.name)).join("");
       },
       skill() { pins.replaceChildren(); },
@@ -119,29 +137,27 @@ export function mountKitchen(stage, dishId, recipe, mode) {
         : "用量已经称好，可以开始处理食材。"
         : "选择食材碗，拖到秤上或点加减。对照菜谱也可以自己试配。";
     }
-    if (active === "prep" || active === "finish") {
-      const [name, action] = gestures[drill()];
-      return guided && practiced.has(active) ? `已完成${name}练习。` : `${action}，或点「做一次${name}」。按自己的节奏练习。`;
+    if (active === "prep") {
+      const [name, action] = gestures[prepGesture()];
+      return practiced.has("prep") ? `已完成${name}，可以去烹调。`
+        : `${action}，或点「做一次${name}」。`;
     }
     if (active === "cook") {
       const next = order[added.length];
-      return guided ? next
-        ? `第 ${added.length + 1} 步 · ${next.name}。点亮起来的操作，或拖到${applianceName}。`
-        : "按顺序完成下料。下一步观察模拟档位。"
-        : `把操作卡拖到${applianceName}或直接点选。可以改变顺序或重复练习。`;
+      const [name, action] = gestures[finish];
+      if (!guided) return `可以直接点操作，或把食材拖到${applianceName}。下料后${action.replace(/\s[↑↔]$/, "")}，也可以点「${name}」。`;
+      const heatHint = !isPrep && !usedHeat && !heating ? `可点「${heater[0]}」观察加热效果。 ` : "";
+      if (next) return `${heatHint}下一项 · ${next.name}。点亮起的操作，或拖到${applianceName}。`;
+      return practiced.has("finish") ? "下料和手法练习已经完成，可以盛盘。"
+        : `${heatHint}下料已完成。${action}，或点「${name}」收尾。`;
     }
-    if (active === "heat") {
-      return isPrep ? "转动工序拨盘，观察工作台状态。"
-        : "转动旋钮或选择档位，观察火光、蒸汽或烤炉变化。这里是示意档位，实做请看菜谱。";
-    }
-    return guided && plated ? "已完成这道菜的操作演练。下厨时可重新打开菜谱作为参考。"
-      : "点「装盘」看看完成效果。真实火候和用时请查阅菜谱。";
+    return guided ? "已完成操作演练。实做火力和时间请参考菜谱。" : "已把这轮的食材盛盘，下方可以查看得分和改进建议。";
   }
 
   function refresh() {
     direction.textContent = guideText();
     const next = controls.querySelector('[data-action="next"]');
-    if (next) next.disabled = !goalReached();
+    if (next) next.disabled = guided && !goalReached();
     if (active === "amount") {
       const value = amounts.get(picked.id);
       counter.textContent = `${value} ${picked.unit ?? "克"}`;
@@ -153,7 +169,9 @@ export function mountKitchen(stage, dishId, recipe, mode) {
       const exact = controls.querySelector('[data-action="weigh"]');
       if (exact) exact.disabled = value === picked.target;
     } else if (active === "cook") {
-      counter.textContent = guided ? `${added.length} / ${order.length}` : "";
+      const count = actions.length;
+      counter.textContent = `${count} / ${order.length} 项`;
+      scene.turn(heating ? fireLevel : 0, heating);
       const nextAction = guided ? order[added.length] : undefined;
       scene.select(nextAction?.id);
       const action = controls.querySelector('[data-action="guided-cook"]');
@@ -161,9 +179,19 @@ export function mountKitchen(stage, dishId, recipe, mode) {
         action.disabled = !nextAction;
         action.textContent = nextAction ? `操作 · ${nextAction.name}` : "下料完成";
       }
-    } else if (active === "heat") {
-      counter.textContent = dial ? (isPrep ? `${dial} 档` : HEAT_NAMES[dial]) : "待设置";
-      scene.turn(dial, Boolean(dial && !isPrep));
+      const heat = controls.querySelector('[data-action="heat-toggle"]');
+      if (heat) {
+        heat.textContent = heater[Number(heating)];
+        heat.setAttribute("aria-pressed", heating);
+      }
+      const fire = controls.querySelector("[data-fire-level]");
+      if (fire) {
+        fire.disabled = !heating;
+        fire.value = String(fireLevel);
+      }
+      controls.querySelector('[data-action="cook-technique"]').disabled = !added.length;
+      controls.querySelector('[data-action="plate"]').disabled = !goalReached();
+      if (!isPrep) view.dataset.heating = heating ? "on" : "off";
     }
   }
 
@@ -172,10 +200,11 @@ export function mountKitchen(stage, dishId, recipe, mode) {
     title.textContent = guided ? `第 ${stations.indexOf(active) + 1} 步 · ${names[active]}` : names[active];
     nav.innerHTML = stations.map((id, index) => {
       const current = id === active;
-      return guided ? `<span${current ? ' aria-current="step"' : ""}>${index + 1}. ${names[id]}</span>`
+      return guided || plated || id === "serve" ? `<span${current ? ' aria-current="step"' : ""}>${index + 1}. ${names[id]}</span>`
         : `<button type="button" aria-pressed="${current}" data-action="station:${id}">${names[id]}</button>`;
     }).join("");
     view.dataset.phase = active;
+    delete view.dataset.heating;
     stage.querySelector(".kitchen-station").textContent = ["amount", "prep"].includes(active) ? "备料台" : active === "serve" ? "出菜口" : applianceName;
     counter.textContent = "";
     let buttons = "";
@@ -185,32 +214,33 @@ export function mountKitchen(stage, dishId, recipe, mode) {
     } else if (active === "cook") {
       scene.configure("events", station, order);
       for (const id of added) {
-        const name = order.find(item => item.id === id).name;
-        scene.addPortion(name);
+        scene.addPortion(portion(id));
         if (guided) scene.markUsed(id);
       }
-      buttons = guided ? button("guided-cook", "") : button("clear", "清空工作台");
-    } else if (active === "heat") {
-      scene.configure("heat", station, []);
-      buttons = [1, 2, 3].map(value => button(`heat:${value}`, isPrep ? `${value} 档` : HEAT_NAMES[value])).join("");
+      if (!isPrep) buttons += button("heat-toggle", heater[Number(heating)]);
+      if (hasFlame) buttons += `<label class="kitchen-fire">火力（演练）
+        <select class="input" data-fire-level>${[1, 2, 3].map(level =>
+          `<option value="${level}">${HEAT_NAMES[level]}</option>`).join("")}</select></label>`;
+      if (guided) buttons += button("guided-cook", "");
+      else buttons += button("clear-pot", "清锅重来");
+      buttons += button("cook-technique", gestures[finish][0]) + button("plate", guided ? "盛盘" : "盛盘并评分", "primary");
     } else if (active === "serve") {
-      if (plated) scene.serve(recipe.amounts.map(item => item.name), station === "oven");
-      else scene.configure("serve-ready", station, []);
-      buttons = plated ? button("restart", "重新练习") : button("plate", "装盘", "primary");
+      scene.serve(added.map(portion), station === "oven");
+      buttons = button("restart", "再做一次", "primary");
     } else {
       scene.configure("events", station, []);
-      scene.skill(drill(), (cuttable ?? recipe.amounts[0]).name);
-      buttons = button("gesture", `做一次${gestures[drill()][0]}`);
+      scene.skill(prepGesture(), (cuttable ?? recipe.amounts[0]).name);
+      for (let i = 0; i < prepMoves; i++) scene.skillMove(true);
+      buttons = button("gesture", `做一次${gestures[prepGesture()][0]}`);
     }
-    if (guided) {
-      if (active !== "amount") buttons += button("back", "上一步");
-      if (active !== "serve") buttons += button("next", "下一步 →", "primary");
-    }
+    if (active !== "amount" && !plated) buttons += button("back", "上一步");
+    if (advance[active]) buttons += button("next", advance[active], "primary");
     controls.innerHTML = buttons;
     refresh();
   }
 
   function jump(id) {
+    if (id === active) return;
     active = id;
     if (guided && active === "amount") picked = nextIngredient() ?? picked;
     render();
@@ -245,44 +275,101 @@ export function mountKitchen(stage, dishId, recipe, mode) {
         else refresh();
       }
     } else if (active === "cook") {
-      if (id === "station") return;
+      if (id === "station" || id === "gesture") {
+        tryTechnique(finish, vector, "finish");
+        return;
+      }
+      if (id === "heat-toggle") {
+        heating = !heating;
+        if (heating && added.length) usedHeat = true;
+        refresh();
+        status.textContent = heating ? "设备已开启（模拟）" : "设备已关闭";
+        return;
+      }
       const item = order.find(candidate => candidate.id === id);
       if (!item) return;
       if (guided && item !== order[added.length]) {
         status.textContent = `先做「${order[added.length]?.name ?? "下一步"}」。`;
         return;
       }
-      if (added.length < 12 || guided) added.push(id);
-      scene.motion(id, item.name);
-      scene.addPortion(item.name);
+      if (!actions.includes(id)) {
+        practiced.delete("finish");
+        actions.push(id);
+      }
+      if (added.length < 12) added.push(id);
+      else if (!added.includes(id)) added[added.length - 1] = id;
+      if (heating) usedHeat = true;
+      scene.motion(id, portion(id));
+      scene.addPortion(portion(id));
       if (guided) scene.markUsed(id);
       status.textContent = `已操作 · ${item.name}`;
       refresh();
-    } else if (active === "heat" && id === "station") {
-      dial = dial % 3 + 1;
-      refresh();
-    } else if ((active === "prep" || active === "finish") && id === "gesture") {
-      const kind = drill();
-      const horizontal = !["cut", "flip"].includes(kind);
-      const accepted = !vector || (horizontal ? Math.abs(vector.dx) > Math.abs(vector.dy) :
-        (kind === "cut" ? vector.dy : -vector.dy) > Math.abs(vector.dx) * .7);
-      scene.skillMove(accepted);
-      if (accepted) practiced.add(active);
-      status.textContent = accepted ? `${gestures[kind][0]}完成，可以再试一次。` : gestures[kind][1];
-      refresh();
+    } else if (active === "prep" && id === "gesture") {
+      tryTechnique(prepGesture(), vector, "prep");
     }
+  }
+
+  function tryTechnique(kind, vector, step) {
+    if (step === "finish" && !added.length) {
+      status.textContent = "先加一项食材，再操作锅里的食材。";
+      return;
+    }
+    const horizontal = !["cut", "flip"].includes(kind);
+    const accepted = !vector || typeof vector === "boolean" ||
+      (horizontal ? Math.abs(vector.dx) > Math.abs(vector.dy) :
+        (kind === "cut" ? vector.dy : -vector.dy) > Math.abs(vector.dx) * .7);
+    if (step === "prep") {
+      scene.skillMove(accepted);
+      if (accepted) prepMoves = Math.min(6, prepMoves + 1);
+    }
+    else if (accepted) scene.stirCook(kind);
+    if (accepted) {
+      practiced.add(step);
+      if (step === "finish" && heating) usedHeat = true;
+    }
+    status.textContent = accepted ? `已完成${gestures[kind][0]}。` : gestures[kind][1];
+    refresh();
+  }
+
+  function plate() {
+    if (!goalReached()) return;
+    heating = false;
+    plated = true;
+    jump("serve");
+    if (guided) return;
+    result.hidden = false;
+    const round = document.createElement("div");
+    result.replaceChildren(round);
+    showExplorationResult(round, recipe, dishId, uuid(), {
+      amounts: Object.fromEntries(amounts),
+      actions: [...actions],
+      prepared: practiced.has("prep"),
+      finished: practiced.has("finish"),
+      usedHeat,
+    }, events.signal);
+    const heading = round.querySelector("h3");
+    heading.tabIndex = -1;
+    heading.focus();
   }
 
   function reset() {
     for (const id of amounts.keys()) amounts.set(id, 0);
-    added.length = 0;
+    added.length = actions.length = prepMoves = 0;
     practiced.clear();
     picked = recipe.amounts[0];
-    dial = 0;
+    heating = usedHeat = false;
+    fireLevel = 2;
+    result.hidden = true;
+    result.replaceChildren();
     plated = false;
     jump("amount");
   }
 
+  controls.addEventListener("change", event => {
+    if (!event.target.matches("[data-fire-level]") || !heating) return;
+    fireLevel = Number(event.target.value);
+    refresh();
+  }, { signal: events.signal });
   stage.addEventListener("click", event => {
     const node = event.target.closest("button");
     if (!node) return;
@@ -295,17 +382,23 @@ export function mountKitchen(stage, dishId, recipe, mode) {
     const action = node.dataset.action;
     if (!action) return;
     if (action.startsWith("station:")) { jump(action.slice(8)); return; }
-    if (action.startsWith("heat:")) { dial = Number(action.slice(5)); refresh(); return; }
     switch (action) {
       case "plus": changeAmount(1); break;
       case "minus": changeAmount(-1); break;
       case "weigh": weigh(picked.target); break;
       case "guided-cook": interact(order[added.length]?.id); break;
       case "back": jump(stations[stations.indexOf(active) - 1]); break;
-      case "next": if (goalReached()) jump(stations[stations.indexOf(active) + 1]); break;
-      case "plate": plated = true; render(); break;
+      case "next": if (!guided || goalReached()) jump(stations[stations.indexOf(active) + 1]); break;
+      case "plate": plate(); break;
+      case "cook-technique": tryTechnique(finish, undefined, "finish"); break;
       case "restart": reset(); break;
-      case "clear": added.length = 0; render(); break;
+      case "clear-pot":
+        added.length = actions.length = 0;
+        usedHeat = false;
+        practiced.delete("finish");
+        render();
+        status.textContent = "已清锅，备好的食材仍在。";
+        break;
       default: interact(action);
     }
   }, { signal: events.signal });

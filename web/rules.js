@@ -4,18 +4,22 @@ function section(points, maximum) {
   return Math.round(maximum * points.reduce((a, b) => a + b, 0) / points.length);
 }
 
-// Keep these rules aligned with rules.py. The server independently scores the attempt.
-export function score(recipe, answers) {
-  const feedback = [];
-  const mark = (stage, text) => feedback.push({ stage, text });
-  const amounts = recipe.amounts.map(rule => {
-    const value = answers.amounts[rule.id];
+function amountPoints(rules, amounts, mark) {
+  return rules.map(rule => {
+    const value = amounts[rule.id];
     const distance = Math.abs(value - rule.target);
     if (distance <= rule.tolerance) return 1;
     const unit = rule.unit ?? "克";
     mark("称量", `${rule.name}称了 ${value} ${unit}，练习范围是 ${rule.target - rule.tolerance}–${rule.target + rule.tolerance} ${unit}。`);
     return Math.max(0, 1 - (distance - rule.tolerance) / Math.max(1, rule.target));
   });
+}
+
+// Keep these rules aligned with rules.py. The server independently scores the attempt.
+export function score(recipe, answers) {
+  const feedback = [];
+  const mark = (stage, text) => feedback.push({ stage, text });
+  const amounts = amountPoints(recipe.amounts, answers.amounts, mark);
   const events = recipe.seasonings.map((rule, index) => {
     const at = answers.events.findIndex(event => event.id === rule.id);
     if (at < 0) {
@@ -42,9 +46,39 @@ export function score(recipe, answers) {
   return { breakdown, feedback, total: Object.values(breakdown).reduce((a, b) => a + b, 0) };
 }
 
+export const EXPLORATION_VERSION = 2;
+
+export function scoreExploration(recipe, answers) {
+  const feedback = [];
+  const mark = (stage, text) => feedback.push({ stage, text });
+  const amounts = amountPoints(recipe.amounts, answers.amounts, mark);
+  const order = new Map(answers.actions.map((id, index) => [id, index]));
+  const events = recipe.seasonings.map((rule, index) => {
+    const at = order.get(rule.id);
+    if (at === undefined) {
+      mark("烹调", `这次没有做「${rule.name}」。`);
+      return 0;
+    }
+    if (at === index) return 1;
+    mark("烹调", `参考顺序中，「${rule.name}」在第 ${index + 1} 步。`);
+    return .5;
+  });
+  const cold = recipe.station === "prep";
+  let technique = answers.prepared ? (cold ? 15 : 10) : 0;
+  if (answers.finished) technique += 10;
+  if (!answers.prepared) mark("手法", "可以先练一次切配、拌料或揉压。");
+  if (!answers.finished) mark("手法", "试试在烹调台对已下料的食材完成一次收尾手法。");
+  if (!cold) {
+    if (answers.usedHeat) technique += 5;
+    else mark("手法", "下料后可以开火、启用蒸锅或打开烤箱，再练一次锅里的操作。");
+  }
+  const breakdown = { amounts: section(amounts, 35), events: section(events, 40), technique };
+  return { total: Object.values(breakdown).reduce((sum, value) => sum + value, 0), breakdown, feedback, mode: "exploration" };
+}
+
 export function ruleComment(dish, result) {
   return {
     kind: "rules",
-    text: (result.feedback[0]?.text ?? "这一轮的称量、操作和火候都在练习范围内。") + " " + dish.note,
+    text: (result.feedback[0]?.text ?? (result.mode === "exploration" ? "这轮的配比、烹调顺序和手法都完成得很好。" : "这一轮的称量、操作和火候都在练习范围内。")) + " " + dish.note,
   };
 }

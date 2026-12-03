@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 import app
-from rules import score
+from rules import score, score_exploration
 
 
 def perfect(recipe):
@@ -51,6 +51,22 @@ class Scoring(unittest.TestCase):
         answers["amounts"]["peanut"] = True
         with self.assertRaises(ValueError):
             score(recipe, answers)
+
+
+    def test_exploration_scores_actions_without_time(self):
+        for key in ("book-103", "book-616"):
+            recipe = app.RECIPES[key]
+            answers = {"amounts": perfect(recipe)["amounts"],
+                       "actions": [item["id"] for item in recipe["seasonings"]],
+                       "prepared": True, "finished": True, "usedHeat": key != "book-616"}
+            self.assertEqual(score_exploration(recipe, answers)["total"], 100)
+            answers["actions"].reverse()
+            result = score_exploration(recipe, answers)
+            self.assertLess(result["total"], 100)
+            self.assertNotIn("秒", json.dumps(result, ensure_ascii=False))
+            answers["actions"][0] = answers["actions"][1]
+            with self.assertRaises(ValueError):
+                score_exploration(recipe, answers)
 
 
 class Api(unittest.TestCase):
@@ -128,6 +144,23 @@ class Api(unittest.TestCase):
         self.assertEqual(result["result"]["total"], 100)
         self.assertEqual(self.request("/api/history")[0]["dish"], key)
         self.assertEqual(self.request("/api/comment", {"attempt": attempt})["kind"], "rules")
+
+    def test_free_exploration_and_legacy_history_are_distinguishable(self):
+        original = self.submission()
+        self.request("/api/score", original)
+        key = "book-103"
+        recipe = app.RECIPES[key]
+        data = {"attempt": str(uuid4()), "dish": key, "version": 2,
+                "answers": {"amounts": perfect(recipe)["amounts"], "actions": [part["id"] for part in recipe["seasonings"]],
+                            "prepared": True, "finished": True, "usedHeat": True}}
+        first = self.request("/api/score", data)
+        self.assertEqual(first["result"]["total"], 100)
+        self.assertEqual(self.request("/api/score", data), first)
+        self.assertEqual([row["mode"] for row in self.request("/api/history")], ["exploration", "legacy"])
+        data["version"] = 1
+        with self.assertRaises(HTTPError) as conflict:
+            self.request("/api/score", data)
+        self.assertEqual(conflict.exception.code, 409)
 
     def test_optional_ai_is_cached_and_quota_uses_fallback(self):
         first, second = self.submission(), self.submission()
