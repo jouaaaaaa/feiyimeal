@@ -48,7 +48,7 @@ sudo systemctl status xunwei-feiyi --no-pager
 
 1. 登录[天地图开发者控制台](https://console.tianditu.gov.cn/api/key)，申请浏览器端 Key，并按控制台要求将网站实际域名加入白名单。
 2. 编辑 `/etc/xunwei-feiyi.env`，加上 `XUNWEI_TIANDITU_KEY=你的浏览器端Key`，然后执行 `sudo systemctl restart xunwei-feiyi`。
-3. 打开美食地图，在底图菜单选择「天地图」。确认路网、地名和地点标记可见，点开标记后能显示本地项目介绍。放大后的地名与街道由天地图提供，项目点位仍表示大致申报地或代表性传承地。
+3. 打开美食地图，页面会默认加载天地图。确认路网、地名和地点标记可见，点开标记后能显示本地项目介绍。底图菜单可切回标准地图。放大后的地名与街道由天地图提供，项目点位仍表示大致申报地或代表性传承地。
 
 天地图 SDK 从天地图的 HTTPS 服务加载。应用会把浏览器端 Key 下发给地图页面，配置时使用域名白名单限制其使用范围。
 

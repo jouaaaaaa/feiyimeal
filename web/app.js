@@ -194,7 +194,7 @@ function map(id) {
           <div id="map-frame"><img src="/assets/china-standard.jpg" alt="中国标准地图" fetchpriority="high" draggable="false" width="1601" height="1887">
             <div id="map-pins" aria-label="非遗所在地"></div></div>
         </div>
-        <div id="live-map" hidden role="region" aria-label="高德地图"></div>
+        <div id="live-map" hidden role="region" aria-label="在线地图"></div>
         <div class="map-bottom">
           <p class="small muted" id="map-credit">底图：自然资源部标准地图 · 审图号 GS(2023)2762号</p>
           <label class="map-provider-label" hidden>地图底图 <select id="map-provider"><option value="standard">标准地图</option></select></label>

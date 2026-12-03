@@ -84,7 +84,7 @@ function mountTianditu(container, onZoom) {
   const T = window.T;
   const map = new T.Map(container.id, { minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM });
   const point = ([longitude, latitude]) => new T.LngLat(longitude, latitude);
-  const reset = () => map.centerAndZoom(point(CHINA_CENTER), INITIAL_ZOOM);
+  const reset = () => map.centerAndZoom(point(CHINA_CENTER), container.clientWidth < 550 ? MIN_ZOOM : INITIAL_ZOOM);
   reset();
   map.enableScrollWheelZoom();
   map.addEventListener("zoomend", onZoom);

@@ -286,6 +286,7 @@ export function mountMap(root, dishes, keys, showCard, openingId) {
       mapRegion.hidden = false;
       map = mount(canvas, updateZoomControls, fail);
       raster.hidden = true;
+      mapRegion.setAttribute("aria-label", onlineMapNames[kind]);
       credit.textContent = `底图：${onlineMapNames[kind]}`;
       drawProviderPins(Boolean(province.value || search.value.trim()));
       updateZoomControls();
@@ -358,6 +359,10 @@ export function mountMap(root, dishes, keys, showCard, openingId) {
   resize.observe(raster);
   updateZoomControls();
   filter();
+  if (keys.tianditu) {
+    mapSwitch.value = "tianditu";
+    switchMap();
+  }
   return () => {
     alive = false;
     clearTimeout(timer);
