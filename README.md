@@ -14,13 +14,13 @@ python3 app.py
 
 ## 宝塔部署
 
-宝塔的软件商店安装并启动 Nginx 后，把下列命令中的 `food.example.com` 换成自己已解析的域名。在宝塔终端执行即可安装应用、绑定域名，并开启每 5 分钟一次的 GitHub 自动更新。
+宝塔的软件商店安装并启动 Nginx 后，把命令中的域名和邮箱换成自己的。脚本安装应用、申请 Let's Encrypt 证书、配置 HTTPS 和续期，并每 5 分钟检查 GitHub 更新。`--agree-tos` 表示同意 [Let's Encrypt 服务条款](https://letsencrypt.org/repository/)。
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-baota.sh | sudo bash -s -- --domain food.example.com
+curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-baota.sh | sudo bash -s -- --domain food.example.com --email admin@example.com --agree-tos
 ```
 
-[完整部署手册](docs/BAOTA.md) 包含 HTTPS、已有站点升级、日志和备份操作。
+[完整部署手册](docs/BAOTA.md) 包含自带证书、已有站点升级、日志和备份操作。
 
 ## 平台功能
 

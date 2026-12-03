@@ -1,0 +1,10 @@
+[Unit]
+Description=Renew the Feiyimeal TLS certificate
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/xunwei-feiyi/bin/renew-cert.sh
+TimeoutStartSec=10min
+UMask=0077

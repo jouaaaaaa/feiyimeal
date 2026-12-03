@@ -2,46 +2,48 @@
 
 ## 1. 准备服务器
 
-建议使用 Ubuntu 22.04、24.04 或其他带 systemd 的 Linux。软件商店安装 Nginx。域名添加一条 A 记录指向服务器公网 IPv4，按需添加 AAAA 记录。服务器安全组和防火墙放行 80、443。中国大陆服务器使用自有域名时，按服务商要求办理接入和备案。
+建议使用 Ubuntu 22.04、24.04 或带 systemd 的 Debian 12。宝塔 Nginx 需要已经安装并启动。域名的 A 记录指向服务器公网 IPv4。有 AAAA 记录时也要指向这台服务器，并确认 IPv6 可达。服务器安全组和防火墙放行 TCP 80 和 443。中国大陆服务器按服务商要求办理接入和备案。
 
-Ubuntu 或 Debian 的服务端依赖可这样安装。
+下载命令需要 `curl`。Debian / Ubuntu 上，脚本会用 APT 补齐缺少的 Python、Git、util-linux、Certbot 等依赖。Python 至少为 3.10。应用监听 `127.0.0.1:8088`，使用 SQLite，无需配置数据库账号。其他发行版若缺依赖，先用本机的包管理器安装。
 
-```bash
-sudo apt-get update && sudo apt-get install -y python3 git curl
-```
+## 2. 一键安装应用、绑定域名和申请 HTTPS
 
-检查 `/usr/bin/python3 --version` 至少为 3.10。安装脚本使用本地端口 8088，只监听 `127.0.0.1`。宝塔终端若以 root 运行，可以省略 `sudo`。部署不需要配置数据库账号。
-
-## 2. 一键安装和绑定域名
-
-在宝塔终端执行，把 `food.example.com` 改成已解析到服务器的实际域名。
+在宝塔终端执行。替换域名和邮箱。命令中的 `--agree-tos` 表示你同意 [Let's Encrypt 的服务条款](https://letsencrypt.org/repository/)。
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-baota.sh | sudo bash -s -- --domain food.example.com
+curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-baota.sh | sudo bash -s -- --domain food.example.com --email admin@example.com --agree-tos
 ```
 
-脚本安装应用，通过宝塔的 Nginx 站点配置目录绑定域名并校验反代，随后启动 GitHub 自动更新。默认访问 `http://food.example.com`。新站点配置写在 `/www/server/panel/vhost/nginx/xunwei-feiyi.conf`，直接由 Nginx 管理，宝塔「网站」列表无需再创建重复站点。脚本会拒绝覆盖其他站点或有手动改动的配置。使用 IPv4 的 A 记录即可。
+脚本安装应用，并用 Certbot 的 HTTP-01 验证申请证书。验证完成后，脚本启用 HTTPS、配置 HTTP 跳转，并启用证书续期和 GitHub 自动更新。续期成功后会校验并重载宝塔 Nginx。HTTP-01 首次签发和续期都需要公网 80 保持开放。
 
-版本目录为 `/opt/xunwei-feiyi/releases/`，活动版本链接为 `/opt/xunwei-feiyi/current`。数据库在 `/var/lib/xunwei-feiyi`，应用配置在 `/etc/xunwei-feiyi.env`。可以检查：
+新站点配置位于 `/www/server/panel/vhost/nginx/xunwei-feiyi.conf`，由宝塔 Nginx 直接加载。无需在宝塔网站列表创建同名站点。脚本会保留其他站点和手动改过的配置。遇到同名站点时，可按第 5 节开启自动更新。脚本管理的旧 HTTP 站点可直接用同一域名重跑本节命令，升级到 HTTPS。
+
+版本目录为 `/opt/xunwei-feiyi/releases/`，活动版本链接为 `/opt/xunwei-feiyi/current`。数据库在 `/var/lib/xunwei-feiyi`，应用配置在 `/etc/xunwei-feiyi.env`。检查部署和两个定时任务：
 
 ```bash
-curl -fsS http://food.example.com/api/health
-sudo systemctl status xunwei-feiyi --no-pager
+curl -fsS https://food.example.com/api/health
+systemctl list-timers 'xunwei-feiyi-*.timer'
 ```
 
-健康接口应返回 `{"ok":true}`。已通过宝塔创建反向代理的旧部署，按第 5 节接入自动更新。
+## 3. 自带证书、证书排查与 HTTP 选项
 
-## 3. HTTPS
-
-有该域名已签发的证书时，在安装命令里加上 `--cert` 和 `--key`，指向本机的证书链与私钥。脚本配置 443 并将 HTTP 重定向到 HTTPS。
+已有证书时，可用 `--cert` 和 `--key` 提供服务器上的绝对路径。证书续期由签发这份证书的工具负责。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-baota.sh | sudo bash -s -- --domain food.example.com --cert /etc/letsencrypt/live/food.example.com/fullchain.pem --key /etc/letsencrypt/live/food.example.com/privkey.pem
 ```
 
-证书的签发和续期由现有证书工具管理。证书续期后重载宝塔 Nginx，以载入新证书。通过宝塔面板管理的旧站点可继续从该站点的「SSL」界面管理证书。
+只填 `--domain` 的首次安装使用 HTTP。如果同一域名已有脚本管理的 HTTPS 配置，重跑时会复用当前证书。证书申请失败时，安装脚本会恢复原先的 Nginx 配置。
 
-[宝塔官方反向代理文档](https://docs.bt.cn/user-guide/site/reverse-proxy)
+自动签发的证书和续期配置存放在 `/etc/xunwei-feiyi-acme/`，日志位于 `/var/lib/xunwei-feiyi-acme/logs/`。验证续期或手动触发：
+
+```bash
+sudo /opt/xunwei-feiyi/bin/renew-cert.sh --dry-run
+sudo systemctl start xunwei-feiyi-cert-renew.service
+sudo journalctl -u xunwei-feiyi-cert-renew.service -n 50 --no-pager
+```
+
+[Let's Encrypt HTTP-01 文档](https://letsencrypt.org/docs/challenge-types/#http-01-challenge) · [宝塔官方反向代理文档](https://docs.bt.cn/user-guide/site/reverse-proxy)
 
 ## 4. 打开地图和 AI 点评
 
