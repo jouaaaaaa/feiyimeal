@@ -13,6 +13,19 @@ activated=0
 previous_release=""
 previous_unit=""
 
+application_only=0
+commit=""
+if [[ "${1:-}" == "--application" && "$#" == 3 ]]; then
+  application_only=1
+  source_dir="$2"
+  commit="$3"
+elif [[ "${1:-}" == "--commit" && "$#" == 2 ]]; then
+  commit="$2"
+elif (( $# )); then
+  printf '用法：sudo bash install.sh\n' >&2
+  exit 2
+fi
+
 die() { printf '%s\n' "$*" >&2; exit 1; }
 
 cleanup() {
@@ -24,7 +37,13 @@ trap cleanup EXIT
 
 [[ "$EUID" == 0 ]] || die "请运行 sudo bash install.sh。"
 [[ -d /run/systemd/system ]] || die "此脚本需要由 systemd 管理的 Linux；本地可使用 python3 app.py。"
-[[ -f "$source_dir/app.py" && -f "$source_dir/deploy/$service.service" ]] || die "请先解压源代码或用 git clone 获取完整目录。"
+[[ -f "$source_dir/app.py" ]] || die "缺少应用源文件。"
+[[ -z "$commit" || "$commit" =~ ^[a-f0-9]{40}$ ]] || die "无效的 Git 提交。"
+if (( application_only )); then
+  [[ -f "$unit_file" && -L "$target/current" ]] || die "请先进行完整安装。"
+else
+  [[ -f "$source_dir/deploy/$service.service" ]] || die "缺少 systemd 服务文件。"
+fi
 [[ -x /usr/bin/python3 ]] && /usr/bin/python3 -c 'import sys; raise SystemExit(sys.version_info < (3, 10))' ||
   die "请安装 /usr/bin/python3，版本需为 3.10 或更高。"
 for command in curl flock install useradd getent; do
@@ -40,27 +59,30 @@ if [[ -L "$target/current" ]]; then previous_release="$(readlink -- "$target/cur
 if ! getent passwd "$service" >/dev/null; then
   useradd --system --user-group --no-create-home --shell /usr/sbin/nologin "$service"
 fi
-if [[ ! -e "$env_file" ]]; then install -m 0600 "$source_dir/.env.example" "$env_file"; fi
+if [[ ! -e "$env_file" && "$application_only" == 0 ]]; then
+  install -m 0600 "$source_dir/.env.example" "$env_file"
+fi
 
 release="$(mktemp -d "$target/releases/$(date -u +%Y%m%dT%H%M%S)-XXXXXX")"
 chmod 0755 "$release"
 install -m 0644 "$source_dir/app.py" "$source_dir/rules.py" "$release/"
 cp -R -- "$source_dir/data" "$source_dir/web" "$release/"
+if [[ -n "$commit" ]]; then printf '%s\n' "$commit" > "$release/.git-revision"; fi
 find "$release" -type d -exec chmod 0755 {} +
 find "$release" -type f -exec chmod 0644 {} +
 /usr/bin/python3 -m py_compile "$release/app.py" "$release/rules.py"
 
-if [[ -f "$unit_file" ]]; then
+if [[ "$application_only" == 0 && -f "$unit_file" ]]; then
   previous_unit="$(mktemp "$target/.unit-XXXXXX")"
   cp -- "$unit_file" "$previous_unit"
 fi
-install -m 0644 "$source_dir/deploy/$service.service" "$unit_file"
+if (( ! application_only )); then install -m 0644 "$source_dir/deploy/$service.service" "$unit_file"; fi
 link_tmp="$target/.next-$$"
 ln -s -- "$release" "$link_tmp"
 mv -Tf -- "$link_tmp" "$target/current"
 
 healthy=0
-if systemctl daemon-reload && systemctl restart "$service"; then
+if { (( application_only )) || systemctl daemon-reload; } && systemctl restart "$service"; then
   for _ in {1..15}; do
     if systemctl is-active --quiet "$service" && curl -fsS --max-time 2 http://127.0.0.1:8088/api/health | /usr/bin/python3 -c 'import json,sys; sys.exit(json.load(sys.stdin) != {"ok": True})' 2>/dev/null; then
       healthy=1
@@ -77,14 +99,27 @@ if [[ "$healthy" == 0 ]]; then
     mv -Tf -- "$link_tmp" "$target/current"
     if [[ -n "$previous_unit" ]]; then install -m 0644 "$previous_unit" "$unit_file"; fi
     systemctl daemon-reload || true
-    systemctl start "$service" || true
+    systemctl start "$service" || die "已切回旧版，但旧版服务启动失败。运行 journalctl -u $service -n 50 查看。"
     die "新版本未通过健康检查，已恢复旧版本链接。运行 sudo journalctl -u $service -n 50 查看日志。"
   fi
-  rm -f -- "$target/current" "$unit_file"
+  rm -f -- "$target/current"
+  if [[ -n "$previous_unit" ]]; then
+    install -m 0644 "$previous_unit" "$unit_file"
+  else
+    rm -f -- "$unit_file"
+  fi
   systemctl daemon-reload || true
   die "服务未通过健康检查。运行 sudo journalctl -u $service -n 50 查看日志。"
 fi
 
 activated=1
-systemctl enable "$service"
+if (( ! application_only )); then systemctl enable "$service"; fi
 printf '寻味非遗已启动。宝塔反向代理地址为 http://127.0.0.1:8088\n'
+
+# Retain the active release, its rollback target, and two older releases at most.
+kept=0
+while IFS= read -r old; do
+  [[ "$old" == "$release" || "$old" == "$previous_release" ]] && continue
+  (( kept += 1 ))
+  if (( kept > 2 )); then rm -rf -- "$old"; fi
+done < <(find "$target/releases" -mindepth 1 -maxdepth 1 -type d -name '20??????T??????-??????' | sort -r)

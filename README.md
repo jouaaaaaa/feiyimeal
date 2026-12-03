@@ -14,13 +14,13 @@ python3 app.py
 
 ## 宝塔部署
 
-在有 Python 3.10+、Git、curl 和 systemd 的服务器终端执行一行。建议先了解 [安装脚本](install.sh) 的操作。
+宝塔的软件商店安装并启动 Nginx 后，把下列命令中的 `food.example.com` 换成自己已解析的域名。在宝塔终端执行即可安装应用、绑定域名，并开启每 5 分钟一次的 GitHub 自动更新。
 
 ```bash
-git clone --depth 1 https://github.com/jouaaaaaa/feiyimeal.git && cd feiyimeal && sudo bash install.sh
+curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-baota.sh | sudo bash -s -- --domain food.example.com
 ```
 
-在宝塔将域名的 Nginx 反向代理指向 `http://127.0.0.1:8088`，再开启 HTTPS。[完整部署手册](docs/BAOTA.md) 包含安装、HTTPS、更新、备份、排错和可选服务配置。
+[完整部署手册](docs/BAOTA.md) 包含 HTTPS、已有站点升级、日志和备份操作。
 
 ## 平台功能
 

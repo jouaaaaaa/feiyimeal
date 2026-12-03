@@ -12,31 +12,34 @@ sudo apt-get update && sudo apt-get install -y python3 git curl
 
 检查 `/usr/bin/python3 --version` 至少为 3.10。安装脚本使用本地端口 8088，只监听 `127.0.0.1`。宝塔终端若以 root 运行，可以省略 `sudo`。部署不需要配置数据库账号。
 
-## 2. 一行安装
+## 2. 一键安装和绑定域名
 
-在一个还没有 `feiyimeal` 目录的工作目录执行。
+在宝塔终端执行，把 `food.example.com` 改成已解析到服务器的实际域名。
 
 ```bash
-git clone --depth 1 https://github.com/jouaaaaaa/feiyimeal.git && cd feiyimeal && sudo bash install.sh
+curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-baota.sh | sudo bash -s -- --domain food.example.com
 ```
 
-如果 GitHub 下载不便，可上传源码 ZIP 到服务器，通过宝塔「文件」解压，进入解压后的项目目录执行 `sudo bash install.sh`。
+脚本安装应用，通过宝塔的 Nginx 站点配置目录绑定域名并校验反代，随后启动 GitHub 自动更新。默认访问 `http://food.example.com`。新站点配置写在 `/www/server/panel/vhost/nginx/xunwei-feiyi.conf`，直接由 Nginx 管理，宝塔「网站」列表无需再创建重复站点。脚本会拒绝覆盖其他站点或有手动改动的配置。使用 IPv4 的 A 记录即可。
 
-脚本把版本文件放在 `/opt/xunwei-feiyi/releases/`，活动版本链接为 `/opt/xunwei-feiyi/current`。服务用独立系统账号启动，数据放在 `/var/lib/xunwei-feiyi`，配置在 `/etc/xunwei-feiyi.env`。安装后检查：
+版本目录为 `/opt/xunwei-feiyi/releases/`，活动版本链接为 `/opt/xunwei-feiyi/current`。数据库在 `/var/lib/xunwei-feiyi`，应用配置在 `/etc/xunwei-feiyi.env`。可以检查：
 
 ```bash
-curl -fsS http://127.0.0.1:8088/api/health
+curl -fsS http://food.example.com/api/health
 sudo systemctl status xunwei-feiyi --no-pager
 ```
 
-健康接口应返回 `{"ok":true}`。如 8088 被占用，可先用 `sudo ss -ltnp '( sport = :8088 )'` 确认占用服务。
+健康接口应返回 `{"ok":true}`。已通过宝塔创建反向代理的旧部署，按第 5 节接入自动更新。
 
-## 3. 宝塔绑定域名和 HTTPS
+## 3. HTTPS
 
-1. 打开「网站 → 反向代理 → 添加反向代理」，填入实际域名，目标填 `http://127.0.0.1:8088`。较早版本可进入网站设置中的「反向代理」添加同一目标。
-2. 保留原始请求的 Host 请求头。若需要编辑站点的 Nginx 配置，在现有应用代理块内核对 `proxy_set_header Host $http_host;`。同一代理块只保留一条 Host 设置。全站代理缓存关闭，以便练习记录按各浏览器读取。
-3. 在站点的「SSL」页面申请或导入证书。证书生效后开启强制 HTTPS。
-4. 打开域名测试首页、档案搜索和一轮练习，再访问 `https://你的域名/api/health`。可以用手机浏览器通过网址或二维码试玩。
+有该域名已签发的证书时，在安装命令里加上 `--cert` 和 `--key`，指向本机的证书链与私钥。脚本配置 443 并将 HTTP 重定向到 HTTPS。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-baota.sh | sudo bash -s -- --domain food.example.com --cert /etc/letsencrypt/live/food.example.com/fullchain.pem --key /etc/letsencrypt/live/food.example.com/privkey.pem
+```
+
+证书的签发和续期由现有证书工具管理。证书续期后重载宝塔 Nginx，以载入新证书。通过宝塔面板管理的旧站点可继续从该站点的「SSL」界面管理证书。
 
 [宝塔官方反向代理文档](https://docs.bt.cn/user-guide/site/reverse-proxy)
 
@@ -88,10 +91,27 @@ XUNWEI_AI_DAILY_LIMIT=80
 
 ## 5. 更新、备份和排错
 
-在原 Git 工作目录拉取更新，再重跑安装脚本。新版本健康检查失败时，脚本会尝试恢复旧版本。
+一键安装默认用 systemd 每 5 分钟检查 GitHub 的 `main` 分支。只有新提交才会部署。版本健康检查失败会切回旧版，已失败的提交会等下一次代码更新，也可手动重试。数据库、应用密钥和域名配置在版本目录外。更新服务只替换应用文件。
+
+已有宝塔站点代理到 `127.0.0.1:8088` 时，可单独升级应用并开启定时器，保留现有域名和证书配置。
 
 ```bash
-cd feiyimeal && git pull --ff-only && sudo bash install.sh
+curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-baota.sh | sudo bash -s -- --enable-updates
+```
+
+```bash
+# 查看下次检查时间与日志
+systemctl list-timers xunwei-feiyi-update.timer
+sudo journalctl -u xunwei-feiyi-update.service -n 50 --no-pager
+
+# 立刻检查一次
+sudo systemctl start xunwei-feiyi-update.service
+
+# 在修复服务器问题后重新尝试之前失败的提交
+sudo /opt/xunwei-feiyi/bin/update.sh --retry
+
+# 暂停自动更新
+sudo systemctl disable --now xunwei-feiyi-update.timer
 ```
 
 使用 SQLite 在线备份 API 可在服务运行时取得一致性快照。此命令将备份写到独立的 root 目录，并保留现有备份。
