@@ -1,0 +1,32 @@
+{
+  "luosifen": {
+    "duration":24,"difficulty":"入门",
+    "amounts":[{"id":"noodles","name":"米粉","target":120,"tolerance":15,"max":240},{"id":"bamboo","name":"酸笋","target":30,"tolerance":8,"max":90},{"id":"peanut","name":"花生","target":15,"tolerance":5,"max":60}],
+    "seasonings":[{"id":"spice","name":"香辛料","start":2,"end":8},{"id":"bamboo","name":"酸笋","start":9,"end":15},{"id":"chili","name":"红油","start":16,"end":23}],
+    "heat":[{"id":"broth","name":"熬螺蛳汤","level":2,"seconds":20,"tolerance":5},{"id":"noodle","name":"烫米粉","level":3,"seconds":9,"tolerance":3},{"id":"finish","name":"合汤装碗","level":1,"seconds":5,"tolerance":2}]
+  },
+  "guilin": {
+    "duration":24,"difficulty":"入门",
+    "amounts":[{"id":"noodles","name":"米粉","target":130,"tolerance":15,"max":240},{"id":"beef","name":"卤牛肉","target":45,"tolerance":10,"max":100},{"id":"bean","name":"酥黄豆","target":18,"tolerance":5,"max":60}],
+    "seasonings":[{"id":"brine","name":"卤水","start":2,"end":8},{"id":"beef","name":"肉片","start":9,"end":15},{"id":"bean","name":"酥黄豆","start":16,"end":23}],
+    "heat":[{"id":"brine","name":"温卤水","level":1,"seconds":15,"tolerance":5},{"id":"noodle","name":"烫米粉","level":3,"seconds":10,"tolerance":3},{"id":"mix","name":"温热拌合","level":1,"seconds":5,"tolerance":2}]
+  },
+  "oil-tea": {
+    "duration":24,"difficulty":"进阶",
+    "amounts":[{"id":"tea","name":"茶叶","target":15,"tolerance":4,"max":60},{"id":"ginger","name":"生姜","target":12,"tolerance":4,"max":55},{"id":"rice","name":"炒米","target":25,"tolerance":6,"max":80}],
+    "seasonings":[{"id":"ginger","name":"生姜","start":2,"end":7},{"id":"tea","name":"茶叶","start":8,"end":14},{"id":"salt","name":"盐","start":15,"end":22}],
+    "heat":[{"id":"pound","name":"加热捶打","level":1,"seconds":12,"tolerance":3},{"id":"boil","name":"加水煮茶","level":3,"seconds":15,"tolerance":4},{"id":"simmer","name":"转小火浸煮","level":1,"seconds":10,"tolerance":3}]
+  },
+  "mapo": {
+    "duration":24,"difficulty":"进阶",
+    "amounts":[{"id":"tofu","name":"豆腐","target":180,"tolerance":20,"max":300},{"id":"paste","name":"豆瓣酱","target":20,"tolerance":5,"max":70},{"id":"pepper","name":"花椒","target":5,"tolerance":2,"max":30}],
+    "seasonings":[{"id":"paste","name":"豆瓣酱","start":2,"end":7},{"id":"starch","name":"水淀粉","start":9,"end":15},{"id":"pepper","name":"花椒末","start":17,"end":22}],
+    "heat":[{"id":"fry","name":"煸炒酱料","level":2,"seconds":8,"tolerance":2},{"id":"cook","name":"烧制豆腐","level":2,"seconds":18,"tolerance":4},{"id":"finish","name":"收汁","level":3,"seconds":5,"tolerance":2}]
+  },
+  "longjing": {
+    "duration":24,"difficulty":"进阶",
+    "amounts":[{"id":"leaves","name":"鲜茶叶","target":80,"tolerance":12,"max":180}],
+    "seasonings":[{"id":"first","name":"鲜叶入锅","start":2,"end":8},{"id":"second","name":"转入回潮","start":9,"end":15},{"id":"third","name":"回锅整形","start":16,"end":23}],
+    "heat":[{"id":"kill","name":"高温杀青","level":3,"seconds":14,"tolerance":4},{"id":"shape","name":"压扁整形","level":2,"seconds":18,"tolerance":4},{"id":"dry","name":"干燥收尾","level":1,"seconds":9,"tolerance":3}]
+  }
+}

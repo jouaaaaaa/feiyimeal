@@ -1,0 +1,25 @@
+[Unit]
+Description=Xunwei Feiyi
+After=network.target
+
+[Service]
+Type=simple
+User=xunwei-feiyi
+Group=xunwei-feiyi
+WorkingDirectory=/opt/xunwei-feiyi/current
+EnvironmentFile=-/etc/xunwei-feiyi.env
+Environment=XUNWEI_DATA_DIR=/var/lib/xunwei-feiyi
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/xunwei-feiyi/current/app.py --host 127.0.0.1 --port 8088
+Restart=on-failure
+RestartSec=2
+StateDirectory=xunwei-feiyi
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

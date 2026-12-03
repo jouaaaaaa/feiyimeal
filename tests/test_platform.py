@@ -1,0 +1,125 @@
+import json
+from pathlib import Path
+import tempfile
+from threading import Thread
+import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+from uuid import uuid4
+
+import app
+from rules import score
+
+
+def perfect(recipe):
+    return {
+        "amounts": {part["id"]: part["target"] for part in recipe["amounts"]},
+        "events": [{"id": part["id"], "time": part["start"]} for part in recipe["seasonings"]],
+        "heat": {part["id"]: {"level": part["level"], "seconds": part["seconds"]} for part in recipe["heat"]},
+    }
+
+
+class Scoring(unittest.TestCase):
+    def test_all_levels_can_reach_full_score(self):
+        self.assertEqual(len(app.RECIPES), 5)
+        self.assertEqual(len(app.BY_ID), 15)
+        for dish, recipe in app.RECIPES.items():
+            with self.subTest(dish=dish):
+                self.assertIn(dish, app.BY_ID)
+                self.assertEqual(score(recipe, perfect(recipe)), {
+                    "total": 100, "breakdown": {"amounts": 35, "events": 35, "heat": 30}, "feedback": [],
+                })
+
+    def test_missed_and_mistimed_steps_get_feedback(self):
+        recipe = app.RECIPES["luosifen"]
+        answers = perfect(recipe)
+        answers["events"] = [{"id": "bamboo", "time": 0}]
+        answers["amounts"]["noodles"] = 240
+        answers["heat"]["broth"]["level"] = 1
+        result = score(recipe, answers)
+        self.assertLess(result["total"], 65)
+        self.assertEqual({item["stage"] for item in result["feedback"]}, {"称量", "投放", "火候"})
+
+    def test_duplicate_seasoning_and_invalid_numbers_are_rejected(self):
+        recipe = app.RECIPES["luosifen"]
+        answers = perfect(recipe)
+        answers["events"][1] = answers["events"][0].copy()
+        with self.assertRaises(ValueError):
+            score(recipe, answers)
+        answers = perfect(recipe)
+        answers["amounts"]["peanut"] = True
+        with self.assertRaises(ValueError):
+            score(recipe, answers)
+
+
+class Api(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        setting = patch.object(app, "DATA_DIR", Path(temp.name))
+        setting.start()
+        self.addCleanup(setting.stop)
+        app.initialize()
+        server = app.Server(("127.0.0.1", 0), app.Handler)
+        self.addCleanup(server.server_close)
+        Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        self.base = f"http://127.0.0.1:{server.server_port}"
+        self.player = str(uuid4())
+
+    def request(self, path, data=None, player=None, origin=None):
+        headers = {"X-Player": player or self.player}
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        if origin:
+            headers["Origin"] = origin
+        req = Request(self.base + path, headers=headers, data=json.dumps(data).encode() if data is not None else None)
+        with urlopen(req, timeout=4) as response:
+            return json.load(response)
+
+    def submission(self):
+        return {"attempt": str(uuid4()), "dish": "luosifen", "version": 1,
+                "answers": perfect(app.RECIPES["luosifen"])}
+
+    def test_score_history_ownership_and_retries(self):
+        self.assertEqual(self.request("/api/health"), {"ok": True})
+        self.assertEqual(len(self.request("/api/catalog")["dishes"]), 15)
+        data = self.submission()
+        first = self.request("/api/score", data)
+        self.assertEqual(first["result"]["total"], 100)
+        data["answers"]["amounts"]["noodles"] = 0
+        self.assertEqual(self.request("/api/score", data), first)
+        self.assertEqual(len(self.request("/api/history")), 1)
+        other = str(uuid4())
+        self.assertEqual(self.request("/api/history", player=other), [])
+        with self.assertRaises(HTTPError) as exc:
+            self.request("/api/comment", {"attempt": data["attempt"]}, player=other)
+        self.assertEqual(exc.exception.code, 404)
+
+    def test_score_version_and_cross_origin(self):
+        data = self.submission()
+        with self.assertRaises(HTTPError) as error:
+            self.request("/api/score", data, origin="https://other.example")
+        self.assertEqual(error.exception.code, 403)
+        data["version"] = 0
+        with self.assertRaises(HTTPError) as error:
+            self.request("/api/score", data)
+        self.assertEqual(error.exception.code, 409)
+
+    def test_optional_ai_is_cached_and_quota_uses_fallback(self):
+        first, second = self.submission(), self.submission()
+        for data in (first, second):
+            self.request("/api/score", data)
+        with patch.object(app, "AI_ENABLED", True), patch.object(app, "AI_QUOTA", 1), \
+             patch.object(app, "external_comment", return_value="基于档案的点评。") as model:
+            for _ in range(2):
+                note = self.request("/api/comment", {"attempt": first["attempt"]})
+                self.assertEqual(note, {"kind": "ai", "text": "基于档案的点评。"})
+            fallback = self.request("/api/comment", {"attempt": second["attempt"]})
+            self.assertEqual(fallback["kind"], "rules")
+            model.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()
