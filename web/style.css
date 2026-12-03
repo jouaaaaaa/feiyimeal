@@ -405,20 +405,37 @@ input[type="range"] { width: 100%; accent-color: var(--rust); }
   .kitchen-station, .kitchen-counter, .kitchen-bubble { font-size: .73rem; padding: .3rem .36rem; }
 }
 
-.kitchen-beat { position: relative; height: 1.6rem; min-width: 8rem; max-width: 20rem; flex: 1; background: #422d23; border-radius: .4rem; }
-.kitchen-beat::before { content: ""; position: absolute; inset: .18rem 30% .18rem 38%; border-radius: .22rem; background: #579178; }
-.kitchen-beat.ready::before { background: #97d3a5; }
-.kitchen-beat span {
-  position: absolute; left: clamp(.7rem, var(--beat, 0%), calc(100% - .7rem)); top: 50%;
-  transform: translate(-50%, -50%); color: #2f201a; background: #ffe7ad;
-  font-weight: 800; border-radius: 50%; width: 1.4rem; height: 1.4rem; line-height: 1.4rem; text-align: center;
-}
-.kitchen-skill-results { background: #eddfc8; border-radius: .5rem; padding: .65rem .8rem; }
-@media (prefers-reduced-motion: reduce) {
-  .kitchen-beat span { left: 53%; }
-}
-
-.game .steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-@media (max-width: 570px) {
-  .game .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kitchen-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.kitchen-modes .kitchen-mode { display: grid; align-content: start; justify-content: stretch; text-align: left; gap: .25rem; padding: .75rem .85rem; }
+.kitchen-mode strong { font-size: 1.04rem; }
+.kitchen-mode span { color: var(--muted); font-size: .84rem; line-height: 1.35; }
+.kitchen-mode[aria-pressed="true"] { border-color: var(--rust); background: var(--rust-soft); color: var(--rust-dark); }
+.scope-note { font-size: .88rem; color: var(--muted); margin: .75rem 0 1.1rem; }
+.recipe-reference { margin-top: .9rem; }
+.recipe-reference summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .75rem; }
+.recipe-reference summary::before { content: "▸"; color: var(--rust-dark); }
+.recipe-reference[open] summary::before { content: "▾"; }
+.recipe-reference summary > strong { font-size: 1.09rem; }
+.recipe-reference summary > span { font-size: .83rem; color: var(--muted); }
+.recipe-reference-body { padding-top: .75rem; }
+.recipe-reference-grid { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); gap: 1rem 1.6rem; }
+.recipe-reference-grid h2 { font-size: 1rem; margin: 0 0 .45rem; }
+.recipe-ingredients, .recipe-method { padding-left: 1.35rem; margin: 0; display: grid; align-content: start; gap: .38rem; }
+.recipe-method li::marker { color: var(--rust-dark); font-weight: 700; }
+.recipe-method li span { display: block; }
+.recipe-time { color: #385248; display: inline-block; font-weight: 700; line-height: 1.35; padding: .13rem .4rem; margin-bottom: .18rem; border-radius: .25rem; background: #e4e9da; }
+.recipe-timing { padding: .65rem .85rem; background: #f0e8d7; border-radius: .4rem; margin: .95rem 0 .65rem; }
+.recipe-timing p { margin: .28rem 0; font-size: .86rem; }
+.kitchen-guide { padding: .8rem 1rem .55rem; display: grid; grid-template-columns: 1fr auto; gap: .2rem .65rem; align-items: baseline; }
+.kitchen-guide h2 { margin: 0; font-size: 1.15rem; }
+.kitchen-guide p { grid-column: 1 / -1; grid-row: 2; margin: 0; line-height: 1.42; }
+.kitchen-recipe-link { border: 0; background: transparent; padding: .3rem 0; justify-self: end; }
+.kitchen-stations { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--line); background: #f6ecd9; }
+.kitchen-stations span, .kitchen-stations button { font-size: .8rem; background: transparent; border: 0; border-right: 1px solid var(--line); padding: .55rem .12rem; text-align: center; color: var(--ink); font-weight: 600; }
+.kitchen-stations [aria-current], .kitchen-stations [aria-pressed="true"] { background: var(--rust-soft); color: var(--rust-dark); }
+.kitchen-no-3d { height: auto; min-height: 130px; padding: 3rem .65rem .8rem; }
+.kitchen-no-3d .kitchen-pins { position: static; display: flex; gap: .4rem; flex-wrap: wrap; pointer-events: auto; }
+@media (max-width: 575px) {
+  .recipe-reference-grid { grid-template-columns: 1fr; }
+  .kitchen-stations { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

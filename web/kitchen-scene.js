@@ -237,6 +237,8 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
   const spoon = mesh(tool, ball, copper, [0, 0, -.22], [.23, .073, .32]);
   let skillKind, skillCount = 0, skillAt = 0;
 
+  const cooked = new Group();
+  kitchen.add(cooked);
   let active = [];
   let fx = [];
   let mode = "amount";
@@ -344,7 +346,15 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     scale.visible = mode === "amount";
     workspace.visible = mode === "skill";
     workspace.position.z = appliance === "oven" ? 1.03 : 0;
-    plate.visible = mode === "served";
+    plate.visible = mode === "served" || mode === "serve-ready";
+    if (mode === "serve-ready") {
+      serving.clear();
+      servingBoard.visible = false;
+    }
+    cooked.clear();
+    cooked.visible = mode === "events";
+    const cookedY = { wok: 1.06, pot: 1.52, steam: 1.52, oven: 1.18, prep: .63 };
+    cooked.position.set(0, cookedY[appliance] ?? 1.06, appliance === "oven" ? 1.06 : -.1);
     Object.values(equipment).forEach(object => { object.visible = false; });
     stove.visible = false;
     if (mode === "events" || mode === "heat") {
@@ -403,6 +413,7 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     skillAt = performance.now();
     if (!hit) return;
     skillCount++;
+    if (skillCount > 6) return;
     for (const [index, piece] of ingredients.children.entries()) {
       if (skillKind === "cut") {
         piece.scale.multiplyScalar(.91);
@@ -459,6 +470,17 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     makeFood(portion, name, 0, .16);
     transient.add(portion);
     fx.push({ object: portion, from, to, at: performance.now() });
+  }
+
+  function addPortion(name) {
+    const i = cooked.children.length;
+    if (i >= 12) return;
+    const piece = new Group();
+    const angle = i * 2.399;
+    const radius = Math.sqrt(i) * .14;
+    piece.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+    makeFood(piece, name, i, .12);
+    cooked.add(piece);
   }
 
   function turn(value, running) {
@@ -614,5 +636,5 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     canvas.remove();
   }
 
-  return { configure, select, markUsed, setSample, motion, turn, serve, setLabel, skill, skillMove, dispose };
+  return { configure, select, markUsed, setSample, motion, addPortion, turn, serve, setLabel, skill, skillMove, dispose };
 }

@@ -1,5 +1,5 @@
 import { api, esc, store, stored, toast } from "./common.js";
-import { mountGame } from "./game.js";
+import { recipeView } from "./recipe-view.js";
 import { mountMap } from "./map.js";
 
 const main = document.querySelector("main");
@@ -214,7 +214,7 @@ function kitchen() {
     const rank = ([, recipe]) => recipe.station === "prep" ? 3 : recipe.dishId ? 1 : 2;
     return rank(a) - rank(b);
   });
-  main.innerHTML = page("烹饪工坊", `${entries.length} 个 3D 关卡。称食材、下锅、调火候。`,
+  main.innerHTML = page("烹饪工坊", `${entries.length} 道菜的操作演练，可跟着学，也可自由探索。`,
     `<label class="kitchen-search">搜索关卡<input class="input" type="search" placeholder="菜名、项目或地区"></label>
      <p class="small muted" role="status" data-match-count></p><div class="grid" data-recipe-grid></div>`);
   const grid = main.querySelector("[data-recipe-grid]");
@@ -235,30 +235,57 @@ function kitchen() {
 }
 
 function cook(item, recipe, id) {
-  const description = recipe.reference?.weights ?? (recipe.difficulty === "公开配方" ?
-    "称量数值参考公开资料，火候与时间轴为教学模拟。" : "称量与火候使用教学模拟数值。");
-  const reference = recipe.reference;
-  main.innerHTML = `<div class="wrap page game"><a href="#kitchen" class="text-link back">返回烹饪工坊</a>
+  main.innerHTML = `<div class="wrap page game">
+    <a href="#kitchen" class="text-link back">返回烹饪工坊</a>
     <div class="page-head"><h1>${esc(recipe.label ?? item.name)}</h1>
-      <span class="heritage-level">${esc(levelLabel(item))}</span></div>
-    <ol class="steps" aria-label="关卡进度"></ol>
-    <section class="panel game-stage" id="game-stage"><p role="status">正在打开 3D 厨房…</p></section>
-    <details class="recipe-source"><summary>菜谱来源</summary><p class="small muted">${esc(description)}</p>
-      ${reference ? `<p class="small source">${reference.url ?
-        `<a class="text-link" href="${esc(reference.url)}" target="_blank" rel="noopener noreferrer">${esc(reference.title)} ↗</a>`
-        : esc(reference.title)}</p>` : ""}</details></div>`;
+      <span class="heritage-level">${esc(levelLabel(item))}</span>
+    </div>
+    <div class="kitchen-modes" aria-label="选择练习模式">
+      <button class="button kitchen-mode" type="button" data-mode="guided" aria-pressed="false">
+        <strong>跟着学</strong><span>按提示一步步称料、下锅和装盘</span>
+      </button>
+      <button class="button kitchen-mode" type="button" data-mode="free" aria-pressed="false">
+        <strong>自由探索</strong><span>选任意工作台，反复试手法</span>
+      </button>
+    </div>
+    <p class="scope-note">虚拟厨房按你的节奏推进。游戏里的档位和动作是演练，实做用时请看下方菜谱。切换模式会开启一轮新的练习。</p>
+    <section class="panel game-stage" id="game-stage" aria-label="烹饪工作台" hidden></section>
+    ${recipeView(recipe)}</div>`;
   const stage = main.querySelector("#game-stage");
-  const dish = { ...item, id };
-  function openFallback() {
-    if (!stage.isConnected) return;
-    dispose?.();
-    stage.classList.remove("game-immersive");
-    dispose = mountGame(main, dish, recipe, catalog);
-    stage.insertAdjacentHTML("afterbegin", '<p class="small muted" role="status">3D 场景当前不可用，已打开轻量练习。</p>');
+  const card = main.querySelector("#recipe-card");
+  const selectors = [...main.querySelectorAll(".kitchen-mode")];
+  let mounted;
+  let selected;
+  let active = true;
+  let generation = 0;
+
+  async function start(mode) {
+    if (selected === mode) return;
+    selected = mode;
+    const current = ++generation;
+    mounted?.();
+    mounted = undefined;
+    for (const button of selectors) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+    stage.hidden = false;
+    card.open = false;
+    stage.innerHTML = '<p role="status">正在打开厨房…</p>';
+    try {
+      const { mountKitchen } = await import("./kitchen.js");
+      if (active && current === generation) mounted = mountKitchen(stage, id, recipe, mode);
+    } catch {
+      if (!active || current !== generation) return;
+      selected = undefined;
+      for (const button of selectors) button.setAttribute("aria-pressed", "false");
+      stage.innerHTML = '<p role="status">厨房暂时无法加载。可以重新选择模式，或查看下方菜谱。</p>';
+      card.open = true;
+    }
   }
-  import("./kitchen.js").then(({ mountKitchen }) => {
-    if (stage.isConnected) dispose = mountKitchen(main, dish, recipe, catalog, openFallback);
-  }).catch(openFallback);
+
+  for (const button of selectors) button.addEventListener("click", () => start(button.dataset.mode));
+  dispose = () => {
+    active = false;
+    mounted?.();
+  };
 }
 
 function coverage() {

@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-ba
 
 - **美食图谱**可按关键词、省级地区和类别筛选。详情页把档案关联到地域、类别、食材和技法，节点可跳回相关档案。麻婆豆腐页明确关联的是「川菜烹饪技艺」名录。
 - **全国寻味**默认尝试用 ECharts 加载阿里云 DataV.GeoAtlas 行政区边界，数据不可用时显示内置中国标准地图和档案标点，可按省级地区、非遗级别和关键词筛选。配置浏览器端 Key 后可切换天地图，或配置高德 JS API 和反向代理使用高德底图。
-- **烹饪工坊**提供 84 个 Three.js 关卡。可在 3D 场景中拖食材、用电子秤备料、操作炒锅或烤炉、转旋钮调火候，并用划动练习落刀、揉压、颠锅或刷面，再上桌。支持实时和手动计时，WebGL 2 不可用时仍可用 Canvas 渲染同一场景。Three.js 已随源码打包，宝塔部署无需安装 Node.js。浏览器即时算分，服务器复算并保存。
+- **烹饪工坊**提供 84 道菜的 3D 操作演练。「跟着学」按步骤提示下一步操作，「自由探索」可任选工作台试手法。菜谱展示食材、步骤和其来源给出的实做参考时间，两种练习均无倒计时。历史成绩仍可在「我的收藏」查看。
 - **技艺点评**默认按得分反馈和对应文化档案生成规则点评。配置 Chat Completions 服务后，模型可在结算时根据该档案的事实摘记和客观反馈撰写短评。AI 服务不可用时保留规则点评。
 
 ## 维护和扩充
@@ -35,6 +35,7 @@ curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-ba
 | --- | --- |
 | `data/dishes.json` | 档案、地域、位置、分类、图谱节点和官方出处 |
 | `data/recipes.json` | 原有关卡规则 |
+| `data/lessons.json` | 菜谱食材、实做参考时间与工艺展示范围 |
 | `data/cookbook.json` | 菜谱集的 73 个衍生关卡，通过 `dishId` 连回档案 |
 | `rules.py` / `web/rules.js` | 服务器复算和浏览器即时判分 |
 | `app.py` | 静态文件、档案 API、SQLite 和可选 AI 点评 |

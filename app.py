@@ -23,6 +23,8 @@ WEB = (ROOT / "web").resolve()
 DISHES = json.loads((ROOT / "data/dishes.json").read_text(encoding="utf-8"))
 RECIPES = json.loads((ROOT / "data/recipes.json").read_text(encoding="utf-8"))
 RECIPES.update(json.loads((ROOT / "data/cookbook.json").read_text(encoding="utf-8")))
+for recipe_id, lesson in json.loads((ROOT / "data/lessons.json").read_text(encoding="utf-8")).items():
+    RECIPES[recipe_id]["lesson"] = lesson
 BY_ID = {item["id"]: item for item in DISHES}
 RECIPE_DISHES = {key: BY_ID[recipe.get("dishId", key)] for key, recipe in RECIPES.items()}
 DATA_DIR = Path(os.environ.get("XUNWEI_DATA_DIR", ROOT / "runtime"))
