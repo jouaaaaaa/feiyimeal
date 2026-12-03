@@ -25,8 +25,8 @@ git clone --depth 1 https://github.com/jouaaaaaa/feiyimeal.git && cd feiyimeal &
 ## 平台功能
 
 - **美食图谱**可按关键词、省级地区和类别筛选。详情页把档案关联到地域、类别、食材和技法，节点可跳回相关档案。麻婆豆腐页明确关联的是「川菜烹饪技艺」名录。
-- **全国寻味**内置中国标准地图和档案标点，可按省级地区、非遗级别和关键词筛选。配置高德 JS API 和反向代理后可选用高德底图。
-- **烹饪工坊**包含食材称量、限时操作排序、阶段火候和结算。时间轴支持实时或手动模式。浏览器立即计算结果，服务器复算并保存。
+- **全国寻味**内置中国标准地图和档案标点，可按省级地区、非遗级别和关键词筛选。配置浏览器端 Key 后可切换天地图，或配置高德 JS API 和反向代理使用高德底图。
+- **烹饪工坊**提供 84 个 Three.js 关卡。可在 3D 场景中拖食材、用电子秤备料、操作炒锅或烤炉、转旋钮调火候并上桌。支持实时和手动计时，WebGL 2 不可用时仍可用 Canvas 渲染同一场景。Three.js 已随源码打包，宝塔部署无需安装 Node.js。浏览器即时算分，服务器复算并保存。
 - **技艺点评**默认按得分反馈和对应文化档案生成规则点评。配置 Chat Completions 服务后，模型可在结算时根据该档案的事实摘记和客观反馈撰写短评。AI 服务不可用时保留规则点评。
 
 ## 维护和扩充
@@ -34,7 +34,8 @@ git clone --depth 1 https://github.com/jouaaaaaa/feiyimeal.git && cd feiyimeal &
 | 文件 | 用途 |
 | --- | --- |
 | `data/dishes.json` | 档案、地域、位置、分类、图谱节点和官方出处 |
-| `data/recipes.json` | 称量、操作时间窗和火候规则 |
+| `data/recipes.json` | 原有关卡规则 |
+| `data/cookbook.json` | 菜谱集的 73 个衍生关卡，通过 `dishId` 连回档案 |
 | `rules.py` / `web/rules.js` | 服务器复算和浏览器即时判分 |
 | `app.py` | 静态文件、档案 API、SQLite 和可选 AI 点评 |
 | `web/` | 响应式界面、图谱、地图和游戏 |
@@ -48,7 +49,7 @@ git clone --depth 1 https://github.com/jouaaaaaa/feiyimeal.git && cd feiyimeal &
 python3 -m unittest discover -s tests -v
 ```
 
-项目源码采用 [MIT 许可](LICENSE)。高德底图由高德提供，中国非物质文化遗产网内容通过外链引用。
+项目源码采用 [MIT 许可](LICENSE)。Three.js 0.187.0 及其 MIT 许可见 [第三方许可](docs/LICENSE-three.txt)。在线底图由所选地图服务商提供，中国非物质文化遗产网内容通过外链引用。
 
 ## 名录与素材出处
 
@@ -57,3 +58,5 @@ python3 -m unittest discover -s tests -v
 地图底图为自然资源部标准地图 GS(2023)2762号，通过[公开发布的标准地图资料](https://rdlink.upephk.com/marketing/www/corrigenda/downloads/pri/gs/ags/map_P5.pdf#page=2)取得完整嵌入图。地点标记是网页交互层，表示申报地或代表性传承地的近似位置。底图及外部资料保留原权利声明。档案配图包括生成的菜品示意图与带独立项目名称的主题图卡。
 
 「公开配方」关卡在游戏页给出可查的配方来源。称量选取其中部分可核实的用量，火候及操作计时为教学模拟。
+
+「菜谱集」关卡依据用户提供的《中国非遗美食菜谱集》改编。同一非遗档案可关联多个练习。用量优先选取原文中有明确数量的食材，六必居酱菜使用模拟数量。腌制和熟成类关卡仅模拟备料、器具及工序顺序。

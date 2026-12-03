@@ -22,7 +22,9 @@ ROOT = Path(__file__).resolve().parent
 WEB = (ROOT / "web").resolve()
 DISHES = json.loads((ROOT / "data/dishes.json").read_text(encoding="utf-8"))
 RECIPES = json.loads((ROOT / "data/recipes.json").read_text(encoding="utf-8"))
+RECIPES.update(json.loads((ROOT / "data/cookbook.json").read_text(encoding="utf-8")))
 BY_ID = {item["id"]: item for item in DISHES}
+RECIPE_DISHES = {key: BY_ID[recipe.get("dishId", key)] for key, recipe in RECIPES.items()}
 DATA_DIR = Path(os.environ.get("XUNWEI_DATA_DIR", ROOT / "runtime"))
 MODEL = os.environ.get("XUNWEI_AI_MODEL", "").strip()
 API_KEY = os.environ.get("XUNWEI_AI_KEY", "").strip()
@@ -31,6 +33,7 @@ AI_ENABLED = bool(MODEL and API_KEY and urlsplit(AI_URL).scheme == "https" and u
 AI_QUOTA = max(0, int(os.environ.get("XUNWEI_AI_DAILY_LIMIT", "80")))
 AI_SLOTS = BoundedSemaphore(3)
 AMAP_KEY = os.environ.get("XUNWEI_AMAP_KEY", "").strip()
+TIANDITU_KEY = os.environ.get("XUNWEI_TIANDITU_KEY", "").strip()
 UUID4 = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 MAX_BODY = 8192
 SCHEMA = """
@@ -141,11 +144,11 @@ def commentary(player, attempt):
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM attempts WHERE player=? AND attempt=?", (player, attempt)).fetchone()
-        if row is None or row["dish"] not in BY_ID:
+        if row is None or row["dish"] not in RECIPE_DISHES:
             raise RequestError(404, "未找到该关卡记录")
         if row["ai_note"]:
             return {"kind": "ai", "text": row["ai_note"]}
-        dish, result = BY_ID[row["dish"]], json.loads(row["result"])
+        dish, result = RECIPE_DISHES[row["dish"]], json.loads(row["result"])
         if not AI_ENABLED or row["ai_started"]:
             return fallback(dish, result)
         now = int(time.time())
@@ -187,13 +190,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
-        if AMAP_KEY:
-            amap = " https://*.amap.com https://*.autonavi.com https://*.is.autonavi.com"
+        if AMAP_KEY or TIANDITU_KEY:
+            hosts = ""
+            if AMAP_KEY:
+                hosts += " https://*.amap.com https://*.autonavi.com https://*.is.autonavi.com"
+            if TIANDITU_KEY:
+                hosts += " https://*.tianditu.gov.cn"
             policy = (
-                "default-src 'self'; script-src 'self' 'unsafe-eval'" + amap +
-                "; style-src 'self' 'unsafe-inline'; connect-src 'self'" + amap +
-                "; img-src 'self' data: blob:" + amap +
-                "; font-src 'self' data:" + amap + "; worker-src 'self' blob:"
+                "default-src 'self'; script-src 'self' 'unsafe-eval'" + hosts +
+                "; style-src 'self' 'unsafe-inline'" + hosts + "; connect-src 'self'" + hosts +
+                "; img-src 'self' data: blob:" + hosts +
+                "; font-src 'self' data:" + hosts + "; worker-src 'self' blob:"
             )
         else:
             policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
@@ -260,7 +267,7 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/catalog":
             return self.json_response({"dishes": DISHES, "recipes": RECIPES,
                                        "version": RULESET_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0,
-                                       "amapKey": AMAP_KEY})
+                                       "amapKey": AMAP_KEY, "tiandituKey": TIANDITU_KEY})
         if route == "/api/history":
             player = self.player()
             with database() as db:
@@ -320,7 +327,7 @@ class Handler(BaseHTTPRequestHandler):
                         SELECT rowid FROM attempts WHERE player=? ORDER BY scored_at DESC, rowid DESC LIMIT -1 OFFSET 100
                     )""", (player, player),
                 )
-        self.json_response({"result": result, "comment": fallback(BY_ID[dish_id], result)})
+        self.json_response({"result": result, "comment": fallback(RECIPE_DISHES[dish_id], result)})
 
 
 if __name__ == "__main__":

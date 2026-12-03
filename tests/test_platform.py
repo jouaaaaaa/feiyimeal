@@ -22,11 +22,11 @@ def perfect(recipe):
 
 class Scoring(unittest.TestCase):
     def test_all_levels_can_reach_full_score(self):
-        self.assertGreaterEqual(len(app.RECIPES), 11)
+        self.assertGreaterEqual(len(app.RECIPES), 84)
         self.assertGreaterEqual(len(app.BY_ID), 500)
         for dish, recipe in app.RECIPES.items():
             with self.subTest(dish=dish):
-                self.assertIn(dish, app.BY_ID)
+                self.assertIn(recipe.get("dishId", dish), app.BY_ID)
                 self.assertEqual(score(recipe, perfect(recipe)), {
                     "total": 100, "breakdown": {"amounts": 35, "events": 35, "heat": 30}, "feedback": [],
                 })
@@ -106,6 +106,28 @@ class Api(unittest.TestCase):
         with self.assertRaises(HTTPError) as error:
             self.request("/api/score", data)
         self.assertEqual(error.exception.code, 409)
+
+    def test_online_map_is_opt_in(self):
+        with patch.object(app, "AMAP_KEY", ""), patch.object(app, "TIANDITU_KEY", ""):
+            self.assertEqual(self.request("/api/catalog")["tiandituKey"], "")
+            with urlopen(self.base, timeout=4) as response:
+                self.assertNotIn("tianditu.gov.cn", response.headers["Content-Security-Policy"])
+        with patch.object(app, "AMAP_KEY", ""), patch.object(app, "TIANDITU_KEY", "browser-test-key"):
+            self.assertEqual(self.request("/api/catalog")["tiandituKey"], "browser-test-key")
+            with urlopen(self.base + "/online-map.js", timeout=4) as response:
+                policy = response.headers["Content-Security-Policy"]
+                self.assertIn("https://*.tianditu.gov.cn", policy)
+                self.assertNotIn("https://*.amap.com", policy)
+
+    def test_cookbook_variant_can_be_saved_and_reviewed(self):
+        key = "book-495b"
+        recipe = app.RECIPES[key]
+        attempt = str(uuid4())
+        self.assertEqual(recipe["dishId"], "shaxian")
+        result = self.request("/api/score", {"attempt": attempt, "dish": key, "version": 1, "answers": perfect(recipe)})
+        self.assertEqual(result["result"]["total"], 100)
+        self.assertEqual(self.request("/api/history")[0]["dish"], key)
+        self.assertEqual(self.request("/api/comment", {"attempt": attempt})["kind"], "rules")
 
     def test_optional_ai_is_cached_and_quota_uses_fallback(self):
         first, second = self.submission(), self.submission()

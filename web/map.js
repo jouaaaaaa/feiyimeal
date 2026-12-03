@@ -1,6 +1,5 @@
 import { esc } from "./common.js";
-
-let mapScript;
+import { onlineMapNames, prepareOnlineMap } from "./online-map.js";
 const levels = ["国家级", "省级", "市级", "县级", "相关示例"];
 const MAX_ZOOM = 6;
 const PIN_DISTANCE = 23;
@@ -18,35 +17,8 @@ function groupPlaces(dishes) {
   return [...places.values()].sort((a, b) => b.dishes.length - a.dishes.length || a.name.localeCompare(b.name, "zh-CN"));
 }
 
-function loadAMap(key) {
-  if (window.AMap) return Promise.resolve(window.AMap);
-  if (!mapScript) {
-    mapScript = new Promise((resolve, reject) => {
-      window._AMapSecurityConfig = { serviceHost: location.origin + "/_AMapService" };
-      const script = document.createElement("script");
-      script.src = "https://webapi.amap.com/maps?v=2.0&key=" + encodeURIComponent(key);
-      const timeout = setTimeout(fail, 8500);
-      function fail() {
-        clearTimeout(timeout);
-        script.remove();
-        reject(new Error("高德地图加载失败"));
-      }
-      script.addEventListener("error", fail, { once: true });
-      script.addEventListener("load", () => {
-        clearTimeout(timeout);
-        if (window.AMap) resolve(window.AMap); else fail();
-      }, { once: true });
-      document.head.append(script);
-    }).catch(error => {
-      mapScript = undefined;
-      throw error;
-    });
-  }
-  return mapScript;
-}
-
-export function mountMap(root, dishes, key, showCard, openingId) {
-  let selected, entry, map, markers = [], timer;
+export function mountMap(root, dishes, keys, showCard, openingId) {
+  let selected, entry, map, timer;
   let visible = [];
   let alive = true;
   let zoom = 1;
@@ -56,7 +28,6 @@ export function mountMap(root, dishes, key, showCard, openingId) {
   let suppressClick = false;
   let pinch;
   const pointers = new Map();
-  let providerActive = false;
   const search = root.querySelector("#map-search");
   const province = root.querySelector("#map-province");
   const level = root.querySelector("#map-level");
@@ -78,7 +49,10 @@ export function mountMap(root, dishes, key, showCard, openingId) {
   province.innerHTML += [...new Set(dishes.map(d => d.province))].sort((a, b) => a.localeCompare(b, "zh-CN"))
     .map(name => `<option>${esc(name)}</option>`).join("");
   level.innerHTML += levels.map(name => `<option>${name}</option>`).join("");
-  mapSwitch.hidden = !key;
+  for (const [kind, name] of Object.entries(onlineMapNames)) {
+    if (keys[kind]) mapSwitch.add(new Option(name, kind));
+  }
+  mapSwitch.parentElement.hidden = mapSwitch.options.length < 2;
 
   function buttonFor(place) {
     const selectedState = place.key === selected;
@@ -162,18 +136,7 @@ export function mountMap(root, dishes, key, showCard, openingId) {
   }
 
   function drawProviderPins(fit) {
-    if (!map) return;
-    if (markers.length) map.remove(markers);
-    markers = visible.filter(place => Array.isArray(place.position)).map(place => {
-      const dot = document.createElement("span");
-      dot.className = "online-map-dot";
-      const marker = new window.AMap.Marker({ title: place.name + " · " + place.dishes.length + " 项", position: place.position,
-        content: dot, anchor: "center" });
-      marker.on("click", () => select(place, true));
-      return marker;
-    });
-    map.add(markers);
-    if (fit && markers.length) map.setFitView(markers, false, [45, 45, 45, 45], 7);
+    map?.replaceMarkers(visible.filter(place => Array.isArray(place.position)), select, fit);
   }
 
   function filter() {
@@ -239,8 +202,8 @@ export function mountMap(root, dishes, key, showCard, openingId) {
 
   function zoomAction(action) {
     if (map) {
-      if (action === "reset") map.setZoomAndCenter(4, [104.08, 34]);
-      else map.setZoom(map.getZoom() + (action === "in" ? 1 : -1));
+      if (action === "reset") map.reset();
+      else map.changeZoom(action === "in" ? 1 : -1);
     } else if (action === "reset") {
       setZoom(1);
       raster.scrollTo(0, 0);
@@ -284,41 +247,50 @@ export function mountMap(root, dishes, key, showCard, openingId) {
     if (!pointers.size) suppressClick = gestureMoved;
   }
 
+  function closeOnlineMap() {
+    const previous = map;
+    map = undefined;
+    previous?.destroy();
+    mapRegion.replaceChildren();
+  }
+
   function showDefault() {
-    providerActive = false;
-    if (map) map.destroy();
-    map = null;
-    markers = [];
+    closeOnlineMap();
     mapRegion.hidden = true;
     raster.hidden = false;
-    mapSwitch.textContent = "切换高德地图";
+    mapSwitch.value = "standard";
     credit.textContent = standardCredit;
     paintPins();
     updateZoomControls();
   }
 
-  async function provider() {
-    if (providerActive) return showDefault();
+  async function switchMap() {
+    const kind = mapSwitch.value;
+    if (kind === "standard") {
+      showDefault();
+      return;
+    }
     mapSwitch.disabled = true;
-    mapSwitch.textContent = "正在加载地图…";
-    try {
-      const AMap = await loadAMap(key);
+    const fail = () => {
       if (!alive) return;
+      showDefault();
+      result.textContent += ` · ${onlineMapNames[kind]}暂不可用`;
+    };
+    try {
+      const mount = await prepareOnlineMap(kind, keys[kind]);
+      if (!alive) return;
+      closeOnlineMap();
+      const canvas = document.createElement("div");
+      canvas.id = "online-map-canvas";
+      mapRegion.append(canvas);
       mapRegion.hidden = false;
-      map = new AMap.Map(mapRegion, { center: [104.08, 34], zoom: 4, zooms: [3, 16], viewMode: "2D" });
-      map.on("error", showDefault);
-      map.on("zoomend", updateZoomControls);
+      map = mount(canvas, updateZoomControls, fail);
       raster.hidden = true;
-      providerActive = true;
-      mapSwitch.textContent = "切换标准底图";
-      credit.textContent = "底图：高德地图";
-      drawProviderPins(false);
+      credit.textContent = `底图：${onlineMapNames[kind]}`;
+      drawProviderPins(Boolean(province.value || search.value.trim()));
       updateZoomControls();
     } catch {
-      if (alive) {
-        showDefault();
-        result.textContent += " · 高德地图暂不可用";
-      }
+      fail();
     } finally {
       mapSwitch.disabled = false;
     }
@@ -363,7 +335,7 @@ export function mountMap(root, dishes, key, showCard, openingId) {
   search.addEventListener("input", delayedFilter);
   province.addEventListener("change", filter);
   level.addEventListener("change", filter);
-  mapSwitch.addEventListener("click", provider);
+  mapSwitch.addEventListener("change", switchMap);
   root.addEventListener("click", click);
   raster.addEventListener("pointerdown", pointerDown);
   raster.addEventListener("pointermove", pointerMove);
@@ -390,7 +362,7 @@ export function mountMap(root, dishes, key, showCard, openingId) {
     alive = false;
     clearTimeout(timer);
     resize.disconnect();
-    map?.destroy();
+    closeOnlineMap();
     root.removeEventListener("click", click);
   };
 }

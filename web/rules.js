@@ -12,7 +12,8 @@ export function score(recipe, answers) {
     const value = answers.amounts[rule.id];
     const distance = Math.abs(value - rule.target);
     if (distance <= rule.tolerance) return 1;
-    mark("称量", `${rule.name}称了 ${value} 克，练习范围是 ${rule.target - rule.tolerance}–${rule.target + rule.tolerance} 克。`);
+    const unit = rule.unit ?? "克";
+    mark("称量", `${rule.name}称了 ${value} ${unit}，练习范围是 ${rule.target - rule.tolerance}–${rule.target + rule.tolerance} ${unit}。`);
     return Math.max(0, 1 - (distance - rule.tolerance) / Math.max(1, rule.target));
   });
   const events = recipe.seasonings.map((rule, index) => {

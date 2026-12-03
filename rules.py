@@ -48,9 +48,10 @@ def score(recipe, answers):
         within = abs(delta) <= rule["tolerance"]
         amount_points.append(1 if within else max(0, 1 - (abs(delta) - rule["tolerance"]) / max(1, rule["target"])))
         if not within:
+            unit = rule.get("unit", "克")
             low = rule["target"] - rule["tolerance"]
             high = rule["target"] + rule["tolerance"]
-            feedback.append(dict(stage="称量", text=f"{rule['name']}称了 {value} 克，练习范围是 {low}–{high} 克。"))
+            feedback.append(dict(stage="称量", text=f"{rule['name']}称了 {value} {unit}，练习范围是 {low}–{high} {unit}。"))
 
     for index, rule in enumerate(recipe["seasonings"]):
         hit = actual.get(rule["id"])

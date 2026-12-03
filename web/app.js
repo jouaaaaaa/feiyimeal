@@ -7,6 +7,7 @@ const favoriteData = stored("xunwei-favorites", []);
 const favorites = new Set(Array.isArray(favoriteData) ? favoriteData : []);
 let catalog;
 let byId;
+let byDish;
 let dispose;
 let route = "map";
 
@@ -31,19 +32,25 @@ function levelLabel(item) {
   return item.related ? "非遗关联示例" : `${item.registry?.originalLevel ?? item.level ?? "国家级"}非遗`;
 }
 
-function card(item, kitchen = false) {
-  const level = catalog.recipes[item.id];
+function recipeLinks(item) {
+  return (byDish.get(item.id) ?? []).map(([id, recipe], index) =>
+    `<a href="#cook/${esc(id)}" class="button${index === 0 ? " primary" : ""}">${esc(recipe.label ?? "进厨房")}</a>`).join("");
+}
+
+function card(item, recipeId) {
+  const level = catalog.recipes[recipeId];
   const favorite = favorites.has(item.id);
-  const target = kitchen ? "cook" : "dish";
-  return `<article class="card" data-card="${esc(item.id)}">
-    <a href="#${target}/${esc(item.id)}" aria-label="${kitchen ? "开始练习" : "查看"}${esc(item.name)}">${image(item)}</a>
+  const url = level ? `#cook/${esc(recipeId)}` : `#dish/${esc(item.id)}`;
+  const name = level?.label ?? item.name;
+  return `<article class="card" data-card="${esc(recipeId ?? item.id)}">
+    <a href="${url}" aria-label="${level ? "开始练习" : "查看"}${esc(name)}">${image(item)}</a>
     <button type="button" class="save-btn" data-favorite="${esc(item.id)}" aria-pressed="${favorite}" aria-label="收藏${esc(item.name)}">${favorite ? "♥" : "♡"}</button>
     <div class="card-content">
-      <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(kitchen ? level.difficulty : item.category)}</span></div>
-      <h3><a href="#${target}/${esc(item.id)}">${esc(kitchen ? level.label ?? item.name : item.name)}</a></h3>
+      <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(level?.difficulty ?? item.category)}</span></div>
+      <h3><a href="${url}">${esc(name)}</a></h3>
       <span class="heritage-level">${esc(levelLabel(item))}</span>
       <p>${esc(item.summary)}</p>
-      <a class="text-link" href="#${target}/${esc(item.id)}">${kitchen ? "开始练习" : "查看档案"}</a>
+      <a class="text-link" href="${url}">${level ? "进 3D 厨房" : "查看档案"}</a>
     </div>
   </article>`;
 }
@@ -119,7 +126,6 @@ function atlas(params) {
 }
 
 function detail(item) {
-  const level = catalog.recipes[item.id];
   const node = (field, value) => `<a class="chip" href="#atlas?${field}=${encodeURIComponent(value)}">${esc(value)}</a>`;
   main.innerHTML = `<div class="wrap page">
     <a class="text-link back" href="#atlas">返回美食图谱</a>
@@ -130,7 +136,7 @@ function detail(item) {
       ${item.registry ? `<p class="source small muted">${esc([item.registry.code, item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
       <p class="source small"><a class="text-link" href="${esc(item.source)}" target="_blank" rel="noopener noreferrer">${esc(item.title)} ↗</a></p>
       <div class="actions">
-        ${level ? `<a class="button primary" href="#cook/${esc(item.id)}">练习这道风味</a>` : ""}
+        ${recipeLinks(item)}
         <a class="button" href="#map/${esc(item.id)}">查看地域</a>
         <button class="button" type="button" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${favorites.has(item.id) ? "取消收藏" : "收藏档案"}</button>
       </div>
@@ -149,7 +155,6 @@ function detail(item) {
 }
 
 function mapDescription(item) {
-  const recipe = catalog.recipes[item.id];
   return `<article class="map-intro">${image(item)}
     <div class="map-intro-copy"><h3>${esc(item.name)}</h3>
       <span class="heritage-level">${esc(levelLabel(item))}</span>
@@ -157,7 +162,7 @@ function mapDescription(item) {
       ${item.registry ? `<p class="muted small">${esc([item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
       <div class="actions">
         <a href="#dish/${esc(item.id)}" class="button">查看完整介绍</a>
-        ${recipe ? `<a href="#cook/${esc(item.id)}" class="button primary">${recipe.difficulty === "公开配方" ? "公开配方练习" : "开始练习"}</a>` : ""}
+        ${recipeLinks(item)}
       </div>
     </div>
   </article>`;
@@ -192,7 +197,7 @@ function map(id) {
         <div id="live-map" hidden role="region" aria-label="高德地图"></div>
         <div class="map-bottom">
           <p class="small muted" id="map-credit">底图：自然资源部标准地图 · 审图号 GS(2023)2762号</p>
-          <button type="button" id="map-provider" class="chip" hidden>切换高德地图</button>
+          <label class="map-provider-label" hidden>地图底图 <select id="map-provider"><option value="standard">标准地图</option></select></label>
         </div>
       </section>
       <aside class="atlas-index" aria-label="地点与项目">
@@ -201,24 +206,59 @@ function map(id) {
         <div id="map-places"></div>
       </aside>
     </div></div>`;
-  dispose = mountMap(main, catalog.dishes, catalog.amapKey, mapDescription, id);
+  dispose = mountMap(main, catalog.dishes, { amap: catalog.amapKey, tianditu: catalog.tiandituKey }, mapDescription, id);
 }
 
 function kitchen() {
-  main.innerHTML = page("烹饪工坊", "称量、按时操作、设火候。关卡中的克数和时间用于教学模拟。",
-    `<div class="grid">${catalog.dishes.filter(item => catalog.recipes[item.id]).map(item => card(item, true)).join("")}</div>`);
+  const entries = Object.entries(catalog.recipes).sort((a, b) => {
+    const rank = ([, recipe]) => recipe.station === "prep" ? 3 : recipe.dishId ? 1 : 2;
+    return rank(a) - rank(b);
+  });
+  main.innerHTML = page("烹饪工坊", `${entries.length} 个 3D 关卡。称食材、下锅、调火候。`,
+    `<label class="kitchen-search">搜索关卡<input class="input" type="search" placeholder="菜名、项目或地区"></label>
+     <p class="small muted" role="status" data-match-count></p><div class="grid" data-recipe-grid></div>`);
+  const grid = main.querySelector("[data-recipe-grid]");
+  const search = main.querySelector(".kitchen-search input");
+  const count = main.querySelector("[data-match-count]");
+  function filter() {
+    const term = search.value.trim().toLocaleLowerCase("zh-CN");
+    const visible = entries.filter(([id, recipe]) => {
+      const item = byId.get(recipe.dishId ?? id);
+      return [recipe.label, item.name, item.city, item.province, item.title]
+        .some(value => value?.toLocaleLowerCase("zh-CN").includes(term));
+    });
+    grid.innerHTML = visible.map(([id, recipe]) => card(byId.get(recipe.dishId ?? id), id)).join("");
+    count.textContent = term ? `找到 ${visible.length} 个关卡` : "";
+  }
+  search.addEventListener("input", filter);
+  filter();
 }
 
-function cook(item, recipe) {
-  const description = recipe.difficulty === "公开配方" ? "称量数值参考公开资料，火候与时间轴为教学模拟。"
-    : recipe.reference?.weights ?? "称量与火候使用教学模拟数值。";
+function cook(item, recipe, id) {
+  const description = recipe.reference?.weights ?? (recipe.difficulty === "公开配方" ?
+    "称量数值参考公开资料，火候与时间轴为教学模拟。" : "称量与火候使用教学模拟数值。");
+  const reference = recipe.reference;
   main.innerHTML = `<div class="wrap page game"><a href="#kitchen" class="text-link back">返回烹饪工坊</a>
     <div class="page-head"><h1>${esc(recipe.label ?? item.name)}</h1>
-      <span class="heritage-level">${esc(levelLabel(item))}</span><p class="subtitle">${esc(description)}</p>
-      ${recipe.reference ? `<p class="small source"><a class="text-link" href="${esc(recipe.reference.url)}" target="_blank" rel="noopener noreferrer">${esc(recipe.reference.title)} ↗</a></p>` : ""}</div>
+      <span class="heritage-level">${esc(levelLabel(item))}</span></div>
     <ol class="steps" aria-label="关卡进度"></ol>
-    <section class="panel game-stage" id="game-stage"></section></div>`;
-  dispose = mountGame(main, item, recipe, catalog);
+    <section class="panel game-stage" id="game-stage"><p role="status">正在打开 3D 厨房…</p></section>
+    <details class="recipe-source"><summary>菜谱来源</summary><p class="small muted">${esc(description)}</p>
+      ${reference ? `<p class="small source">${reference.url ?
+        `<a class="text-link" href="${esc(reference.url)}" target="_blank" rel="noopener noreferrer">${esc(reference.title)} ↗</a>`
+        : esc(reference.title)}</p>` : ""}</details></div>`;
+  const stage = main.querySelector("#game-stage");
+  const dish = { ...item, id };
+  function openFallback() {
+    if (!stage.isConnected) return;
+    dispose?.();
+    stage.classList.remove("game-immersive");
+    dispose = mountGame(main, dish, recipe, catalog);
+    stage.insertAdjacentHTML("afterbegin", '<p class="small muted" role="status">3D 场景当前不可用，已打开轻量练习。</p>');
+  }
+  import("./kitchen.js").then(({ mountKitchen }) => {
+    if (stage.isConnected) dispose = mountKitchen(main, dish, recipe, catalog, openFallback);
+  }).catch(openFallback);
 }
 
 function coverage() {
@@ -258,7 +298,7 @@ function saved() {
     }
     const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "short" });
     target.innerHTML = `<ul class="history">${rows.map(row => `<li>
-      <a class="text-link" href="#cook/${esc(row.dish)}">${esc(byId.get(row.dish)?.name ?? row.dish)}</a>
+      <a class="text-link" href="#cook/${esc(row.dish)}">${esc(catalog.recipes[row.dish]?.label ?? byId.get(row.dish)?.name ?? row.dish)}</a>
       <span>${row.total} 分</span><time datetime="${esc(row.time)}">${esc(dateFormat.format(new Date(row.time)))}</time>
     </li>`).join("")}</ul>`;
   }).catch(() => { if (target.isConnected) target.textContent = "暂时无法加载记录，请刷新后重试。"; });
@@ -287,7 +327,12 @@ function render(navigating = false) {
     case "dish": if (byId.has(id)) detail(byId.get(id)); else notFound(); break;
     case "map": map(id); break;
     case "kitchen": kitchen(); break;
-    case "cook": if (byId.has(id) && catalog.recipes[id]) cook(byId.get(id), catalog.recipes[id]); else notFound(); break;
+    case "cook": {
+      const recipe = Object.hasOwn(catalog.recipes, id) && catalog.recipes[id];
+      const item = recipe && byId.get(recipe.dishId ?? id);
+      if (item) cook(item, recipe, id); else notFound();
+      break;
+    }
     case "saved": saved(); break;
     case "coverage": coverage(); break;
     default: notFound();
@@ -329,6 +374,12 @@ main.addEventListener("click", event => {
 api("/api/catalog").then(data => {
   catalog = data;
   byId = new Map(data.dishes.map(dish => [dish.id, dish]));
+  byDish = new Map();
+  for (const entry of Object.entries(data.recipes)) {
+    const dishId = entry[1].dishId ?? entry[0];
+    if (!byDish.has(dishId)) byDish.set(dishId, []);
+    byDish.get(dishId).push(entry);
+  }
   render();
   addEventListener("hashchange", () => render(true));
 }).catch(() => {
