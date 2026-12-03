@@ -198,12 +198,12 @@ class Handler(BaseHTTPRequestHandler):
                 hosts += " https://*.tianditu.gov.cn"
             policy = (
                 "default-src 'self'; script-src 'self' 'unsafe-eval'" + hosts +
-                "; style-src 'self' 'unsafe-inline'" + hosts + "; connect-src 'self' https://geo.datav.aliyun.com" + hosts +
+                "; style-src 'self' 'unsafe-inline'" + hosts + "; connect-src 'self'" + hosts +
                 "; img-src 'self' data: blob:" + hosts +
                 "; font-src 'self' data:" + hosts + "; worker-src 'self' blob:"
             )
         else:
-            policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://geo.datav.aliyun.com"
+            policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
         self.send_header("Content-Security-Policy", policy + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
         self.end_headers()
         if self.command != "HEAD":
@@ -279,7 +279,7 @@ class Handler(BaseHTTPRequestHandler):
                                         "total": json.loads(row["result"])["total"]} for row in rows])
         if route == "/":
             path = WEB / "index.html"
-        elif re.fullmatch(r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2)", route):
+        elif re.fullmatch(r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route):
             path = WEB / route.lstrip("/")
         else:
             raise RequestError(404, "页面不存在")

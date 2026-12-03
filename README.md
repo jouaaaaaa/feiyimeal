@@ -61,4 +61,4 @@ python3 -m unittest discover -s tests -v
 
 「菜谱集」关卡依据用户提供的《中国非遗美食菜谱集》改编。同一非遗档案可关联多个练习。用量优先选取原文中有明确数量的食材，六必居酱菜使用模拟数量。腌制和熟成类关卡仅模拟备料、器具及工序顺序。
 
-行政区地图方案参考[阿里云开发者社区示例](https://developer.aliyun.com/article/1547089)，边界数据从 DataV.GeoAtlas 在线加载。渲染依赖 Apache ECharts 5.6.0，参见[许可](docs/LICENSE-echarts.txt)与[第三方声明](docs/NOTICE-echarts.txt)。配置天地图 Key 时仍优先使用天地图。
+行政区地图方案参考[阿里云开发者社区示例](https://developer.aliyun.com/article/1547089)，边界数据来自 [DataV.GeoAtlas](https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json)，随应用部署。渲染依赖 Apache ECharts 5.6.0，参见[许可](docs/LICENSE-echarts.txt)与[第三方声明](docs/NOTICE-echarts.txt)。配置天地图 Key 时仍优先使用天地图。
