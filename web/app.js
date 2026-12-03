@@ -176,19 +176,23 @@ function map(id) {
     </div>
     <div class="atlas-layout">
       <section class="atlas-map" aria-label="互动地图">
-        <div id="map-raster" tabindex="0" aria-label="中国地图，可滚动查看放大区域">
-          <div id="map-frame"><img src="/assets/china-standard.jpg" alt="中国标准地图" fetchpriority="high">
+        <div class="map-navigation">
+          <p class="small muted">滚轮或双指缩放，拖动平移</p>
+          <div class="zoom-buttons" aria-label="地图缩放">
+            <button type="button" class="icon-button" data-zoom="out" aria-label="缩小">−</button>
+            <span id="map-zoom-value" aria-label="当前缩放">100%</span>
+            <button type="button" class="icon-button" data-zoom="in" aria-label="放大">＋</button>
+            <button type="button" class="icon-button" data-zoom="reset" aria-label="返回全图">全图</button>
+          </div>
+        </div>
+        <div id="map-raster" tabindex="0" aria-label="中国地图，用加减号缩放，用方向键平移">
+          <div id="map-frame"><img src="/assets/china-standard.jpg" alt="中国标准地图" fetchpriority="high" draggable="false" width="1601" height="1887">
             <div id="map-pins" aria-label="非遗所在地"></div></div>
         </div>
         <div id="live-map" hidden role="region" aria-label="高德地图"></div>
         <div class="map-bottom">
-          <p class="small muted">底图：自然资源部标准地图 · 审图号 <span>GS(2023)2762号</span></p>
+          <p class="small muted" id="map-credit">底图：自然资源部标准地图 · 审图号 GS(2023)2762号</p>
           <button type="button" id="map-provider" class="chip" hidden>切换高德地图</button>
-          <div class="zoom-buttons" aria-label="地图缩放">
-            <button type="button" class="icon-button" data-zoom="out" aria-label="缩小">−</button>
-            <button type="button" class="icon-button" data-zoom="reset" aria-label="返回全图">全图</button>
-            <button type="button" class="icon-button" data-zoom="in" aria-label="放大">＋</button>
-          </div>
         </div>
       </section>
       <aside class="atlas-index" aria-label="地点与项目">
