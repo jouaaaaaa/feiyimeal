@@ -1,7 +1,7 @@
 import { api, esc, store, stored, toast } from "./common.js";
 import { recipeIntroductions } from "./dish-introductions.js";
 import { archiveStories } from "./archive-stories.js";
-import { closeDishImage, dishMedia, openDishImage } from "./dish-images.js";
+import { closeDishImage, dishImageCaption, dishMedia, openDishImage } from "./dish-images.js";
 import { recipeView } from "./recipe-view.js";
 import { mountMap } from "./map.js";
 
@@ -154,6 +154,7 @@ function dishRegistration(item) {
 
 function detail(item) {
   const story = Object.hasOwn(archiveStories, item.id) ? archiveStories[item.id] : undefined;
+  const artworkCaption = dishImageCaption(item);
   const recipes = new Map();
   // Prefer the contributed recipe when the original practice uses the same dish name.
   for (const row of [...(byDish.get(item.id) ?? [])].reverse()) {
@@ -167,8 +168,7 @@ function detail(item) {
     <a class="text-link back" href="#atlas">返回美食图谱</a>
     <div class="detail">
       <figure class="dish-figure">${dishMedia(item)}
-        ${Number.isInteger(item.image) || Number.isInteger(item.motif) ?
-          `<figcaption>${Number.isInteger(item.image) ? "菜品示意图" : esc(item.category + "类别插画")}</figcaption>` : ""}
+        ${artworkCaption ? `<figcaption>${esc(artworkCaption)}</figcaption>` : ""}
       </figure>
       <section class="panel dish-profile">
         <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(item.category)}</span></div>

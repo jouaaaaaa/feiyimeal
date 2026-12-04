@@ -1,6 +1,6 @@
 import { esc } from "./common.js";
-
 import { dishArtwork, recipeArtwork } from "./workshop-art.js";
+import { atlasArtwork } from "./atlas-art.js";
 
 const references = {
   "book-120": ["中国潮州美食网", "https://www.czcityofgastronomy.com/detail/1926"],
@@ -16,8 +16,18 @@ function imageInfo(item, recipeId) {
   const custom = recipeArtwork[key];
   if (custom) return { kind: "generated", id: custom[1], columns: 3, rows: 4, page: custom[0], key };
   if (Number.isInteger(item.image)) return { kind: "photo", id: item.image, columns: 3, rows: 2 };
-  if (Number.isInteger(item.motif)) return { kind: "illustration", id: item.motif, columns: 4, rows: 3 };
+  const atlas = atlasArtwork[item.id];
+  if (atlas) {
+    const [page, id, subject] = atlas;
+    return { kind: "atlas", id, columns: 4, rows: 4, page, subject };
+  }
   return {};
+}
+
+export function dishImageCaption(item) {
+  const { subject, kind } = imageInfo(item);
+  if (!kind) return "";
+  return subject ? `AI 生成示意图 · ${subject}` : "AI 生成菜品示意图";
 }
 
 function artwork(item, info, name) {
@@ -25,17 +35,16 @@ function artwork(item, info, name) {
   if (!kind) return `<span class="dish-art dish-art-empty">${esc(item.category)}</span>`;
   const x = (id % columns) * 100 / (columns - 1);
   const y = Math.floor(id / columns) * 100 / (rows - 1);
-  const description = kind === "illustration" ? `${item.category}类别插画` : `${name}菜品示意图`;
-  const sheet = page ? `--dish-page:url('/assets/workshop-dishes-${page}.webp');` : "";
+  const description = `${info.subject ?? name}示意图`;
+  const filename = kind === "atlas" ? "heritage-plate" : "workshop-dishes";
+  const sheet = page ? `--dish-page:url('/assets/${filename}-${page}.webp');` : "";
   return `<span class="dish-art dish-art-${kind}" role="img" aria-label="${esc(description)}"
     style="${sheet}--cell-x:${x}%;--cell-y:${y}%"></span>`;
 }
 
 export function dishMedia(item, recipeId, name = item.name) {
   const info = imageInfo(item, recipeId);
-  if (!info.kind || info.kind === "illustration") {
-    return `<div class="dish-media">${artwork(item, info, name)}${info.kind ? '<span class="dish-media-action">类别插画</span>' : ""}</div>`;
-  }
+  if (!info.kind) return `<div class="dish-media">${artwork(item, info, name)}</div>`;
   return `<button class="dish-media" type="button" data-dish-image="${esc(item.id)}"
       data-art-recipe="${esc(recipeId ?? "")}" data-art-title="${esc(name)}"
       aria-label="放大查看${esc(name)}图片" aria-haspopup="dialog">
@@ -168,13 +177,14 @@ function createViewer() {
       trigger = button;
       dialog.querySelector("h2").textContent = name;
       const caption = dialog.querySelector("[data-caption]");
-      caption.textContent = "AI 生成菜品示意图";
-      const reference = references[info.key];
+      caption.textContent = info.subject ? `AI 生成示意图 · ${info.subject}` : "AI 生成菜品示意图";
+      const appearance = references[info.key];
+      const reference = appearance ?? (item.source ? ["项目名录", item.source] : null);
       if (reference) {
         const source = document.createElement("a");
         source.className = "text-link";
         source.href = reference[1];
-        source.textContent = `外观参考 · ${reference[0]}`;
+        source.textContent = appearance ? `外观参考 · ${reference[0]}` : reference[0];
         source.target = "_blank";
         source.rel = "noopener noreferrer";
         caption.append(" · ", source);

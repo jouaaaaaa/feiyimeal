@@ -455,7 +455,7 @@ button.dish-media:focus-visible { outline-offset: -4px; }
 .dish-media .dish-art { position: absolute; top: 0; left: 12.5%; width: 75%; }
 .dish-art-generated { background-image: var(--dish-page); background-size: 300% 400%; }
 .dish-art-photo { background-image: url('/assets/dishes.webp'); background-size: 300% 200%; }
-.dish-art-illustration { background-image: url('/assets/heritage-illustrations.webp'); background-size: 400% 300%; }
+.dish-art-atlas { background-image: var(--dish-page); background-size: 400% 400%; }
 .dish-art-empty { background: #dfc9aa; display: grid; place-content: center; color: #49301e; }
 .dish-media-action {
   position: absolute;
