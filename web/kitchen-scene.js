@@ -4,15 +4,21 @@ import {
   Scene, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from "./assets/three-kitchen.js";
 import { createCanvasRenderer } from "./kitchen-canvas.js";
+import { stationNames } from "./workshop-tools.js";
+import { workshopModels } from "./workshop-models.js";
 
 const ink = 0x272221;
 const copper = 0xb76d3c;
 const ivory = 0xf3d6a2;
 const jade = 0x477e71;
-const stationNames = { wok: "炒锅", pot: "汤锅", oven: "烤炉", steam: "蒸笼", prep: "备料台" };
-export { stationNames };
+
 
 function ingredientStyle(name, index) {
+  if (/茶叶|干茶|鲜叶|青锅叶|茶料|龙井/.test(name)) return [0x627a3c, "leaf"];
+  if (/米粉|面条|拉面|粉条|粉丝/.test(name)) return [0xefce92, "strand"];
+  if (/茶汤/.test(name)) return [0xb08339, "liquid"];
+  if (/蚝|海参|鳜鱼/.test(name)) return [0xbbba9c, "slice"];
+  if (/花生/.test(name)) return [0xbf7350, "grain"];
   if (/鸡蛋|蛋黄/.test(name)) return [0xffc26d, "egg"];
   if (/豆腐|萝卜|土豆/.test(name)) return [0xf4dfb6, "cube"];
   if (/肉|羊|鸡|猪|火腿/.test(name)) return [0xb84c40, "cube"];
@@ -24,7 +30,7 @@ function ingredientStyle(name, index) {
   return [[0xc26243, 0xe7ae56, 0x92b161, 0xc59b68][index % 4], "cube"];
 }
 
-export function createKitchenScene(view, onAction, onFrame, onLost) {
+export function createKitchenScene(view, onAction, onLost) {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let canvas = document.createElement("canvas");
   let renderer;
@@ -139,12 +145,11 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
   const scale = new Group();
   const stove = new Group();
   const wok = new Group();
-  const pot = new Group();
   const steamer = new Group();
   const oven = new Group();
   const board = new Group();
   const plate = new Group();
-  kitchen.add(scale, stove, wok, pot, steamer, oven, board, plate);
+  kitchen.add(scale, stove);
 
   box(scale, 0x2e5552, 0, .16, .1, 2.1, .3, 1.54);
   box(scale, ivory, 0, .34, .07, 1.83, .11, 1.29);
@@ -179,18 +184,13 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
   box(wok, 0x432c20, 1.58, .87, .19, .50, .17, .19).rotation.y = -.25;
   box(wok, copper, -1.08, .87, -.1, .30, .12, .25);
 
-  for (const [container, color, lid] of [[pot, 0xa96042, 0xc58153], [steamer, 0xc38d48, 0xe2ab5b]]) {
-    disc(container, flat, color, 0, .89, -.1, .98, .76);
-    rim(container, ivory, 0, 1.26, -.1, .94);
-    disc(container, bowl, lid, 0, 1.32, -.1, 1, .13).rotation.z = Math.PI;
-    disc(container, flat, copper, 0, 1.47, -.1, .16, .15);
-    if (container === steamer) {
-      for (const y of [.66, .88, 1.13]) rim(container, 0xa46635, 0, y, -.1, .95);
-    } else {
-      box(container, 0x603928, -1.02, 1.07, -.1, .50, .12, .27);
-      box(container, 0x603928, 1.02, 1.07, -.1, .50, .12, .27);
-    }
-  }
+  disc(steamer, flat, 0xc38d48, 0, .89, -.1, .98, .76);
+  rim(steamer, ivory, 0, 1.26, -.1, .94);
+  const steamLid = new Group();
+  steamer.add(steamLid);
+  disc(steamLid, bowl, 0xe2ab5b, 0, 1.32, -.1, 1, .13).rotation.z = Math.PI;
+  disc(steamLid, flat, copper, 0, 1.47, -.1, .16, .15);
+  for (const y of [.66, .88, 1.13]) rim(steamer, 0xa46635, 0, y, -.1, .95);
   box(oven, 0x7e4532, 0, .90, -.05, 2.78, 1.79, 1.75);
   box(oven, 0x321f1d, 0, .93, .847, 2.25, 1.23, .07);
   const ovenGlow = box(oven, 0x874032, 0, .91, .89, 1.93, 1.00, .028);
@@ -202,19 +202,15 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
 
   box(board, 0xf2c283, 0, .15, -.1, 2.68, .28, 1.60);
   box(board, 0xc78f51, 0, .305, -.1, 2.50, .035, 1.43);
-  disc(board, bowl, 0x5c8067, 0, .44, -.06, .62, .24);
-  rim(board, ivory, 0, .59, -.06, .61);
-  box(board, 0x4b3326, .86, .38, .22, .19, .17, .8).rotation.y = -.33;
-  box(board, 0xb4bdab, .61, .38, -.31, .31, .08, .56).rotation.y = -.33;
+  const cleaver = new Group();
+  board.add(cleaver);
+  cleaver.position.set(.72, .62, .03);
+  cleaver.rotation.y = -.26;
+  box(cleaver, 0x4b3326, .36, .011, 0, .44, .13, .13);
+  box(cleaver, 0xb4bdab, -.04, -.091, 0, .52, .23, .062);
 
   disc(plate, bowl, 0xb5c596, 0, .16, 0, 1.25, .17);
   rim(plate, jade, 0, .254, 0, 1.12);
-  const serving = new Group();
-  plate.add(serving);
-  const servingBoard = new Group();
-  plate.add(servingBoard);
-  disc(servingBoard, flat, 0xd49a61, 0, .29, 0, .85, .07);
-
   const steam = Array.from({ length: 10 }, () => {
     const mist = new MeshStandardMaterial({ color: 0xfff0dd, transparent: true, opacity: .22, depthWrite: false });
     const particle = new Mesh(ball, mist);
@@ -226,16 +222,6 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
   const halo = new Mesh(haloGeo, new MeshStandardMaterial({ color: 0xffbd6b, emissive: 0xffa745, emissiveIntensity: .73 }));
   halo.rotation.x = -Math.PI / 2;
   scene.add(halo);
-
-  const workspace = new Group();
-  kitchen.add(workspace);
-  const ingredients = new Group();
-  const tool = new Group();
-  workspace.add(ingredients, tool);
-  box(tool, 0x693d24, 0, 0, .46, .11, .105, .78);
-  const blade = box(tool, 0xb3c6bc, 0, 0, -.19, .41, .065, .55);
-  const spoon = mesh(tool, ball, copper, [0, 0, -.22], [.23, .073, .32]);
-  let skillKind, skillCount = 0, skillAt = 0;
 
   const cooked = new Group();
   kitchen.add(cooked);
@@ -253,8 +239,18 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
   let aim = .12;
   let azimuth = aim;
 
-  const equipment = { wok, pot, oven, steam: steamer, prep: board };
-  const actionLabel = view.querySelector("[data-scene-label]");
+  const models = workshopModels({ Group, box, disc, rim, mesh, flat, bowl, ball, cone,
+    originals: { wok, oven, steamer, steamLid, board, cleaver, plate } });
+  const equipment = Object.fromEntries(Object.entries(models).map(([id, model]) => [id, model.object]));
+  kitchen.add(...new Set(Object.values(equipment)));
+  let activeModel, hotEffect = false;
+  const utensil = new Group();
+  const drip = new Group();
+  transient.add(utensil, drip);
+  box(utensil, 0xac6e3b, .45, .14, .19, .94, .085, .10).rotation.y = -.46;
+  mesh(utensil, ball, copper, [0, .08, 0], [.24, .058, .16]);
+  disc(drip, flat, 0xc5944f, 0, .04, 0, .09, .11);
+  let smoke = false;
   const labels = view.querySelector(".kitchen-pins");
 
   function makeFood(group, name, index, spread = .34) {
@@ -263,14 +259,16 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
       disc(group, flat, color, 0, .03, 0, spread * .96, .05);
       return;
     }
-    const count = shape === "grain" ? 17 : 6;
+    const count = shape === "grain" || shape === "leaf" ? 12 : 6;
     for (let i = 0; i < count; i++) {
       const a = i * 2.399;
       const r = Math.sqrt(i / count) * spread;
       const size = shape === "grain" ? .055 : shape === "egg" ? .13 : .11;
       const object = mesh(group, shape === "cube" ? cube : ball, color,
         [Math.cos(a) * r, .03 + (i % 3) * size * .45, Math.sin(a) * r],
-        [size * 1.35, size * (shape === "slice" ? .48 : 1), size * .83]);
+        [size * (shape === "strand" ? 2.6 : shape === "leaf" ? 1.65 : 1.35),
+          size * (["slice", "strand", "leaf"].includes(shape) ? .34 : 1),
+          size * (shape === "strand" ? .25 : shape === "leaf" ? .5 : .83)]);
       object.rotation.y = a;
     }
   }
@@ -333,9 +331,13 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     fx = [];
   }
 
-  function configure(nextMode, nextAppliance, props) {
+  function configure(nextMode, nextAppliance, props, { burner = false, heated = false, interactiveTool = true } = {}) {
     mode = nextMode;
     appliance = nextAppliance;
+    activeModel = models[appliance];
+    hotEffect = heated;
+    smoke = false;
+    utensil.visible = drip.visible = false;
     level = 0;
     heatOn = false;
     clearEffects();
@@ -345,28 +347,25 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     }
     active = [];
     scale.visible = mode === "amount";
-    workspace.visible = mode === "skill";
-    workspace.position.z = appliance === "oven" ? 1.03 : 0;
-    plate.visible = mode === "served" || mode === "serve-ready";
-    if (mode === "serve-ready") {
-      serving.clear();
-      servingBoard.visible = false;
-    }
     cooked.clear();
     cooked.rotation.y = 0;
     mixingAt = -Infinity;
     cooked.visible = mode === "events";
-    const cookedY = { wok: 1.06, pot: 1.52, steam: 1.52, oven: 1.18, prep: .63 };
-    cooked.position.set(0, cookedY[appliance] ?? 1.06, appliance === "oven" ? 1.06 : -.1);
+    const ovenTool = ["oven", "hangoven", "closedoven", "breadoven"].includes(appliance);
+    const onCounter = !burner && ["stockpot", "skillet", "saucepot", "claypot", "wok", "griddle", "copperpot"].includes(appliance);
+    cooked.position.set(0, (activeModel?.height ?? .6) - (onCounter ? .44 : 0), ovenTool ? .77 : -.1);
     Object.values(equipment).forEach(object => { object.visible = false; });
     stove.visible = false;
     if (mode === "events") {
-      equipment[appliance].visible = true;
-      stove.visible = appliance !== "oven" && appliance !== "prep";
-      interactive("station", stationNames[appliance], equipment[appliance], new Vector3(-1.5, 1.1, .54));
-      if (appliance !== "prep") {
-        interactive("heat-toggle", appliance === "oven" ? "烤炉开关" : "灶台开关",
-          appliance === "oven" ? dial : knob, new Vector3(1.40, .54, 1.01));
+      const object = equipment[appliance];
+      object.visible = true;
+      object.position.y = onCounter ? -.44 : 0;
+      object.rotation.set(0, 0, 0);
+      if (activeModel.moving) activeModel.moving.position.copy(activeModel.resting);
+      stove.visible = burner;
+      if (interactiveTool || props.length) {
+        interactive("station", stationNames[appliance], object, new Vector3(-1.52, 1.15, .63), interactiveTool);
+        if (!interactiveTool) active.at(-1).control.hidden = true;
       }
     } else if (mode === "amount") {
       sample.clear();
@@ -389,47 +388,6 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
       interactive(option.id, option.name, group, new Vector3(x, .22, z + .57));
     }
     halo.visible = false;
-    actionLabel.hidden = true;
-  }
-
-  function skill(kind, name) {
-    const equipmentKind = ["cut", "press", "mix"].includes(kind) ? "prep" : appliance;
-    configure("skill", equipmentKind, []);
-    equipment[equipmentKind].visible = true;
-    stove.visible = !["prep", "oven"].includes(equipmentKind);
-    skillKind = kind;
-    skillCount = 0;
-    skillAt = 0;
-    ingredients.clear();
-    ingredients.position.set(0, equipmentKind === "prep" ? .63 : 1.28, -.08);
-    for (let i = 0; i < 8; i++) {
-      const piece = new Group();
-      const angle = i * 2.399;
-      piece.position.set(Math.sin(angle) * .34, 0, Math.cos(angle) * .31);
-      ingredients.add(piece);
-      makeFood(piece, name, i, .105);
-    }
-    tool.position.set(.43, ingredients.position.y + .42, .1);
-    blade.visible = kind === "cut";
-    spoon.visible = !blade.visible;
-  }
-
-  function skillMove(hit) {
-    skillAt = performance.now();
-    if (!hit) return;
-    skillCount++;
-    if (skillCount > 6) return;
-    for (const [index, piece] of ingredients.children.entries()) {
-      if (skillKind === "cut") {
-        piece.scale.multiplyScalar(.91);
-        piece.position.multiplyScalar(1.09);
-      } else if (skillKind === "press") {
-        piece.scale.y = Math.max(.38, 1 - skillCount * .11);
-        piece.position.x *= 1.07;
-      } else {
-        piece.rotation.y += index * .4;
-      }
-    }
   }
 
   function select(id) {
@@ -477,9 +435,11 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     fx.push({ object: portion, from, to, at: performance.now() });
   }
 
-  function stirCook(kind) {
+  function perform(kind) {
     mixingKind = kind;
     mixingAt = performance.now();
+    smoke = hotEffect && ["steam", "simmer", "boil", "fry"].includes(kind);
+    if (hotEffect) turn(2, true);
   }
 
   function addPortion(name) {
@@ -498,32 +458,12 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     heatOn = running;
   }
 
-  function serve(ingredients, roasted) {
-    configure("served", appliance, []);
-    serving.clear();
-    servingBoard.visible = roasted;
-    const count = Math.min(12, ingredients.length * 3);
-    for (let i = 0; i < count; i++) {
-      const garnish = new Group();
-      const angle = i * 2.399;
-      const radius = Math.sqrt(i / count) * .76;
-      garnish.position.set(Math.cos(angle) * radius, .33, Math.sin(angle) * radius);
-      serving.add(garnish);
-      makeFood(garnish, ingredients[i % ingredients.length], i, .16);
-    }
-  }
-
-  function setLabel(text) {
-    actionLabel.hidden = !text;
-    actionLabel.textContent = text;
-  }
-
   const events = new AbortController();
   const { signal } = events;
   canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); onLost(); }, { signal, once: true });
   canvas.addEventListener("pointerdown", event => {
     if (pointer) return;
-    const entry = mode === "skill" ? null : getObject(event);
+    const entry = getObject(event);
     pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, entry,
       origin: entry?.object.parent === items ? entry.object.position.clone() : null };
     canvas.setPointerCapture(event.pointerId);
@@ -534,7 +474,7 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
       return;
     }
     const delta = event.clientX - pointer.x;
-    if (mode !== "skill" && !pointer.entry && !reducedMotion) aim = Math.max(-.52, Math.min(.52, .12 + delta * .0036));
+    if (!pointer.entry && !reducedMotion) aim = Math.max(-.52, Math.min(.52, .12 + delta * .0036));
     if (pointer.origin && Math.hypot(delta, event.clientY - pointer.y) > 12) {
       pointRay(event);
       const distance = (.43 - ray.ray.origin.y) / ray.ray.direction.y;
@@ -548,8 +488,8 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     if (origin) entry.object.position.copy(origin);
     pointer = null;
     const moved = Math.hypot(event.clientX - x, event.clientY - y) > 12;
-    if (mode === "skill" || (mode === "events" && entry?.id === "station" && moved)) {
-      (mode === "skill" ? ingredients : cooked).getWorldPosition(point);
+    if (mode === "events" && entry?.id === "station" && moved) {
+      cooked.getWorldPosition(point);
       const center = project(point);
       const bounds = canvas.getBoundingClientRect();
       const dx = event.clientX - x, dy = event.clientY - y;
@@ -578,27 +518,43 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
   resize();
 
   function render(now) {
-    onFrame(now);
     azimuth = reducedMotion ? aim : azimuth + (aim - azimuth) * .12;
     camera.position.set(Math.sin(azimuth) * 10, 8.7, Math.cos(azimuth) * 10);
     camera.lookAt(0, .57, .12);
     camera.updateMatrixWorld();
-    if (mode === "skill") {
-      const travel = Math.max(0, Math.min(1, (now - skillAt) / 410));
-      const stroke = reducedMotion ? 0 : Math.sin(travel * Math.PI);
-      const lift = skillKind === "flip" ? stroke * .58 : 0;
-      tool.position.x = .43 - stroke * .52;
-      tool.rotation.x = -stroke * .52;
-      tool.rotation.y = ["mix", "stir"].includes(skillKind) ? stroke * 1.8 : 0;
-      ingredients.rotation.y = ["mix", "stir"].includes(skillKind) ? skillCount * .66 + stroke * .6 : 0;
-      ingredients.position.y = (["cut", "press", "mix"].includes(skillKind) ? .63 : 1.28) + lift;
-    }
     if (mode === "events") {
-      const travel = Math.min(1, Math.max(0, (now - mixingAt) / 480));
+      const travel = Math.min(1, Math.max(0, (now - mixingAt) / 550));
       const stroke = reducedMotion ? 0 : Math.sin(travel * Math.PI);
-      cooked.rotation.y = stroke * .52;
+      const kind = mixingKind;
+      const worktop = equipment[appliance];
+      const moving = activeModel.moving;
+      const lateral = ["mix", "grind", "shake", "filter"].includes(kind);
+      const lift = ["flip", "fry", "boil"].includes(kind);
+      const compress = ["pound", "cut", "press", "knead"].includes(kind);
+      cooked.rotation.y = lateral ? stroke * 1.15 : 0;
+      worktop.rotation.z = (kind === "flip" || kind === "shake") ? stroke * .19 : 0;
+      utensil.visible = stroke > .02 && (!moving || kind !== "cut") && ["mix", "brush", "cut"].includes(kind);
+      utensil.position.copy(cooked.position);
+      utensil.position.x = -.45 + travel * .91;
+      utensil.position.y += kind === "cut" ? .35 - stroke * .28 : .18;
+      utensil.rotation.y = kind === "cut" ? 1.4 : stroke * 1.7;
+      drip.visible = stroke > .02 && ["pour", "filter", "simmer"].includes(kind);
+      drip.position.copy(cooked.position);
+      drip.position.y += .24 + .66 * (1 - travel);
+      drip.scale.y = 1 + stroke * 4;
+      if (moving) {
+        moving.position.copy(activeModel.resting);
+        moving.position.y += lift || kind === "steam" ? .49 * stroke : compress ? -.30 * stroke : 0;
+        if (kind === "cut") moving.position.x -= stroke * .49;
+        moving.position.x += kind === "roll" ? .69 * stroke : 0;
+        moving.rotation.y = kind === "grind" ? stroke * 1.35 : 0;
+        moving.rotation.z = kind === "filter" ? stroke * .21 : 0;
+      }
       for (const [i, piece] of cooked.children.entries()) {
-        piece.position.y = stroke * (mixingKind === "flip" ? .45 + i * .019 : .06 + i * .007);
+        piece.position.y = stroke * (lift ? .44 + i * .015 : 0);
+        piece.scale.set(compress ? 1 + stroke * .22 : 1, compress ? 1 - stroke * .36 : 1, 1);
+        if (["roll", "pull", "dry"].includes(kind)) piece.scale.x = 1 + stroke * .65;
+        if (kind === "wrap") piece.scale.setScalar(1 - stroke * .35);
       }
     }
     scene.updateMatrixWorld();
@@ -623,8 +579,8 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     dial.rotation.z = -level * .65;
     for (const [i, vapor] of steam.entries()) {
       const t = reducedMotion ? i / steam.length : (now / 1500 + i / steam.length) % 1;
-      vapor.visible = (heatOn && appliance !== "oven" && appliance !== "prep") || mode === "served";
-      vapor.position.set(Math.sin(i * 2.5 + t) * .47, (mode === "served" ? .55 : 1.2) + t * 1.04, -.1 + Math.cos(i * 3) * .32);
+      vapor.visible = heatOn && smoke;
+      vapor.position.set(Math.sin(i * 2.5 + t) * .47, cooked.position.y + .1 + t * 1.04, -.1 + Math.cos(i * 3) * .32);
       vapor.scale.setScalar(.067 + t * .17);
       vapor.material.opacity = Math.sin(t * Math.PI) * .27;
     }
@@ -655,5 +611,5 @@ export function createKitchenScene(view, onAction, onFrame, onLost) {
     canvas.remove();
   }
 
-  return { configure, select, markUsed, setSample, motion, addPortion, stirCook, turn, serve, setLabel, skill, skillMove, dispose };
+  return { configure, select, markUsed, setSample, motion, addPortion, perform, dispose };
 }

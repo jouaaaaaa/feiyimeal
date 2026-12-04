@@ -76,6 +76,36 @@ export function scoreExploration(recipe, answers) {
   return { total: Object.values(breakdown).reduce((sum, value) => sum + value, 0), breakdown, feedback, mode: "exploration" };
 }
 
+export const WORKSHOP_VERSION = 3;
+
+export function scoreWorkshop(recipe, answers) {
+  const feedback = [];
+  const amounts = amountPoints(recipe.amounts, answers.amounts, (stage, text) => feedback.push({ stage, text }));
+  const steps = recipe.workshop;
+  const expected = new Map(steps.map((step, index) => [step.id, index]));
+  const done = new Set(answers.steps);
+  let furthest = -1;
+  const order = answers.steps.map(id => {
+    const index = expected.get(id);
+    if (index < furthest) {
+      feedback.push({ stage: "工序", text: `「${steps[index].name}」要在「${steps[furthest].name}」之前。` });
+      return .5;
+    }
+    furthest = index;
+    return 1;
+  });
+  for (const step of steps) {
+    if (!done.has(step.id)) feedback.push({ stage: "工序", text: `这次没有完成「${step.name}」。` });
+  }
+  const technique = steps.filter(step => step.action !== "put").map(step => Number(done.has(step.id)));
+  const breakdown = {
+    amounts: section(amounts, 35),
+    events: Math.round(40 * order.reduce((sum, value) => sum + value, 0) / steps.length),
+    technique: section(technique, 25),
+  };
+  return { total: Object.values(breakdown).reduce((sum, value) => sum + value, 0), breakdown, feedback, mode: "exploration" };
+}
+
 export function ruleComment(dish, result) {
   return {
     kind: "rules",

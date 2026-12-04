@@ -1,38 +1,54 @@
 import { esc } from "./common.js";
 
-function imageKind(item) {
-  if (Number.isInteger(item.image)) return "photo";
-  if (Number.isInteger(item.motif)) return "illustration";
-  return "";
+import { dishArtwork, recipeArtwork } from "./workshop-art.js";
+
+const references = {
+  "book-120": ["中国潮州美食网", "https://www.czcityofgastronomy.com/detail/1926"],
+  "book-128": ["辽宁日报", "https://news.lnd.com.cn/system/2026/02/19/030547175.shtml"],
+  "book-137": ["新华网", "https://www.xinhuanet.com/world/2018-06/10/c_1122963482.htm"],
+  "book-145": ["河北旅游", "https://m.hebeitour.com.cn/c/2020-06-17/502842.html"],
+  "book-371": ["中国非物质文化遗产网", "https://www.ihchina.cn/art/detail/id/23791.html"],
+  "book-379": ["中国非物质文化遗产网", "https://www.ihchina.cn/art/detail/id/14649.html"],
+};
+
+function imageInfo(item, recipeId) {
+  const key = recipeId || dishArtwork[item.id];
+  const custom = recipeArtwork[key];
+  if (custom) return { kind: "generated", id: custom[1], columns: 3, rows: 4, page: custom[0], key };
+  if (Number.isInteger(item.image)) return { kind: "photo", id: item.image, columns: 3, rows: 2 };
+  if (Number.isInteger(item.motif)) return { kind: "illustration", id: item.motif, columns: 4, rows: 3 };
+  return {};
 }
 
-function artwork(item) {
-  const kind = imageKind(item);
+function artwork(item, info, name) {
+  const { kind, id, columns, rows, page } = info;
   if (!kind) return `<span class="dish-art dish-art-empty">${esc(item.category)}</span>`;
-  const photo = kind === "photo";
-  const id = photo ? item.image : item.motif;
-  const columns = photo ? 3 : 4;
-  const rows = photo ? 2 : 3;
   const x = (id % columns) * 100 / (columns - 1);
   const y = Math.floor(id / columns) * 100 / (rows - 1);
-  return `<span class="dish-art dish-art-${kind}" role="img"
-    aria-label="${esc(item.name)}${photo ? "菜品示意图" : "所属类别插画"}"
-    style="--cell-x:${x}%;--cell-y:${y}%"></span>`;
+  const description = kind === "illustration" ? `${item.category}类别插画` : `${name}菜品示意图`;
+  const sheet = page ? `--dish-page:url('/assets/workshop-dishes-${page}.webp');` : "";
+  return `<span class="dish-art dish-art-${kind}" role="img" aria-label="${esc(description)}"
+    style="${sheet}--cell-x:${x}%;--cell-y:${y}%"></span>`;
 }
 
-export function dishMedia(item) {
-  if (!imageKind(item)) return `<div class="dish-media">${artwork(item)}</div>`;
+export function dishMedia(item, recipeId, name = item.name) {
+  const info = imageInfo(item, recipeId);
+  if (!info.kind || info.kind === "illustration") {
+    return `<div class="dish-media">${artwork(item, info, name)}${info.kind ? '<span class="dish-media-action">类别插画</span>' : ""}</div>`;
+  }
   return `<button class="dish-media" type="button" data-dish-image="${esc(item.id)}"
-      aria-label="放大查看${esc(item.name)}图片" aria-haspopup="dialog">
-    ${artwork(item)}<span class="dish-media-action">放大看图</span>
+      data-art-recipe="${esc(recipeId ?? "")}" data-art-title="${esc(name)}"
+      aria-label="放大查看${esc(name)}图片" aria-haspopup="dialog">
+    ${artwork(item, info, name)}<span class="dish-media-action">放大看图</span>
   </button>`;
 }
 
 let viewer;
 export function openDishImage(item, trigger) {
-  if (!imageKind(item)) return;
+  const info = imageInfo(item, trigger.dataset.artRecipe);
+  if (!info.kind) return;
   viewer ??= createViewer();
-  viewer.open(item, trigger);
+  viewer.open(item, trigger, info, trigger.dataset.artTitle || item.name);
 }
 
 export function closeDishImage() {
@@ -148,11 +164,22 @@ function createViewer() {
     if (trigger?.isConnected) trigger.focus({ preventScroll: true });
   });
   return {
-    open(item, button) {
+    open(item, button, info, name) {
       trigger = button;
-      dialog.querySelector("h2").textContent = item.name;
-      dialog.querySelector("[data-caption]").textContent = imageKind(item) === "photo" ? "菜品示意图" : `${item.category}类别插画`;
-      sheet.innerHTML = artwork(item);
+      dialog.querySelector("h2").textContent = name;
+      const caption = dialog.querySelector("[data-caption]");
+      caption.textContent = "AI 生成菜品示意图";
+      const reference = references[info.key];
+      if (reference) {
+        const source = document.createElement("a");
+        source.className = "text-link";
+        source.href = reference[1];
+        source.textContent = `外观参考 · ${reference[0]}`;
+        source.target = "_blank";
+        source.rel = "noopener noreferrer";
+        caption.append(" · ", source);
+      }
+      sheet.innerHTML = artwork(item, info, name);
       if (!dialog.open) dialog.showModal();
       scale = 1;
       resize();

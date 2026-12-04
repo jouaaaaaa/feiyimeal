@@ -1,8 +1,8 @@
 import { api, esc } from "./common.js";
-import { EXPLORATION_VERSION, scoreExploration } from "./rules.js";
+import { WORKSHOP_VERSION, scoreWorkshop } from "./rules.js";
 
 export function showExplorationResult(section, recipe, dishId, attempt, answers, signal) {
-  const resultForUI = scoreExploration(recipe, answers);
+  const resultForUI = scoreWorkshop(recipe, answers);
   section.hidden = false;
   section.innerHTML = `<h3>自由探索评分 <strong data-total></strong></h3>
     <div class="exploration-breakdown" data-breakdown></div>
@@ -12,7 +12,7 @@ export function showExplorationResult(section, recipe, dishId, attempt, answers,
   function draw(result) {
     section.querySelector("[data-total]").textContent = `${result.total} / 100`;
     section.querySelector("[data-breakdown]").innerHTML = [
-      ["amounts", "配比", 35], ["events", "烹调步骤", 40], ["technique", "手法", 25],
+      ["amounts", "配比", 35], ["events", "工序顺序", 40], ["technique", "用具手法", 25],
     ].map(([key, label, max]) => `<span>${label}<strong>${result.breakdown[key]} / ${max}</strong></span>`).join("");
     section.querySelector("[data-feedback]").innerHTML = result.feedback.length ?
       result.feedback.map(({ text }) => `<li>${esc(text)}</li>`).join("") :
@@ -22,7 +22,7 @@ export function showExplorationResult(section, recipe, dishId, attempt, answers,
   async function save() {
     saveStatus.textContent = "正在保存练习记录…";
     try {
-      const saved = await api("/api/score", { attempt, dish: dishId, answers, version: EXPLORATION_VERSION });
+      const saved = await api("/api/score", { attempt, dish: dishId, answers, version: WORKSHOP_VERSION });
       if (!signal.aborted && section.isConnected) {
         draw(saved.result);
         saveStatus.textContent = "成绩已保存，可以在「我的收藏」查看。";

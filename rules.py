@@ -4,6 +4,7 @@ from math import floor
 
 RULESET_VERSION = 1
 EXPLORATION_VERSION = 2
+WORKSHOP_VERSION = 3
 HEAT_NAMES = {1: "小火", 2: "中火", 3: "大火"}
 
 
@@ -137,5 +138,43 @@ def score_exploration(recipe, answers):
         "amounts": ratio(amount_points, len(recipe["amounts"]), 35),
         "events": ratio(order_points, len(expected), 40),
         "technique": technique,
+    }
+    return dict(total=sum(breakdown.values()), breakdown=breakdown, feedback=feedback, mode="exploration")
+
+
+def score_workshop(recipe, answers):
+    if not isinstance(answers, dict):
+        raise ValueError("缺少工坊练习记录")
+    amounts, completed = answers.get("amounts"), answers.get("steps")
+    steps = recipe["workshop"]
+    expected = {step["id"]: index for index, step in enumerate(steps)}
+    if (not isinstance(amounts, dict) or amounts.keys() != {rule["id"] for rule in recipe["amounts"]} or
+            not isinstance(completed, list) or len(completed) > len(steps) or
+            any(not isinstance(key, str) or key not in expected for key in completed) or
+            len(set(completed)) != len(completed)):
+        raise ValueError("工坊练习记录格式错误")
+
+    feedback = []
+    amount_points = score_amounts(recipe["amounts"], amounts, feedback)
+    order_points = 0
+    furthest = -1
+    for key in completed:
+        index = expected[key]
+        if index < furthest:
+            order_points += 0.5
+            feedback.append(dict(stage="工序", text=f"「{steps[index]['name']}」要在「{steps[furthest]['name']}」之前。"))
+        else:
+            order_points += 1
+            furthest = index
+
+    done = set(completed)
+    for step in steps:
+        if step["id"] not in done:
+            feedback.append(dict(stage="工序", text=f"这次没有完成「{step['name']}」。"))
+    technique = [int(step["id"] in done) for step in steps if step["action"] != "put"]
+    breakdown = {
+        "amounts": ratio(amount_points, len(recipe["amounts"]), 35),
+        "events": ratio([order_points], len(steps), 40),
+        "technique": ratio(technique, len(technique), 25),
     }
     return dict(total=sum(breakdown.values()), breakdown=breakdown, feedback=feedback, mode="exploration")

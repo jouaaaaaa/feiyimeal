@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 import app
-from rules import score, score_exploration
+from rules import score, score_exploration, score_workshop
 
 
 def perfect(recipe):
@@ -67,6 +67,26 @@ class Scoring(unittest.TestCase):
             answers["actions"][0] = answers["actions"][1]
             with self.assertRaises(ValueError):
                 score_exploration(recipe, answers)
+
+
+    def test_all_workshops_score_their_own_complete_steps(self):
+        self.assertEqual(set(app.workshops), set(app.RECIPES))
+        for key, recipe in app.RECIPES.items():
+            with self.subTest(recipe=key):
+                steps = recipe["workshop"]
+                self.assertGreaterEqual(len(steps), 3)
+                ids = [step["id"] for step in steps]
+                self.assertEqual(ids, [f"step{index + 1}" for index in range(len(steps))])
+                self.assertTrue(all(step["tool"] and step["ingredients"] for step in steps))
+                answers = {"amounts": perfect(recipe)["amounts"], "steps": ids}
+                self.assertEqual(score_workshop(recipe, answers)["total"], 100)
+
+    def test_tea_uses_different_steps_and_endpoints(self):
+        oil_tea = app.RECIPES["oil-tea"]["workshop"]
+        longjing = app.RECIPES["longjing"]["workshop"]
+        self.assertIn(("ironTea", "pound"), {(step["tool"], step["action"]) for step in oil_tea})
+        self.assertIn(("teaPan", "press"), {(step["tool"], step["action"]) for step in longjing})
+        self.assertEqual((oil_tea[-1]["tool"], longjing[-1]["tool"]), ("cup", "tin"))
 
 
 class Api(unittest.TestCase):
@@ -161,6 +181,20 @@ class Api(unittest.TestCase):
         with self.assertRaises(HTTPError) as conflict:
             self.request("/api/score", data)
         self.assertEqual(conflict.exception.code, 409)
+
+    def test_workshop_attempt_supports_out_of_order_steps_and_idempotent_save(self):
+        recipe = app.RECIPES["oil-tea"]
+        data = {"attempt": str(uuid4()), "dish": "oil-tea", "version": 3,
+                "answers": {"amounts": perfect(recipe)["amounts"], "steps": ["step2", "step1"]}}
+        saved = self.request("/api/score", data)
+        self.assertTrue(any("要在" in message["text"] for message in saved["result"]["feedback"]))
+        self.assertEqual(self.request("/api/score", data), saved)
+        self.assertEqual([row["mode"] for row in self.request("/api/history")], ["exploration"])
+        data["attempt"] = str(uuid4())
+        data["answers"]["steps"] = ["step1", "step1"]
+        with self.assertRaises(HTTPError) as error:
+            self.request("/api/score", data)
+        self.assertEqual(error.exception.code, 400)
 
     def test_optional_ai_is_cached_and_quota_uses_fallback(self):
         first, second = self.submission(), self.submission()

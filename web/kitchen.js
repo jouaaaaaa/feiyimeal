@@ -1,410 +1,292 @@
 import { esc, uuid } from "./common.js";
-import { createKitchenScene, stationNames } from "./kitchen-scene.js";
-import { HEAT_NAMES } from "./rules.js";
 import { showExplorationResult } from "./exploration-result.js";
+import { createKitchenScene } from "./kitchen-scene.js";
+import { methodFor, stationNames, usesBurner, usesHeat } from "./workshop-tools.js";
 
-const stations = ["amount", "prep", "cook", "serve"];
-const names = { amount: "称量", prep: "处理食材", cook: "烹调", serve: "装盘" };
-const advance = { amount: "去处理食材 →", prep: "去烹调 →" };
-const gestures = {
-  cut: ["落刀", "在砧板上的食材处往下划 ↓"],
-  press: ["揉压", "在备料台上横划 ↔"],
-  mix: ["拌料", "沿备料碗横划 ↔"],
-  flip: ["翻炒", "沿锅面往上划 ↑"],
-  stir: ["翻拌", "沿锅面横划 ↔"],
-  brush: ["刷面", "在烤盘前横划 ↔"],
-  cover: ["合上蒸盖", "在蒸笼前横划 ↔"],
-};
-const coarseAmount = item => Math.max(1, Math.min(item.tolerance || 1, Math.round(item.target / 4)));
-const legacyStations = { luosifen: "pot", guilin: "pot", lanzhou: "pot", fensi: "pot", xiaolong: "steam", shaobing: "oven", shaxian: "pot", duck: "oven", mooncake: "oven", dezhou: "pot" };
+const button = (action, label, extra = "") =>
+  `<button type="button" class="button ${extra}" data-action="${action}">${esc(label)}</button>`;
+const optionName = (step, i) => `${i + 1}. ${step.name}`;
+const amountName = item => `${item.name} · ${item.target} ${item.unit ?? "克"}`;
+
+function acceptsStroke(stroke, { dx, dy }) {
+  if (stroke === "side") return Math.abs(dx) >= Math.abs(dy);
+  if (stroke === "up") return -dy > Math.abs(dx) * .66;
+  return dy > Math.abs(dx) * .66;
+}
 
 export function mountKitchen(stage, dishId, recipe, mode) {
   const guided = mode === "guided";
-  const station = recipe.station ?? legacyStations[dishId] ?? "wok";
-  const isPrep = station === "prep";
+  const steps = recipe.workshop;
+  const practice = steps.map(() => ({ loaded: new Set(), moves: 0, done: false }));
+  const amounts = Object.fromEntries(recipe.amounts.map(item => [item.id, 0]));
+  const order = [];
+  const events = new AbortController();
+  let round;
+  let position = guided ? -1 : 0;
+  let selected = recipe.amounts[0];
+  let attempt = uuid();
+  let scene;
+  let finished = false;
+
   stage.classList.add("game-immersive");
   stage.innerHTML = `<div class="kitchen-guide">
       <h2 tabindex="-1"></h2><p data-direction></p>
-      <button type="button" class="text-link kitchen-recipe-link">查看菜谱</button>
+      <button type="button" class="text-link kitchen-recipe-link" data-action="recipe">查看参考</button>
     </div>
-    <nav class="kitchen-stations" aria-label="厨房工作台"></nav>
+    <div class="workshop-nav">
+      <label>工序 <select class="input" data-step></select></label>
+      <output data-overall></output>
+    </div>
     <div class="kitchen-view">
-      <div class="kitchen-pins" aria-label="厨房里的可操作物件"></div>
+      <div class="kitchen-pins" aria-label="台面上的用具和原料"></div>
       <span class="kitchen-station"></span>
-      <div class="kitchen-bubble" data-scene-label hidden></div>
-      <output class="kitchen-counter" aria-live="off"></output>
+      <output class="kitchen-counter"></output>
     </div>
     <div class="kitchen-interface">
+      <div class="workshop-materials" aria-label="本步原料"></div>
       <div class="kitchen-controls"></div>
       <p class="kitchen-status small" role="status"></p>
+      <div class="workshop-actions"></div>
     </div>
     <section class="exploration-result" aria-label="练习结算" hidden></section>`;
 
-  const view = stage.querySelector(".kitchen-view");
-  const pins = stage.querySelector(".kitchen-pins");
-  const status = stage.querySelector(".kitchen-status");
-  const controls = stage.querySelector(".kitchen-controls");
-  const direction = stage.querySelector("[data-direction]");
-  const counter = stage.querySelector(".kitchen-counter");
-  const title = stage.querySelector("h2");
-  const nav = stage.querySelector(".kitchen-stations");
-  const result = stage.querySelector(".exploration-result");
-  const applianceName = stationNames[station] ?? "工作台";
-  const amounts = new Map(recipe.amounts.map(item => [item.id, 0]));
-  const added = [];
-  const actions = [];
-  let prepMoves = 0;
-  const practiced = new Set();
-  const cuttable = recipe.amounts.find(item => /肉|鱼|姜|葱|蒜|豆腐|笋|菜|芋|萝卜/.test(item.name));
-  const order = recipe.seasonings;
-  let active = "amount";
-  let picked = recipe.amounts[0];
-  let heating = false;
-  let fireLevel = 2;
-  let usedHeat = false;
-  const heater = station === "oven" ? ["启动烤箱", "关闭烤箱"] :
-    station === "steam" ? ["开始加热蒸笼", "关闭蒸笼加热"] : ["开火", "关火"];
-  const hasFlame = station === "wok" || station === "pot";
-  const finish = ({ wok: "flip", oven: "brush", steam: "cover", prep: "press" }[station] ?? "stir");
-  let plated = false;
-  let scene;
+  const query = selector => stage.querySelector(selector);
+  const view = query(".kitchen-view");
+  const pins = query(".kitchen-pins");
+  const status = query(".kitchen-status");
+  const controls = query(".kitchen-controls");
+  const directions = query("[data-direction]");
+  const counter = query(".kitchen-counter");
+  const title = query("h2");
+  const materials = query(".workshop-materials");
+  const actions = query(".workshop-actions");
+  const menu = query("[data-step]");
+  const result = query(".exploration-result");
 
-  const events = new AbortController();
-
-  function amountLabel(item) {
-    return `${item.name} ${item.target} ${item.unit ?? "克"}`;
-  }
-
-  function prepGesture() {
-    return ["oven", "steam", "prep"].includes(station) ? "press" : cuttable ? "cut" : "mix";
-  }
-
-  function portion(id) {
-    const action = order.findIndex(item => item.id === id);
-    const matched = recipe.amounts.find(item => order[action]?.name.includes(item.name));
-    return (matched ?? recipe.amounts[action % recipe.amounts.length]).name;
-  }
-
-  function nextIngredient() {
-    return recipe.amounts.find(item => amounts.get(item.id) !== item.target);
-  }
-
-  function goalReached() {
-    if (active === "amount") return !nextIngredient();
-    if (active === "cook") return Boolean(added.length) &&
-      (!guided || added.length === order.length && practiced.has("finish"));
-    return practiced.has(active);
-  }
-
-  function button(id, text, extra = "") {
-    return `<button type="button" class="button ${extra}" data-action="${esc(id)}">${esc(text)}</button>`;
-  }
-
-  function fallbackScene() {
-    const methods = {};
-    for (const method of ["select", "setSample", "motion", "addPortion", "stirCook", "turn", "serve", "skillMove", "dispose"]) {
-      methods[method] = () => {};
-    }
-    return {
-      ...methods,
-      configure(kind, _, items) {
-        const marker = kind === "amount" ? { id: "scale", name: "电子秤加量" }
-          : null;
-        pins.innerHTML = [...items, ...(marker ? [marker] : [])].map(item => button(item.id, item.name)).join("");
-      },
-      skill() { pins.replaceChildren(); },
-      markUsed(id) { pins.querySelector(`[data-action="${CSS.escape(id)}"]`)?.setAttribute("disabled", ""); },
-      setLabel(text) {
-        const bubble = view.querySelector("[data-scene-label]");
-        bubble.hidden = !text;
-        bubble.textContent = text;
-      },
-    };
-  }
+  const current = () => steps[position];
+  const state = () => practice[position];
+  const weighing = () => position === -1;
+  const inRange = item => Boolean(amounts[item.id]) && Math.abs(amounts[item.id] - item.target) <= item.tolerance;
+  const targetAmount = () => recipe.amounts.find(item => !inRange(item));
+  const ready = () => weighing() ? !targetAmount() : state()?.done;
 
   function enableFallback() {
     scene?.dispose();
-    scene = fallbackScene();
+    scene = undefined;
     view.classList.add("kitchen-no-3d");
+    view.dataset.renderer = "controls";
     render();
   }
 
-  function guideText() {
-    if (active === "amount") {
-      const next = amounts.get(picked.id) === picked.target ? nextIngredient() : picked;
-      return guided ? next
-        ? `先称 ${amountLabel(next)}。点食材碗，再点电子秤或用「称到目标」。`
-        : "用量已经称好，可以开始处理食材。"
-        : "选择食材碗，拖到秤上或点加减。对照菜谱也可以自己试配。";
-    }
-    if (active === "prep") {
-      const [name, action] = gestures[prepGesture()];
-      return practiced.has("prep") ? `已完成${name}，可以去烹调。`
-        : `${action}，或点「做一次${name}」。`;
-    }
-    if (active === "cook") {
-      const next = order[added.length];
-      const [name, action] = gestures[finish];
-      if (!guided) return `可以直接点操作，或把食材拖到${applianceName}。下料后${action.replace(/\s[↑↔]$/, "")}，也可以点「${name}」。`;
-      const heatHint = !isPrep && !usedHeat && !heating ? `可点「${heater[0]}」观察加热效果。 ` : "";
-      if (next) return `${heatHint}下一项 · ${next.name}。点亮起的操作，或拖到${applianceName}。`;
-      return practiced.has("finish") ? "下料和手法练习已经完成，可以盛盘。"
-        : `${heatHint}下料已完成。${action}，或点「${name}」收尾。`;
-    }
-    return guided ? "已完成操作演练。实做火力和时间请参考菜谱。" : "已把这轮的食材盛盘，下方可以查看得分和改进建议。";
-  }
-
   function refresh() {
-    direction.textContent = guideText();
-    const next = controls.querySelector('[data-action="next"]');
-    if (next) next.disabled = guided && !goalReached();
-    if (active === "amount") {
-      const value = amounts.get(picked.id);
-      counter.textContent = `${value} ${picked.unit ?? "克"}`;
-      scene.setLabel(picked.name);
-      scene.select(picked.id);
-      scene.setSample(picked.name, value);
-      controls.querySelector('[data-action="minus"]').disabled = value === 0;
-      controls.querySelector('[data-action="plus"]').disabled = value >= Math.max(picked.target, picked.max);
-      const exact = controls.querySelector('[data-action="weigh"]');
-      if (exact) exact.disabled = value === picked.target;
-    } else if (active === "cook") {
-      const count = actions.length;
-      counter.textContent = `${count} / ${order.length} 项`;
-      scene.turn(heating ? fireLevel : 0, heating);
-      const nextAction = guided ? order[added.length] : undefined;
-      scene.select(nextAction?.id);
-      const action = controls.querySelector('[data-action="guided-cook"]');
-      if (action) {
-        action.disabled = !nextAction;
-        action.textContent = nextAction ? `操作 · ${nextAction.name}` : "下料完成";
+    menu.innerHTML = `<option value="-1"${position === -1 ? " selected" : ""}>称量练习${targetAmount() ? "" : " ✓"}</option>` +
+      steps.map((step, index) => `<option value="${index}"${index === position ? " selected" : ""} ${guided && index > position && !practice[index - 1]?.done ? "disabled" : ""}>${esc(optionName(step, index))}${practice[index].done ? " ✓" : ""}</option>`).join("");
+    menu.disabled = finished;
+    query("[data-overall]").textContent = `${order.length} / ${steps.length} 步完成`;
+    if (finished) return;
+    const next = query('[data-action="next"]');
+    if (next) next.disabled = guided && !ready();
+    if (weighing()) {
+      const { id, name, unit, max } = selected;
+      counter.textContent = `${name} ${amounts[id]} ${unit ?? "克"}`;
+      controls.querySelector('[data-action="minus"]').disabled = amounts[id] <= 0;
+      controls.querySelector('[data-action="plus"]').disabled = amounts[id] >= max;
+      directions.textContent = guided ? `参考配比 · ${amountName(targetAmount() ?? selected)}。选原料并加减用量。` : "选中原料，再加减用量。参考配比可在下方菜谱查看。";
+      for (const item of recipe.amounts) {
+        const option = materials.querySelector(`[data-action="amount:${item.id}"]`);
+        option.setAttribute("aria-pressed", String(selected.id === item.id));
+        option.textContent = `${item.name} ${amounts[item.id]} ${item.unit ?? "克"}`;
       }
-      const heat = controls.querySelector('[data-action="heat-toggle"]');
-      if (heat) {
-        heat.textContent = heater[Number(heating)];
-        heat.setAttribute("aria-pressed", heating);
-      }
-      const fire = controls.querySelector("[data-fire-level]");
-      if (fire) {
-        fire.disabled = !heating;
-        fire.value = String(fireLevel);
-      }
-      controls.querySelector('[data-action="cook-technique"]').disabled = !added.length;
-      controls.querySelector('[data-action="plate"]').disabled = !goalReached();
-      if (!isPrep) view.dataset.heating = heating ? "on" : "off";
+      scene?.select(`amount:${id}`);
+      return;
+    }
+    const step = current();
+    const progress = state();
+    const method = methodFor(step);
+    const loading = progress.loaded.size < step.ingredients.length;
+    directions.textContent = progress.done ? "本步已完成。"
+      : loading ? `点选原料或拖到${stationNames[step.tool]}。`
+        : `${method.hint}，也可以按下方的操作按钮。`;
+    counter.textContent = loading || step.action === "put" || progress.done ?
+      `${progress.loaded.size} / ${step.ingredients.length} 样原料` : `${progress.moves} / ${method.repetitions ?? 1} 次练习`;
+    const perform = controls.querySelector('[data-action="perform"]');
+    if (perform) perform.disabled = loading || progress.done;
+    for (const [index, name] of step.ingredients.entries()) {
+      const option = materials.querySelector(`[data-action="portion:${index}"]`);
+      const added = progress.loaded.has(index);
+      option.disabled = added;
+      option.textContent = added ? `${name} ✓` : name;
     }
   }
 
   function render() {
+    const step = finished ? steps[steps.length - 1] : current();
     status.textContent = "";
-    title.textContent = guided ? `第 ${stations.indexOf(active) + 1} 步 · ${names[active]}` : names[active];
-    nav.innerHTML = stations.map((id, index) => {
-      const current = id === active;
-      return guided || plated || id === "serve" ? `<span${current ? ' aria-current="step"' : ""}>${index + 1}. ${names[id]}</span>`
-        : `<button type="button" aria-pressed="${current}" data-action="station:${id}">${names[id]}</button>`;
-    }).join("");
-    view.dataset.phase = active;
-    delete view.dataset.heating;
-    stage.querySelector(".kitchen-station").textContent = ["amount", "prep"].includes(active) ? "备料台" : active === "serve" ? "出菜口" : applianceName;
     counter.textContent = "";
-    let buttons = "";
-    if (active === "amount") {
-      scene.configure("amount", station, recipe.amounts);
-      buttons = button("minus", "减量") + button("plus", "加量") + (guided ? button("weigh", "称到目标") : "");
-    } else if (active === "cook") {
-      scene.configure("events", station, order);
-      for (const id of added) {
-        scene.addPortion(portion(id));
-        if (guided) scene.markUsed(id);
-      }
-      if (!isPrep) buttons += button("heat-toggle", heater[Number(heating)]);
-      if (hasFlame) buttons += `<label class="kitchen-fire">火力（演练）
-        <select class="input" data-fire-level>${[1, 2, 3].map(level =>
-          `<option value="${level}">${HEAT_NAMES[level]}</option>`).join("")}</select></label>`;
-      if (guided) buttons += button("guided-cook", "");
-      else buttons += button("clear-pot", "清锅重来");
-      buttons += button("cook-technique", gestures[finish][0]) + button("plate", guided ? "盛盘" : "盛盘并评分", "primary");
-    } else if (active === "serve") {
-      scene.serve(added.map(portion), station === "oven");
-      buttons = button("restart", "再做一次", "primary");
+    pins.replaceChildren();
+    view.dataset.phase = finished ? "result" : weighing() ? "amount" : "work";
+    if (step) view.dataset.tool = step.tool;
+    else delete view.dataset.tool;
+    delete view.dataset.heating;
+    const station = step ? stationNames[step.tool] : "电子秤";
+    query(".kitchen-station").textContent = station;
+    if (finished) {
+      title.textContent = order.length === steps.length ? "工序完成" : "本轮练习结束";
+      const completed = practice.findLastIndex(progress => progress.done);
+      directions.textContent = completed === -1 ? "本轮尚未完成工序。"
+        : `做到「${steps[completed].name}」 · ${stationNames[steps[completed].tool]}`;
+      const shown = completed >= 0 ? steps[completed] : step;
+      view.dataset.tool = shown.tool;
+      query(".kitchen-station").textContent = stationNames[shown.tool];
+      scene?.configure("events", shown.tool, [], { interactiveTool: false });
+      if (completed >= 0) shown.ingredients.forEach(name => scene?.addPortion(name));
+      view.hidden = false;
+      controls.replaceChildren();
+      materials.replaceChildren();
+      actions.innerHTML = button("restart", "再练一轮", "primary");
+    } else if (weighing()) {
+      title.textContent = "称量练习";
+      const props = recipe.amounts.map(item => ({ id: `amount:${item.id}`, name: item.name }));
+      scene?.configure("amount", "", props);
+      scene?.setSample(selected.name, amounts[selected.id]);
+      materials.innerHTML = props.map(item => button(item.id, item.name)).join("");
+      controls.innerHTML = button("minus", "− 减量") + button("plus", "＋ 加量") +
+        (guided ? button("weigh", "称到目标") : "");
+      actions.innerHTML = button("next", "开始第一步 →", "primary") +
+        (guided ? "" : button("finish", "结束并评分"));
     } else {
-      scene.configure("events", station, []);
-      scene.skill(prepGesture(), (cuttable ?? recipe.amounts[0]).name);
-      for (let i = 0; i < prepMoves; i++) scene.skillMove(true);
-      buttons = button("gesture", `做一次${gestures[prepGesture()][0]}`);
+      const progress = state();
+      const props = step.ingredients.map((name, i) => ({ id: `portion:${i}`, name }));
+      title.textContent = optionName(step, position);
+      scene?.configure("events", step.tool, props, { burner: usesBurner(step), heated: usesHeat(step), interactiveTool: step.action !== "put" });
+      for (const index of progress.loaded) {
+        scene?.addPortion(step.ingredients[index]);
+        scene?.markUsed(`portion:${index}`);
+      }
+      materials.innerHTML = props.map(item => button(item.id, item.name)).join("");
+      const method = methodFor(step);
+      controls.innerHTML = method ? button("perform", method.label, "primary") : "";
+      actions.innerHTML = button("back", position === 0 ? "去称量" : "上一步") +
+        (position < steps.length - 1 ? button("next", guided ? "下一步 →" : "下一步", "primary") :
+          guided ? button("next", "完成练习", "primary") : "") +
+        (guided ? "" : button("finish", "结束并评分", position === steps.length - 1 ? "primary" : ""));
     }
-    if (active !== "amount" && !plated) buttons += button("back", "上一步");
-    if (advance[active]) buttons += button("next", advance[active], "primary");
-    controls.innerHTML = buttons;
     refresh();
   }
 
-  function jump(id) {
-    if (id === active) return;
-    active = id;
-    if (guided && active === "amount") picked = nextIngredient() ?? picked;
+  function go(index) {
+    position = index;
     render();
     title.focus({ preventScroll: true });
   }
 
-  function changeAmount(direction) {
-    const value = amounts.get(picked.id);
-    const step = coarseAmount(picked);
-    const remaining = (picked.target - value) * direction;
-    weigh(value + direction * (guided && remaining > 0 ? Math.min(step, remaining) : step));
+  function markDone() {
+    state().done = true;
+    order.push(current().id);
+    status.textContent = guided && position < steps.length - 1 ?
+      `完成！接下来是「${steps[position + 1].name}」。` : "这一步完成了。";
+  }
+
+  function add(index) {
+    const step = current();
+    const progress = state();
+    if (!step.ingredients[index] || progress.loaded.has(index)) return;
+    const name = step.ingredients[index];
+    const id = `portion:${index}`;
+    progress.loaded.add(index);
+    scene?.motion(id, name);
+    scene?.addPortion(name);
+    scene?.markUsed(id);
+    status.textContent = `已放入${name}。`;
+    if (progress.loaded.size === step.ingredients.length && step.action === "put") markDone();
+    refresh();
+  }
+
+  function perform(stroke) {
+    const step = current();
+    const progress = state();
+    const method = step && methodFor(step);
+    if (!method || progress.done) return;
+    if (progress.loaded.size < step.ingredients.length) {
+      status.textContent = "先把这一步的原料放到用具里。";
+      return;
+    }
+    if (stroke && method.stroke && !acceptsStroke(method.stroke, stroke)) {
+      status.textContent = method.hint;
+      return;
+    }
+    if (usesHeat(step)) view.dataset.heating = "on";
+    scene?.perform(step.action);
+    if (++progress.moves >= (method.repetitions ?? 1)) markDone();
+    else status.textContent = `${method.label} · ${progress.moves} 次`;
+    refresh();
   }
 
   function weigh(value) {
-    const current = amounts.get(picked.id);
-    const next = Math.min(Math.max(picked.max, picked.target), Math.max(0, value));
-    amounts.set(picked.id, next);
-    if (next > current) scene.motion(picked.id, picked.name);
-    if (guided && next === picked.target) picked = nextIngredient() ?? picked;
+    amounts[selected.id] = Math.min(selected.max, Math.max(0, value));
+    scene?.setSample(selected.name, amounts[selected.id]);
+    if (guided && inRange(selected) && targetAmount()) {
+      status.textContent = `${selected.name}已称好。`;
+      selected = targetAmount();
+      scene?.setSample(selected.name, amounts[selected.id]);
+    }
     refresh();
   }
 
-  function interact(id, vector) {
-    if (active === "amount") {
-      if (id === "scale") changeAmount(1);
-      else {
-        const item = recipe.amounts.find(candidate => candidate.id === id);
-        if (!item) return;
-        const shouldWeigh = vector || item === picked;
-        picked = item;
-        if (shouldWeigh) changeAmount(1);
-        else refresh();
-      }
-    } else if (active === "cook") {
-      if (id === "station" || id === "gesture") {
-        tryTechnique(finish, vector, "finish");
-        return;
-      }
-      if (id === "heat-toggle") {
-        heating = !heating;
-        if (heating && added.length) usedHeat = true;
-        refresh();
-        status.textContent = heating ? "设备已开启（模拟）" : "设备已关闭";
-        return;
-      }
-      const item = order.find(candidate => candidate.id === id);
-      if (!item) return;
-      if (guided && item !== order[added.length]) {
-        status.textContent = `先做「${order[added.length]?.name ?? "下一步"}」。`;
-        return;
-      }
-      if (!actions.includes(id)) {
-        practiced.delete("finish");
-        actions.push(id);
-      }
-      if (added.length < 12) added.push(id);
-      else if (!added.includes(id)) added[added.length - 1] = id;
-      if (heating) usedHeat = true;
-      scene.motion(id, portion(id));
-      scene.addPortion(portion(id));
-      if (guided) scene.markUsed(id);
-      status.textContent = `已操作 · ${item.name}`;
+  function finish() {
+    finished = true;
+    round = new AbortController();
+    render();
+    title.focus({ preventScroll: true });
+    if (!guided) showExplorationResult(result, recipe, dishId, attempt, { amounts: { ...amounts }, steps: [...order] }, round.signal);
+  }
+
+  function interact(action, stroke) {
+    if (action.startsWith("amount:") && weighing()) {
+      selected = recipe.amounts.find(item => item.id === action.slice(7));
+      scene?.setSample(selected.name, amounts[selected.id]);
       refresh();
-    } else if (active === "prep" && id === "gesture") {
-      tryTechnique(prepGesture(), vector, "prep");
-    }
-  }
-
-  function tryTechnique(kind, vector, step) {
-    if (step === "finish" && !added.length) {
-      status.textContent = "先加一项食材，再操作锅里的食材。";
-      return;
-    }
-    const horizontal = !["cut", "flip"].includes(kind);
-    const accepted = !vector || typeof vector === "boolean" ||
-      (horizontal ? Math.abs(vector.dx) > Math.abs(vector.dy) :
-        (kind === "cut" ? vector.dy : -vector.dy) > Math.abs(vector.dx) * .7);
-    if (step === "prep") {
-      scene.skillMove(accepted);
-      if (accepted) prepMoves = Math.min(6, prepMoves + 1);
-    }
-    else if (accepted) scene.stirCook(kind);
-    if (accepted) {
-      practiced.add(step);
-      if (step === "finish" && heating) usedHeat = true;
-    }
-    status.textContent = accepted ? `已完成${gestures[kind][0]}。` : gestures[kind][1];
-    refresh();
-  }
-
-  function plate() {
-    if (!goalReached()) return;
-    heating = false;
-    plated = true;
-    jump("serve");
-    if (guided) return;
-    result.hidden = false;
-    const round = document.createElement("div");
-    result.replaceChildren(round);
-    showExplorationResult(round, recipe, dishId, uuid(), {
-      amounts: Object.fromEntries(amounts),
-      actions: [...actions],
-      prepared: practiced.has("prep"),
-      finished: practiced.has("finish"),
-      usedHeat,
-    }, events.signal);
-    const heading = round.querySelector("h3");
-    heading.tabIndex = -1;
-    heading.focus();
-  }
-
-  function reset() {
-    for (const id of amounts.keys()) amounts.set(id, 0);
-    added.length = actions.length = prepMoves = 0;
-    practiced.clear();
-    picked = recipe.amounts[0];
-    heating = usedHeat = false;
-    fireLevel = 2;
-    result.hidden = true;
-    result.replaceChildren();
-    plated = false;
-    jump("amount");
-  }
-
-  controls.addEventListener("change", event => {
-    if (!event.target.matches("[data-fire-level]") || !heating) return;
-    fireLevel = Number(event.target.value);
-    refresh();
-  }, { signal: events.signal });
-  stage.addEventListener("click", event => {
-    const node = event.target.closest("button");
-    if (!node) return;
-    if (node.classList.contains("kitchen-recipe-link")) {
+    } else if (action.startsWith("portion:") && !finished && !weighing()) add(Number(action.slice(8)));
+    else if (action === "station" || action === "gesture" || action === "perform") perform(typeof stroke === "object" ? stroke : undefined);
+    else if (action === "plus" || action === "scale") {
+      scene?.motion(`amount:${selected.id}`, selected.name);
+      weigh(amounts[selected.id] + Math.max(1, Math.round(selected.target / 10)));
+    } else if (action === "minus") weigh(amounts[selected.id] - Math.max(1, Math.round(selected.target / 10)));
+    else if (action === "weigh") weigh(selected.target);
+    else if (action === "back") go(position - 1);
+    else if (action === "next" && (!guided || ready())) {
+      if (position === steps.length - 1) finish();
+      else go(position + 1);
+    } else if (action === "finish") finish();
+    else if (action === "recipe") {
       const card = document.querySelector("#recipe-card");
       card.open = true;
       card.querySelector("summary").focus();
-      return;
+    } else if (action === "restart") {
+      round?.abort();
+      for (const key of Object.keys(amounts)) amounts[key] = 0;
+      for (const progress of practice) {
+        progress.loaded.clear();
+        progress.moves = 0;
+        progress.done = false;
+      }
+      order.length = 0;
+      attempt = uuid();
+      finished = false;
+      selected = recipe.amounts[0];
+      result.replaceChildren();
+      result.hidden = true;
+      go(guided ? -1 : 0);
     }
-    const action = node.dataset.action;
-    if (!action) return;
-    if (action.startsWith("station:")) { jump(action.slice(8)); return; }
-    switch (action) {
-      case "plus": changeAmount(1); break;
-      case "minus": changeAmount(-1); break;
-      case "weigh": weigh(picked.target); break;
-      case "guided-cook": interact(order[added.length]?.id); break;
-      case "back": jump(stations[stations.indexOf(active) - 1]); break;
-      case "next": if (!guided || goalReached()) jump(stations[stations.indexOf(active) + 1]); break;
-      case "plate": plate(); break;
-      case "cook-technique": tryTechnique(finish, undefined, "finish"); break;
-      case "restart": reset(); break;
-      case "clear-pot":
-        added.length = actions.length = 0;
-        usedHeat = false;
-        practiced.delete("finish");
-        render();
-        status.textContent = "已清锅，备好的食材仍在。";
-        break;
-      default: interact(action);
-    }
-  }, { signal: events.signal });
+  }
 
+  menu.addEventListener("change", () => go(Number(menu.value)), { signal: events.signal });
+  stage.addEventListener("click", event => {
+    const action = event.target.closest("[data-action]")?.dataset.action;
+    if (action) interact(action);
+  }, { signal: events.signal });
   try {
-    scene = createKitchenScene(view, interact, () => {}, enableFallback);
+    scene = createKitchenScene(view, interact, enableFallback);
     render();
   } catch {
     enableFallback();
@@ -412,7 +294,8 @@ export function mountKitchen(stage, dishId, recipe, mode) {
   title.focus({ preventScroll: true });
   return () => {
     events.abort();
-    scene.dispose();
+    round?.abort();
+    scene?.dispose();
     stage.classList.remove("game-immersive");
   };
 }

@@ -16,7 +16,7 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from rules import EXPLORATION_VERSION, RULESET_VERSION, score, score_exploration
+from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score, score_exploration, score_workshop
 
 ROOT = Path(__file__).resolve().parent
 WEB = (ROOT / "web").resolve()
@@ -26,6 +26,10 @@ RECIPES.update(json.loads((ROOT / "data/cookbook.json").read_text(encoding="utf-
 for recipe_id, lesson in json.loads((ROOT / "data/lessons.json").read_text(encoding="utf-8")).items():
     RECIPES[recipe_id]["lesson"] = lesson
 BY_ID = {item["id"]: item for item in DISHES}
+workshops = json.loads((ROOT / "data/workshops.json").read_text(encoding="utf-8"))
+for recipe_id, recipe in RECIPES.items():
+    recipe["workshop"] = workshops[recipe_id]
+SCORING = {RULESET_VERSION: score, EXPLORATION_VERSION: score_exploration, WORKSHOP_VERSION: score_workshop}
 RECIPE_DISHES = {key: BY_ID[recipe.get("dishId", key)] for key, recipe in RECIPES.items()}
 DATA_DIR = Path(os.environ.get("XUNWEI_DATA_DIR", ROOT / "runtime"))
 MODEL = os.environ.get("XUNWEI_AI_MODEL", "").strip()
@@ -110,7 +114,9 @@ def match_id(value):
 
 
 def fallback(dish, result):
-    first = result["feedback"][0]["text"] if result["feedback"] else "这一轮的称量、操作和火候都在练习范围内。"
+    complete = ("这一轮的配比、工序顺序和手法都完成了。" if result.get("mode") == "exploration"
+                else "这一轮的称量、操作和火候都在练习范围内。")
+    first = result["feedback"][0]["text"] if result["feedback"] else complete
     return {"kind": "rules", "text": first + " " + dish["note"]}
 
 
@@ -268,7 +274,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response({"ok": True})
         if route == "/api/catalog":
             return self.json_response({"dishes": DISHES, "recipes": RECIPES,
-                                       "version": RULESET_VERSION, "explorationVersion": EXPLORATION_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0,
+                                       "version": RULESET_VERSION, "explorationVersion": EXPLORATION_VERSION, "workshopVersion": WORKSHOP_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0,
                                        "amapKey": AMAP_KEY, "tiandituKey": TIANDITU_KEY})
         if route == "/api/history":
             player = self.player()
@@ -279,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
                 ).fetchall()
             return self.json_response([{"dish": row["dish"], "time": row["scored_at"],
                                         "total": json.loads(row["result"])["total"],
-                                        "mode": "exploration" if row["rules_version"] == EXPLORATION_VERSION else "legacy"} for row in rows])
+                                        "mode": "exploration" if row["rules_version"] in (EXPLORATION_VERSION, WORKSHOP_VERSION) else "legacy"} for row in rows])
         if route == "/":
             path = WEB / "index.html"
         elif re.fullmatch(r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route):
@@ -310,7 +316,7 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(dish_id, str) or dish_id not in RECIPES:
             raise RequestError(404, "找不到这个关卡")
         version = body.get("version")
-        if type(version) is not int or version not in (RULESET_VERSION, EXPLORATION_VERSION):
+        if type(version) is not int or version not in SCORING:
             raise RequestError(409, "关卡规则已更新，请刷新页面")
         with database() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -320,8 +326,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise RequestError(409, "关卡记录与菜品不一致")
                 result = json.loads(row["result"])
             else:
-                calculate = score_exploration if version == EXPLORATION_VERSION else score
-                result = calculate(RECIPES[dish_id], body.get("answers"))
+                result = SCORING[version](RECIPES[dish_id], body.get("answers"))
                 db.execute(
                     "INSERT INTO attempts (player,attempt,dish,rules_version,scored_at,result) VALUES (?,?,?,?,?,?)",
                     (player, attempt, dish_id, version,

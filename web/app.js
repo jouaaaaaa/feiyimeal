@@ -43,7 +43,7 @@ function card(item, recipeId) {
   const url = level ? `#cook/${esc(recipeId)}` : `#dish/${esc(item.id)}`;
   const name = level?.label ?? item.name;
   return `<article class="card" data-card="${esc(recipeId ?? item.id)}">
-    ${dishMedia(item)}
+    ${dishMedia(item, recipeId, name)}
     <button type="button" class="save-btn" data-favorite="${esc(item.id)}" aria-pressed="${favorite}" aria-label="收藏${esc(item.name)}">${favorite ? "♥" : "♡"}</button>
     <div class="card-content">
       <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(level?.difficulty ?? item.category)}</span></div>
@@ -301,17 +301,17 @@ function cook(item, recipe, id) {
         <span class="heritage-level">${esc(levelLabel(item))}</span>
         <p class="dish-lead">${esc(description(item, id))}</p>
       </div>
-      ${dishMedia(item)}
+      ${dishMedia(item, id, recipe.label ?? item.name)}
     </header>
     <div class="kitchen-modes" aria-label="选择练习模式">
       <button class="button kitchen-mode" type="button" data-mode="guided" aria-pressed="false">
-        <strong>跟着学</strong><span>按提示一步步称料、下锅和装盘</span>
+        <strong>跟着学</strong><span>跟着配料、用具和手势提示逐步练习</span>
       </button>
       <button class="button kitchen-mode" type="button" data-mode="free" aria-pressed="false">
-        <strong>自由探索</strong><span>可跳步或顺着做，盛盘后看评分</span>
+        <strong>自由探索</strong><span>任选工序，完成后看配比、步骤和手法评分</span>
       </button>
     </div>
-    <p class="scope-note">虚拟厨房按你的节奏推进。游戏里的档位和动作是演练，实做用时请看下方菜谱。切换模式会开启一轮新的练习。</p>
+    <p class="scope-note">动作次数仅用于演练。各步骤的实做时间请看参考菜谱。切换模式会开启新一轮。</p>
     <section class="panel game-stage" id="game-stage" aria-label="烹饪工作台" hidden></section>
     ${recipeView(recipe)}</div>`;
   const stage = main.querySelector("#game-stage");

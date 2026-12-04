@@ -453,6 +453,7 @@ button.dish-media:focus-visible { outline-offset: -4px; }
   background-repeat: no-repeat;
 }
 .dish-media .dish-art { position: absolute; top: 0; left: 12.5%; width: 75%; }
+.dish-art-generated { background-image: var(--dish-page); background-size: 300% 400%; }
 .dish-art-photo { background-image: url('/assets/dishes.webp'); background-size: 300% 200%; }
 .dish-art-illustration { background-image: url('/assets/heritage-illustrations.webp'); background-size: 400% 300%; }
 .dish-art-empty { background: #dfc9aa; display: grid; place-content: center; color: #49301e; }
@@ -548,4 +549,22 @@ button.dish-media:focus-visible { outline-offset: -4px; }
 @media (max-width: 580px) {
   .registry-facts { grid-template-columns: 1fr; }
   .dish-story-grid { grid-template-columns: 1fr; gap: .8rem; }
+}
+
+.workshop-nav { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .55rem 1rem; background: #f6ecd9; border-block: 1px solid var(--line); }
+.workshop-nav label { display: flex; flex: 1 1 auto; align-items: center; gap: .5rem; min-width: 0; white-space: nowrap; }
+.workshop-nav select { width: 100%; min-width: 0; padding: .42rem .55rem; text-overflow: ellipsis; }
+.workshop-nav output { flex: 0 0 auto; font-size: .81rem; color: var(--muted); }
+.workshop-materials, .workshop-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.workshop-materials:empty, .workshop-actions:empty { display: none; }
+.workshop-materials .button { min-height: 40px; padding: .35rem .65rem; font-size: .86rem; }
+.workshop-materials [aria-pressed="true"] { color: var(--rust-dark); background: var(--rust-soft); border-color: var(--rust); }
+.workshop-materials .button:disabled { opacity: .68; color: #4d7255; }
+.workshop-actions { border-top: 1px solid var(--line); margin-top: .2rem; padding-top: .65rem; }
+.recipe-workshop { padding-top: .55rem; border-top: 1px solid var(--line); }
+.recipe-workshop h2 { margin: 0 0 .3rem; font-size: 1rem; }
+@media (max-width: 510px) {
+  .workshop-nav { padding-inline: .55rem; gap: .4rem; }
+  .workshop-nav label { font-size: .86rem; }
+  .workshop-actions .button { min-height: 40px; padding-inline: .65rem; }
 }
