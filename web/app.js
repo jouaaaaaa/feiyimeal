@@ -1,5 +1,6 @@
 import { api, esc, store, stored, toast } from "./common.js";
 import { recipeIntroductions } from "./dish-introductions.js";
+import { archiveStories } from "./archive-stories.js";
 import { closeDishImage, dishMedia, openDishImage } from "./dish-images.js";
 import { recipeView } from "./recipe-view.js";
 import { mountMap } from "./map.js";
@@ -124,10 +125,45 @@ function atlas(params) {
   apply();
 }
 
+function dishStory(story) {
+  if (!story) return "";
+  const entries = [
+    ["技艺看点", story.craft],
+    ["地方饮食", story.culture],
+    ["怎么吃", story.tasting],
+  ].filter(([, value]) => value);
+  return `<section class="panel detail-note dish-story" aria-labelledby="dish-story-title">
+    <h2 id="dish-story-title">${story.tasting ? "技艺与吃法" : story.culture ? "技艺与地方饮食" : "制作技艺"}</h2>
+    <div class="dish-story-grid">${entries.map(([label, value]) => `<div>
+      <h3>${label}</h3><p>${esc(value)}</p>
+    </div>`).join("")}</div>
+  </section>`;
+}
+
+function dishRegistration(item) {
+  const registry = item.registry;
+  if (!registry) return "";
+  const fields = [
+    ["项目编号", registry.code], ["公布批次", registry.batch],
+    ["申报地区或单位", registry.applicant], ["保护单位", registry.protectionUnit],
+  ].filter(([, value]) => value);
+  if (!fields.length) return "";
+  return `<dl class="dish-facts registry-facts">${fields.map(([label, value]) =>
+    `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`;
+}
+
 function detail(item) {
-  const recipes = byDish.get(item.id) ?? [];
+  const story = Object.hasOwn(archiveStories, item.id) ? archiveStories[item.id] : undefined;
+  const recipes = new Map();
+  // Prefer the contributed recipe when the original practice uses the same dish name.
+  for (const row of [...(byDish.get(item.id) ?? [])].reverse()) {
+    const name = row[1].label ?? item.name;
+    if (!recipes.has(name)) recipes.set(name, row);
+  }
   const node = (field, value) => `<a class="chip" href="#atlas?${field}=${encodeURIComponent(value)}">${esc(value)}</a>`;
-  main.innerHTML = `<div class="wrap page">
+  const chips = (field, values) => values.length ? values.map(value => node(field, value)).join("") :
+    '<span class="small muted">档案暂无记录</span>';
+  main.innerHTML = `<div class="wrap page dish-detail-page">
     <a class="text-link back" href="#atlas">返回美食图谱</a>
     <div class="detail">
       <figure class="dish-figure">${dishMedia(item)}
@@ -135,35 +171,40 @@ function detail(item) {
           `<figcaption>${Number.isInteger(item.image) ? "菜品示意图" : esc(item.category + "类别插画")}</figcaption>` : ""}
       </figure>
       <section class="panel dish-profile">
-      <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(item.category)}</span></div>
-      <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span></div>
-      <h2>项目介绍</h2>
-      <p class="dish-lead">${esc(description(item))}</p>
-      ${archiveFacts(item)}
-      ${item.note && item.note !== item.summary ? `<p class="dish-context">${esc(item.note)}</p>` : ""}
-      ${item.registry ? `<p class="source small muted">${esc([item.registry.code, item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
-      <p class="source small"><a class="text-link" href="${esc(item.source)}" target="_blank" rel="noopener noreferrer">${esc(item.title)} ↗</a></p>
-      <div class="actions">
-        <a class="button" href="#map/${esc(item.id)}">查看地域</a>
-        <button class="button" type="button" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${favorites.has(item.id) ? "取消收藏" : "收藏档案"}</button>
-      </div>
+        <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(item.category)}</span></div>
+        <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span></div>
+        <h2>${story ? "风味与食材" : "项目介绍"}</h2>
+        <p class="dish-lead">${esc(story?.flavor ?? description(item))}</p>
+        ${story ? "" : archiveFacts(item)}
+        ${!story && item.note && item.note !== item.summary ? `<p class="dish-context">${esc(item.note)}</p>` : ""}
+        <div class="actions">
+          <a class="button" href="#map/${esc(item.id)}">查看地域</a>
+          <button class="button" type="button" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${favorites.has(item.id) ? "取消收藏" : "收藏档案"}</button>
+        </div>
       </section>
     </div>
-    ${recipes.length ? `<section class="panel detail-note" aria-labelledby="related-dishes-title">
-      <h2 id="related-dishes-title">可做的菜</h2>
-      <ul class="dish-related">${recipes.map(([id, recipe]) => `<li>
-        <div><h3>${esc(recipe.label ?? item.name)}</h3><p>${esc(description(item, id))}</p></div>
+    ${dishStory(story)}
+    ${recipes.size ? `<section class="panel detail-note" aria-labelledby="related-dishes-title">
+      <h2 id="related-dishes-title">参考菜谱</h2>
+      <ul class="dish-related">${[...recipes.entries()].map(([name, [id, recipe]]) => `<li>
+        <div><h3>${esc(name)}</h3><p>${esc(description(item, id))}</p>
+          ${!story ? `<p class="dish-practice-note">工坊演练 · ${esc(recipe.seasonings.map(({ name }) => name).join("、"))}</p>` : ""}</div>
         <a class="button" href="#cook/${esc(id)}">看菜谱</a>
       </li>`).join("")}</ul>
     </section>` : ""}
+    <section class="panel detail-note dish-registration" aria-labelledby="registration-title">
+      <h2 id="registration-title">非遗档案</h2>
+      ${dishRegistration(item)}
+      <p class="source small"><a class="text-link" href="${esc(item.source)}" target="_blank" rel="noopener noreferrer">${esc(item.title)} ↗</a></p>
+    </section>
     <section class="panel detail-note" aria-labelledby="graph-title">
       <h2 id="graph-title">关系图谱</h2><p class="small muted">选择节点，查看同一地域、类别、食材或技法的档案。</p>
       <div class="graph"><div class="graph-col">
         <div><h3>地域</h3><div class="chips">${node("province", item.province)}${node("city", item.city)}</div></div>
         <div><h3>类别</h3><div class="chips">${node("category", item.category)}</div></div>
       </div><div class="graph-core">${esc(item.name)}</div><div class="graph-col">
-        <div><h3>核心食材</h3><div class="chips">${item.ingredients.map(value => node("ingredient", value)).join("")}</div></div>
-        <div><h3>制作技法</h3><div class="chips">${item.techniques.map(value => node("technique", value)).join("")}</div></div>
+        <div><h3>用料线索</h3><div class="chips">${chips("ingredient", item.ingredients)}</div></div>
+        <div><h3>工序线索</h3><div class="chips">${chips("technique", item.techniques)}</div></div>
       </div></div>
     </section>
   </div>`;
