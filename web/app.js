@@ -1,4 +1,6 @@
 import { api, esc, store, stored, toast } from "./common.js";
+import { recipeIntroductions } from "./dish-introductions.js";
+import { closeDishImage, dishMedia, openDishImage } from "./dish-images.js";
 import { recipeView } from "./recipe-view.js";
 import { mountMap } from "./map.js";
 
@@ -11,21 +13,18 @@ let byDish;
 let dispose;
 let route = "map";
 
-function image(item) {
-  if (Number.isInteger(item.image)) {
-    return `<div class="card-image food-image" role="img" aria-label="${esc(item.name)}示意图"
-      style="--x:${(item.image % 3) * 50}%;--y:${Math.floor(item.image / 3) * 100}%"></div>`;
-  }
-  if (Number.isInteger(item.motif)) {
-    const x = (item.motif % 4) * 100 / 3;
-    const y = Math.floor(item.motif / 4) * 50;
-    return `<div class="food-postcard" role="img" aria-label="${esc(item.name)}介绍图，${esc(item.category)}主题插画">
-      <span class="postcard-art" style="--x:${x}%;--y:${y}%"></span>
-      <div><small>${esc(item.city)} · ${esc(item.category)}</small><strong>${esc(item.name)}</strong>
-        <span>${esc(item.level ?? "国家级")}</span></div>
-    </div>`;
-  }
-  return `<div class="card-image food-fallback"><span>${esc(item.province)}</span><small>${esc(item.category)}</small></div>`;
+function description(item, recipeId) {
+  return (recipeId && Object.hasOwn(recipeIntroductions, recipeId) ? recipeIntroductions[recipeId] : item.summary)
+    || `${item.name}是${item.province}·${item.city}收录的${item.category}档案。具体做法可查看名录来源。`;
+}
+
+function archiveFacts(item) {
+  const facts = [
+    ["档案用料", item.ingredients],
+    ["相关工序", item.techniques],
+  ].filter(([, values]) => values.length);
+  return facts.length ? `<dl class="dish-facts">${facts.map(([label, values]) =>
+    `<div><dt>${label}</dt><dd>${esc(values.join("、"))}</dd></div>`).join("")}</dl>` : "";
 }
 
 function levelLabel(item) {
@@ -43,13 +42,13 @@ function card(item, recipeId) {
   const url = level ? `#cook/${esc(recipeId)}` : `#dish/${esc(item.id)}`;
   const name = level?.label ?? item.name;
   return `<article class="card" data-card="${esc(recipeId ?? item.id)}">
-    <a href="${url}" aria-label="${level ? "开始练习" : "查看"}${esc(name)}">${image(item)}</a>
+    ${dishMedia(item)}
     <button type="button" class="save-btn" data-favorite="${esc(item.id)}" aria-pressed="${favorite}" aria-label="收藏${esc(item.name)}">${favorite ? "♥" : "♡"}</button>
     <div class="card-content">
       <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(level?.difficulty ?? item.category)}</span></div>
       <h3><a href="${url}">${esc(name)}</a></h3>
       <span class="heritage-level">${esc(levelLabel(item))}</span>
-      <p>${esc(item.summary)}</p>
+      <p class="card-description">${esc(description(item, recipeId))}</p>
       <a class="text-link" href="${url}">${level ? "进 3D 厨房" : "查看档案"}</a>
     </div>
   </article>`;
@@ -126,21 +125,37 @@ function atlas(params) {
 }
 
 function detail(item) {
+  const recipes = byDish.get(item.id) ?? [];
   const node = (field, value) => `<a class="chip" href="#atlas?${field}=${encodeURIComponent(value)}">${esc(value)}</a>`;
   main.innerHTML = `<div class="wrap page">
     <a class="text-link back" href="#atlas">返回美食图谱</a>
-    <div class="detail"><div>${image(item)}</div><section class="panel">
+    <div class="detail">
+      <figure class="dish-figure">${dishMedia(item)}
+        ${Number.isInteger(item.image) || Number.isInteger(item.motif) ?
+          `<figcaption>${Number.isInteger(item.image) ? "菜品示意图" : esc(item.category + "类别插画")}</figcaption>` : ""}
+      </figure>
+      <section class="panel dish-profile">
       <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(item.category)}</span></div>
-      <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span><p class="subtitle">${esc(item.summary)}</p></div>
-      <p>${esc(item.note)}</p>
+      <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span></div>
+      <h2>项目介绍</h2>
+      <p class="dish-lead">${esc(description(item))}</p>
+      ${archiveFacts(item)}
+      ${item.note && item.note !== item.summary ? `<p class="dish-context">${esc(item.note)}</p>` : ""}
       ${item.registry ? `<p class="source small muted">${esc([item.registry.code, item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
       <p class="source small"><a class="text-link" href="${esc(item.source)}" target="_blank" rel="noopener noreferrer">${esc(item.title)} ↗</a></p>
       <div class="actions">
-        ${recipeLinks(item)}
         <a class="button" href="#map/${esc(item.id)}">查看地域</a>
         <button class="button" type="button" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${favorites.has(item.id) ? "取消收藏" : "收藏档案"}</button>
       </div>
-    </section></div>
+      </section>
+    </div>
+    ${recipes.length ? `<section class="panel detail-note" aria-labelledby="related-dishes-title">
+      <h2 id="related-dishes-title">可做的菜</h2>
+      <ul class="dish-related">${recipes.map(([id, recipe]) => `<li>
+        <div><h3>${esc(recipe.label ?? item.name)}</h3><p>${esc(description(item, id))}</p></div>
+        <a class="button" href="#cook/${esc(id)}">看菜谱</a>
+      </li>`).join("")}</ul>
+    </section>` : ""}
     <section class="panel detail-note" aria-labelledby="graph-title">
       <h2 id="graph-title">关系图谱</h2><p class="small muted">选择节点，查看同一地域、类别、食材或技法的档案。</p>
       <div class="graph"><div class="graph-col">
@@ -155,10 +170,11 @@ function detail(item) {
 }
 
 function mapDescription(item) {
-  return `<article class="map-intro">${image(item)}
+  return `<article class="map-intro">${dishMedia(item)}
     <div class="map-intro-copy"><h3>${esc(item.name)}</h3>
       <span class="heritage-level">${esc(levelLabel(item))}</span>
-      <p>${esc(item.summary)}</p>
+      <p>${esc(description(item))}</p>
+      ${archiveFacts(item)}
       ${item.registry ? `<p class="muted small">${esc([item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
       <div class="actions">
         <a href="#dish/${esc(item.id)}" class="button">查看完整介绍</a>
@@ -237,9 +253,15 @@ function kitchen() {
 function cook(item, recipe, id) {
   main.innerHTML = `<div class="wrap page game">
     <a href="#kitchen" class="text-link back">返回烹饪工坊</a>
-    <div class="page-head"><h1>${esc(recipe.label ?? item.name)}</h1>
-      <span class="heritage-level">${esc(levelLabel(item))}</span>
-    </div>
+    <header class="cook-overview">
+      <div>
+        <p class="meta">${esc(item.province)} · ${esc(item.city)}</p>
+        <h1>${esc(recipe.label ?? item.name)}</h1>
+        <span class="heritage-level">${esc(levelLabel(item))}</span>
+        <p class="dish-lead">${esc(description(item, id))}</p>
+      </div>
+      ${dishMedia(item)}
+    </header>
     <div class="kitchen-modes" aria-label="选择练习模式">
       <button class="button kitchen-mode" type="button" data-mode="guided" aria-pressed="false">
         <strong>跟着学</strong><span>按提示一步步称料、下锅和装盘</span>
@@ -339,6 +361,7 @@ function notFound() {
 function render(navigating = false) {
   const hash = location.hash.slice(1);
   if (hash === "main") return;
+  closeDishImage();
   dispose?.();
   dispose = undefined;
   const [path, query] = hash.split("?", 2);
@@ -377,6 +400,12 @@ document.querySelector(".skip").addEventListener("click", event => {
 });
 
 main.addEventListener("click", event => {
+  const imageButton = event.target.closest("[data-dish-image]");
+  if (imageButton) {
+    const item = byId.get(imageButton.dataset.dishImage);
+    if (item) openDishImage(item, imageButton);
+    return;
+  }
   const button = event.target.closest("[data-favorite]");
   if (!button) return;
   const id = button.dataset.favorite;
