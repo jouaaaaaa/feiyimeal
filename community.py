@@ -292,6 +292,8 @@ CARD_BUYBACK = {"B": 5, "A": 12, "S": 30}
 CARD_ELO_START = 1000
 CARD_ELO_K = 32
 CARD_ELO_WINDOW = 200
+CARD_FRESH_PLAYER_CHANCE = 50
+CARD_REMATCH_PLAYER_CHANCE = 25
 
 CARD_SCHEMA = """
 CREATE TABLE IF NOT EXISTS card_wallets (
@@ -705,6 +707,25 @@ class CardPool:
         best = min(candidates, key=lambda deck: abs(sum(powers[i] for i in deck) - target))
         return [available[i] for i in best]
 
+    def _prefer_cpu(self, has_fresh_player):
+        player_chance = CARD_FRESH_PLAYER_CHANCE if has_fresh_player else CARD_REMATCH_PLAYER_CHANCE
+        return secrets.randbelow(100) >= player_chance
+
+    def _pick_player_opponent(self, db, user_id, fresh, matches):
+        pool = fresh or matches
+        if len(pool) > 1:
+            recent = db.execute(
+                "SELECT opponent_id FROM card_battles WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+                (user_id,),
+            ).fetchone()
+            recent_id = recent["opponent_id"] if recent else None
+            if recent_id is not None:
+                filtered = [item for item in pool if item[1]["id"] != recent_id]
+                if filtered:
+                    pool = filtered
+        pool.sort(key=lambda item: item[0])
+        return secrets.choice(pool[:5])
+
     def battle(self, db, user, request_id, cards):
         user_id = user["id"]
         prior = db.execute(
@@ -736,14 +757,15 @@ class CardPool:
             deck = json.loads(candidate["cards"])
             difference = abs(sum(self.powers[card] for card in deck) - own_total)
             if difference <= max(150, round(own_total * .15)):
-                priority = candidate["rematch"] is not None, difference, abs(candidate["rating"] - own_rating)
+                priority = difference, abs(candidate["rating"] - own_rating)
                 matches.append((priority, candidate, deck))
-        if not matches:
+        fresh = [match for match in matches if match[1]["rematch"] is None]
+        if not matches or self._prefer_cpu(bool(fresh)):
             opponent_id = None
             opponent_cards = self.cpu_deck(db, cards, own_rating)
             opponent_name = "人机对手"
         else:
-            _, opponent, opponent_cards = min(matches, key=lambda match: match[0])
+            _, opponent, opponent_cards = self._pick_player_opponent(db, user_id, fresh, matches)
             opponent_id = opponent["id"]
             opponent_name = opponent["username"]
         opponent_total = sum(self.powers[card] for card in opponent_cards)

@@ -412,7 +412,8 @@ class Api(unittest.TestCase):
         self.assertNotIn("elo", cpu["profile"])
         self.request("/api/cards/deck", {"cards": opposing_hand}, client=second)
         battle = {"requestId": str(uuid4()), "cards": hand}
-        fought = self.request("/api/cards/battle", {**battle, "opponent": challenger["id"], "power": 99999}, client=first)
+        with patch.object(app.CARD_POOL, "_prefer_cpu", return_value=False):
+            fought = self.request("/api/cards/battle", {**battle, "opponent": challenger["id"], "power": 99999}, client=first)
         self.assertEqual(fought["battle"]["mode"], "player")
         self.assertEqual(fought["battle"]["opponent"]["name"], "defender")
         self.assertEqual(self.request("/api/cards/battle", battle, client=first), fought)
@@ -648,10 +649,12 @@ class Api(unittest.TestCase):
             self.request("/api/cards/deck", {"cards": opponent}, client=second)
             self.request("/api/cards/deck", {"cards": deck}, client=first)
             pk = {"requestId": str(uuid4()), "cards": deck}
-            ranked = self.request("/api/cards/battle", pk, client=first)["battle"]
+            with patch.object(app.CARD_POOL, "_prefer_cpu", return_value=False):
+                ranked = self.request("/api/cards/battle", pk, client=first)["battle"]
             self.assertTrue(ranked["ranked"])
             rematch = {"requestId": str(uuid4()), "cards": opponent}
-            replay = self.request("/api/cards/battle", rematch, client=second)["battle"]
+            with patch.object(app.CARD_POOL, "_prefer_cpu", return_value=False):
+                replay = self.request("/api/cards/battle", rematch, client=second)["battle"]
             self.assertFalse(replay["ranked"])
             self.assertEqual(replay["points"], 0)
             board = self.request("/api/cards/leaderboard")
@@ -662,7 +665,8 @@ class Api(unittest.TestCase):
             self.member("rank_third", third)
             third_deck = self.deal_cards(third, self.card_hand(9))
             self.request("/api/cards/deck", {"cards": third_deck}, client=third)
-            next_match = self.request("/api/cards/battle", {**pk, "requestId": str(uuid4())}, client=first)["battle"]
+            with patch.object(app.CARD_POOL, "_prefer_cpu", return_value=False):
+                next_match = self.request("/api/cards/battle", {**pk, "requestId": str(uuid4())}, client=first)["battle"]
             self.assertEqual(next_match["opponent"]["name"], "rank_third")
             self.assertTrue(next_match["ranked"])
         with patch.object(app.community, "_card_day", return_value="2026-12-07"):
@@ -693,6 +697,39 @@ class Api(unittest.TestCase):
         self.assertEqual(board["battle"], [{"username": "week_third", "wins": 2, "losses": 0},
                                            {"username": "week_first", "wins": 2, "losses": 2},
                                            {"username": "week_second", "wins": 1, "losses": 1}])
+
+    def test_matchmaking_randomizes_player_and_cpu(self):
+        first, second, third = self.client(), self.client(), self.client()
+        self.member("rand_player", first)
+        self.member("rand_boss", second)
+        self.member("rand_alt", third)
+        player_hand = self.deal_cards(first, self.card_hand(0))
+        boss_hand = self.deal_cards(second, self.card_hand(2))
+        alt_hand = self.deal_cards(third, self.card_hand(1))
+        self.request("/api/cards/deck", {"cards": boss_hand}, client=second)
+
+        real_randbelow = app.community.secrets.randbelow
+        rolls = iter([10, 60])
+
+        def fake_randbelow(limit):
+            return next(rolls) if limit == 100 else real_randbelow(limit)
+
+        with patch.object(app.community, "_card_day", return_value="2026-12-06"):
+            with patch.object(app.community.secrets, "randbelow", side_effect=fake_randbelow):
+                first_match = self.request("/api/cards/battle", {"requestId": str(uuid4()), "cards": player_hand}, client=first)
+                second_match = self.request("/api/cards/battle", {"requestId": str(uuid4()), "cards": player_hand}, client=first)
+            self.assertEqual(first_match["battle"]["mode"], "player")
+            self.assertEqual(first_match["battle"]["opponent"]["name"], "rand_boss")
+            self.assertEqual(second_match["battle"]["mode"], "cpu")
+
+            # When multiple humans are available for rematches, consecutive matches do not repeat the same user.
+            self.request("/api/cards/deck", {"cards": alt_hand}, client=third)
+            with patch.object(app.CARD_POOL, "_prefer_cpu", return_value=False):
+                names = [
+                    self.request("/api/cards/battle", {"requestId": str(uuid4()), "cards": player_hand}, client=first)["battle"]["opponent"]["name"]
+                    for _ in range(3)
+                ]
+            self.assertEqual(names, ["rand_alt", "rand_boss", "rand_alt"])
 
 
 if __name__ == "__main__":

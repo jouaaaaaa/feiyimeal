@@ -304,7 +304,7 @@ export function mountCards(main, user, params, dishes) {
     const defense = profile.defense.length > 0;
     return `<section class="panel taste-section taste-match" aria-labelledby="taste-fight-title">
       <div class="taste-match-copy"><h2 id="taste-fight-title">匹配对手</h2>
-        <p class="small muted">优先匹配实力接近的真人，找不到时自动匹配人机。三张卡的战力总和决定胜负。</p>
+        <p class="small muted">随机匹配实力接近的真人或人机对手。三张卡的战力总和决定胜负。</p>
         <p class="small muted">${ready ? "每次获胜得 1 次抽卡，PK 不限次数。" : `选满 ${data.deckSize} 张卡即可开始匹配。`}</p>
       </div>
       <div class="actions taste-match-actions"><button class="button primary" type="button" data-start-battle
