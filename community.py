@@ -70,9 +70,14 @@ def credentials(body, creating):
         if creating:
             raise RequestError(400, "用户名需为 3–32 位英文字母、数字或下划线，密码需为 10–128 个字符")
         raise RequestError(401, "用户名或密码错误")
-    if creating and len(password) < 10:
-        raise RequestError(400, "密码需为 10–128 个字符")
+    if creating:
+        validate_new_password(password)
     return username, password
+
+
+def validate_new_password(password):
+    if not isinstance(password, str) or not 10 <= len(password) <= 128:
+        raise RequestError(400, "密码需为 10–128 个字符")
 
 
 def password_hash(password, salt):
@@ -92,6 +97,14 @@ def add_user(db, username, salt, digest, role="user"):
     if not row.rowcount:
         raise RequestError(409, "用户名已被使用")
     return db.execute("SELECT id, username, role FROM users WHERE id=?", (row.lastrowid,)).fetchone()
+
+
+def replace_password(db, user, salt, digest):
+    db.execute("UPDATE users SET salt=?, password_hash=? WHERE id=?", (salt, digest, user["id"]))
+    db.execute("DELETE FROM sessions WHERE user_id=?", (user["id"],))
+    db.execute("DELETE FROM auth_limits WHERE bucket IN (?, ?)", (
+        f"/api/login:name:{user['username']}", f"/api/change-password:user:{user['id']}",
+    ))
 
 
 def throttle(db, buckets):

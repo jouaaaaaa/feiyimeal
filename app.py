@@ -121,6 +121,19 @@ def create_admin(username, password):
         return community.add_user(db, username, salt, digest, role="admin")["username"]
 
 
+def reset_admin_password(username, password):
+    username, password = community.credentials({"username": username, "password": password}, creating=True)
+    salt = secrets.token_bytes(16)
+    digest = community.password_hash(password, salt)
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        user = db.execute("SELECT id, username FROM users WHERE username=? AND role='admin'", (username,)).fetchone()
+        if user is None:
+            raise RequestError(404, "未找到此管理员账号")
+        community.replace_password(db, user, salt, digest)
+    return username
+
+
 def page_number(query):
     page = query.get("page", ["1"])[0]
     if not re.fullmatch(r"[1-9][0-9]{0,5}", page):
@@ -331,14 +344,41 @@ class Handler(BaseHTTPRequestHandler):
             if creating:
                 user = community.add_user(db, username, salt, digest)
             else:
-                user = db.execute("SELECT id, username, role FROM users WHERE id=? AND active=1",
-                                  (stored_user["id"],)).fetchone()
+                user = db.execute(
+                    "SELECT id, username, role FROM users WHERE id=? AND active=1 AND salt=?",
+                    (stored_user["id"], stored_user["salt"]),
+                ).fetchone()
                 if user is None:
-                    raise RequestError(401, "账号已停用")
+                    raise RequestError(401, "账号状态已更新，请重新登录")
                 db.execute("DELETE FROM auth_limits WHERE bucket=?", (name_bucket,))
             token = community.start_session(db, user, self.session_token())
             profile = community.profile(db, user)
         self.json_response(profile, 201 if creating else 200, cookie=self.cookie_header(token))
+
+    def change_password(self):
+        body = self.body()
+        current, replacement = body.get("currentPassword"), body.get("newPassword")
+        if not isinstance(current, str) or not 1 <= len(current) <= 128:
+            raise RequestError(400, "请输入当前密码")
+        community.validate_new_password(replacement)
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE")
+            user = self.user(db, required=True)
+            community.throttle(db, [(f"/api/change-password:user:{user['id']}", 10)])
+            previous = db.execute("SELECT salt, password_hash FROM users WHERE id=?", (user["id"],)).fetchone()
+        if not compare_digest(community.password_hash(current, previous["salt"]), previous["password_hash"]):
+            raise RequestError(403, "当前密码错误")
+        if current == replacement:
+            raise RequestError(400, "新密码需与当前密码不同")
+        salt = secrets.token_bytes(16)
+        digest = community.password_hash(replacement, salt)
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE")
+            # Each password change revokes this session, so an overlapping change cannot reuse it.
+            user = self.user(db, required=True)
+            community.replace_password(db, user, salt, digest)
+            token = community.start_session(db, user, None)
+        self.json_response({"ok": True}, cookie=self.cookie_header(token))
 
     def account_update(self, route):
         if route == "/api/logout":
@@ -445,7 +485,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(result)
         if route == "/":
             path = WEB / "index.html"
-        elif route == "/assets/OFL-noto.txt" or re.fullmatch(
+        elif route in ("/assets/OFL-noto.txt", "/assets/logo.svg") or re.fullmatch(
             r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route
         ):
             path = WEB / route.lstrip("/")
@@ -464,6 +504,8 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         if route in ("/api/register", "/api/login"):
             return self.authenticate(route)
+        if route == "/api/change-password":
+            return self.change_password()
         if route in ("/api/logout", "/api/favorites", "/api/import-browser"):
             return self.account_update(route)
         review = re.fullmatch(r"/api/reviews/(dish|workshop)/([a-z0-9-]{1,60})", route)
@@ -612,19 +654,23 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="寻味非遗")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", default=8088, type=int)
-    parser.add_argument("--create-admin", metavar="用户名", help="通过密码提示创建管理员账号并退出")
+    administration = parser.add_mutually_exclusive_group()
+    administration.add_argument("--create-admin", metavar="用户名", help="通过密码提示创建管理员账号并退出")
+    administration.add_argument("--reset-admin-password", metavar="用户名", help="重置现有管理员密码并退出")
     args = parser.parse_args()
     os.umask(0o077)
     initialize()
-    if args.create_admin is not None:
-        password = getpass("管理员密码（至少 10 个字符）：")
+    resetting = args.reset_admin_password is not None
+    if resetting or args.create_admin is not None:
+        password = getpass("新的管理员密码（至少 10 个字符）：")
         if password != getpass("再次输入密码："):
             parser.error("两次密码输入不一致")
         try:
-            username = create_admin(args.create_admin, password)
+            username = (reset_admin_password(args.reset_admin_password, password) if resetting
+                        else create_admin(args.create_admin, password))
         except RequestError as error:
             parser.error(error.message)
-        print(f"已创建管理员 {username}")
+        print(f"管理员 {username} 的密码已重置，旧会话已退出" if resetting else f"已创建管理员 {username}")
         raise SystemExit(0)
     with Server((args.host, args.port), Handler) as server:
         print(f"寻味非遗 · http://{args.host}:{server.server_port}", flush=True)

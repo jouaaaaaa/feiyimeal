@@ -6,9 +6,59 @@ export function loginLink(destination = location.hash) {
   return `#login?return=${encodeURIComponent(destination)}`;
 }
 
-function browserFavorites() {
+export function browserFavorites() {
   const data = stored("xunwei-favorites", []);
   return Array.isArray(data) ? data.filter(id => typeof id === "string") : [];
+}
+
+function favoriteCards(dishes, card) {
+  return dishes.length ? `<div class="grid">${dishes.map(item => card(item)).join("")}</div>` :
+    '<p class="muted account-empty">还没有收藏档案。<a class="text-link" href="#atlas">前往美食图谱浏览</a></p>';
+}
+
+export function refreshAccountFavorites(root, dishes, card) {
+  root.querySelector("[data-account-favorites]").innerHTML = favoriteCards(dishes, card);
+  root.querySelector("[data-stat-favs]").textContent = String(dishes.length);
+  root.querySelector('[data-account-tab="favorites"]').textContent = `收藏 (${dishes.length})`;
+}
+
+function bindPasswordDialog(root) {
+  const trigger = root.querySelector("[data-change-password]");
+  const dialog = root.querySelector("#password-dialog");
+  const form = dialog.querySelector("form");
+  const submit = form.querySelector("[type=submit]");
+  const cancel = form.querySelector("[data-cancel-password]");
+  const status = form.querySelector("[role=status]");
+  trigger.addEventListener("click", () => dialog.showModal());
+  cancel.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("cancel", event => {
+    if (submit.disabled) event.preventDefault();
+  });
+  dialog.addEventListener("close", () => {
+    form.reset();
+    status.textContent = "";
+    if (trigger.isConnected) trigger.focus({ preventScroll: true });
+  });
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const { currentPassword, newPassword, repeatPassword } = Object.fromEntries(new FormData(form));
+    if (newPassword !== repeatPassword) {
+      status.textContent = "两次输入的新密码不一致。";
+      form.elements.repeatPassword.focus();
+      return;
+    }
+    submit.disabled = cancel.disabled = true;
+    status.textContent = "";
+    try {
+      await api("/api/change-password", { currentPassword, newPassword });
+      if (dialog.isConnected) dialog.close();
+      toast("密码已修改，其他设备已退出登录。");
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      submit.disabled = cancel.disabled = false;
+    }
+  });
 }
 
 async function fetchUserReviews(catalog) {
@@ -54,28 +104,31 @@ function reviewStars(rating) {
   return `<span class="account-stars" aria-label="${rating} 星">${filled}<strong>${rating}.0</strong></span>`;
 }
 
-export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
-  if (user) {
-    const { catalog, favorites = new Set(), byId, card, refreshCatalog } = ctx;
-    const savedDishes = catalog ? catalog.dishes.filter(item => favorites.has(item.id)) : [];
-    const canImport = Boolean(stored("xunwei-player") || browserFavorites().length);
-    const initial = esc((user.username || "U").slice(0, 1).toUpperCase());
+export function mountAccount(main, user, view, params, onProfile, ctx) {
+  if (user || view === "account") {
+    const { catalog, favorites, card, refreshCatalog } = ctx;
+    const savedDishes = catalog.dishes.filter(item => favorites.has(item.id));
+    const canImport = user && (stored("xunwei-player") || browserFavorites().length);
+    const initial = user ? esc(user.username[0].toUpperCase()) : icon("user", { size: 26 });
 
     main.innerHTML = `<div class="wrap page account-home">
       <section class="panel account-hero">
         <div class="account-identity">
           <div class="account-avatar" aria-hidden="true">${initial}</div>
           <div>
-            <div class="meta">
+            ${user ? `<div class="meta">
               <span class="tag">${user.role === "admin" ? "平台管理员" : "非遗寻味人"}</span>
-            </div>
-            <h1>${esc(user.username)}</h1>
-            <p class="subtitle">管理你的饮食非遗收藏、评分评论与烹饪工坊成绩。</p>
+            </div>` : ""}
+            <h1>${user ? esc(user.username) : "我的主页"}</h1>
+            <p class="subtitle">${user ? "管理你的饮食非遗收藏、评分评论与烹饪工坊成绩。" :
+              "游客收藏和练习记录保存在当前浏览器，登录后可导入账号。"}</p>
           </div>
         </div>
         <div class="actions account-hero-actions">
-          ${user.role === "admin" ? `<a class="button tinted" href="#admin">${icon("shieldCheck", { size: 16 })}管理员后台</a>` : ""}
-          <button class="button" type="button" data-logout>退出登录</button>
+          ${user?.role === "admin" ? `<a class="button tinted" href="#admin">${icon("shieldCheck", { size: 16 })}管理员后台</a>` : ""}
+          ${user ? `<button class="button" type="button" data-change-password aria-haspopup="dialog">修改密码</button>
+          <button class="button" type="button" data-logout>退出登录</button>` :
+          '<a class="button primary" data-account-sign-in href="#login">登录 / 注册</a>'}
         </div>
       </section>
 
@@ -84,10 +137,10 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
           <span class="account-stat-label">${icon("heart", { size: 16 })}收藏档案</span>
           <strong data-stat-favs>${savedDishes.length}</strong>
         </div>
-        <div class="panel account-stat-card">
+        ${user ? `<div class="panel account-stat-card">
           <span class="account-stat-label">${icon("star", { size: 16 })}评分与评论</span>
           <strong data-stat-reviews>—</strong>
-        </div>
+        </div>` : ""}
         <div class="panel account-stat-card">
           <span class="account-stat-label">${icon("flame", { size: 16 })}烹饪练习</span>
           <strong data-stat-history>—</strong>
@@ -107,7 +160,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
         <div class="account-tablist" role="group" aria-label="个人主页内容切换">
           <button type="button" class="account-tab" aria-pressed="true" data-account-tab="all">全部</button>
           <button type="button" class="account-tab" aria-pressed="false" data-account-tab="favorites">收藏 (${savedDishes.length})</button>
-          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="reviews">评价</button>
+          ${user ? '<button type="button" class="account-tab" aria-pressed="false" data-account-tab="reviews">评价</button>' : ""}
           <button type="button" class="account-tab" aria-pressed="false" data-account-tab="history">练习</button>
         </div>
       </div>
@@ -120,14 +173,10 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
           </div>
           <a class="text-link" href="#atlas">探索更多档案 ${icon("chevronRight", { size: 14 })}</a>
         </div>
-        <div data-account-favorites>
-          ${savedDishes.length && card
-            ? `<div class="grid">${savedDishes.map(item => card(item)).join("")}</div>`
-            : '<p class="muted account-empty">还没有收藏任何饮食档案。<a class="text-link" href="#atlas">前往美食图谱浏览</a></p>'}
-        </div>
+        <div data-account-favorites>${favoriteCards(savedDishes, card)}</div>
       </section>
 
-      <section class="panel account-section" data-section="reviews" aria-labelledby="account-rev-title">
+      ${user ? `<section class="panel account-section" data-section="reviews" aria-labelledby="account-rev-title">
         <div class="account-section-head">
           <div>
             <h2 id="account-rev-title">我的评分与评论</h2>
@@ -135,7 +184,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
           </div>
         </div>
         <div id="account-reviews" role="status"><p class="small muted">正在加载我的评分与评论…</p></div>
-      </section>
+      </section>` : ""}
 
       <section class="panel account-section" data-section="history" aria-labelledby="account-his-title">
         <div class="account-section-head">
@@ -148,6 +197,20 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
         <div id="account-history" role="status"><p class="small muted">正在加载练习记录…</p></div>
       </section>
       <p class="small form-message" data-account-status role="status"></p>
+      ${user ? `<dialog id="password-dialog" class="action-dialog" aria-labelledby="change-password-title" aria-describedby="change-password-note">
+        <h2 id="change-password-title">修改密码</h2>
+        <p id="change-password-note">新密码需为 10–128 个字符。保存后，其他设备需要重新登录。</p>
+        <form class="site-form">
+          <label>当前密码<input class="input" type="password" name="currentPassword" autocomplete="current-password" required maxlength="128" autofocus></label>
+          <label>新密码<input class="input" type="password" name="newPassword" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+          <label>确认新密码<input class="input" type="password" name="repeatPassword" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+          <p class="small form-message" role="status"></p>
+          <div class="actions">
+            <button class="button" type="button" data-cancel-password>取消</button>
+            <button class="button primary" type="submit">保存新密码</button>
+          </div>
+        </form>
+      </dialog>` : ""}
     </div>`;
 
     const logoutBtn = main.querySelector("[data-logout]");
@@ -160,6 +223,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
     const historyTabBtn = main.querySelector('[data-account-tab="history"]');
 
     const tablist = main.querySelector(".account-tablist");
+    const signInLink = main.querySelector("[data-account-sign-in]");
     function applyTab(tab) {
       for (const button of tablist.querySelectorAll("[data-account-tab]")) {
         button.setAttribute("aria-pressed", String(button.dataset.accountTab === tab));
@@ -167,18 +231,27 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
       for (const section of main.querySelectorAll(".account-section")) {
         section.hidden = tab !== "all" && section.dataset.section !== tab;
       }
+      if (view === "account") {
+        const address = tab === "all" ? "#account" : `#account?tab=${tab}`;
+        history.replaceState(null, "", address);
+        if (signInLink) signInLink.href = loginLink(address);
+      }
     }
 
+    const tabs = [...tablist.querySelectorAll("[data-account-tab]")];
+    const selectedTab = tabs.find(button => button.dataset.accountTab === params.get("tab"));
+    applyTab(selectedTab?.dataset.accountTab ?? "all");
     tablist.addEventListener("click", event => {
       const btn = event.target.closest("[data-account-tab]");
       if (btn) applyTab(btn.dataset.accountTab);
     });
 
-    logoutBtn.addEventListener("click", async () => {
+    if (user) bindPasswordDialog(main);
+    logoutBtn?.addEventListener("click", async () => {
       logoutBtn.disabled = true;
       try {
         await api("/api/logout", {});
-        onProfile({ user: null, favorites: [] });
+        if (!onProfile({ user: null, favorites: [] }, user.id)) return;
         location.hash = "#map";
         toast("已退出登录");
       } catch (error) {
@@ -190,18 +263,21 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
 
     const importBtn = main.querySelector("[data-import-browser]");
     importBtn?.addEventListener("click", async () => {
-      const member = user.id;
       importBtn.disabled = true;
       const status = main.querySelector("[data-import-status]");
       try {
-        const imported = await api("/api/import-browser", { favorites: browserFavorites() });
-        if (user?.id !== member) return;
-        forget("xunwei-player");
-        forget("xunwei-favorites");
-        onProfile({ user, favorites: imported.favorites });
+        const request = api("/api/import-browser", { favorites: browserFavorites() });
+        const sourcePlayer = stored("xunwei-player");
+        const imported = await request;
+        if (stored("xunwei-player") === sourcePlayer) {
+          forget("xunwei-player");
+          forget("xunwei-favorites");
+        }
+        if (!onProfile({ user, favorites: imported.favorites }, user.id)) return;
         toast(`已导入 ${imported.added} 项收藏、${imported.attempts} 条练习记录`);
-        if (main.isConnected) {
-          mountAccount(main, user, view, params, onProfile, { ...ctx, favorites: new Set(imported.favorites) });
+        if (importBtn.isConnected) {
+          const current = new URLSearchParams(location.hash.split("?")[1]);
+          mountAccount(main, user, view, current, onProfile, { ...ctx, favorites: new Set(imported.favorites) });
         }
       } catch (error) {
         if (status?.isConnected) status.textContent = error.message;
@@ -250,7 +326,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
       }
     }
 
-    reviewsHost.addEventListener("click", async event => {
+    reviewsHost?.addEventListener("click", async event => {
       const btn = event.target.closest("[data-remove-review-item]");
       if (!btn) return;
       const { removeReviewKind: kind, removeReviewItem: item, removeReviewName: name } = btn.dataset;
@@ -277,7 +353,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
     async function loadHistory(pageNumber = 1) {
       historyHost.setAttribute("aria-busy", "true");
       try {
-        const data = await api(`/api/history?page=${pageNumber}`);
+        const data = user || stored("xunwei-player") ? await api(`/api/history?page=${pageNumber}`) : { rows: [] };
         if (!historyHost.isConnected) return;
         const rows = data.rows ?? [];
         const totalLabel = data.more ? `${rows.length}+` : String(rows.length);
@@ -307,15 +383,16 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
       if (btn) loadHistory(Number(btn.dataset.page));
     });
 
-    loadMyReviews();
+    if (user) loadMyReviews();
     loadHistory(1);
     return;
   }
 
   const registering = view === "register";
   const title = registering ? "注册账号" : "登录";
-  const destination = params.get("return");
-  const safeReturn = /^#(?:(?:dish|cook)\/[a-z0-9-]+|saved|atlas|kitchen|map|admin|account)$/.test(destination) ? destination : "#account";
+  const requestedReturn = params.get("return");
+  const destination = requestedReturn === "#saved" ? "#account?tab=favorites" : requestedReturn;
+  const safeReturn = /^#(?:(?:dish|cook)\/[a-z0-9-]+|atlas|kitchen|map|admin|account(?:\?tab=(?:favorites|reviews|history))?)$/.test(destination) ? destination : "#account";
   const alternate = registering ? loginLink(safeReturn) : `#register?return=${encodeURIComponent(safeReturn)}`;
   main.innerHTML = `<div class="wrap page account-page">
     <div class="page-head"><h1>${title}</h1><p class="subtitle">收藏、评分评论与练习记录随账号同步。</p></div>

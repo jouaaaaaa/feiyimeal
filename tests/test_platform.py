@@ -266,6 +266,39 @@ class Api(unittest.TestCase):
         self.assertEqual(self.request("/api/session", client=fresh)["favorites"], ["luosifen", "mapo"])
         self.status(409, "/api/register", {"username": "guest_one", "password": "Long password for tests"})
 
+    def test_change_password_requires_current_password_and_revokes_other_sessions(self):
+        member, second = self.client(), self.client()
+        user = self.member("finch", member)
+        self.member("finch", second, login=True)
+        credentials = {"currentPassword": "测试密码-SkilledGuest#42", "newPassword": "Replacement-Password!88"}
+        self.status(401, "/api/change-password", credentials)
+        self.status(403, "/api/change-password", credentials, client=member, origin="https://other.example")
+        self.status(403, "/api/change-password", {**credentials, "currentPassword": "incorrect"}, client=member)
+        self.status(400, "/api/change-password", {**credentials, "newPassword": "too short"}, client=member)
+        self.status(400, "/api/change-password", {**credentials, "newPassword": credentials["currentPassword"]}, client=member)
+        self.request("/api/favorites", {"dish": "luosifen", "saved": True}, client=member)
+        self.assertEqual(self.request("/api/change-password", credentials, client=member), {"ok": True})
+        self.assertEqual(self.request("/api/session", client=member), {"user": user, "favorites": ["luosifen"]})
+        self.assertIsNone(self.request("/api/session", client=second)["user"])
+        self.status(401, "/api/login", {"username": "finch", "password": credentials["currentPassword"]})
+        signed_in = self.request("/api/login", {"username": "finch", "password": credentials["newPassword"]}, client=second)
+        self.assertEqual(signed_in["user"]["id"], user["id"])
+
+    def test_reset_admin_password_revokes_sessions_and_rejects_regular_accounts(self):
+        admin = self.admin()
+        user = self.request("/api/session", client=admin)["user"]
+        self.member("visitor")
+        with self.assertRaises(app.RequestError) as error:
+            app.reset_admin_password("visitor", "Replacement-Password!88")
+        self.assertEqual(error.exception.status, 404)
+        self.request("/api/favorites", {"dish": "mapo", "saved": True}, client=admin)
+        self.assertEqual(app.reset_admin_password("MODERATOR", "Admin-Password!73"), "moderator")
+        self.status(401, "/api/admin/users", client=admin)
+        self.status(401, "/api/login", {"username": "moderator", "password": "测试密码-SkilledGuest#42"})
+        signed_in = self.request("/api/login", {"username": "moderator", "password": "Admin-Password!73"}, client=admin)
+        self.assertEqual(signed_in, {"user": user, "favorites": ["mapo"]})
+        self.assertTrue(self.request("/api/admin/users", client=admin)["rows"])
+
     def test_reviews_and_admin_moderation(self):
         admin = self.admin()
         first = self.client()

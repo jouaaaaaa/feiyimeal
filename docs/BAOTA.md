@@ -79,6 +79,13 @@ sudo -u xunwei-feiyi env XUNWEI_DATA_DIR=/var/lib/xunwei-feiyi \
 
 在站点登录后访问 `/#admin`。对外提供账号登录时使用 HTTPS，自行配置反向代理时将 `X-Forwarded-Proto` 设为 `$scheme`，`X-Real-IP` 设为 `$remote_addr`，并保留原始 Host。
 
+忘记管理员密码时，以同一服务用户和数据目录执行重置，按提示输入新密码。
+
+```bash
+sudo -u xunwei-feiyi env XUNWEI_DATA_DIR=/var/lib/xunwei-feiyi \
+  /usr/bin/python3 /opt/xunwei-feiyi/current/app.py --reset-admin-password admin
+```
+
 ```bash
 # 查看下次检查时间与日志
 systemctl list-timers xunwei-feiyi-update.timer

@@ -25,7 +25,7 @@ export function showExplorationResult(section, recipe, dishId, attempt, answers,
       const saved = await api("/api/score", { attempt, dish: dishId, answers, revision: recipe.revision, version: WORKSHOP_VERSION });
       if (!signal.aborted && section.isConnected) {
         draw(saved.result);
-        saveStatus.textContent = "成绩已保存，可以在「我的收藏」查看。";
+        saveStatus.innerHTML = '成绩已保存。<a class="text-link" href="#account?tab=history">查看练习记录</a>';
       }
     } catch (error) {
       if (signal.aborted || !section.isConnected) return;

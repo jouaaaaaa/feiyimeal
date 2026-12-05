@@ -18,10 +18,12 @@ function groupPlaces(dishes) {
 }
 
 export function mountMap(root, dishes, showCard, openingId) {
+  const deferLoad = !openingId && "IntersectionObserver" in window;
   let selected, entry, map, timer;
   let visible = [];
   let alive = true;
   let loading = false;
+  let loadObserver;
   const search = root.querySelector("#map-search");
   const province = root.querySelector("#map-province");
   const level = root.querySelector("#map-level");
@@ -87,12 +89,16 @@ export function mountMap(root, dishes, showCard, openingId) {
       Boolean(province.value || level.value || search.value.trim()));
   }
 
+  function matchesFilters(dish, query) {
+    return (!province.value || dish.province === province.value)
+      && (!level.value || (dish.level ?? "国家级") === level.value)
+      && (!query || [dish.name, dish.title, dish.province, dish.city, dish.place?.name, dish.registry?.applicant,
+        dish.category, ...dish.ingredients, ...dish.techniques].join(" ").toLowerCase().includes(query));
+  }
+
   function filter() {
-    const q = search.value.trim().toLowerCase();
-    const matching = dishes.filter(dish => (!province.value || dish.province === province.value)
-        && (!level.value || (dish.level ?? "国家级") === level.value)
-        && (!q || [dish.name, dish.title, dish.province, dish.city, dish.place?.name, dish.registry?.applicant,
-          dish.category, ...dish.ingredients, ...dish.techniques].join(" ").toLowerCase().includes(q)));
+    const query = search.value.trim().toLowerCase();
+    const matching = dishes.filter(dish => matchesFilters(dish, query));
     visible = groupPlaces(matching);
     if (openingId) {
       selected = visible.find(place => place.dishes.some(dish => dish.id === openingId))?.key;
@@ -124,7 +130,8 @@ export function mountMap(root, dishes, showCard, openingId) {
   }
 
   async function loadMap(retrying = false) {
-    if (loading) return;
+    if (!alive || loading || map) return;
+    loadObserver?.disconnect();
     loading = true;
     message.textContent = "正在加载阿里云行政区地图…";
     retry.hidden = true;
@@ -152,6 +159,19 @@ export function mountMap(root, dishes, showCard, openingId) {
       loading = false;
       mapRegion.removeAttribute("aria-busy");
     }
+  }
+
+  function showDish(dishId) {
+    const dish = dishes.find(item => item.id === dishId);
+    if (!dish) return;
+    if (!matchesFilters(dish, search.value.trim().toLowerCase())) {
+      search.value = province.value = level.value = "";
+    }
+    clearTimeout(timer);
+    openingId = dishId;
+    filter();
+    const place = visible.find(candidate => candidate.key === selected);
+    if (place?.position) map?.focusPlace(place.position);
   }
 
   function click(event) {
@@ -190,11 +210,21 @@ export function mountMap(root, dishes, showCard, openingId) {
   });
   updateZoomControls();
   filter();
-  loadMap();
-  return () => {
-    alive = false;
-    clearTimeout(timer);
-    map?.destroy();
-    root.removeEventListener("click", click);
+  if (deferLoad) {
+    loadObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) loadMap();
+    }, { rootMargin: "240px 0px" });
+    loadObserver.observe(root);
+  } else loadMap();
+  return {
+    load: loadMap,
+    showDish,
+    destroy() {
+      alive = false;
+      clearTimeout(timer);
+      loadObserver?.disconnect();
+      map?.destroy();
+      root.removeEventListener("click", click);
+    },
   };
 }

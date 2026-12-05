@@ -43,6 +43,10 @@ function artwork(item, info, name) {
     style="${sheet}--cell-x:${x}%;--cell-y:${y}%"></span>`;
 }
 
+export function dishIllustration(item) {
+  return artwork(item, imageInfo(item), item.name);
+}
+
 export function dishMedia(item, recipeId, name = item.name) {
   const info = imageInfo(item, recipeId);
   if (!info.kind) return `<div class="dish-media">${artwork(item, info, name)}</div>`;
