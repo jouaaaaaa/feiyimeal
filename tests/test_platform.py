@@ -1,4 +1,5 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from http.cookiejar import CookieJar
 from pathlib import Path
 import tempfile
@@ -366,6 +367,332 @@ class Api(unittest.TestCase):
         self.assertEqual(self.request("/api/history")[0]["name"], "测试工坊")
         self.request("/api/admin/catalog/dish/test-dish", {"hidden": False}, client=admin)
         self.assertIn("test-workshop", self.request("/api/catalog")["recipes"])
+
+    def card_hand(self, offset=0):
+        keys = sorted(app.CARD_POOL.powers, key=app.CARD_POOL.powers.__getitem__)
+        return [keys[index + offset] for index in (100, 110, 120)]
+
+    def deal_cards(self, client, hand):
+        with patch.object(app.CARD_POOL, "pick", side_effect=([card] for card in hand)):
+            for _ in hand:
+                self.request("/api/cards/draw", {"requestId": str(uuid4()), "count": 1}, client=client)
+        return hand
+
+    def test_card_pool_draws_and_battle_ownership(self):
+        guest = self.request("/api/cards")
+        self.assertIsNone(guest["profile"])
+        powers = {f"{row['id']}:{grade}": power for row in guest["projects"]
+                  for grade, power in row["powers"].items()}
+        self.assertEqual(len(guest["projects"]), 512)
+        self.assertEqual(len(powers), 1536)
+        self.assertEqual(len(set(powers.values())), 1536)
+        draw = {"requestId": str(uuid4()), "count": 1}
+        self.status(401, "/api/cards/draw", draw)
+        first, second = self.client(), self.client()
+        challenger = self.member("challenger", first)
+        defender = self.member("defender", second)
+        hand = self.card_hand()
+        with patch.object(app.CARD_POOL, "pick", return_value=hand[:1]):
+            results = self.request("/api/cards/draw", draw, client=first)
+        self.assertEqual(self.request("/api/cards/draw", draw, client=first), results)
+        self.assertEqual(results["profile"]["wallet"], {"draws": 2})
+        self.deal_cards(first, hand[1:])
+        self.assertEqual(self.request("/api/cards", client=first)["profile"]["owned"], dict.fromkeys(hand, 1))
+        self.status(400, "/api/cards/deck", {"cards": [hand[0]] * 3}, client=first)
+        self.status(403, "/api/cards/deck", {"cards": hand}, client=second)
+        opposing_hand = self.deal_cards(second, self.card_hand(1))
+        with patch.object(app.CARD_POOL, "cpu_deck", return_value=hand):
+            cpu = self.request("/api/cards/battle", {"requestId": str(uuid4()), "cards": hand}, client=first)
+        self.assertEqual(cpu["battle"]["result"], "tie")
+        self.assertEqual(cpu["battle"]["mode"], "cpu")
+        self.assertEqual(cpu["profile"]["wallet"], {"draws": 0})
+        with app.database() as db:
+            rating_before = app.community._card_elo(db, challenger["id"])
+        self.assertNotEqual(rating_before, 1000)
+        self.assertNotIn("elo", cpu["profile"])
+        self.request("/api/cards/deck", {"cards": opposing_hand}, client=second)
+        battle = {"requestId": str(uuid4()), "cards": hand}
+        fought = self.request("/api/cards/battle", {**battle, "opponent": challenger["id"], "power": 99999}, client=first)
+        self.assertEqual(fought["battle"]["mode"], "player")
+        self.assertEqual(fought["battle"]["opponent"]["name"], "defender")
+        self.assertEqual(self.request("/api/cards/battle", battle, client=first), fought)
+        your_score, other_score = (sum(powers[card] for card in deck) for deck in (hand, opposing_hand))
+        self.assertEqual((fought["battle"]["player"]["total"], fought["battle"]["opponent"]["total"]),
+                         (your_score, other_score))
+        expected = "win" if your_score > other_score else "loss" if your_score < other_score else "tie"
+        self.assertEqual(fought["battle"]["result"], expected)
+        self.assertNotIn("elo", fought["battle"])
+        with app.database() as db:
+            challenger_rating = app.community._card_elo(db, challenger["id"])
+            defender_rating = app.community._card_elo(db, defender["id"])
+        self.assertLess(challenger_rating, rating_before)
+        self.assertGreater(defender_rating, 1000)
+        self.assertEqual(challenger_rating + defender_rating, rating_before + 1000)
+        self.assertEqual(fought["profile"]["wallet"], {"draws": int(expected == "win")})
+        opponent = self.request("/api/cards", client=second)["profile"]
+        self.assertEqual(opponent["wallet"], {"draws": int(expected == "loss")})
+        self.assertEqual(opponent["battles"][0]["player"]["total"], other_score)
+        self.assertEqual(opponent["battles"][0]["result"], {"win": "loss", "loss": "win", "tie": "tie"}[expected])
+        self.assertNotIn("elo", opponent["battles"][0])
+        self.assertNotIn("elo", self.request("/api/cards/leaderboard"))
+        with patch.object(app.CARD_POOL, "cpu_deck", return_value=opposing_hand):
+            own_defense = self.request("/api/cards/battle", {"requestId": str(uuid4()), "cards": opposing_hand}, client=second)
+        self.assertEqual(own_defense["battle"]["mode"], "cpu")
+        self.request("/api/cards/deck", {"cards": []}, client=second)
+        switched = self.request("/api/cards/battle", {**battle, "requestId": str(uuid4())}, client=first)
+        self.assertEqual(switched["battle"]["mode"], "cpu")
+
+    def test_unlimited_cpu_wins_earn_draws_after_points_cap(self):
+        client = self.client()
+        user = self.member("cpu_matches", client)
+        ranked_cards = sorted(app.CARD_POOL.powers, key=app.CARD_POOL.powers.__getitem__)
+        strongest = self.deal_cards(client, ranked_cards[-3:])
+        with (patch.object(app.CARD_POOL, "cpu_deck", return_value=ranked_cards[:3]),
+              patch.object(app.community, "_card_day", return_value="2026-12-05"),
+              patch.object(app.community, "now_text", return_value="2026-12-05T04:00:00+00:00")):
+            for number in range(1, 6):
+                battle = {"requestId": str(uuid4()), "cards": strongest}
+                result = self.request("/api/cards/battle", battle, client=client)
+                self.assertEqual(result["battle"]["result"], "win")
+                self.assertEqual(result["battle"]["winDraws"], 1)
+                self.assertFalse(result["battle"]["ranked"])
+                self.assertEqual(result["profile"]["wallet"], {"draws": number})
+                self.assertEqual(result["profile"]["points"], 300 + 20 * min(number, 3))
+                self.assertEqual(self.request("/api/cards/battle", battle, client=client), result)
+            self.assertEqual(self.request("/api/cards/leaderboard")["battle"],
+                             [{"username": "cpu_matches", "wins": 5, "losses": 0}])
+        with app.database() as db:
+            self.assertGreater(app.community._card_elo(db, user["id"]), 1000)
+
+    def test_matchmaking_rejects_mismatched_elo_and_card_power(self):
+        first, second = self.client(), self.client()
+        self.member("match_first", first)
+        rival = self.member("match_second", second)
+        deck = self.deal_cards(first, self.card_hand())
+        reasonable = self.deal_cards(second, self.card_hand(2))
+        far_stronger = sorted(app.CARD_POOL.powers, key=app.CARD_POOL.powers.__getitem__)[-3:]
+        self.deal_cards(second, far_stronger)
+        self.request("/api/cards/deck", {"cards": far_stronger}, client=second)
+        data = {"requestId": str(uuid4()), "cards": deck}
+        result = self.request("/api/cards/battle", data, client=first)["battle"]
+        self.assertEqual(result["mode"], "cpu")
+        self.assertLess(abs(result["opponent"]["total"] - result["player"]["total"]), 250)
+        self.request("/api/cards/deck", {"cards": reasonable}, client=second)
+        with app.database() as db:
+            db.execute("INSERT INTO card_elo VALUES (?, 1250)", (rival["id"],))
+        result = self.request("/api/cards/battle", {**data, "requestId": str(uuid4())}, client=first)["battle"]
+        self.assertEqual(result["mode"], "cpu")
+        self.assertNotIn("elo", result)
+
+    def test_card_rewards_from_reviews_and_share_visits(self):
+        sender, visitor, third = self.client(), self.client(), self.client()
+        self.member("sender", sender)
+        self.member("visitor", visitor)
+        self.member("another", third)
+        reviews = ["/api/reviews/dish/luosifen", "/api/reviews/workshop/luosifen", *(
+            f"/api/reviews/dish/{item}" for item in list(app.BY_ID)[:8] if item != "luosifen"
+        )]
+        for route in reviews[:3]:
+            self.assertEqual(self.request(route, {"rating": 5}, client=sender)["cardReward"], {"draws": 1})
+        self.assertNotIn("cardReward", self.request(reviews[0], {"rating": 4}, client=sender))
+        self.request(reviews[0], {}, client=sender)
+        self.assertNotIn("cardReward", self.request(reviews[0], {"rating": 3}, client=sender))
+        self.assertNotIn("cardReward", self.request(reviews[3], {"rating": 3}, client=sender))
+        share = self.request("/api/cards/share", {}, client=sender)
+        self.assertEqual(self.request("/api/cards/share", {}, client=sender), share)
+        self.status(401, "/api/cards/accept-share", share)
+        self.assertFalse(self.request("/api/cards/accept-share", share, client=sender)["rewarded"])
+        self.assertTrue(self.request("/api/cards/accept-share", share, client=visitor)["rewarded"])
+        self.assertFalse(self.request("/api/cards/accept-share", share, client=visitor)["rewarded"])
+        self.assertFalse(self.request("/api/cards/accept-share", share, client=third)["rewarded"])
+        other_share = self.request("/api/cards/share", {}, client=third)
+        self.assertFalse(self.request("/api/cards/accept-share", other_share, client=visitor)["rewarded"])
+        self.assertEqual(self.request("/api/cards", client=sender)["profile"]["wallet"], {"draws": 7})
+
+    def test_card_buyback_keeps_defense_and_credits_bulk_sales_once(self):
+        seller, other_device = self.client(), self.client()
+        user = self.member("buyback_seller", seller)
+        self.member("buyback_seller", other_device, login=True)
+        deck = self.deal_cards(seller, self.card_hand())
+        smallest, duplicate, largest = deck
+        self.request("/api/cards/deck", {"cards": deck}, client=seller)
+        sale = {"card": smallest, "requestId": str(uuid4()), "quantity": 1}
+        self.status(409, "/api/cards/sell", sale, client=seller)
+        with app.database() as db:
+            db.execute("UPDATE card_holdings SET quantity=3 WHERE user_id=? AND card=?", (user["id"], duplicate))
+        auto = {"order": "grade", "requestId": str(uuid4()), "quantity": 2}
+        bought_back = self.request("/api/cards/sell", auto, client=seller)
+        self.assertEqual(bought_back["earned"], 10)
+        self.assertEqual(bought_back["orders"][0]["items"], [{"card": duplicate, "quantity": 2}])
+        self.assertEqual(bought_back["profile"]["owned"], dict.fromkeys(deck, 1))
+        self.assertEqual(self.request("/api/cards/sell", auto, client=seller), bought_back)
+        self.request("/api/cards/deck", {"cards": []}, client=seller)
+        batch = self.request("/api/cards/sell", {"order": "power", "requestId": str(uuid4()), "quantity": 2}, client=seller)
+        self.assertEqual(batch["orders"][0]["items"], [{"card": smallest, "quantity": 1}, {"card": duplicate, "quantity": 1}])
+        self.assertEqual(batch["profile"]["owned"], {largest: 1})
+
+        def sell(args):
+            client, request_id = args
+            try:
+                return self.request("/api/cards/sell", {**sale, "card": largest, "requestId": request_id}, client=client)
+            except HTTPError as error:
+                with error:
+                    self.assertEqual(error.code, 409)
+                return None
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            outcomes = list(workers.map(sell, ((seller, str(uuid4())), (other_device, str(uuid4())))))
+        self.assertEqual(sum(outcome is not None for outcome in outcomes), 1)
+        self.assertEqual(self.request("/api/cards", client=seller)["profile"]["points"], 325)
+        self.assertEqual(len(self.request("/api/cards/market", client=seller)["orders"]), 3)
+
+    def test_bulk_buyback_sells_duplicates_or_b_cards_only(self):
+        member = self.client()
+        user_id = self.member("bulk_buyback", member)["id"]
+        deck = self.deal_cards(member, self.card_hand())
+        rare = max(app.CARD_POOL.powers, key=app.CARD_POOL.powers.__getitem__)
+        with app.database() as db:
+            db.execute("UPDATE card_holdings SET quantity=2 WHERE user_id=? AND card=?", (user_id, deck[0]))
+            db.execute("INSERT INTO card_holdings VALUES (?, ?, 3)", (user_id, rare))
+        self.request("/api/cards/deck", {"cards": deck}, client=member)
+        duplicate = {"requestId": str(uuid4()), "order": "duplicates", "quantity": 3}
+        sale = self.request("/api/cards/sell", duplicate, client=member)
+        self.assertEqual(sale["earned"], 65)
+        self.assertEqual(sale["profile"]["owned"], dict.fromkeys([*deck, rare], 1))
+        self.assertEqual(self.request("/api/cards/sell", duplicate, client=member), sale)
+        low = {"requestId": str(uuid4()), "order": "tier-b", "quantity": 3}
+        self.status(409, "/api/cards/sell", low, client=member)
+        self.request("/api/cards/deck", {"cards": []}, client=member)
+        sale = self.request("/api/cards/sell", low, client=member)
+        self.assertEqual(sale["earned"], 15)
+        self.assertEqual(sale["profile"]["owned"], {rare: 1})
+
+    def test_old_open_listings_return_without_repeating_or_losing_orders(self):
+        seller, buyer = self.client(), self.client()
+        seller_id = self.member("old_seller", seller)["id"]
+        buyer_id = self.member("old_buyer", buyer)["id"]
+        card = self.deal_cards(seller, self.card_hand()[:1])[0]
+        with app.database() as db:
+            db.executemany(
+                """INSERT INTO card_listings (seller, request_id, card, price, state, buyer, created_at, closed_at)
+                   VALUES (?, ?, ?, 100, ?, ?, '2026-10-01T00:00:00+00:00', ?)""",
+                [(seller_id, str(uuid4()), card, "open", None, None) for _ in range(2)] +
+                [(seller_id, str(uuid4()), card, "sold", buyer_id, "2026-10-01T01:00:00+00:00")],
+            )
+        app.initialize()
+        app.initialize()
+        self.assertEqual(self.request("/api/cards", client=seller)["profile"]["owned"], {card: 3})
+        self.assertEqual(self.request("/api/cards/market", client=seller)["orders"][0]["points"], 100)
+        self.assertEqual(self.request("/api/cards/market", client=buyer)["orders"][0]["points"], -100)
+
+    def test_ten_draws_apply_tickets_then_points_as_one_charge(self):
+        member = self.client()
+        self.member("ten_cards", member)
+        draw = {"requestId": str(uuid4()), "count": 10, "maxPoints": 105}
+        first = self.request("/api/cards/draw", draw, client=member)
+        self.assertEqual(len(set(first["cards"])), 10)
+        self.assertEqual(first["profile"]["wallet"], {"draws": 0})
+        self.assertEqual(first["profile"]["points"], 195)
+        self.assertEqual(self.request("/api/cards/draw", draw, client=member), first)
+        self.status(409, "/api/cards/draw", {**draw, "requestId": str(uuid4())}, client=member)
+        self.status(400, "/api/cards/draw", {"requestId": str(uuid4()), "count": 3}, client=member)
+        second = self.request("/api/cards/draw", {**draw, "requestId": str(uuid4()), "maxPoints": 150}, client=member)
+        self.assertEqual(second["profile"]["points"], 45)
+        select = self.request("/api/cards/draw", {"requestId": str(uuid4()), "count": 1, "pack": "select"}, client=member)
+        self.assertEqual(select["profile"]["points"], 0)
+        self.assertIn(select["cards"][0][-1], ("A", "S"))
+        self.request("/api/reviews/dish/luosifen", {"rating": 5}, client=member)
+        self.status(409, "/api/cards/draw", {**draw, "requestId": str(uuid4()), "maxPoints": 135}, client=member)
+        profile = self.request("/api/cards", client=member)["profile"]
+        self.assertEqual(profile["wallet"], {"draws": 1})
+        self.assertEqual(profile["points"], 0)
+
+    def test_card_profile_refresh_reflects_a_sale_from_another_device(self):
+        first, second = self.client(), self.client()
+        member = self.member("card_sync", first)
+        self.member("card_sync", second, login=True)
+        card = self.deal_cards(first, self.card_hand()[:1])[0]
+        with app.database() as db:
+            db.execute("UPDATE card_wallets SET draws=0 WHERE user_id=?", (member["id"],))
+            db.execute("INSERT INTO card_points VALUES (?, 10)", (member["id"],))
+        self.status(401, "/api/cards/profile")
+        self.status(401, "/api/cards/profile", client=first, account=member["id"] + 1)
+        before = self.request("/api/cards/profile", client=first)["profile"]
+        self.assertEqual(before["points"], 10)
+        purchase = {"count": 1, "maxPoints": 15, "requestId": str(uuid4())}
+        self.status(409, "/api/cards/draw", purchase, client=first)
+        sale = self.request("/api/cards/sell", {"card": card, "quantity": 1, "requestId": str(uuid4())}, client=second)
+        refreshed = self.request("/api/cards/profile", client=first)
+        self.assertEqual(refreshed, {"profile": sale["profile"]})
+        self.assertEqual(refreshed["profile"]["points"], 15)
+        self.assertEqual(self.request("/api/cards/draw", purchase, client=first)["profile"]["points"], 0)
+
+    def test_daily_points_select_pack_and_ranked_rematches(self):
+        first, second = self.client(), self.client()
+        self.member("rank_first", first)
+        self.member("rank_second", second)
+        with (patch.object(app.community, "_card_day", return_value="2026-12-02"),
+              patch.object(app.community, "now_text", return_value="2026-12-02T04:00:00+00:00")):
+            self.assertTrue(self.request("/api/cards/daily", {}, client=first)["claimed"])
+            profile = self.request("/api/cards/daily", {}, client=first)
+            self.assertFalse(profile["claimed"])
+            self.assertEqual(profile["profile"]["points"], 380)
+            self.assertEqual(profile["profile"]["wallet"], {"draws": 4})
+            special = {"count": 1, "pack": "select", "requestId": str(uuid4())}
+            opened = self.request("/api/cards/draw", special, client=first)
+            self.assertIn(opened["cards"][0][-1], ("A", "S"))
+            self.assertEqual(opened["profile"]["points"], 335)
+            self.assertEqual(self.request("/api/cards/draw", special, client=first), opened)
+            deck = self.deal_cards(first, self.card_hand())
+            opponent = self.deal_cards(second, self.card_hand(1))
+            self.request("/api/cards/deck", {"cards": opponent}, client=second)
+            self.request("/api/cards/deck", {"cards": deck}, client=first)
+            pk = {"requestId": str(uuid4()), "cards": deck}
+            ranked = self.request("/api/cards/battle", pk, client=first)["battle"]
+            self.assertTrue(ranked["ranked"])
+            rematch = {"requestId": str(uuid4()), "cards": opponent}
+            replay = self.request("/api/cards/battle", rematch, client=second)["battle"]
+            self.assertFalse(replay["ranked"])
+            self.assertEqual(replay["points"], 0)
+            board = self.request("/api/cards/leaderboard")
+            self.assertEqual(board["week"], "2026-11-30")
+            self.assertEqual(board["battle"], [{"username": "rank_second", "wins": 2, "losses": 0},
+                                               {"username": "rank_first", "wins": 0, "losses": 2}])
+            third = self.client()
+            self.member("rank_third", third)
+            third_deck = self.deal_cards(third, self.card_hand(9))
+            self.request("/api/cards/deck", {"cards": third_deck}, client=third)
+            next_match = self.request("/api/cards/battle", {**pk, "requestId": str(uuid4())}, client=first)["battle"]
+            self.assertEqual(next_match["opponent"]["name"], "rank_third")
+            self.assertTrue(next_match["ranked"])
+        with patch.object(app.community, "_card_day", return_value="2026-12-07"):
+            self.assertTrue(self.request("/api/cards/daily", {}, client=first)["claimed"])
+            self.assertEqual(self.request("/api/cards/leaderboard")["battle"], [])
+
+    def test_weekly_board_counts_cpu_and_both_players_at_local_week_boundary(self):
+        first = self.member("week_first", self.client())["id"]
+        second = self.member("week_second", self.client())["id"]
+        third = self.member("week_third", self.client())["id"]
+        matches = [
+            (first, None, "win", "2026-11-29T15:59:59+00:00"),
+            (first, None, "win", "2026-11-29T16:00:00+00:00"),
+            (first, second, "win", "2026-12-05T01:00:00+00:00"),
+            (first, second, "loss", "2026-12-05T02:00:00+00:00"),
+            (first, None, "loss", "2026-12-05T03:00:00+00:00"),
+            (third, None, "win", "2026-12-05T04:00:00+00:00"),
+            (third, None, "win", "2026-12-05T05:00:00+00:00"),
+            (second, None, "tie", "2026-12-05T05:00:00+00:00"),
+            (second, None, "win", "2026-12-06T16:00:00+00:00"),
+        ]
+        with app.database() as db:
+            db.executemany("INSERT INTO card_battles VALUES (?, ?, ?, ?, ?)",
+                           [(player, str(uuid4()), opponent, json.dumps({"result": outcome}), played_at)
+                            for player, opponent, outcome, played_at in matches])
+        with patch.object(app.community, "_card_day", return_value="2026-12-05"):
+            board = self.request("/api/cards/leaderboard")
+        self.assertEqual(board["battle"], [{"username": "week_third", "wins": 2, "losses": 0},
+                                           {"username": "week_first", "wins": 2, "losses": 2},
+                                           {"username": "week_second", "wins": 1, "losses": 1}])
 
 
 if __name__ == "__main__":

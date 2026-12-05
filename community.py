@@ -1,6 +1,7 @@
-"""Accounts, browser progress and community reviews stored in SQLite."""
+"""Accounts, browser progress reviews and collectible cards stored in SQLite."""
 
-from datetime import datetime, timezone
+from bisect import bisect_left
+from datetime import datetime, timedelta, timezone
 from hashlib import pbkdf2_hmac, sha256
 from hmac import compare_digest
 import json
@@ -270,3 +271,620 @@ def attempts_history(db, player, recipes, dishes, page):
                  or dishes.get(recipes.get(row["dish"], {}).get("dishId", row["dish"]), {}).get("name") or row["dish"]),
     } for row in rows]
     return page_result(records, page)
+
+
+# Collectible cards and battle history
+
+CARD_TIERS = (("B", 70, 300), ("A", 25, 850), ("S", 5, 1400))
+CARD_START_DRAWS = 3
+CARD_REVIEW_LIMIT = 3
+CARD_DECK_SIZE = 3
+CARD_REWARD_TIMEZONE = timezone(timedelta(hours=8))
+CARD_START_POINTS = 300
+CARD_DAILY_POINTS = 80
+CARD_WIN_POINTS = 20
+CARD_WIN_LIMIT = 3
+CARD_DRAW_COST = 15
+CARD_BUNDLE_SIZE = 10
+CARD_SELECT_COST = 45
+CARD_SELECT_TIERS = (("A", 70), ("S", 30))
+CARD_BUYBACK = {"B": 5, "A": 12, "S": 30}
+CARD_ELO_START = 1000
+CARD_ELO_K = 32
+CARD_ELO_WINDOW = 200
+
+CARD_SCHEMA = """
+CREATE TABLE IF NOT EXISTS card_wallets (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    draws INTEGER NOT NULL CHECK(draws >= 0),
+    battles INTEGER NOT NULL CHECK(battles >= 0)
+);
+CREATE TABLE IF NOT EXISTS card_rewards (
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    kind TEXT NOT NULL, source TEXT NOT NULL, day TEXT NOT NULL, granted INTEGER NOT NULL,
+    PRIMARY KEY (user_id, kind, source)
+);
+CREATE INDEX IF NOT EXISTS card_rewards_day ON card_rewards (user_id, kind, day);
+INSERT OR IGNORE INTO card_rewards (user_id, kind, source, day, granted)
+    SELECT user_id, 'review', kind || ':' || item, '', 0 FROM reviews;
+CREATE TABLE IF NOT EXISTS card_shares (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    token TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS card_share_visits (
+    visitor_id INTEGER NOT NULL REFERENCES users(id), day TEXT NOT NULL,
+    PRIMARY KEY (visitor_id, day)
+);
+CREATE TABLE IF NOT EXISTS card_holdings (
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    card TEXT NOT NULL, quantity INTEGER NOT NULL CHECK(quantity > 0),
+    PRIMARY KEY (user_id, card)
+);
+CREATE TABLE IF NOT EXISTS card_decks (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id), cards TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS card_draws (
+    user_id INTEGER NOT NULL REFERENCES users(id), request_id TEXT NOT NULL,
+    cards TEXT NOT NULL, created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, request_id)
+);
+CREATE INDEX IF NOT EXISTS card_draws_history ON card_draws (user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS card_battles (
+    user_id INTEGER NOT NULL REFERENCES users(id), request_id TEXT NOT NULL,
+    opponent_id INTEGER REFERENCES users(id), result TEXT NOT NULL, created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, request_id)
+);
+CREATE INDEX IF NOT EXISTS card_battles_history ON card_battles (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS card_battles_received ON card_battles (opponent_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS card_battles_week ON card_battles (created_at);
+CREATE TABLE IF NOT EXISTS card_points (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    balance INTEGER NOT NULL CHECK(balance >= 0)
+);
+CREATE TABLE IF NOT EXISTS card_select_draws (
+    user_id INTEGER NOT NULL, request_id TEXT NOT NULL,
+    PRIMARY KEY (user_id, request_id),
+    FOREIGN KEY (user_id, request_id) REFERENCES card_draws(user_id, request_id)
+);
+CREATE TABLE IF NOT EXISTS card_ranked_matches (
+    day TEXT NOT NULL,
+    player_one INTEGER NOT NULL REFERENCES users(id),
+    player_two INTEGER NOT NULL REFERENCES users(id),
+    winner INTEGER REFERENCES users(id),
+    PRIMARY KEY (day, player_one, player_two)
+);
+CREATE TABLE IF NOT EXISTS card_elo (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    rating INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS card_listings (
+    id INTEGER PRIMARY KEY, seller INTEGER NOT NULL REFERENCES users(id),
+    request_id TEXT NOT NULL, card TEXT NOT NULL,
+    price INTEGER NOT NULL CHECK(price > 0), state TEXT NOT NULL CHECK(state IN ('open','sold','cancelled')),
+    buyer INTEGER REFERENCES users(id), created_at TEXT NOT NULL, closed_at TEXT,
+    UNIQUE (seller, request_id)
+);
+CREATE INDEX IF NOT EXISTS card_listings_seller ON card_listings (seller, state, closed_at DESC);
+CREATE INDEX IF NOT EXISTS card_listings_buyer ON card_listings (buyer, closed_at DESC) WHERE state='sold';
+CREATE TABLE IF NOT EXISTS card_buybacks (
+    user_id INTEGER NOT NULL REFERENCES users(id), request_id TEXT NOT NULL,
+    selection TEXT NOT NULL, quantity INTEGER NOT NULL CHECK(quantity > 0), items TEXT NOT NULL,
+    points INTEGER NOT NULL CHECK(points > 0), created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, request_id)
+);
+CREATE INDEX IF NOT EXISTS card_buybacks_history ON card_buybacks (user_id, created_at DESC);
+"""
+
+
+def _card_day():
+    return datetime.now(CARD_REWARD_TIMEZONE).date().isoformat()
+
+
+def _card_points(db, user_id):
+    row = db.execute("SELECT balance FROM card_points WHERE user_id=?", (user_id,)).fetchone()
+    return row["balance"] if row else CARD_START_POINTS
+
+
+def _card_elo(db, user_id):
+    row = db.execute("SELECT rating FROM card_elo WHERE user_id=?", (user_id,)).fetchone()
+    return row["rating"] if row else CARD_ELO_START
+
+
+def _update_card_elo(db, player_id, player_elo, opponent_elo, outcome, opponent_id=None):
+    distance = max(-8, min(8, (opponent_elo - player_elo) / 400))
+    expected = 1 / (1 + 10 ** distance)
+    actual = {"win": 1, "tie": .5, "loss": 0}[outcome]
+    delta = round(CARD_ELO_K * (actual - expected))
+    ratings = [(player_id, player_elo + delta)]
+    if opponent_id is not None:
+        ratings.append((opponent_id, opponent_elo - delta))
+    db.executemany(
+        """INSERT INTO card_elo (user_id, rating) VALUES (?, ?)
+           ON CONFLICT(user_id) DO UPDATE SET rating=excluded.rating""",
+        ratings,
+    )
+
+
+def _change_card_points(db, user_id, delta):
+    db.execute("INSERT OR IGNORE INTO card_points VALUES (?, ?)", (user_id, CARD_START_POINTS))
+    updated = db.execute(
+        "UPDATE card_points SET balance=balance+? WHERE user_id=? AND balance>=?",
+        (delta, user_id, max(0, -delta)),
+    )
+    if not updated.rowcount:
+        raise RequestError(409, "寻味积分不足")
+
+
+def claim_card_daily(db, user_id):
+    day = _card_day()
+    claimed = db.execute("INSERT OR IGNORE INTO card_rewards VALUES (?, 'daily', ?, ?, 1)", (user_id, day, day))
+    if claimed.rowcount:
+        _add_card_draw(db, user_id)
+        _change_card_points(db, user_id, CARD_DAILY_POINTS)
+    return bool(claimed.rowcount)
+
+
+def _card_win_bonus(db, user_id, request_id, day):
+    count = db.execute(
+        "SELECT count(*) FROM card_rewards WHERE user_id=? AND kind='pk' AND day=?",
+        (user_id, day),
+    ).fetchone()[0]
+    if count >= CARD_WIN_LIMIT:
+        return 0
+    db.execute("INSERT INTO card_rewards VALUES (?, 'pk', ?, ?, 1)", (user_id, request_id, day))
+    _change_card_points(db, user_id, CARD_WIN_POINTS)
+    return CARD_WIN_POINTS
+
+
+def _card_wallet(db, user_id):
+    row = db.execute("SELECT draws FROM card_wallets WHERE user_id=?", (user_id,)).fetchone()
+    return dict(row) if row else {"draws": CARD_START_DRAWS}
+
+
+def _prepare_card_wallet(db, user_id):
+    # Existing databases retain the legacy, required battles column.
+    db.execute("INSERT OR IGNORE INTO card_wallets (user_id, draws, battles) VALUES (?, ?, 0)", (user_id, CARD_START_DRAWS))
+
+
+def _add_card_draw(db, user_id):
+    _prepare_card_wallet(db, user_id)
+    db.execute("UPDATE card_wallets SET draws=draws+1 WHERE user_id=?", (user_id,))
+
+
+def _spend_card_draws(db, user_id, count):
+    _prepare_card_wallet(db, user_id)
+    used = db.execute(
+        "UPDATE card_wallets SET draws=draws-? WHERE user_id=? AND draws>=?",
+        (count, user_id, count),
+    )
+    if not used.rowcount:
+        raise RequestError(409, "抽卡次数不足")
+
+
+def reward_card_review(db, user_id, kind, item):
+    day = _card_day()
+    count = db.execute(
+        "SELECT count(*) FROM card_rewards WHERE user_id=? AND kind='review' AND day=? AND granted=1",
+        (user_id, day),
+    ).fetchone()[0]
+    granted = count < CARD_REVIEW_LIMIT
+    recorded = db.execute(
+        "INSERT OR IGNORE INTO card_rewards VALUES (?, 'review', ?, ?, ?)",
+        (user_id, f"{kind}:{item}", day, granted),
+    )
+    if granted and recorded.rowcount:
+        _add_card_draw(db, user_id)
+        return True
+    return False
+
+
+def card_share_link(db, user_id):
+    db.execute("INSERT INTO card_shares VALUES (?, ?) ON CONFLICT(user_id) DO NOTHING",
+               (user_id, secrets.token_urlsafe(24)))
+    return {"token": db.execute("SELECT token FROM card_shares WHERE user_id=?", (user_id,)).fetchone()[0]}
+
+
+def accept_card_share(db, visitor_id, token):
+    if not isinstance(token, str) or len(token) != 32:
+        raise RequestError(404, "分享链接无效")
+    shared = db.execute(
+        "SELECT user_id FROM card_shares JOIN users ON id=user_id WHERE token=? AND active=1",
+        (token,),
+    ).fetchone()
+    if not shared:
+        raise RequestError(404, "分享链接无效")
+    if shared["user_id"] == visitor_id:
+        return {"rewarded": False}
+    day = _card_day()
+    prior = db.execute(
+        """SELECT 1 FROM card_share_visits WHERE visitor_id=? AND day=?
+           UNION ALL
+           SELECT 1 FROM card_rewards WHERE user_id=? AND kind='share' AND source=?""",
+        (visitor_id, day, shared["user_id"], day),
+    ).fetchone()
+    if prior:
+        return {"rewarded": False}
+    db.execute("INSERT INTO card_share_visits VALUES (?, ?)", (visitor_id, day))
+    db.execute("INSERT INTO card_rewards VALUES (?, 'share', ?, ?, 1)", (shared["user_id"], day, day))
+    _add_card_draw(db, shared["user_id"])
+    return {"rewarded": True}
+
+
+class CardPool:
+    def __init__(self, dishes):
+        self.projects = tuple(sorted(dishes))
+        self.powers = {}
+        for grade, _, floor in CARD_TIERS:
+            # Position within each tier gives every card a unique, reproducible power.
+            ranked = sorted(self.projects, key=lambda dish: sha256(f"{grade}:{dish}".encode()).digest())
+            self.powers.update((f"{dish}:{grade}", floor + position) for position, dish in enumerate(ranked))
+
+    def public(self, db):
+        hidden = self.hidden_dishes(db)
+        return {
+            "projects": [{"id": dish, "available": dish not in hidden,
+                          "powers": {grade: self.powers[f"{dish}:{grade}"] for grade, _, _ in CARD_TIERS}}
+                         for dish in self.projects],
+            "tiers": [{"grade": grade, "chance": chance} for grade, chance, _ in CARD_TIERS],
+            "starter": {"draws": CARD_START_DRAWS},
+            "reviewLimit": CARD_REVIEW_LIMIT,
+            "deckSize": CARD_DECK_SIZE,
+            "economy": {
+                "starter": CARD_START_POINTS, "daily": CARD_DAILY_POINTS, "win": CARD_WIN_POINTS,
+                "winLimit": CARD_WIN_LIMIT, "drawCost": CARD_DRAW_COST, "bundleSize": CARD_BUNDLE_SIZE,
+                "selectCost": CARD_SELECT_COST, "buyback": CARD_BUYBACK,
+                "selectTiers": [{"grade": grade, "chance": chance} for grade, chance in CARD_SELECT_TIERS],
+            },
+        }
+
+    @staticmethod
+    def hidden_dishes(db):
+        return {row[0] for row in db.execute("SELECT id FROM catalog_entries WHERE kind='dish' AND hidden=1")}
+
+    def pick(self, db, count, exclude=(), *, tiers=None):
+        hidden = self.hidden_dishes(db)
+        blocked = set(exclude)
+        choices = [
+            (chance, [f"{dish}:{grade}" for dish in self.projects
+                      if dish not in hidden and f"{dish}:{grade}" not in blocked])
+            for grade, chance in (tiers or [(grade, chance) for grade, chance, _ in CARD_TIERS])
+        ]
+        if sum(len(candidates) for _, candidates in choices) < count:
+            raise RequestError(409, "卡池暂时没有足够的可用卡牌")
+        cards = []
+        for _ in range(count):
+            roll = secrets.randbelow(sum(chance for chance, candidates in choices if candidates))
+            for chance, candidates in choices:
+                if not candidates:
+                    continue
+                if roll < chance:
+                    cards.append(candidates.pop(secrets.randbelow(len(candidates))))
+                    break
+                roll -= chance
+        return cards
+
+    def draw(self, db, user_id, request_id, count, pack, max_points):
+        if pack not in ("standard", "select") or type(count) is not int:
+            raise RequestError(400, "卡包参数无效")
+        if pack == "select" and count != 1:
+            raise RequestError(400, "精选卡包每次开启一张")
+        prior = db.execute(
+            "SELECT cards FROM card_draws WHERE user_id=? AND request_id=?", (user_id, request_id),
+        ).fetchone()
+        if prior:
+            cards = json.loads(prior["cards"])
+            was_select = db.execute("SELECT 1 FROM card_select_draws WHERE user_id=? AND request_id=?",
+                                    (user_id, request_id)).fetchone()
+            if len(cards) != count or bool(was_select) != (pack == "select"):
+                raise RequestError(409, "抽卡请求已用于其他卡包")
+            return {"cards": cards}
+        if count not in (1, CARD_BUNDLE_SIZE):
+            raise RequestError(400, "请选择单抽或十连抽")
+        owned = _card_holdings(db, user_id)
+        excluded = owned if len(owned) < CARD_DECK_SIZE else ()
+        if pack == "select":
+            _change_card_points(db, user_id, -CARD_SELECT_COST)
+            cards = self.pick(db, count, excluded, tiers=CARD_SELECT_TIERS)
+        else:
+            tickets = min(_card_wallet(db, user_id)["draws"], count)
+            points = (count - tickets) * CARD_DRAW_COST
+            if max_points is not None and (type(max_points) is not int or not 0 <= max_points <= count * CARD_DRAW_COST):
+                raise RequestError(400, "积分支付金额无效")
+            if max_points is not None and points > max_points:
+                raise RequestError(409, "抽卡次数已变化，请刷新后重新开包")
+            if tickets:
+                _spend_card_draws(db, user_id, tickets)
+            if points:
+                _change_card_points(db, user_id, -points)
+            cards = self.pick(db, count, excluded)
+        _give_cards(db, user_id, cards)
+        created = now_text()
+        db.execute("INSERT INTO card_draws VALUES (?, ?, ?, ?)", (user_id, request_id, json.dumps(cards), created))
+        if pack == "select":
+            db.execute("INSERT INTO card_select_draws VALUES (?, ?)", (user_id, request_id))
+        return {"cards": cards}
+
+    def deck(self, db, user_id, cards):
+        if (not isinstance(cards, list) or len(cards) != CARD_DECK_SIZE
+                or any(not isinstance(card, str) or card not in self.powers for card in cards)
+                or len(set(cards)) != CARD_DECK_SIZE):
+            raise RequestError(400, f"请选择 {CARD_DECK_SIZE} 张不同的卡牌")
+        owned = _card_holdings(db, user_id)
+        if any(card not in owned for card in cards):
+            raise RequestError(403, "只能使用你已拥有的卡牌")
+        return cards
+
+    def save_deck(self, db, user_id, cards):
+        if cards == []:
+            db.execute("DELETE FROM card_decks WHERE user_id=?", (user_id,))
+        else:
+            cards = self.deck(db, user_id, cards)
+            db.execute(
+                """INSERT INTO card_decks VALUES (?, ?)
+                   ON CONFLICT(user_id) DO UPDATE SET cards=excluded.cards""",
+                (user_id, json.dumps(cards)),
+            )
+        return {"defense": cards}
+
+    def sell(self, db, user_id, request_id, card, quantity, order):
+        if type(quantity) is not int or quantity < 1:
+            raise RequestError(400, "请选择要出售的卡牌和有效数量")
+        automatic = card is None and order in ("power", "grade", "duplicates", "tier-b")
+        if not automatic and (order is not None or not isinstance(card, str) or card not in self.powers):
+            raise RequestError(400, "请选择有效的卡牌或快捷出售方式")
+        selection = order if automatic else card
+        prior = db.execute(
+            "SELECT selection, quantity, points FROM card_buybacks WHERE user_id=? AND request_id=?", (user_id, request_id),
+        ).fetchone()
+        if prior:
+            if prior["selection"] != selection or prior["quantity"] != quantity:
+                raise RequestError(409, "该出售请求已使用")
+            return {"earned": prior["points"]}
+        stock = _card_holdings(db, user_id)
+        deck = db.execute("SELECT cards FROM card_decks WHERE user_id=?", (user_id,)).fetchone()
+        reserved = set(json.loads(deck["cards"])) if deck else set()
+        if automatic and order == "grade":
+            choices = sorted((key for key in stock if key in self.powers),
+                             key=lambda key: ("BAS".index(key[-1]), stock[key] <= 1, self.powers[key]))
+        elif order == "tier-b":
+            choices = sorted((key for key in stock if key in self.powers and key.endswith(":B")),
+                             key=self.powers.__getitem__)
+        elif automatic:
+            choices = sorted((key for key in stock if key in self.powers), key=self.powers.__getitem__)
+        else:
+            choices = [card]
+        available = {key: max(0, stock.get(key, 0) - int(order == "duplicates" or key in reserved)) for key in choices}
+        if sum(available.values()) < quantity:
+            raise RequestError(409, "可出售的卡牌不足，守擂卡组需保留一份")
+        left, points = quantity, 0
+        items = []
+        for key in choices:
+            count = min(left, available[key])
+            if count <= 0:
+                continue
+            remaining = stock[key] - count
+            if remaining:
+                db.execute("UPDATE card_holdings SET quantity=? WHERE user_id=? AND card=?", (remaining, user_id, key))
+            else:
+                db.execute("DELETE FROM card_holdings WHERE user_id=? AND card=?", (user_id, key))
+            points += CARD_BUYBACK[key[-1]] * count
+            items.append({"card": key, "quantity": count})
+            left -= count
+            if not left:
+                break
+        _change_card_points(db, user_id, points)
+        db.execute(
+            "INSERT INTO card_buybacks VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (user_id, request_id, selection, quantity, json.dumps(items), points, now_text()),
+        )
+        return {"earned": points}
+
+    def cpu_deck(self, db, player_cards, rating):
+        hidden = self.hidden_dishes(db)
+        available = sorted((key for key in self.powers if key.rsplit(":", 1)[0] not in hidden),
+                           key=self.powers.__getitem__)
+        if len(available) < CARD_DECK_SIZE:
+            raise RequestError(409, "卡池暂时没有足够的可用卡牌")
+        powers = [self.powers[key] for key in available]
+        player_powers = sorted(self.powers[key] for key in player_cards)
+        total = sum(player_powers)
+        spread = max(90, round(total * .08))
+        offset = secrets.randbelow(2 * spread + 1) - spread
+        offset += max(-spread // 2, min(spread // 2, (rating - CARD_ELO_START) // 3))
+        target = total + offset
+
+        def closest(wanted, taken=()):
+            index = bisect_left(powers, wanted)
+            nearby = range(max(0, index - CARD_DECK_SIZE), min(len(powers), index + CARD_DECK_SIZE))
+            return min((i for i in nearby if i not in taken), key=lambda i: abs(powers[i] - wanted))
+
+        first = closest(player_powers[0] + offset // 3)
+        second = closest(player_powers[1] + offset // 3, (first,))
+        last = closest(target - powers[first] - powers[second], (first, second))
+        candidates = ([first, second, last], range(CARD_DECK_SIZE), range(len(powers) - CARD_DECK_SIZE, len(powers)))
+        best = min(candidates, key=lambda deck: abs(sum(powers[i] for i in deck) - target))
+        return [available[i] for i in best]
+
+    def battle(self, db, user, request_id, cards):
+        user_id = user["id"]
+        prior = db.execute(
+            "SELECT result FROM card_battles WHERE user_id=? AND request_id=?", (user_id, request_id),
+        ).fetchone()
+        if prior:
+            result = json.loads(prior["result"])
+            if result["player"]["cards"] != cards:
+                raise RequestError(409, "该请求已用于另一场对战")
+            result.pop("elo", None)
+            return {"battle": result}
+        cards = self.deck(db, user_id, cards)
+        day = _card_day()
+        own_rating = _card_elo(db, user_id)
+        own_total = sum(self.powers[card] for card in cards)
+        candidates = db.execute(
+            """SELECT u.id, u.username, d.cards, coalesce(e.rating, ?) AS rating, r.day AS rematch
+               FROM card_decks d JOIN users u ON u.id=d.user_id
+               LEFT JOIN card_elo e ON u.id=e.user_id
+               LEFT JOIN card_ranked_matches r ON r.day=?
+                   AND r.player_one=min(u.id, ?) AND r.player_two=max(u.id, ?)
+               WHERE u.id<>? AND u.active=1 AND abs(coalesce(e.rating, ?) - ?) <= ?
+               ORDER BY r.day IS NOT NULL, abs(coalesce(e.rating, ?) - ?), random() LIMIT 100""",
+            (CARD_ELO_START, day, user_id, user_id, user_id, CARD_ELO_START, own_rating, CARD_ELO_WINDOW,
+             CARD_ELO_START, own_rating),
+        )
+        matches = []
+        for candidate in candidates:
+            deck = json.loads(candidate["cards"])
+            difference = abs(sum(self.powers[card] for card in deck) - own_total)
+            if difference <= max(150, round(own_total * .15)):
+                priority = candidate["rematch"] is not None, difference, abs(candidate["rating"] - own_rating)
+                matches.append((priority, candidate, deck))
+        if not matches:
+            opponent_id = None
+            opponent_cards = self.cpu_deck(db, cards, own_rating)
+            opponent_name = "人机对手"
+        else:
+            _, opponent, opponent_cards = min(matches, key=lambda match: match[0])
+            opponent_id = opponent["id"]
+            opponent_name = opponent["username"]
+        opponent_total = sum(self.powers[card] for card in opponent_cards)
+        outcome = "win" if own_total > opponent_total else "loss" if own_total < opponent_total else "tie"
+        winner = {"win": user_id, "loss": opponent_id, "tie": None}[outcome]
+        if winner is not None:
+            _add_card_draw(db, winner)
+        ranked = False
+        if opponent_id is not None:
+            pair = sorted((user_id, opponent_id))
+            entered = db.execute("INSERT OR IGNORE INTO card_ranked_matches VALUES (?, ?, ?, ?)", (day, *pair, winner))
+            ranked = bool(entered.rowcount)
+            if ranked:
+                _update_card_elo(db, user_id, own_rating, opponent["rating"], outcome, opponent_id)
+        else:
+            # Bots have a virtual rating based on the strength of the generated lineup.
+            bot_rating = CARD_ELO_START + round((opponent_total - 2100) / 7)
+            _update_card_elo(db, user_id, own_rating, bot_rating, outcome)
+        points = _card_win_bonus(db, user_id, request_id, day) if outcome == "win" and (ranked or opponent_id is None) else 0
+        created = now_text()
+        result = {
+            "result": outcome,
+            "ranked": ranked,
+            "points": points,
+            "winDraws": int(winner is not None),
+            "mode": "cpu" if opponent_id is None else "player",
+            "player": {"name": user["username"], "cards": cards, "total": own_total},
+            "opponent": {"name": opponent_name, "cards": opponent_cards, "total": opponent_total},
+            "createdAt": created,
+        }
+        db.execute(
+            "INSERT INTO card_battles VALUES (?, ?, ?, ?, ?)",
+            (user_id, request_id, opponent_id, json.dumps(result, ensure_ascii=False), created),
+        )
+        return {"battle": result}
+
+
+def _card_holdings(db, user_id):
+    return dict(db.execute("SELECT card, quantity FROM card_holdings WHERE user_id=?", (user_id,)))
+
+
+def _give_cards(db, user_id, cards):
+    db.executemany(
+        """INSERT INTO card_holdings VALUES (?, ?, 1)
+           ON CONFLICT(user_id, card) DO UPDATE SET quantity=quantity+1""",
+        [(user_id, card) for card in cards],
+    )
+
+
+def return_card_listings(db):
+    # Return the escrowed inventory and close the old listings in the same transaction.
+    db.execute(
+        """INSERT INTO card_holdings (user_id, card, quantity)
+           SELECT seller, card, count(*) FROM card_listings WHERE state='open' GROUP BY seller, card
+           ON CONFLICT(user_id, card) DO UPDATE SET quantity=card_holdings.quantity+excluded.quantity"""
+    )
+    db.execute("UPDATE card_listings SET state='cancelled', closed_at=? WHERE state='open'", (now_text(),))
+
+
+def card_sales_history(db, user_id):
+    if user_id is None:
+        return {"orders": []}
+    rows = db.execute(
+        """SELECT items, card, quantity, points, created_at, kind FROM (
+               SELECT items, NULL AS card, quantity, points, created_at, 'buyback' AS kind, rowid AS sequence
+               FROM card_buybacks WHERE user_id=?
+               UNION ALL
+               SELECT NULL, card, 1, CASE WHEN seller=? THEN price ELSE -price END, closed_at,
+                      'market', id FROM card_listings WHERE state='sold' AND (seller=? OR buyer=?)
+           ) ORDER BY created_at DESC, kind, sequence DESC LIMIT 12""",
+        (user_id, user_id, user_id, user_id),
+    )
+    return {"orders": [{"items": json.loads(row["items"]) if row["items"] else [{"card": row["card"], "quantity": 1}],
+                        "quantity": row["quantity"], "points": row["points"], "created_at": row["created_at"],
+                        "kind": row["kind"]} for row in rows]}
+
+
+def card_leaderboard(db):
+    day = datetime.fromisoformat(_card_day()).date()
+    monday = day - timedelta(days=day.weekday())
+    start = datetime.combine(monday, datetime.min.time(), CARD_REWARD_TIMEZONE).astimezone(timezone.utc)
+    end = start + timedelta(days=7)
+    battle = db.execute(
+        """WITH weekly AS (
+               SELECT user_id, opponent_id, json_extract(result, '$.result') AS outcome
+               FROM card_battles WHERE created_at>=? AND created_at<?
+             ),
+             results AS (
+               SELECT user_id AS player, outcome FROM weekly
+               UNION ALL
+               SELECT opponent_id, CASE outcome WHEN 'win' THEN 'loss' WHEN 'loss' THEN 'win' ELSE outcome END
+               FROM weekly WHERE opponent_id IS NOT NULL
+             )
+           SELECT username, sum(outcome='win') AS wins, sum(outcome='loss') AS losses
+           FROM results JOIN users ON id=player WHERE active=1
+           GROUP BY player ORDER BY wins DESC, losses, username, player LIMIT 25""",
+        (start.isoformat(timespec="seconds"), end.isoformat(timespec="seconds")),
+    )
+    collection = db.execute(
+        """SELECT username, count(*) AS score, sum(substr(card, -1)='S') AS rare
+           FROM card_holdings JOIN users ON id=user_id WHERE active=1
+           GROUP BY user_id ORDER BY score DESC, rare DESC, username, user_id LIMIT 25"""
+    )
+    return {"week": monday.isoformat(), "battle": [dict(row) for row in battle],
+            "collection": [dict(row) for row in collection]}
+
+
+def card_profile(db, user_id):
+    deck = db.execute("SELECT cards FROM card_decks WHERE user_id=?", (user_id,)).fetchone()
+    draws = db.execute(
+        """SELECT cards, created_at, card_select_draws.request_id IS NOT NULL AS selected_pack
+           FROM card_draws LEFT JOIN card_select_draws USING (user_id, request_id)
+           WHERE card_draws.user_id=? ORDER BY created_at DESC, card_draws.rowid DESC LIMIT 12""",
+        (user_id,),
+    )
+    battles = db.execute(
+        """SELECT * FROM (
+               SELECT rowid, user_id, result, created_at FROM card_battles WHERE user_id=?
+               UNION ALL
+               SELECT rowid, user_id, result, created_at FROM card_battles WHERE opponent_id=?
+           ) ORDER BY created_at DESC, rowid DESC LIMIT 12""",
+        (user_id, user_id),
+    )
+    history = []
+    for row in battles:
+        result = json.loads(row["result"])
+        result.pop("elo", None)
+        if row["user_id"] != user_id:
+            result["player"], result["opponent"] = result["opponent"], result["player"]
+            result["result"] = {"win": "loss", "loss": "win", "tie": "tie"}[result["result"]]
+            result["points"] = 0
+        history.append(result)
+    return {
+        "wallet": _card_wallet(db, user_id),
+        "points": _card_points(db, user_id),
+        "dailyClaimed": db.execute(
+            "SELECT 1 FROM card_rewards WHERE user_id=? AND kind='daily' AND source=?", (user_id, _card_day()),
+        ).fetchone() is not None,
+        "owned": _card_holdings(db, user_id),
+        "defense": json.loads(deck["cards"]) if deck else [],
+        "draws": [{"cards": json.loads(row["cards"]), "createdAt": row["created_at"],
+                   "pack": "select" if row["selected_pack"] else "standard"} for row in draws],
+        "battles": history,
+    }

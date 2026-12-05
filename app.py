@@ -34,6 +34,7 @@ RECIPES.update(json.loads((ROOT / "data/cookbook.json").read_text(encoding="utf-
 for recipe_id, lesson in json.loads((ROOT / "data/lessons.json").read_text(encoding="utf-8")).items():
     RECIPES[recipe_id]["lesson"] = lesson
 BY_ID = {item["id"]: item for item in DISHES}
+CARD_POOL = community.CardPool(BY_ID)
 workshops = json.loads((ROOT / "data/workshops.json").read_text(encoding="utf-8"))
 for recipe_id, recipe in RECIPES.items():
     recipe["workshop"] = workshops[recipe_id]
@@ -106,7 +107,9 @@ def initialize():
     DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     with database() as db:
         db.execute("PRAGMA journal_mode=WAL")
-        db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA)
+        db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + community.CARD_SCHEMA)
+        db.execute("BEGIN IMMEDIATE")
+        community.return_card_listings(db)
 
 
 def catalog_snapshot(db, public=False):
@@ -418,9 +421,55 @@ class Handler(BaseHTTPRequestHandler):
             user = self.user(db, required=writing)
             if item not in catalog_snapshot(db, public=True)[kind]:
                 raise RequestError(404, "未找到该条目")
+            existing = writing and db.execute(
+                "SELECT 1 FROM reviews WHERE user_id=? AND kind=? AND item=?", (user["id"], kind, item),
+            ).fetchone()
             if writing:
                 community.save_review(db, user["id"], kind, item, body)
             result = community.reviews(db, kind, item, user, page_number(query))
+            if writing and not existing and result["own"] and community.reward_card_review(db, user["id"], kind, item):
+                result["cardReward"] = {"draws": 1}
+        self.json_response(result)
+
+    def cards(self, action, writing=False):
+        body = self.body() if writing else None
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE" if writing else "BEGIN")
+            user = self.user(db, required=action not in ("", "market", "leaderboard"))
+            if not action:
+                result = CARD_POOL.public(db)
+                result["profile"] = community.card_profile(db, user["id"]) if user else None
+            elif action == "profile":
+                result = {"profile": community.card_profile(db, user["id"])}
+            elif action == "market":
+                result = community.card_sales_history(db, user["id"] if user else None)
+            elif action == "leaderboard":
+                result = community.card_leaderboard(db)
+            elif action == "deck":
+                result = CARD_POOL.save_deck(db, user["id"], body.get("cards"))
+            elif action == "share":
+                result = community.card_share_link(db, user["id"])
+            elif action == "accept-share":
+                result = community.accept_card_share(db, user["id"], body.get("token"))
+            elif action == "daily":
+                result = {"claimed": community.claim_card_daily(db, user["id"])}
+            else:
+                request_id = body.get("requestId")
+                if not match_id(request_id):
+                    raise RequestError(400, "卡牌请求标识无效")
+                if action == "draw":
+                    result = CARD_POOL.draw(
+                        db, user["id"], request_id, body.get("count"), body.get("pack", "standard"), body.get("maxPoints"),
+                    )
+                elif action == "battle":
+                    result = CARD_POOL.battle(db, user, request_id, body.get("cards"))
+                else:
+                    result = CARD_POOL.sell(
+                        db, user["id"], request_id, body.get("card"), body.get("quantity"), body.get("order"),
+                    )
+                    result.update(community.card_sales_history(db, user["id"]))
+            if writing and action in ("draw", "battle", "daily", "sell", "deck"):
+                result["profile"] = community.card_profile(db, user["id"])
         self.json_response(result)
 
     def guarded(self, operation):
@@ -461,6 +510,11 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("BEGIN")
                 result = community.profile(db, self.user(db, check_expected=False))
             return self.json_response(result)
+        if route == "/api/cards":
+            return self.cards("")
+        card_view = re.fullmatch(r"/api/cards/(market|leaderboard|profile)", route)
+        if card_view:
+            return self.cards(card_view[1])
         if route == "/api/history":
             with database() as db:
                 db.execute("BEGIN")
@@ -508,6 +562,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.change_password()
         if route in ("/api/logout", "/api/favorites", "/api/import-browser"):
             return self.account_update(route)
+        card_action = re.fullmatch(r"/api/cards/(draw|battle|deck|share|accept-share|daily|sell)", route)
+        if card_action:
+            return self.cards(card_action[1], writing=True)
         review = re.fullmatch(r"/api/reviews/(dish|workshop)/([a-z0-9-]{1,60})", route)
         if review:
             return self.review(*review.groups(), {}, writing=True)

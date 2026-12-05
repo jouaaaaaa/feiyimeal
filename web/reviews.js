@@ -1,4 +1,4 @@
-import { api, displayDate, esc, pagination, toast } from "./common.js";
+import { announceCardActivity, api, displayDate, esc, pagination, toast } from "./common.js";
 import { icon } from "./icons.js";
 import { loginLink } from "./account.js";
 import { confirmAction } from "./ui-dialog.js";
@@ -51,6 +51,7 @@ export function mountReviews(root, kind, id, user, setSummary) {
         <button class="button primary" type="submit">${own ? "更新评价" : "发表评价"}</button>
         ${own ? '<button class="button" type="button" data-delete-review>删除我的评价</button>' : ""}
       </div>
+      ${own ? "" : '<p class="small muted">首次评价可获得 1 次抽卡。 <a class="text-link" href="#cards">风味卡牌</a></p>'}
       <p class="small form-message" role="status"></p>
     </form>`;
     const form = editor.querySelector("form");
@@ -61,11 +62,12 @@ export function mountReviews(root, kind, id, user, setSummary) {
       status.textContent = "";
       try {
         const data = await api(endpoint, { rating, comment });
+        if (data.cardReward) announceCardActivity(user.id);
         if (!root.isConnected) return;
         drawForm(data.own);
         drawList(data);
         editor.querySelector("button").focus({ preventScroll: true });
-        toast(data.own ? "评价已保存" : "评价已删除");
+        toast(data.cardReward ? "评价已保存 · 抽卡 +1" : data.own ? "评价已保存" : "评价已删除");
       } catch (error) {
         if (status.isConnected) status.textContent = error.message;
       } finally {

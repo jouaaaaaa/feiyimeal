@@ -8,6 +8,7 @@ import { closeDishImage, dishIllustration, dishImageCaption, dishMedia, openDish
 import { recipeView } from "./recipe-view.js";
 import { mountReviews, ratingText, reviewPanel, reviewShortcut } from "./reviews.js";
 import { mountMap } from "./map.js";
+import { mountCards } from "./cards.js";
 
 const main = document.querySelector("main");
 const pendingFavorites = new Set();
@@ -715,6 +716,7 @@ function render(navigating = false) {
     case "dish": if (byId.has(id)) detail(byId.get(id)); else notFound(); break;
     case "map": map(id); break;
     case "kitchen": kitchen(); break;
+    case "cards": dispose = mountCards(main, user, new URLSearchParams(query), byId); break;
     case "cook": {
       const recipe = Object.hasOwn(catalog.recipes, id) && catalog.recipes[id];
       const item = recipe && byId.get(recipe.dishId ?? id);
@@ -817,7 +819,7 @@ async function refreshCatalog() {
 async function navigate() {
   const step = ++navigation;
   const view = location.hash.slice(1).split(/[/?]/, 1)[0];
-  if (user && ["account", "saved", "login", "register", "admin"].includes(view)) {
+  if (user && ["account", "saved", "login", "register", "admin", "cards"].includes(view)) {
     try {
       const profile = await api("/api/session");
       if (step === navigation) useProfile(profile);

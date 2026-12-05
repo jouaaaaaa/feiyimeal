@@ -325,6 +325,7 @@
   box-shadow: var(--shadow-pill);
 }
 :root .nav a:active { transform: scale(0.97); }
+.nav .nav-icon { display: none; }
 
 @media (width > 62rem) {
   :root .header-row { column-gap: clamp(1.9rem, 2.5vw, 2.75rem); }
@@ -1747,7 +1748,8 @@
 @media (max-width: 62rem) {
   :root {
     --nav-clearance: 4.85rem;
-    --mobile-nav-clearance: calc(4.75rem + env(safe-area-inset-bottom));
+    --mobile-nav-offset: max(.375rem, calc(env(safe-area-inset-bottom) + .25rem));
+    --mobile-nav-clearance: calc(3.5rem + var(--mobile-nav-offset));
     scroll-padding-block-end: var(--mobile-nav-clearance);
   }
   :root .header-row {
@@ -1758,15 +1760,37 @@
   }
   :root .nav {
     position: fixed;
-    inset-block-end: max(.75rem, calc(env(safe-area-inset-bottom) + .5rem));
-    inset-inline-start: max(.85rem, env(safe-area-inset-left));
-    inset-inline-end: max(.85rem, env(safe-area-inset-right));
-    max-width: 23rem;
+    inset-block-end: var(--mobile-nav-offset);
+    inset-inline-start: max(.7rem, env(safe-area-inset-left));
+    inset-inline-end: max(.7rem, env(safe-area-inset-right));
+    max-width: 16rem;
     margin-inline: auto;
+    padding: 0 .13rem;
+    border: 0;
+    gap: .1rem;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  :root .nav a { padding-inline: .35rem; }
+  :root .nav a {
+    flex-direction: column;
+    gap: .16rem;
+    min-height: 3.125rem;
+    padding: .08rem .15rem;
+    font-size: .65625rem;
+    line-height: 1.12;
+  }
+  :root .nav a[aria-current="page"] { color: var(--rust-dark); }
+  .nav .nav-icon {
+    display: block;
+    width: 1.0625rem;
+    height: 1.0625rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   :root .footer { padding-block-end: var(--mobile-nav-clearance); }
   :root .toast { inset-block-end: var(--mobile-nav-clearance); }
   :root .featured-track { grid-auto-columns: calc((100% - var(--feature-gap)) / 2); }

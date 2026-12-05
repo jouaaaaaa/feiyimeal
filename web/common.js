@@ -42,6 +42,21 @@ export function setAccount(user) {
   accountId = user?.id;
 }
 
+export function openCardActivityChannel() {
+  try {
+    return typeof BroadcastChannel === "function" ? new BroadcastChannel("xunwei-card-activity") : null;
+  } catch {
+    return null;
+  }
+}
+
+export function announceCardActivity(id) {
+  if (!id) return;
+  const channel = openCardActivityChannel();
+  channel?.postMessage(id);
+  channel?.close();
+}
+
 export async function api(path, body) {
   const headers = {};
   const endpoint = path.split("?")[0];

@@ -125,6 +125,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
           </div>
         </div>
         <div class="actions account-hero-actions">
+          <a class="button" href="#cards?tab=collection&owned=1">我的卡牌</a>
           ${user?.role === "admin" ? `<a class="button tinted" href="#admin">${icon("shieldCheck", { size: 16 })}管理员后台</a>` : ""}
           ${user ? `<button class="button" type="button" data-change-password aria-haspopup="dialog">修改密码</button>
           <button class="button" type="button" data-logout>退出登录</button>` :
@@ -392,7 +393,9 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   const title = registering ? "注册账号" : "登录";
   const requestedReturn = params.get("return");
   const destination = requestedReturn === "#saved" ? "#account?tab=favorites" : requestedReturn;
-  const safeReturn = /^#(?:(?:dish|cook)\/[a-z0-9-]+|atlas|kitchen|map|admin|account(?:\?tab=(?:favorites|reviews|history))?)$/.test(destination) ? destination : "#account";
+  const accountReturn = /^#(?:(?:dish|cook)\/[a-z0-9-]+|atlas|kitchen|map|admin|account(?:\?tab=(?:favorites|reviews|history))?)$/;
+  const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|battle|market|rank)(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?|invite=[A-Za-z0-9_-]{32}))?$/;
+  const safeReturn = accountReturn.test(destination) || cardsReturn.test(destination) ? destination : "#account";
   const alternate = registering ? loginLink(safeReturn) : `#register?return=${encodeURIComponent(safeReturn)}`;
   main.innerHTML = `<div class="wrap page account-page">
     <div class="page-head"><h1>${title}</h1><p class="subtitle">收藏、评分评论与练习记录随账号同步。</p></div>
