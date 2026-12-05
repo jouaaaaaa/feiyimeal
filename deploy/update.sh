@@ -34,12 +34,13 @@ if [[ "$#" == 0 && -f "$rejected" && "$(cat "$rejected")" == "$candidate" ]]; th
 fi
 
 # Keep the updated on-disk payload to ordinary files/directories.
-if git_repo ls-tree -r "$candidate" -- app.py rules.py data web | awk '$1 !~ /^100(644|755)$/ {found=1} END { exit !found }'; then
+payload=(app.py rules.py community.py catalog_admin.py data web)
+if git_repo ls-tree -r "$candidate" -- "${payload[@]}" | awk '$1 !~ /^100(644|755)$/ {found=1} END { exit !found }'; then
   die "更新包包含不支持的文件类型。"
 fi
 snapshot="$(mktemp -d "$target/.candidate-XXXXXX")"
 trap 'rm -rf -- "$snapshot"' EXIT
-git_repo archive "$candidate" app.py rules.py data web | tar -xf - -C "$snapshot" --no-same-owner
+git_repo archive "$candidate" "${payload[@]}" | tar -xf - -C "$snapshot" --no-same-owner
 printf '正在部署 GitHub main %s\n' "$candidate"
 if /bin/bash "$target/bin/install.sh" --application "$snapshot" "$candidate"; then
   rm -f -- "$rejected"

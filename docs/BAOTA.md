@@ -45,40 +45,9 @@ sudo journalctl -u xunwei-feiyi-cert-renew.service -n 50 --no-pager
 
 [Let's Encrypt HTTP-01 文档](https://letsencrypt.org/docs/challenge-types/#http-01-challenge) · [宝塔官方反向代理文档](https://docs.bt.cn/user-guide/site/reverse-proxy)
 
-## 4. 打开地图和 AI 点评
+## 4. 地图和 AI 点评
 
-在线底图和 AI 点评可以单独启用。空配置时，中国标准地图、地点标记、地域索引和规则点评可直接使用。
-
-### 天地图
-
-1. 登录[天地图开发者控制台](https://console.tianditu.gov.cn/api/key)，申请浏览器端 Key，并按控制台要求将网站实际域名加入白名单。
-2. 编辑 `/etc/xunwei-feiyi.env`，加上 `XUNWEI_TIANDITU_KEY=你的浏览器端Key`，然后执行 `sudo systemctl restart xunwei-feiyi`。
-3. 打开美食地图，页面会默认加载天地图。确认路网、地名和地点标记可见，点开标记后能显示本地项目介绍。底图菜单可切回标准地图。放大后的地名与街道由天地图提供，项目点位仍表示大致申报地或代表性传承地。
-
-天地图 SDK 从天地图的 HTTPS 服务加载。应用会把浏览器端 Key 下发给地图页面，配置时使用域名白名单限制其使用范围。
-
-### 高德地图
-
-1. 在高德开放平台为站点申请 **Web 端 JS API** Key，按实际域名设置访问限制。
-2. 把公钥填入 `/etc/xunwei-feiyi.env` 的 `XUNWEI_AMAP_KEY`。
-3. 在当前站点 Nginx 的 `server { ... }` 内加上高德官方示例的 `/_AMapService/` 代理，换成你的服务端安全密钥。保留应用的 `location /`。例如，基础地图可使用下列转发段：
-
-```nginx
-location /_AMapService/ {
-    set $args "$args&jscode=填入服务端安全密钥";
-    proxy_pass https://restapi.amap.com/;
-    proxy_ssl_server_name on;
-    proxy_set_header Host restapi.amap.com;
-    proxy_connect_timeout 5s;
-    proxy_read_timeout 10s;
-}
-```
-
-4. 保存配置并重载 Nginx，再执行 `sudo systemctl restart xunwei-feiyi`。在美食地图的底图菜单选择「高德地图」校验瓦片、标记、域名授权和公示信息。地图密钥及代理应按服务商要求限制调用范围和额度。
-
-[高德 JS API 2.0 安全密钥和反代指南](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)
-
-### AI 点评
+地图使用随应用部署的阿里云 DataV.GeoAtlas 行政区边界，可以直接使用。设置 AI 点评是可选的。
 
 用 `sudoedit /etc/xunwei-feiyi.env` 填写以下配置，随后重启服务。
 
@@ -100,6 +69,15 @@ XUNWEI_AI_DAILY_LIMIT=80
 ```bash
 curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-baota.sh | sudo bash -s -- --enable-updates
 ```
+
+已安装旧版的站点首次升级到账号版时，使用上述命令更新自动更新脚本。部署完成后，在服务器上以服务用户创建管理员。
+
+```bash
+sudo -u xunwei-feiyi env XUNWEI_DATA_DIR=/var/lib/xunwei-feiyi \
+  /usr/bin/python3 /opt/xunwei-feiyi/current/app.py --create-admin admin
+```
+
+在站点登录后访问 `/#admin`。对外提供账号登录时使用 HTTPS，自行配置反向代理时将 `X-Forwarded-Proto` 设为 `$scheme`，`X-Real-IP` 设为 `$remote_addr`，并保留原始 Host。
 
 ```bash
 # 查看下次检查时间与日志
@@ -141,7 +119,7 @@ PY
 | --- | --- |
 | 宝塔返回 502 | 先检查本机健康接口和应用服务日志，再核对代理地址。 |
 | 评分保存提示失败 | 核对原始 Host 保留，并关闭该站代理缓存，检查应用日志。 |
-| 在线地图空白 | 检查浏览器的加载错误和当前地图服务的域名白名单。高德还需核对 `/_AMapService/` 代理。 |
+| 地图加载失败 | 确认应用能正常提供 `/assets/china-administrative.json` 和 ECharts 静态资源。 |
 | 只显示规则点评 | 检查模型服务可达性、密钥、模型名和额度，然后重启。 |
 
 查看日志：

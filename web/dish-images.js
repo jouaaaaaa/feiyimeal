@@ -1,4 +1,5 @@
 import { esc } from "./common.js";
+import { icon } from "./icons.js";
 import { dishArtwork, recipeArtwork } from "./workshop-art.js";
 import { atlasArtwork } from "./atlas-art.js";
 
@@ -48,7 +49,7 @@ export function dishMedia(item, recipeId, name = item.name) {
   return `<button class="dish-media" type="button" data-dish-image="${esc(item.id)}"
       data-art-recipe="${esc(recipeId ?? "")}" data-art-title="${esc(name)}"
       aria-label="放大查看${esc(name)}图片" aria-haspopup="dialog">
-    ${artwork(item, info, name)}<span class="dish-media-action">放大看图</span>
+    ${artwork(item, info, name)}<span class="dish-media-action">${icon("expand", { size: 12 })}<span>放大看图</span></span>
   </button>`;
 }
 
@@ -70,15 +71,15 @@ function createViewer() {
   dialog.setAttribute("aria-labelledby", "dish-viewer-title");
   dialog.innerHTML = `<header class="dish-viewer-head">
     <div><h2 id="dish-viewer-title"></h2><p class="small muted" data-caption></p></div>
-    <button class="icon-button" type="button" data-close aria-label="关闭大图">×</button>
+    <button class="icon-button" type="button" data-close aria-label="关闭大图">${icon("close", { size: 18 })}</button>
   </header>
   <div class="dish-viewer-window" tabindex="0" aria-label="图片。按加减键缩放，放大后可拖动。">
     <div class="dish-viewer-sheet"></div>
   </div>
   <div class="dish-viewer-tools">
-    <button type="button" class="icon-button" data-scale="out" aria-label="缩小图片">−</button>
+    <button type="button" class="icon-button" data-scale="out" aria-label="缩小图片">${icon("zoomOut", { size: 18 })}</button>
     <output aria-live="polite">100%</output>
-    <button type="button" class="icon-button" data-scale="in" aria-label="放大图片">＋</button>
+    <button type="button" class="icon-button" data-scale="in" aria-label="放大图片">${icon("zoomIn", { size: 18 })}</button>
     <button type="button" class="icon-button" data-scale="reset">适合窗口</button>
   </div>`;
   document.body.append(dialog);

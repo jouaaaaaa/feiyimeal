@@ -1,13 +1,18 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-text-scale="default">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f5ef">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f7">
   <meta name="description" content="探索中国地方饮食技艺，从非遗档案、地域图谱到互动烹饪练习。">
   <title>寻味非遗 · 从一味，识一方</title>
   <link rel="icon" type="image/png" href="/assets/seal.png">
+  <link rel="preload" href="/assets/noto-sans-sc.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/design.css">
+  <script type="module" src="/appearance.js"></script>
+  <script src="https://glass.goose.cc.cd/liquid-glass.js" defer></script>
+  <script type="module" src="/liquid-glass.js"></script>
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -18,15 +23,69 @@
         <span class="seal" aria-hidden="true">味</span>
         <span>寻味非遗<small>XUNWEI FEIYI</small></span>
       </a>
-      <nav class="nav" aria-label="主导航">
-        <a href="#map" data-nav="map">美食地图</a>
-        <a href="#atlas" data-nav="atlas">美食图谱</a>
-        <a href="#kitchen" data-nav="kitchen">烹饪工坊</a>
-      </nav>
-      <a class="saved-link" href="#saved" data-nav="saved"><span aria-hidden="true">♡</span> <span class="saved-label">我的收藏</span></a>
+      <div class="header-actions">
+        <a class="saved-link" href="#saved" data-nav="saved" aria-label="我的收藏">
+          <svg class="hig-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20.4s-7.2-4.6-9.2-8.7C1.4 8.8 2.9 5.3 6.2 4.6c2-.4 4 .5 5.1 2.1L12 7.7l.7-1c1.1-1.6 3.1-2.5 5.1-2.1 3.3.7 4.8 4.2 3.4 7.1-2 4.1-9.2 8.7-9.2 8.7z"/>
+          </svg>
+          <span class="saved-label">我的收藏</span>
+          <span class="saved-badge" id="saved-count" hidden>0</span>
+        </a>
+        <a class="account-link" href="#login" data-nav="account" aria-label="账号与个人主页">
+          <svg class="hig-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8.2" r="3.6"/><path d="M4.8 19.6c1.1-3.3 4-4.9 7.2-4.9s6.1 1.6 7.2 4.9"/>
+          </svg>
+          <span class="account-label">登录 / 注册</span>
+        </a>
+        <button type="button" class="theme-quick-btn" id="quick-theme-toggle" aria-label="切换浅色或深色模式" title="切换浅色 / 深色模式">
+          <svg class="hig-icon icon-sun" aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.1M12 19.1v2.1M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M2.8 12h2.1M19.1 12h2.1M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/>
+          </svg>
+          <svg class="hig-icon icon-moon" aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.2 14.8A8.5 8.5 0 0 1 9.2 3.8a8.5 8.5 0 1 0 11 11z"/>
+          </svg>
+        </button>
+        <details class="appearance-menu" id="appearance-menu">
+          <summary class="appearance-trigger" aria-label="外观与显示设置" title="外观与显示设置">
+            <svg class="hig-icon" aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/>
+            </svg>
+          </summary>
+          <div class="appearance-panel" role="region" aria-label="外观设置">
+            <fieldset class="appearance-options">
+              <legend>外观</legend>
+              <div class="appearance-themes" role="group" aria-label="外观模式切换" data-lg-theme-group>
+                <label><input type="radio" name="appearance" value="system" checked><span>跟随系统</span></label>
+                <label><input type="radio" name="appearance" value="light"><span>浅色</span></label>
+                <label><input type="radio" name="appearance" value="dark"><span>深色</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="appearance-options appearance-group">
+              <legend>字号</legend>
+              <div class="appearance-themes" role="group" aria-label="字号大小切换" data-lg-scale-group>
+                <label><input type="radio" name="text-scale" value="default" checked><span>标准</span></label>
+                <label><input type="radio" name="text-scale" value="large"><span>较大</span></label>
+                <label><input type="radio" name="text-scale" value="xlarge"><span>大号</span></label>
+              </div>
+            </fieldset>
+            <div class="motion-switch">
+              <label for="bg-motion-input">背景微动效</label>
+              <span class="lg-motion-slot"><input id="bg-motion-input" type="checkbox" role="switch" checked name="background-motion"></span>
+            </div>
+            <p class="appearance-motion-note" hidden>已跟随系统的减少动态效果设置。</p>
+          </div>
+        </details>
+      </div>
     </div>
   </header>
   <main id="main" tabindex="-1"><div class="wrap loading" role="status">正在准备食谱与档案…</div></main>
+  <div class="bottom-nav-dock">
+    <nav class="nav" aria-label="主导航">
+      <a href="#map" data-nav="map">美食地图</a>
+      <a href="#atlas" data-nav="atlas">美食图谱</a>
+      <a href="#kitchen" data-nav="kitchen">烹饪工坊</a>
+    </nav>
+  </div>
   <footer class="footer">
     <div class="wrap footer-row">
       <a href="#map" class="brand"><span class="seal" aria-hidden="true">味</span><span>寻味非遗</span></a>
@@ -34,7 +93,7 @@
       <a href="https://www.ihchina.cn/" target="_blank" rel="noopener noreferrer">中国非物质文化遗产网 ↗</a>
     </div>
   </footer>
-  <div class="toast" role="status" id="toast" hidden></div>
+  <div class="toast" role="status" aria-live="polite" id="toast" hidden></div>
   <noscript><p class="wrap">请启用 JavaScript 以浏览档案与体验游戏。</p></noscript>
 </body>
 </html>

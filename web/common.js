@@ -19,6 +19,15 @@ export function store(key, value) {
   }
 }
 
+export function forget(key) {
+  cache.delete(key);
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // The current tab can still clear its in-memory state.
+  }
+}
+
 export function uuid() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 15) | 64;
@@ -27,9 +36,19 @@ export function uuid() {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
+let accountId;
+
+export function setAccount(user) {
+  accountId = user?.id;
+}
+
 export async function api(path, body) {
   const headers = {};
-  if (path !== "/api/catalog") {
+  const endpoint = path.split("?")[0];
+  if (!["/api/catalog", "/api/session", "/api/login", "/api/register"].includes(endpoint)) {
+    headers["X-Account"] = accountId ?? "guest";
+  }
+  if (endpoint === "/api/import-browser" || (!accountId && ["/api/history", "/api/score", "/api/comment"].includes(endpoint))) {
     let player = stored("xunwei-player");
     if (!player) {
       player = uuid();
@@ -45,9 +64,25 @@ export async function api(path, body) {
     signal: AbortSignal.timeout(12000),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "服务暂不可用");
+  if (!response.ok) {
+    const error = new Error(result.error || "服务暂不可用");
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
+
+export function pagination({ page, more }) {
+  if (page === 1 && !more) return "";
+  return `<nav class="actions pagination" aria-label="分页">
+    <button type="button" class="button" data-page="${page - 1}" ${page === 1 ? "disabled" : ""}>上一页</button>
+    <span class="small muted">第 ${page} 页</span>
+    <button type="button" class="button" data-page="${page + 1}" ${more ? "" : "disabled"}>下一页</button>
+  </nav>`;
+}
+
+const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "short" });
+export const displayDate = value => dateFormat.format(new Date(value));
 
 let toastTimeout;
 export function toast(message) {

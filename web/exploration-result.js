@@ -22,14 +22,15 @@ export function showExplorationResult(section, recipe, dishId, attempt, answers,
   async function save() {
     saveStatus.textContent = "正在保存练习记录…";
     try {
-      const saved = await api("/api/score", { attempt, dish: dishId, answers, version: WORKSHOP_VERSION });
+      const saved = await api("/api/score", { attempt, dish: dishId, answers, revision: recipe.revision, version: WORKSHOP_VERSION });
       if (!signal.aborted && section.isConnected) {
         draw(saved.result);
         saveStatus.textContent = "成绩已保存，可以在「我的收藏」查看。";
       }
-    } catch {
+    } catch (error) {
       if (signal.aborted || !section.isConnected) return;
-      saveStatus.textContent = "评分仍可查看。记录暂未保存。";
+      saveStatus.textContent = error.status === 409 || error.status === 401
+        ? error.message : "评分仍可查看。记录暂未保存。";
       const retry = document.createElement("button");
       retry.type = "button";
       retry.className = "chip";

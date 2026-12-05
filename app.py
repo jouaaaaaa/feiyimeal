@@ -2,20 +2,28 @@
 
 import argparse
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from getpass import getpass
+from hmac import compare_digest
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from ipaddress import ip_address
 import json
 import mimetypes
 import os
 from pathlib import Path
 import re
+import secrets
 import sqlite3
+import ssl
 from threading import BoundedSemaphore
 import time
 from urllib.error import URLError
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+import catalog_admin as admin_catalog
+import community
+from community import RequestError
 from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score, score_exploration, score_workshop
 
 ROOT = Path(__file__).resolve().parent
@@ -30,7 +38,6 @@ workshops = json.loads((ROOT / "data/workshops.json").read_text(encoding="utf-8"
 for recipe_id, recipe in RECIPES.items():
     recipe["workshop"] = workshops[recipe_id]
 SCORING = {RULESET_VERSION: score, EXPLORATION_VERSION: score_exploration, WORKSHOP_VERSION: score_workshop}
-RECIPE_DISHES = {key: BY_ID[recipe.get("dishId", key)] for key, recipe in RECIPES.items()}
 DATA_DIR = Path(os.environ.get("XUNWEI_DATA_DIR", ROOT / "runtime"))
 MODEL = os.environ.get("XUNWEI_AI_MODEL", "").strip()
 API_KEY = os.environ.get("XUNWEI_AI_KEY", "").strip()
@@ -38,8 +45,6 @@ AI_URL = os.environ.get("XUNWEI_AI_ENDPOINT", "https://api.openai.com/v1/chat/co
 AI_ENABLED = bool(MODEL and API_KEY and urlsplit(AI_URL).scheme == "https" and urlsplit(AI_URL).hostname)
 AI_QUOTA = max(0, int(os.environ.get("XUNWEI_AI_DAILY_LIMIT", "80")))
 AI_SLOTS = BoundedSemaphore(3)
-AMAP_KEY = os.environ.get("XUNWEI_AMAP_KEY", "").strip()
-TIANDITU_KEY = os.environ.get("XUNWEI_TIANDITU_KEY", "").strip()
 UUID4 = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 MAX_BODY = 8192
 SCHEMA = """
@@ -52,12 +57,6 @@ CREATE TABLE IF NOT EXISTS attempts (
 CREATE INDEX IF NOT EXISTS attempts_player_date ON attempts (player, scored_at DESC);
 CREATE INDEX IF NOT EXISTS attempts_ai_started ON attempts (ai_started);
 """
-
-
-class RequestError(Exception):
-    def __init__(self, status, message):
-        self.status = status
-        self.message = message
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -95,6 +94,7 @@ class Server(ThreadingHTTPServer):
 def database():
     connection = sqlite3.connect(DATA_DIR / "progress.sqlite3", timeout=5)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys=ON")
     try:
         with connection:
             yield connection
@@ -106,7 +106,26 @@ def initialize():
     DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     with database() as db:
         db.execute("PRAGMA journal_mode=WAL")
-        db.executescript(SCHEMA)
+        db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA)
+
+
+def catalog_snapshot(db, public=False):
+    return admin_catalog.snapshot(db, BY_ID, RECIPES, public)
+
+
+def create_admin(username, password):
+    username, password = community.credentials({"username": username, "password": password}, creating=True)
+    salt = secrets.token_bytes(16)
+    digest = community.password_hash(password, salt)
+    with database() as db:
+        return community.add_user(db, username, salt, digest, role="admin")["username"]
+
+
+def page_number(query):
+    page = query.get("page", ["1"])[0]
+    if not re.fullmatch(r"[1-9][0-9]{0,5}", page):
+        raise RequestError(400, "页码无效")
+    return int(page)
 
 
 def match_id(value):
@@ -152,11 +171,16 @@ def commentary(player, attempt):
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM attempts WHERE player=? AND attempt=?", (player, attempt)).fetchone()
-        if row is None or row["dish"] not in RECIPE_DISHES:
+        if row is None:
             raise RequestError(404, "未找到该关卡记录")
         if row["ai_note"]:
             return {"kind": "ai", "text": row["ai_note"]}
-        dish, result = RECIPE_DISHES[row["dish"]], json.loads(row["result"])
+        catalog = catalog_snapshot(db)
+        recipe = catalog["workshop"].get(row["dish"])
+        if recipe is None:
+            raise RequestError(404, "未找到该关卡")
+        dish = catalog["dish"][recipe.get("dishId", row["dish"])]
+        result = json.loads(row["result"])
         if not AI_ENABLED or row["ai_started"]:
             return fallback(dish, result)
         now = int(time.time())
@@ -190,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
         if str(code).startswith("5"):
             self.log_message("HTTP %s %s", self.command, code)
 
-    def respond(self, status, data, content_type, cache="no-store"):
+    def respond(self, status, data, content_type, cache="no-store", cookie=None):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
@@ -198,20 +222,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
-        if AMAP_KEY or TIANDITU_KEY:
-            hosts = ""
-            if AMAP_KEY:
-                hosts += " https://*.amap.com https://*.autonavi.com https://*.is.autonavi.com"
-            if TIANDITU_KEY:
-                hosts += " https://*.tianditu.gov.cn"
-            policy = (
-                "default-src 'self'; script-src 'self' 'unsafe-eval'" + hosts +
-                "; style-src 'self' 'unsafe-inline'" + hosts + "; connect-src 'self'" + hosts +
-                "; img-src 'self' data: blob:" + hosts +
-                "; font-src 'self' data:" + hosts + "; worker-src 'self' blob:"
-            )
-        else:
-            policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+        if cookie is not None:
+            self.send_header("Set-Cookie", cookie)
+        policy = "default-src 'self'; script-src 'self' https://glass.goose.cc.cd; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://glass.goose.cc.cd"
         self.send_header("Content-Security-Policy", policy + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
         self.end_headers()
         if self.command != "HEAD":
@@ -220,19 +233,65 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
                 pass
 
-    def json_response(self, value, status=200):
+    def json_response(self, value, status=200, cookie=None):
         self.respond(status, json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-                     "application/json; charset=utf-8")
+                     "application/json; charset=utf-8", cookie=cookie)
 
-    def player(self):
+    def browser_player(self):
         value = self.headers.get("X-Player", "")
         if not match_id(value):
             raise RequestError(400, "浏览器身份格式错误")
         return value
 
-    def body(self):
+    def session_token(self):
+        try:
+            cookies = SimpleCookie(self.headers.get("Cookie", ""))
+        except CookieError:
+            return None
+        cookie = cookies.get(community.COOKIE)
+        return community.session_digest(cookie.value) if cookie else None
+
+    def cookie_header(self, raw=""):
+        secure = isinstance(self.connection, ssl.SSLSocket) or (
+            ip_address(self.client_address[0]).is_loopback and self.headers.get("X-Forwarded-Proto") == "https"
+        )
+        age = community.SESSION_AGE if raw else 0
+        cookie = f"{community.COOKIE}={raw}; Path=/; Max-Age={age}; HttpOnly; SameSite=Lax"
+        return cookie + ("; Secure" if secure else "")
+
+    def auth_source(self):
+        source = ip_address(self.client_address[0])
+        if source.is_loopback and self.headers.get("X-Real-IP"):
+            try:
+                return str(ip_address(self.headers["X-Real-IP"]))
+            except ValueError:
+                pass
+        return str(source)
+
+    def user(self, db, required=False, admin=False, check_expected=True):
+        user = community.find_user(db, self.session_token())
+        expected = self.headers.get("X-Account")
+        if check_expected and expected is not None and expected != (str(user["id"]) if user else "guest"):
+            raise RequestError(401, "登录状态已变化，请刷新页面")
+        if (required or admin) and user is None:
+            raise RequestError(401, "请先登录")
+        if admin and user["role"] != "admin":
+            raise RequestError(403, "仅管理员可访问")
+        return user
+
+    def player(self, db):
+        user = self.user(db)
+        if user:
+            return community.account_player(user["id"])
+        player = self.browser_player()
+        if db.execute("SELECT 1 FROM claimed_players WHERE player=?", (player,)).fetchone():
+            raise RequestError(409, "旧记录已导入账号，请刷新页面")
+        return player
+
+    def body(self, max_size=MAX_BODY):
         origin = self.headers.get("Origin")
-        if origin and urlsplit(origin).netloc != self.headers.get("Host"):
+        if (self.headers.get("Sec-Fetch-Site") == "cross-site" or
+                (origin and urlsplit(origin).netloc != self.headers.get("Host"))):
             raise RequestError(403, "此接口仅接受同站请求")
         if self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding"):
             raise RequestError(415, "仅支持 JSON")
@@ -240,7 +299,7 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             raise RequestError(400, "请求长度无效") from None
-        if not 0 < size <= MAX_BODY:
+        if not 0 < size <= max_size:
             raise RequestError(413, "请求大小超出限制")
         try:
             body = json.loads(self.rfile.read(size))
@@ -249,6 +308,80 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             raise RequestError(400, "请求体必须为对象")
         return body
+
+    def authenticate(self, route):
+        creating = route == "/api/register"
+        username, password = community.credentials(self.body(), creating)
+        # Reserve an attempt before doing password work and keep failed attempts counted.
+        name_bucket = f"{route}:name:{username}"
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE")
+            community.throttle(db, [(name_bucket, 10), (f"{route}:ip:{self.auth_source()}", 60 if creating else 140)])
+        if creating:
+            salt = secrets.token_bytes(16)
+            digest = community.password_hash(password, salt)
+        else:
+            with database() as db:
+                stored_user = db.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+            digest = community.password_hash(password, stored_user["salt"] if stored_user else bytes(16))
+            if not stored_user or not compare_digest(digest, stored_user["password_hash"]) or not stored_user["active"]:
+                raise RequestError(401, "用户名或密码错误，或账号已停用")
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if creating:
+                user = community.add_user(db, username, salt, digest)
+            else:
+                user = db.execute("SELECT id, username, role FROM users WHERE id=? AND active=1",
+                                  (stored_user["id"],)).fetchone()
+                if user is None:
+                    raise RequestError(401, "账号已停用")
+                db.execute("DELETE FROM auth_limits WHERE bucket=?", (name_bucket,))
+            token = community.start_session(db, user, self.session_token())
+            profile = community.profile(db, user)
+        self.json_response(profile, 201 if creating else 200, cookie=self.cookie_header(token))
+
+    def account_update(self, route):
+        if route == "/api/logout":
+            self.body()
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                self.user(db)
+                db.execute("DELETE FROM sessions WHERE token=?", (self.session_token(),))
+            return self.json_response({"ok": True}, cookie=self.cookie_header())
+        body = self.body(131072 if route == "/api/import-browser" else MAX_BODY)
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE")
+            user = self.user(db, required=True)
+            if route == "/api/import-browser":
+                known = catalog_snapshot(db)["dish"]
+                dishes = body.get("favorites")
+                if not isinstance(dishes, list) or len(dishes) > 4000 or any(not isinstance(item, str) for item in dishes):
+                    raise RequestError(400, "收藏列表无效")
+                result = community.import_progress(db, user["id"], self.browser_player(), set(dishes).intersection(known))
+            else:
+                dish, saved = body.get("dish"), body.get("saved")
+                if not isinstance(dish, str) or type(saved) is not bool:
+                    raise RequestError(400, "收藏参数无效")
+                if saved:
+                    if dish not in catalog_snapshot(db, public=True)["dish"]:
+                        raise RequestError(404, "未找到该档案")
+                    db.execute("INSERT OR IGNORE INTO favorites VALUES (?, ?)", (user["id"], dish))
+                else:
+                    db.execute("DELETE FROM favorites WHERE user_id=? AND dish=?", (user["id"], dish))
+                result = {"saved": saved}
+        self.json_response(result)
+
+    def review(self, kind, item, query, writing=False):
+        body = self.body() if writing else None
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE" if writing else "BEGIN")
+            user = self.user(db, required=writing)
+            if item not in catalog_snapshot(db, public=True)[kind]:
+                raise RequestError(404, "未找到该条目")
+            if writing:
+                community.save_review(db, user["id"], kind, item, body)
+            result = community.reviews(db, kind, item, user, page_number(query))
+        self.json_response(result)
 
     def guarded(self, operation):
         try:
@@ -267,25 +400,49 @@ class Handler(BaseHTTPRequestHandler):
         self.guarded(self.get)
 
     def get(self):
-        route = urlsplit(self.path).path
+        request = urlsplit(self.path)
+        route, query = request.path, parse_qs(request.query)
         if route == "/api/health":
             with database() as db:
                 db.execute("SELECT 1 FROM attempts LIMIT 1").fetchone()
             return self.json_response({"ok": True})
         if route == "/api/catalog":
-            return self.json_response({"dishes": DISHES, "recipes": RECIPES,
-                                       "version": RULESET_VERSION, "explorationVersion": EXPLORATION_VERSION, "workshopVersion": WORKSHOP_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0,
-                                       "amapKey": AMAP_KEY, "tiandituKey": TIANDITU_KEY})
-        if route == "/api/history":
-            player = self.player()
             with database() as db:
-                rows = db.execute(
-                    "SELECT dish, scored_at, result, rules_version FROM attempts WHERE player=? ORDER BY scored_at DESC, rowid DESC LIMIT 25",
-                    (player,),
-                ).fetchall()
-            return self.json_response([{"dish": row["dish"], "time": row["scored_at"],
-                                        "total": json.loads(row["result"])["total"],
-                                        "mode": "exploration" if row["rules_version"] in (EXPLORATION_VERSION, WORKSHOP_VERSION) else "legacy"} for row in rows])
+                db.execute("BEGIN")
+                catalog = catalog_snapshot(db, public=True)
+                ratings = community.all_ratings(db)
+            recipes = {key: {**recipe, "revision": admin_catalog.revision(recipe)}
+                       for key, recipe in catalog["workshop"].items()}
+            return self.json_response({"dishes": list(catalog["dish"].values()), "recipes": recipes, "ratings": ratings,
+                                       "version": RULESET_VERSION, "explorationVersion": EXPLORATION_VERSION,
+                                       "workshopVersion": WORKSHOP_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0})
+        if route == "/api/session":
+            with database() as db:
+                db.execute("BEGIN")
+                result = community.profile(db, self.user(db, check_expected=False))
+            return self.json_response(result)
+        if route == "/api/history":
+            with database() as db:
+                db.execute("BEGIN")
+                catalog = catalog_snapshot(db)
+                records = community.attempts_history(db, self.player(db), catalog["workshop"], catalog["dish"], page_number(query))
+            return self.json_response(records if "page" in query else records["rows"])
+        if route == "/api/my-reviews":
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+                catalog = catalog_snapshot(db)
+                items = community.user_reviews(db, user["id"], catalog["dish"], catalog["workshop"])
+            return self.json_response({"rows": items})
+        review = re.fullmatch(r"/api/reviews/(dish|workshop)/([a-z0-9-]{1,60})", route)
+        if review:
+            return self.review(*review.groups(), query)
+        if route.startswith("/api/admin/"):
+            with database() as db:
+                db.execute("BEGIN")
+                self.user(db, admin=True)
+                result = self.admin_get(db, route, query)
+            return self.json_response(result)
         if route == "/":
             path = WEB / "index.html"
         elif re.fullmatch(r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route):
@@ -303,50 +460,170 @@ class Handler(BaseHTTPRequestHandler):
 
     def post(self):
         route = urlsplit(self.path).path
+        if route in ("/api/register", "/api/login"):
+            return self.authenticate(route)
+        if route in ("/api/logout", "/api/favorites", "/api/import-browser"):
+            return self.account_update(route)
+        review = re.fullmatch(r"/api/reviews/(dish|workshop)/([a-z0-9-]{1,60})", route)
+        if review:
+            return self.review(*review.groups(), {}, writing=True)
+        if route.startswith("/api/admin/"):
+            body = self.body(65536)
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                self.user(db, admin=True)
+                result = self.admin_post(db, route, body)
+            return self.json_response(result)
         if route not in ("/api/score", "/api/comment"):
             raise RequestError(404, "接口不存在")
-        player = self.player()
         body = self.body()
         attempt = body.get("attempt")
         if not match_id(attempt):
             raise RequestError(400, "关卡记录格式错误")
         if route == "/api/comment":
+            with database() as db:
+                player = self.player(db)
             return self.json_response(commentary(player, attempt))
         dish_id = body.get("dish")
-        if not isinstance(dish_id, str) or dish_id not in RECIPES:
+        if not isinstance(dish_id, str):
             raise RequestError(404, "找不到这个关卡")
         version = body.get("version")
         if type(version) is not int or version not in SCORING:
             raise RequestError(409, "关卡规则已更新，请刷新页面")
         with database() as db:
             db.execute("BEGIN IMMEDIATE")
+            player = self.player(db)
+            catalog = catalog_snapshot(db)
+            recipe = catalog["workshop"].get(dish_id)
+            if recipe is None:
+                raise RequestError(404, "找不到这个关卡")
+            dish = catalog["dish"][recipe.get("dishId", dish_id)]
             row = db.execute("SELECT dish, result, rules_version FROM attempts WHERE player=? AND attempt=?", (player, attempt)).fetchone()
             if row:
                 if row["dish"] != dish_id or row["rules_version"] != version:
                     raise RequestError(409, "关卡记录与菜品不一致")
                 result = json.loads(row["result"])
             else:
-                result = SCORING[version](RECIPES[dish_id], body.get("answers"))
+                if db.execute(
+                    """SELECT 1 FROM catalog_entries WHERE hidden=1 AND
+                       ((kind='workshop' AND id=?) OR (kind='dish' AND id=?))""", (dish_id, dish["id"])
+                ).fetchone():
+                    raise RequestError(404, "该关卡已下架")
+                if version == WORKSHOP_VERSION and "revision" in body and body["revision"] != admin_catalog.revision(recipe):
+                    raise RequestError(409, "工坊内容已更新，请刷新页面后重新练习")
+                result = SCORING[version](recipe, body.get("answers"))
                 db.execute(
                     "INSERT INTO attempts (player,attempt,dish,rules_version,scored_at,result) VALUES (?,?,?,?,?,?)",
                     (player, attempt, dish_id, version,
-                     datetime.now(timezone.utc).isoformat(timespec="seconds"), json.dumps(result, ensure_ascii=False)),
+                     community.now_text(), json.dumps(result, ensure_ascii=False)),
                 )
-                db.execute(
-                    """DELETE FROM attempts WHERE player=? AND ai_started IS NULL AND rowid IN (
-                        SELECT rowid FROM attempts WHERE player=? ORDER BY scored_at DESC, rowid DESC LIMIT -1 OFFSET 100
-                    )""", (player, player),
-                )
-        self.json_response({"result": result, "comment": fallback(RECIPE_DISHES[dish_id], result)})
+                if match_id(player):
+                    db.execute(
+                        """DELETE FROM attempts WHERE player=? AND ai_started IS NULL AND rowid IN (
+                            SELECT rowid FROM attempts WHERE player=? ORDER BY scored_at DESC, rowid DESC LIMIT -1 OFFSET 100
+                        )""", (player, player),
+                    )
+        self.json_response({"result": result, "comment": fallback(dish, result)})
+
+    def admin_get(self, db, route, query):
+        if route == "/api/admin/catalog":
+            items = catalog_snapshot(db)
+            hidden = {(row["kind"], row["id"]) for row in db.execute("SELECT kind,id FROM catalog_entries WHERE hidden=1")}
+            return {
+                "dishes": [{"id": key, "name": item["name"], "city": item["city"], "hidden": ("dish", key) in hidden}
+                           for key, item in items["dish"].items()],
+                "workshops": [{"id": key, "name": recipe.get("label") or items["dish"][recipe.get("dishId", key)]["name"],
+                               "dishId": recipe.get("dishId", key), "hidden": ("workshop", key) in hidden,
+                               "parentHidden": ("dish", recipe.get("dishId", key)) in hidden}
+                              for key, recipe in items["workshop"].items()],
+            }
+        entry = re.fullmatch(r"/api/admin/catalog/(dish|workshop)/([a-z0-9-]{1,60})", route)
+        if entry:
+            kind, item = entry.groups()
+            record = catalog_snapshot(db)[kind].get(item)
+            if record is None:
+                raise RequestError(404, "未找到该条目")
+            return record
+        page = page_number(query)
+        term = query.get("q", [""])[0].strip().lower()[:100]
+        limits = (community.PAGE_SIZE + 1, (page - 1) * community.PAGE_SIZE)
+        if route == "/api/admin/users":
+            rows = db.execute(
+                """SELECT id, username, role, active, created_at FROM users WHERE instr(username, ?)>0
+                   ORDER BY id DESC LIMIT ? OFFSET ?""", (term, *limits),
+            ).fetchall()
+        elif route == "/api/admin/reviews":
+            rows = db.execute(
+                """SELECT reviews.id, username, kind, item, rating, comment, updated_at
+                   FROM reviews JOIN users ON user_id=users.id
+                   WHERE instr(username, ?) > 0 OR instr(item, ?) > 0 OR instr(lower(comment), ?) > 0
+                   ORDER BY updated_at DESC, reviews.id DESC LIMIT ? OFFSET ?""", (term, term, term, *limits),
+            ).fetchall()
+        else:
+            raise RequestError(404, "接口不存在")
+        return community.page_result(rows, page)
+
+    def admin_post(self, db, route, body):
+        entry = re.fullmatch(r"/api/admin/catalog/(dish|workshop)(?:/([a-z0-9-]{1,60}))?", route)
+        if entry:
+            kind, current = entry.groups()
+            item = current or admin_catalog.entry_id(body.get("id"))
+            catalog = catalog_snapshot(db)
+            original = catalog[kind].get(item)
+            if not current and original is not None:
+                raise RequestError(409, "条目标识已被使用")
+            if current and original is None:
+                raise RequestError(404, "未找到该条目")
+            if "hidden" in body:
+                if type(body["hidden"]) is not bool:
+                    raise RequestError(400, "发布状态无效")
+                admin_catalog.set_hidden(db, kind, item, body["hidden"])
+                if current:
+                    return {"ok": True}
+            record = (admin_catalog.dish_details(item, body, original) if kind == "dish" else
+                      admin_catalog.workshop_details(item, body, catalog, original))
+            admin_catalog.save_entry(db, kind, item, record)
+            return {"id": item}
+        user = re.fullmatch(r"/api/admin/users/([1-9][0-9]{0,17})", route)
+        if user:
+            user_id = int(user[1])
+            active = body.get("active")
+            if type(active) is not bool:
+                raise RequestError(400, "账号状态无效")
+            updated = db.execute("UPDATE users SET active=? WHERE id=? AND role='user'", (active, user_id))
+            if not updated.rowcount:
+                raise RequestError(404, "未找到可管理的普通用户")
+            if not active:
+                db.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
+            return {"ok": True}
+        review = re.fullmatch(r"/api/admin/reviews/([1-9][0-9]{0,17})", route)
+        if review:
+            action = body.get("action")
+            if action not in ("rating", "comment", "all"):
+                raise RequestError(400, "管理操作无效")
+            community.moderate_review(db, int(review[1]), action)
+            return {"ok": True}
+        raise RequestError(404, "接口不存在")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="寻味非遗")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", default=8088, type=int)
+    parser.add_argument("--create-admin", metavar="用户名", help="通过密码提示创建管理员账号并退出")
     args = parser.parse_args()
     os.umask(0o077)
     initialize()
+    if args.create_admin is not None:
+        password = getpass("管理员密码（至少 10 个字符）：")
+        if password != getpass("再次输入密码："):
+            parser.error("两次密码输入不一致")
+        try:
+            username = create_admin(args.create_admin, password)
+        except RequestError as error:
+            parser.error(error.message)
+        print(f"已创建管理员 {username}")
+        raise SystemExit(0)
     with Server((args.host, args.port), Handler) as server:
         print(f"寻味非遗 · http://{args.host}:{server.server_port}", flush=True)
         try:

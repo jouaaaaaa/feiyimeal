@@ -1,0 +1,347 @@
+import { api, displayDate, esc, pagination, toast } from "./common.js";
+import { loginLink } from "./account.js";
+import { confirmAction } from "./ui-dialog.js";
+import { methods, stationNames } from "./workshop-tools.js";
+
+const tabs = { dish: "美食图谱", workshop: "烹饪工坊", users: "用户", reviews: "评分与评论" };
+const levels = ["国家级", "省级", "市级", "县级", "相关示例"];
+const catalogEndpoint = "/api/admin/catalog";
+const options = (values, current) => values.map(([value, label]) =>
+  `<option value="${esc(value)}" ${value === current ? "selected" : ""}>${esc(label)}</option>`).join("");
+const input = (name, label, value = "", attributes = "required") =>
+  `<label>${label}<input class="input" name="${name}" value="${esc(value)}" ${attributes}></label>`;
+const area = (name, label, value = "", attributes = "") =>
+  `<label>${label}<textarea class="input" name="${name}" rows="3" ${attributes}>${esc(value)}</textarea></label>`;
+const lines = value => value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+const json = (value, label) => {
+  try {
+    return JSON.parse(value);
+  } catch {
+    throw new Error(`${label}的 JSON 格式有误。`);
+  }
+};
+const commitButtons = create => `<div class="actions">
+  <button class="button primary" type="submit">${create ? "新增条目" : "保存修改"}</button>
+  <button class="button" type="button" data-close-editor>关闭编辑</button>
+  <p class="small form-message" role="status"></p>
+</div>`;
+
+function dishFields(record = {}) {
+  const { position = [], ingredients = [], techniques = [] } = record;
+  return `<div class="admin-fields">
+    ${input("name", "档案名称", record.name, "required maxlength=120")}
+    ${input("category", "分类", record.category, "required maxlength=60")}
+    ${input("province", "省级地区", record.province, "required maxlength=60")}
+    ${input("city", "地点", record.city, "required maxlength=60")}
+    ${input("region", "地域", record.region, "required maxlength=60")}
+    <label>非遗级别<select class="input" name="level">${options(levels.map(level => [level, level]), record.level)}</select></label>
+    ${input("longitude", "经度", position[0], "type=number required step=any min=-180 max=180")}
+    ${input("latitude", "纬度", position[1], "type=number required step=any min=-90 max=90")}
+    ${input("title", "来源标题", record.title, "required maxlength=240")}
+    ${input("source", "来源链接", record.source, "type=url required maxlength=500")}
+    ${area("ingredients", "档案用料（每行一项）", ingredients.join("\n"))}
+    ${area("techniques", "相关工序（每行一项）", techniques.join("\n"))}
+  </div>
+  ${area("summary", "简介", record.summary, "required maxlength=1500")}
+  ${area("introduction", "详情介绍（选填）", record.introduction, "maxlength=3000")}
+  ${area("note", "技艺说明（选填）", record.note, "maxlength=2000")}`;
+}
+
+function dishPayload(fields) {
+  const { longitude, latitude, ingredients, techniques, ...rest } = fields;
+  return { ...rest, position: [Number(longitude), Number(latitude)],
+    ingredients: lines(ingredients), techniques: lines(techniques) };
+}
+
+function workshopFields(record, dishes, create) {
+  return `<div class="admin-fields">
+    ${input("label", "关卡名称", record.label ?? dishes.find(dish => dish.id === record.dishId)?.name, "required maxlength=120")}
+    ${input("difficulty", "关卡标签", record.difficulty, "required maxlength=60")}
+    ${create ? `<label>关联档案<select class="input" name="dishId" required>
+      <option value="">请选择档案</option>${options(dishes.map(dish => [dish.id, `${dish.name} · ${dish.city}`]), record.dishId)}
+      </select></label>` : ""}
+    ${input("referenceTitle", "资料来源名称（选填）", record.reference?.title, "maxlength=240")}
+    ${input("referenceUrl", "资料来源链接（选填）", record.reference?.url, "type=url maxlength=500")}
+  </div>
+  ${area("summary", "关卡简介（选填）", record.summary, "maxlength=2500")}
+  <details class="admin-rules"><summary>参考菜谱与 3D 工序</summary>
+    <p class="small muted">编辑下列 JSON 可调整称量、原料和工序。每项的 id 须唯一。参考菜谱可留空。</p>
+    ${area("lesson", "参考菜谱", record.lesson ? JSON.stringify(record.lesson, null, 2) : "", "spellcheck=false")}
+    ${area("amounts", "称量材料", JSON.stringify(record.amounts, null, 2), "required spellcheck=false")}
+    ${area("workshop", "3D 工序", JSON.stringify(record.workshop, null, 2), "required spellcheck=false")}
+    <details><summary>可用的用具与手法标识</summary>
+      <p class="small">${Object.entries(stationNames).map(([key, label]) => `${label}（${key}）`).join("、")}</p>
+      <p class="small">${["put", ...Object.keys(methods)].join("、")}</p>
+    </details>
+  </details>`;
+}
+
+function workshopPayload(fields, row, template) {
+  const { lesson, amounts, workshop, ...rest } = fields;
+  return { ...rest, template, dishId: fields.dishId ?? row?.dishId,
+    lesson: lesson.trim() ? json(lesson, "参考菜谱") : null,
+    amounts: json(amounts, "称量材料"), workshop: json(workshop, "3D 工序") };
+}
+
+function mountCatalog(root, kind, refreshPublic) {
+  const workshop = kind === "workshop";
+  const endpoint = `${catalogEndpoint}/${kind}`;
+  const list = root.querySelector("[data-admin-list]");
+  const editor = root.querySelector("[data-admin-editor]");
+  const search = root.querySelector("input[type=search]");
+  const status = root.querySelector("[data-admin-status]");
+  const add = root.querySelector("[data-admin-add]");
+  let catalog;
+  let page = 1;
+  let editing = 0;
+  let saving = false;
+
+  function drawList() {
+    const term = search.value.trim().toLocaleLowerCase();
+    const items = (workshop ? catalog.workshops : catalog.dishes).filter(row =>
+      [row.name, row.id, row.city, row.dishId].some(value => value?.toLocaleLowerCase().includes(term)));
+    page = Math.min(page, Math.max(1, Math.ceil(items.length / 20)));
+    const rows = items.slice((page - 1) * 20, page * 20);
+    list.innerHTML = rows.length ? `<div class="admin-table-wrap"><table class="admin-table">
+      <thead><tr><th>名称</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>${rows.map(row => `<tr>
+        <th scope="row">${esc(row.name)}<small>${esc(row.id)}${row.city ? ` · ${esc(row.city)}` : ""}</small></th>
+        <td>${row.hidden ? "已下架" : row.parentHidden ? "关联档案已下架" : "已发布"}</td>
+        <td class="admin-row-actions"><button type="button" class="button" data-edit="${esc(row.id)}">编辑</button>
+          <button type="button" class="button" data-visibility="${esc(row.id)}" data-hide="${!row.hidden}">${row.hidden ? "发布" : "下架"}</button></td>
+      </tr>`).join("")}</tbody></table></div>${pagination({ page, more: items.length > page * 20 })}` :
+      '<p class="muted">没有符合条件的条目。</p>';
+  }
+
+  async function load() {
+    catalog = await api(catalogEndpoint);
+    if (!root.isConnected) return;
+    add.disabled = false;
+    drawList();
+  }
+
+  function editForm(row, record, template = undefined) {
+    const create = !row;
+    const form = document.createElement("form");
+    form.className = "site-form";
+    form.innerHTML = `${create ? input("id", "条目标识", "", 'required maxlength=60 pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="例如 food-101"') : ""}
+      ${workshop ? workshopFields(record, catalog.dishes, create) : dishFields(record)}
+      ${create ? `<label class="check-label"><input type="checkbox" name="draft" ${workshop ? "checked" : ""}> 保存为草稿</label>` : ""}
+      ${commitButtons(create)}`;
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (saving) return;
+      const output = form.querySelector("[role=status]");
+      const submit = form.querySelector("[type=submit]");
+      const { draft, ...fields } = Object.fromEntries(new FormData(form));
+      saving = true;
+      submit.disabled = true;
+      output.textContent = "";
+      try {
+        const data = workshop ? workshopPayload(fields, row, template) : dishPayload(fields);
+        if (create) data.hidden = Boolean(draft);
+        await api(create ? endpoint : `${endpoint}/${row.id}`, data);
+        await refreshPublic();
+        if (root.isConnected) {
+          if (form.isConnected) { editor.hidden = true; editor.innerHTML = ""; }
+          await load();
+          toast("条目已保存");
+        }
+      } catch (error) {
+        if (output.isConnected) output.textContent = error.message;
+        else if (status.isConnected) status.textContent = error.message;
+      } finally {
+        saving = false;
+        submit.disabled = false;
+      }
+    });
+    editor.querySelector("[data-entry-form]").replaceChildren(form);
+    form.querySelector("input")?.focus({ preventScroll: true });
+  }
+
+  async function openEditor(row) {
+    const code = ++editing;
+    editor.hidden = false;
+    editor.innerHTML = `<h2>${row ? "编辑" : "新增"}${workshop ? "关卡" : "档案"}</h2><div data-entry-form></div>`;
+    editor.scrollIntoView({ block: "nearest" });
+    const content = editor.querySelector("[data-entry-form]");
+    if (row) {
+      content.textContent = "正在读取条目…";
+      try {
+        const record = await api(`${endpoint}/${row.id}`);
+        if (code === editing && root.isConnected) {
+          editForm(row, workshop ? { ...record, label: record.label ?? row.name } : record);
+        }
+      } catch (error) {
+        if (content.isConnected) content.textContent = error.message;
+      }
+    } else if (!workshop) {
+      editForm(null, {});
+    } else {
+      content.innerHTML = `<label class="site-form">从现有工坊关卡复制配置
+        <select class="input"><option value="">请选择模板</option>
+          ${options(catalog.workshops.map(item => [item.id, `${item.name} · ${item.id}`]))}
+        </select></label><p class="small form-message" role="status"></p>`;
+      const select = content.querySelector("select");
+      const output = content.querySelector("[role=status]");
+      select.focus();
+      select.addEventListener("change", async () => {
+        const template = select.value;
+        if (!template) return;
+        output.textContent = "正在读取模板…";
+        try {
+          const record = await api(`${endpoint}/${template}`);
+          if (select.value === template && code === editing && root.isConnected) {
+            editForm(null, { ...record, dishId: "", label: "", summary: "" }, template);
+          }
+        } catch (error) {
+          if (output.isConnected) output.textContent = error.message;
+        }
+      });
+    }
+  }
+
+  add.addEventListener("click", () => openEditor(null));
+  search.addEventListener("input", () => { if (catalog) { page = 1; drawList(); } });
+  editor.addEventListener("click", event => {
+    if (!event.target.closest("[data-close-editor]")) return;
+    ++editing;
+    editor.innerHTML = "";
+    editor.hidden = true;
+    add.focus({ preventScroll: true });
+  });
+  list.addEventListener("click", async event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.dataset.page) {
+      page = Number(button.dataset.page);
+      drawList();
+    } else if (button.dataset.edit) {
+      const item = (workshop ? catalog.workshops : catalog.dishes).find(row => row.id === button.dataset.edit);
+      openEditor(item);
+    } else if (button.dataset.visibility) {
+      const hidden = button.dataset.hide === "true";
+      if (hidden && !await confirmAction({
+        title: workshop ? "下架此关卡？" : "下架此档案？",
+        message: workshop ? "关卡将从公开工坊隐藏，已有练习记录会保留。" : "档案及关联关卡将从公开页面隐藏。",
+        action: "下架", trigger: button,
+      })) return;
+      button.disabled = true;
+      try {
+        await api(`${endpoint}/${button.dataset.visibility}`, { hidden });
+        await refreshPublic();
+        await load();
+        toast(hidden ? "条目已下架" : "条目已发布");
+      } catch (error) {
+        if (status.isConnected) status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+  });
+  load().catch(error => { if (status.isConnected) status.textContent = error.message; });
+}
+
+function mountModeration(root, tab, refreshPublic) {
+  const users = tab === "users";
+  const endpoint = `/api/admin/${tab}`;
+  const list = root.querySelector("[data-admin-list]");
+  const status = root.querySelector("[data-admin-status]");
+  const form = root.querySelector(".admin-search");
+  let generation = 0;
+  let page = 1;
+  let term = "";
+
+  const userRow = row => `<tr><th scope="row">${esc(row.username)}<small>${esc(displayDate(row.created_at))} 注册</small></th>
+    <td>${row.role === "admin" ? "管理员" : row.active ? "正常" : "已停用"}</td><td class="admin-row-actions">
+    ${row.role === "user" ? `<button type="button" class="button" data-id="${row.id}" data-action="${row.active ? "disable" : "enable"}">${row.active ? "停用" : "恢复"}</button>` : ""}
+    </td></tr>`;
+  const reviewRow = row => `<tr><th scope="row">${esc(row.username)}<small>
+    ${row.kind === "dish" ? "美食图谱" : "烹饪工坊"} · ${esc(row.item)}</small></th>
+    <td>${row.rating ? `<strong>${row.rating} / 5</strong>` : ""}<p class="admin-comment">${esc(row.comment)}</p>
+    <small>${esc(displayDate(row.updated_at))}</small></td><td class="admin-row-actions">
+    ${row.rating ? `<button type="button" class="button" data-id="${row.id}" data-action="rating">移除评分</button>` : ""}
+    ${row.comment ? `<button type="button" class="button" data-id="${row.id}" data-action="comment">删除评论</button>` : ""}
+    </td></tr>`;
+
+  async function load(nextPage = 1) {
+    const request = ++generation;
+    status.textContent = "正在加载…";
+    try {
+      const data = await api(`${endpoint}?page=${nextPage}&q=${encodeURIComponent(term)}`);
+      if (!root.isConnected || request !== generation) return;
+      if (!data.rows.length && nextPage > 1) return load(nextPage - 1);
+      const items = data.rows;
+      page = nextPage;
+      status.textContent = "";
+      list.innerHTML = items.length ? `<div class="admin-table-wrap"><table class="admin-table">
+        <thead><tr><th>用户</th><th>${users ? "状态" : "评价"}</th><th>操作</th></tr></thead>
+        <tbody>${items.map(users ? userRow : reviewRow).join("")}</tbody></table></div>${pagination(data)}` :
+        '<p class="muted">没有符合条件的记录。</p>';
+    } catch (error) {
+      if (status.isConnected && request === generation) status.textContent = error.message;
+    }
+  }
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    term = form.elements.q.value;
+    load();
+  });
+  list.addEventListener("click", async event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.dataset.page) { load(Number(button.dataset.page)); return; }
+    const { id, action } = button.dataset;
+    if (!id) return;
+    const label = button.textContent.trim();
+    if (action !== "enable" && !await confirmAction({
+      title: `${label}？`,
+      message: users ? "此用户会退出当前会话，恢复后可重新登录。" :
+        action === "rating" ? "此评分将从条目的平均分中移除。" : "此评论将从公开页面移除。",
+      action: label, trigger: button,
+    })) return;
+    button.disabled = true;
+    try {
+      await api(`${endpoint}/${id}`, users ? { active: action === "enable" } : { action });
+      if (!users) await refreshPublic();
+      await load(page);
+      toast(`${button.textContent.trim()}成功`);
+    } catch (error) {
+      if (status.isConnected) status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  load();
+}
+
+export function mountAdmin(main, user, params, refreshPublic) {
+  const selected = params.get("tab");
+  const tab = Object.hasOwn(tabs, selected) ? selected : "dish";
+  if (user?.role !== "admin") {
+    main.innerHTML = `<div class="wrap page"><div class="page-head"><h1>管理员后台</h1></div>
+      <p class="panel">请使用管理员账号进入。${user ? "" : `<a class="text-link" href="${esc(loginLink("#admin"))}">登录</a>`}</p></div>`;
+    return;
+  }
+  const editingCatalog = tab === "dish" || tab === "workshop";
+  const placeholder = tab === "users" ? "搜索用户名" : tab === "reviews" ? "搜索用户名、条目标识或评论" : "搜索名称、地区或条目标识";
+  main.innerHTML = `<div class="wrap page admin-page">
+    <div class="page-head"><h1>管理员后台</h1></div>
+    <nav class="actions admin-tabs" aria-label="后台菜单">${Object.entries(tabs).map(([key, title]) =>
+      `<a class="button ${key === tab ? "primary" : ""}" href="#admin?tab=${key}" ${key === tab ? 'aria-current="page"' : ""}>${title}</a>`).join("")}</nav>
+    <section class="panel admin-section">
+      <div class="admin-toolbar">
+        ${editingCatalog ? `<input class="input" type="search" aria-label="${placeholder}" placeholder="${placeholder}">
+          <button class="button primary" type="button" data-admin-add disabled>新增${tab === "dish" ? "档案" : "关卡"}</button>` :
+          `<form class="admin-search"><input class="input" type="search" name="q" maxlength="100" aria-label="${placeholder}" placeholder="${placeholder}">
+            <button type="submit" class="button">搜索</button></form>`}
+      </div>
+      <p class="small form-message" data-admin-status role="status"></p>
+      <div data-admin-editor class="admin-editor" hidden></div>
+      <div data-admin-list></div>
+    </section>
+  </div>`;
+  const root = main.querySelector(".admin-section");
+  if (editingCatalog) mountCatalog(root, tab, refreshPublic);
+  else mountModeration(root, tab, refreshPublic);
+}

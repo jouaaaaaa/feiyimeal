@@ -65,12 +65,12 @@ fi
 
 release="$(mktemp -d "$target/releases/$(date -u +%Y%m%dT%H%M%S)-XXXXXX")"
 chmod 0755 "$release"
-install -m 0644 "$source_dir/app.py" "$source_dir/rules.py" "$release/"
+install -m 0644 "$source_dir/app.py" "$source_dir/rules.py" "$source_dir/community.py" "$source_dir/catalog_admin.py" "$release/"
 cp -R -- "$source_dir/data" "$source_dir/web" "$release/"
 if [[ -n "$commit" ]]; then printf '%s\n' "$commit" > "$release/.git-revision"; fi
 find "$release" -type d -exec chmod 0755 {} +
 find "$release" -type f -exec chmod 0644 {} +
-/usr/bin/python3 -m py_compile "$release/app.py" "$release/rules.py"
+/usr/bin/python3 -m py_compile "$release/app.py" "$release/rules.py" "$release/community.py" "$release/catalog_admin.py"
 
 if [[ "$application_only" == 0 && -f "$unit_file" ]]; then
   previous_unit="$(mktemp "$target/.unit-XXXXXX")"

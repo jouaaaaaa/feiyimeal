@@ -1,11 +1,13 @@
 import json
+from http.cookiejar import CookieJar
 from pathlib import Path
 import tempfile
 from threading import Thread
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode
+from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
 from uuid import uuid4
 
 import app
@@ -104,15 +106,36 @@ class Api(unittest.TestCase):
         self.base = f"http://127.0.0.1:{server.server_port}"
         self.player = str(uuid4())
 
-    def request(self, path, data=None, player=None, origin=None):
+    def request(self, path, data=None, player=None, origin=None, client=None, account=None):
         headers = {"X-Player": player or self.player}
         if data is not None:
             headers["Content-Type"] = "application/json"
         if origin:
             headers["Origin"] = origin
+        if account is not None:
+            headers["X-Account"] = str(account)
         req = Request(self.base + path, headers=headers, data=json.dumps(data).encode() if data is not None else None)
-        with urlopen(req, timeout=4) as response:
+        with (client.open if client else urlopen)(req, timeout=4) as response:
             return json.load(response)
+
+    def client(self):
+        return build_opener(HTTPCookieProcessor(CookieJar()))
+
+    def member(self, username, client=None, login=False):
+        return self.request("/api/login" if login else "/api/register",
+                            {"username": username, "password": "测试密码-SkilledGuest#42"}, client=client)["user"]
+
+    def admin(self):
+        app.create_admin("moderator", "测试密码-SkilledGuest#42")
+        client = self.client()
+        self.assertEqual(self.member("moderator", client, login=True)["role"], "admin")
+        return client
+
+    def status(self, expected, *args, **kwargs):
+        with self.assertRaises(HTTPError) as error:
+            self.request(*args, **kwargs)
+        with error.exception as response:
+            self.assertEqual(response.code, expected, json.load(response))
 
     def submission(self):
         return {"attempt": str(uuid4()), "dish": "luosifen", "version": 1,
@@ -143,17 +166,12 @@ class Api(unittest.TestCase):
             self.request("/api/score", data)
         self.assertEqual(error.exception.code, 409)
 
-    def test_online_map_is_opt_in(self):
-        with patch.object(app, "AMAP_KEY", ""), patch.object(app, "TIANDITU_KEY", ""):
-            self.assertEqual(self.request("/api/catalog")["tiandituKey"], "")
-            with urlopen(self.base, timeout=4) as response:
-                self.assertNotIn("tianditu.gov.cn", response.headers["Content-Security-Policy"])
-        with patch.object(app, "AMAP_KEY", ""), patch.object(app, "TIANDITU_KEY", "browser-test-key"):
-            self.assertEqual(self.request("/api/catalog")["tiandituKey"], "browser-test-key")
-            with urlopen(self.base + "/online-map.js", timeout=4) as response:
-                policy = response.headers["Content-Security-Policy"]
-                self.assertIn("https://*.tianditu.gov.cn", policy)
-                self.assertNotIn("https://*.amap.com", policy)
+    def test_ali_cloud_boundaries_are_served_locally(self):
+        boundaries = self.request("/assets/china-administrative.json")
+        self.assertEqual(boundaries["type"], "FeatureCollection")
+        self.assertGreaterEqual(len(boundaries["features"]), 30)
+        self.status(404, "/assets/china-standard.jpg")
+        self.status(404, "/online-map.js")
 
     def test_cookbook_variant_can_be_saved_and_reviewed(self):
         key = "book-495b"
@@ -208,6 +226,101 @@ class Api(unittest.TestCase):
             fallback = self.request("/api/comment", {"attempt": second["attempt"]})
             self.assertEqual(fallback["kind"], "rules")
             model.assert_called_once()
+
+    def test_account_progress_import_and_isolation(self):
+        legacy = self.submission()
+        self.request("/api/score", legacy)
+        client = self.client()
+        first = self.member("Guest_One", client)
+        self.assertEqual(first["username"], "guest_one")
+        self.assertEqual(self.request("/api/history", client=client), [])
+        imported = self.request("/api/import-browser", {"favorites": ["luosifen", "missing"]}, client=client)
+        self.assertEqual(imported, {"attempts": 1, "added": 1, "favorites": ["luosifen"]})
+        self.assertEqual(self.request("/api/import-browser", {"favorites": ["luosifen"]}, client=client)["attempts"], 0)
+        self.status(409, "/api/history")
+        self.status(401, "/api/score", self.submission(), client=client, account="guest")
+        self.request("/api/score", self.submission(), client=client, account=first["id"])
+        self.request("/api/favorites", {"dish": "mapo", "saved": True}, client=client)
+        second = self.client()
+        self.member("guest_two", second)
+        self.status(409, "/api/import-browser", {"favorites": []}, client=second)
+        self.assertEqual(self.request("/api/history", client=second), [])
+        self.assertEqual(self.request("/api/session", client=second)["favorites"], [])
+        self.request("/api/logout", {}, client=client)
+        self.assertIsNone(self.request("/api/session", client=client)["user"])
+        fresh = self.client()
+        self.member("GUEST_ONE", fresh, login=True)
+        self.assertEqual(len(self.request("/api/history?page=1", client=fresh)["rows"]), 2)
+        self.assertEqual(self.request("/api/session", client=fresh)["favorites"], ["luosifen", "mapo"])
+        self.status(409, "/api/register", {"username": "guest_one", "password": "Long password for tests"})
+
+    def test_reviews_and_admin_moderation(self):
+        admin = self.admin()
+        first = self.client()
+        first_user = self.member("first", first)
+        second = self.client()
+        self.member("second", second)
+        archive = "/api/reviews/dish/luosifen"
+        workshop = "/api/reviews/workshop/luosifen"
+        self.status(401, archive, {"rating": 5})
+        self.status(403, "/api/admin/users", client=first)
+        self.status(403, archive, {"rating": 5}, client=first, origin="https://other.example")
+        for invalid in (0, True, 6, "5"):
+            self.status(400, archive, {"rating": invalid}, client=first)
+        self.request(archive, {"rating": 4, "comment": "图谱介绍清楚"}, client=first)
+        self.request(archive, {"rating": 5}, client=second)
+        self.status(401, "/api/my-reviews")
+        mine = self.request("/api/my-reviews", client=first)["rows"]
+        self.assertEqual([(row["kind"], row["item"], row["rating"], row["comment"]) for row in mine],
+                         [("dish", "luosifen", 4, "图谱介绍清楚")])
+        result = self.request(workshop, {"comment": "操作很有趣"}, client=first)
+        self.assertEqual(result["summary"], {"average": None, "count": 0})
+        self.assertEqual(result["rows"][0]["comment"], "操作很有趣")
+        result = self.request(archive, client=second)
+        self.assertEqual(result["summary"], {"average": 4.5, "count": 2})
+        self.assertEqual(result["own"], {"rating": 5, "comment": ""})
+        self.request(archive, {"rating": 3, "comment": "已更新"}, client=first)
+        query = urlencode({"q": "已更新"})
+        row, = self.request(f"/api/admin/reviews?{query}", client=admin)["rows"]
+        self.request(f"/api/admin/reviews/{row['id']}", {"action": "comment"}, client=admin)
+        result = self.request(archive)
+        self.assertEqual(result["summary"], {"average": 4.0, "count": 2})
+        self.assertEqual(result["rows"], [])
+        self.request(f"/api/admin/reviews/{row['id']}", {"action": "rating"}, client=admin)
+        self.assertEqual(self.request("/api/catalog")["ratings"]["dish"]["luosifen"], {"average": 5.0, "count": 1})
+        self.request(workshop, {"rating": 5}, client=first)
+        self.request(workshop, {"rating": None, "comment": ""}, client=first)
+        self.assertEqual(self.request(workshop)["summary"]["count"], 0)
+        self.request(f"/api/admin/users/{first_user['id']}", {"active": False}, client=admin)
+        self.assertIsNone(self.request("/api/session", client=first)["user"])
+        self.status(401, "/api/login", {"username": "first", "password": "测试密码-SkilledGuest#42"}, client=first)
+        self.request(f"/api/admin/users/{first_user['id']}", {"active": True}, client=admin)
+        self.assertEqual(self.member("first", first, login=True)["id"], first_user["id"])
+
+    def test_admin_catalog_updates_preserve_history(self):
+        admin = self.admin()
+        dish = self.request("/api/admin/catalog/dish/luosifen", client=admin)
+        dish.update(id="test-dish", name="测试档案")
+        self.request("/api/admin/catalog/dish", dish, client=admin)
+        workshop = self.request("/api/admin/catalog/workshop/luosifen", client=admin)
+        workshop.update(id="test-workshop", dishId="test-dish", template="luosifen", label="测试工坊")
+        self.request("/api/admin/catalog/workshop", workshop, client=admin)
+        recipe = self.request("/api/catalog")["recipes"]["test-workshop"]
+        answers = {"amounts": perfect(recipe)["amounts"], "steps": [step["id"] for step in recipe["workshop"]]}
+        data = {"attempt": str(uuid4()), "dish": "test-workshop", "version": 3, "answers": answers,
+                "revision": recipe["revision"]}
+        self.assertEqual(self.request("/api/score", data)["result"]["total"], 100)
+        workshop["workshop"][0]["name"] = "改后的工序"
+        self.request("/api/admin/catalog/workshop/test-workshop", workshop, client=admin)
+        self.status(409, "/api/score", {**data, "attempt": str(uuid4())})
+        self.request("/api/admin/catalog/dish/test-dish", {"hidden": True}, client=admin)
+        self.assertNotIn("test-workshop", self.request("/api/catalog")["recipes"])
+        self.status(404, "/api/reviews/workshop/test-workshop")
+        self.status(404, "/api/score", {**data, "attempt": str(uuid4())})
+        self.assertEqual(self.request("/api/score", data)["result"]["total"], 100)
+        self.assertEqual(self.request("/api/history")[0]["name"], "测试工坊")
+        self.request("/api/admin/catalog/dish/test-dish", {"hidden": False}, client=admin)
+        self.assertIn("test-workshop", self.request("/api/catalog")["recipes"])
 
 
 if __name__ == "__main__":
