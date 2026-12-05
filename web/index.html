@@ -11,8 +11,6 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/design.css">
   <script type="module" src="/appearance.js"></script>
-  <script src="https://glass.goose.cc.cd/liquid-glass.js" defer></script>
-  <script type="module" src="/liquid-glass.js"></script>
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -54,7 +52,7 @@
           <div class="appearance-panel" role="region" aria-label="外观设置">
             <fieldset class="appearance-options">
               <legend>外观</legend>
-              <div class="appearance-themes" role="group" aria-label="外观模式切换" data-lg-theme-group>
+              <div class="appearance-themes">
                 <label><input type="radio" name="appearance" value="system" checked><span>跟随系统</span></label>
                 <label><input type="radio" name="appearance" value="light"><span>浅色</span></label>
                 <label><input type="radio" name="appearance" value="dark"><span>深色</span></label>
@@ -62,7 +60,7 @@
             </fieldset>
             <fieldset class="appearance-options appearance-group">
               <legend>字号</legend>
-              <div class="appearance-themes" role="group" aria-label="字号大小切换" data-lg-scale-group>
+              <div class="appearance-themes">
                 <label><input type="radio" name="text-scale" value="default" checked><span>标准</span></label>
                 <label><input type="radio" name="text-scale" value="large"><span>较大</span></label>
                 <label><input type="radio" name="text-scale" value="xlarge"><span>大号</span></label>
@@ -70,7 +68,7 @@
             </fieldset>
             <div class="motion-switch">
               <label for="bg-motion-input">背景微动效</label>
-              <span class="lg-motion-slot"><input id="bg-motion-input" type="checkbox" role="switch" checked name="background-motion"></span>
+              <input id="bg-motion-input" type="checkbox" role="switch" checked name="background-motion">
             </div>
             <p class="appearance-motion-note" hidden>已跟随系统的减少动态效果设置。</p>
           </div>

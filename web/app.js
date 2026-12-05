@@ -1,6 +1,5 @@
 import { api, displayDate, esc, forget, pagination, setAccount, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
-import { cleanupRouteLiquidGlass, mountLiquidTabs } from "./liquid-glass.js";
 import { loginLink, mountAccount } from "./account.js";
 import { mountAdmin } from "./admin.js";
 import { recipeIntroductions } from "./dish-introductions.js";
@@ -11,26 +10,9 @@ import { mountReviews, ratingText, reviewPanel, reviewShortcut } from "./reviews
 import { mountMap } from "./map.js";
 
 const main = document.querySelector("main");
-const navEl = document.querySelector(".nav");
 const accountLink = document.querySelector(".account-link");
 const savedCount = document.querySelector("#saved-count");
 const pendingFavorites = new Set();
-const NAV_ROUTES = ["map", "atlas", "kitchen"];
-const navGlass = navEl ? mountLiquidTabs(navEl, {
-  surface: "header",
-  scope: "global",
-  ariaLabel: "主导航切换",
-  activeIndex: 0,
-  tabs: [
-    { icon: "map", label: "美食地图" },
-    { icon: "atlas", label: "美食图谱" },
-    { icon: "kitchen", label: "烹饪工坊" },
-  ],
-  onChange(idx) {
-    const targetRoute = NAV_ROUTES[idx];
-    if (targetRoute) location.hash = "#" + targetRoute;
-  },
-}) : null;
 let favorites;
 let user;
 let catalog;
@@ -151,68 +133,22 @@ function atlas(params) {
   const level = form.querySelector("[name=level]");
   const listEl = main.querySelector("#atlas-list");
   const more = main.querySelector("#more-atlas");
-  const quickWrap = main.querySelector(".atlas-quick-chips");
   const quickBtns = [...main.querySelectorAll("[data-quick-filter]")];
-  const viewWrap = main.querySelector(".view-switcher");
   const viewBtns = [...main.querySelectorAll("[data-atlas-view]")];
-  const QUICK_KEYS = ["all", "国家级", "省级", "playable"];
   let shown = 48;
   search.value = params.get("q") ?? "";
   province.value = params.get("province") ?? "";
   category.value = params.get("category") ?? "";
   level.value = params.get("level") ?? "";
   const relationElement = main.querySelector(".active-relation");
-  function currentQuickIndex() {
-    if (playableOnly) return 3;
-    if (level.value === "国家级") return 1;
-    if (level.value === "省级") return 2;
-    return 0;
-  }
-  const quickGlass = mountLiquidTabs(quickWrap, {
-    surface: "page",
-    scope: "route",
-    ariaLabel: "快捷筛选切换",
-    activeIndex: currentQuickIndex(),
-    tabs: [
-      { icon: "all", label: "全部" },
-      { icon: "national", label: "国家级" },
-      { icon: "provincial", label: "省级" },
-      { icon: "playable", label: "3D厨房" },
-    ],
-    onChange(idx) {
-      const f = QUICK_KEYS[idx] ?? "all";
-      if (f === "all") { playableOnly = false; level.value = ""; }
-      else if (f === "playable") { playableOnly = true; level.value = ""; }
-      else { playableOnly = false; level.value = f; }
-      shown = 48;
-      apply(true, true);
-    },
-  });
-  const viewGlass = mountLiquidTabs(viewWrap, {
-    surface: "page",
-    scope: "route",
-    ariaLabel: "卡片视图切换",
-    activeIndex: viewMode === "list" ? 1 : 0,
-    tabs: [
-      { icon: "grid", label: "网格" },
-      { icon: "list", label: "列表" },
-    ],
-    onChange(idx) {
-      viewMode = idx === 1 ? "list" : "grid";
-      store("xunwei-atlas-view", viewMode);
-      listEl.classList.toggle("is-list-view", viewMode === "list");
-      for (const b of viewBtns) b.setAttribute("aria-pressed", String(b.dataset.atlasView === viewMode));
-    },
-  });
-  function syncQuickChips(fromGlass = false) {
+  function syncQuickChips() {
     for (const chip of quickBtns) {
       const f = chip.dataset.quickFilter;
       const active = f === "playable" ? playableOnly : (f === "all" ? (!playableOnly && !level.value) : (!playableOnly && level.value === f));
       chip.setAttribute("aria-pressed", String(active));
     }
-    if (!fromGlass) quickGlass.setIndex(currentQuickIndex());
   }
-  function apply(updateUrl = false, fromGlass = false) {
+  function apply(updateUrl = false) {
     const q = search.value.trim().toLocaleLowerCase();
     const tokens = q.split(/\s+/).filter(Boolean);
     const results = dishes.filter(dish => {
@@ -226,7 +162,7 @@ function atlas(params) {
         (!relation || connections[relation].includes(params.get(relation))) &&
         tokens.every(token => words.includes(token));
     });
-    syncQuickChips(fromGlass);
+    syncQuickChips();
     main.querySelector(".results").textContent = `找到 ${results.length} 条档案`;
     listEl.innerHTML = results.length ? results.slice(0, shown).map(item => card(item)).join("") :
       '<p class="muted">试试其他关键词或清除筛选。</p>';
@@ -256,7 +192,6 @@ function atlas(params) {
       store("xunwei-atlas-view", viewMode);
       listEl.classList.toggle("is-list-view", viewMode === "list");
       for (const b of viewBtns) b.setAttribute("aria-pressed", String(b === btn));
-      viewGlass.setIndex(viewMode === "list" ? 1 : 0);
     });
   }
   more.addEventListener("click", () => { shown += 48; apply(); });
@@ -745,7 +680,6 @@ function render(navigating = false) {
   closeDishImage();
   dispose?.();
   dispose = undefined;
-  cleanupRouteLiquidGlass();
   const [path, query] = hash.split("?", 2);
   const [view, id] = path.split("/", 2);
   route = !view || view === "home" ? "map" : view;
@@ -755,8 +689,6 @@ function render(navigating = false) {
     if (element.dataset.nav === activeNav) element.setAttribute("aria-current", "page");
     else element.removeAttribute("aria-current");
   }
-  const navIdx = NAV_ROUTES.indexOf(activeNav);
-  navGlass?.setIndex(navIdx >= 0 ? navIdx : 0, navIdx < 0);
   switch (route) {
     case "atlas": atlas(new URLSearchParams(query)); break;
     case "dish": if (byId.has(id)) detail(byId.get(id)); else notFound(); break;
@@ -835,7 +767,6 @@ main.addEventListener("click", async event => {
     const favTab = main.querySelector('[data-account-tab="favorites"]');
     if (favTab) {
       favTab.textContent = `收藏 (${savedDishes.length})`;
-      main.querySelector(".account-tablist")?.dispatchEvent(new CustomEvent("lg-labels-sync"));
     }
   } else {
     for (const control of main.querySelectorAll("[data-favorite]")) {

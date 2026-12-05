@@ -224,7 +224,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         if cookie is not None:
             self.send_header("Set-Cookie", cookie)
-        policy = "default-src 'self'; script-src 'self' https://glass.goose.cc.cd; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://glass.goose.cc.cd"
+        policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
         self.send_header("Content-Security-Policy", policy + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
         self.end_headers()
         if self.command != "HEAD":
@@ -445,7 +445,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(result)
         if route == "/":
             path = WEB / "index.html"
-        elif re.fullmatch(r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route):
+        elif route == "/assets/OFL-noto.txt" or re.fullmatch(
+            r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route
+        ):
             path = WEB / route.lstrip("/")
         else:
             raise RequestError(404, "页面不存在")

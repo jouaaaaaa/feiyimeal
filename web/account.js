@@ -1,6 +1,5 @@
 import { api, displayDate, esc, forget, pagination, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
-import { mountLiquidTabs } from "./liquid-glass.js";
 import { confirmAction } from "./ui-dialog.js";
 
 export function loginLink(destination = location.hash) {
@@ -61,7 +60,6 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
     const savedDishes = catalog ? catalog.dishes.filter(item => favorites.has(item.id)) : [];
     const canImport = Boolean(stored("xunwei-player") || browserFavorites().length);
     const initial = esc((user.username || "U").slice(0, 1).toUpperCase());
-    let activeTab = "all";
 
     main.innerHTML = `<div class="wrap page account-home">
       <section class="panel account-hero">
@@ -106,11 +104,11 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
       </section>` : ""}
 
       <div class="account-tabs-wrap">
-        <div class="account-tablist" role="tablist" aria-label="个人主页内容切换">
-          <button type="button" class="account-tab" role="tab" aria-selected="true" data-account-tab="all">全部</button>
-          <button type="button" class="account-tab" role="tab" aria-selected="false" data-account-tab="favorites">收藏 (${savedDishes.length})</button>
-          <button type="button" class="account-tab" role="tab" aria-selected="false" data-account-tab="reviews">评价</button>
-          <button type="button" class="account-tab" role="tab" aria-selected="false" data-account-tab="history">练习</button>
+        <div class="account-tablist" role="group" aria-label="个人主页内容切换">
+          <button type="button" class="account-tab" aria-pressed="true" data-account-tab="all">全部</button>
+          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="favorites">收藏 (${savedDishes.length})</button>
+          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="reviews">评价</button>
+          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="history">练习</button>
         </div>
       </div>
 
@@ -162,44 +160,15 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
     const historyTabBtn = main.querySelector('[data-account-tab="history"]');
 
     const tablist = main.querySelector(".account-tablist");
-    const TAB_KEYS = ["all", "favorites", "reviews", "history"];
-    const TAB_ICONS = { all: "all", favorites: "favorites", reviews: "reviews", history: "history" };
-
-    function readTabItems() {
-      return TAB_KEYS.map(key => {
-        const btn = tablist.querySelector(`[data-account-tab="${key}"]`);
-        return { icon: TAB_ICONS[key], label: btn ? btn.textContent.trim() : key };
-      });
-    }
-
-    let accountGlass = null;
-    function applyTab(tab, fromGlass = false) {
-      activeTab = tab;
-      for (const btn of main.querySelectorAll("[data-account-tab]")) {
-        btn.setAttribute("aria-selected", String(btn.dataset.accountTab === tab));
+    function applyTab(tab) {
+      for (const button of tablist.querySelectorAll("[data-account-tab]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.accountTab === tab));
       }
-      for (const sec of main.querySelectorAll(".account-section")) {
-        sec.hidden = tab !== "all" && sec.dataset.section !== tab;
+      for (const section of main.querySelectorAll(".account-section")) {
+        section.hidden = tab !== "all" && section.dataset.section !== tab;
       }
-      if (!fromGlass) accountGlass?.setIndex(Math.max(0, TAB_KEYS.indexOf(tab)));
     }
 
-    function syncGlassTabLabels() {
-      accountGlass?.setTabs(readTabItems(), Math.max(0, TAB_KEYS.indexOf(activeTab)));
-    }
-
-    accountGlass = mountLiquidTabs(tablist, {
-      surface: "panel",
-      scope: "route",
-      ariaLabel: "个人主页内容切换",
-      activeIndex: Math.max(0, TAB_KEYS.indexOf(activeTab)),
-      tabs: readTabItems(),
-      onChange(idx) {
-        applyTab(TAB_KEYS[idx] ?? "all", true);
-      },
-    });
-
-    tablist.addEventListener("lg-labels-sync", syncGlassTabLabels);
     tablist.addEventListener("click", event => {
       const btn = event.target.closest("[data-account-tab]");
       if (btn) applyTab(btn.dataset.accountTab);
@@ -232,7 +201,6 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
         onProfile({ user, favorites: imported.favorites });
         toast(`已导入 ${imported.added} 项收藏、${imported.attempts} 条练习记录`);
         if (main.isConnected) {
-          accountGlass?.destroy();
           mountAccount(main, user, view, params, onProfile, { ...ctx, favorites: new Set(imported.favorites) });
         }
       } catch (error) {
@@ -248,7 +216,6 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
         if (!reviewsHost.isConnected) return;
         statReviews.textContent = String(rows.length);
         reviewsTabBtn.textContent = `评价 (${rows.length})`;
-        syncGlassTabLabels();
         if (!rows.length) {
           reviewsHost.innerHTML = '<p class="muted account-empty">还没有发表过评分或评论。可在美食图谱或烹饪工坊写下体验。</p>';
           return;
@@ -317,7 +284,6 @@ export function mountAccount(main, user, view, params, onProfile, ctx = {}) {
         if (pageNumber === 1) {
           statHistory.textContent = totalLabel;
           historyTabBtn.textContent = `练习 (${totalLabel})`;
-          syncGlassTabLabels();
         }
         historyHost.innerHTML = rows.length ? `<ul class="history">${rows.map(row => `<li>
           ${catalog && Object.hasOwn(catalog.recipes, row.dish)

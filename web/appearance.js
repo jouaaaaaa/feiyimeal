@@ -1,5 +1,4 @@
 import { store, stored, toast } from "./common.js";
-import { mountLiquidTabs, mountLiquidToggle } from "./liquid-glass.js";
 
 const root = document.documentElement;
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
@@ -7,17 +6,11 @@ const systemReducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const header = document.querySelector(".site-header");
 const menu = document.querySelector("#appearance-menu");
 const menuTrigger = menu.querySelector("summary");
-const themeGroup = menu.querySelector("[data-lg-theme-group]");
-const scaleGroup = menu.querySelector("[data-lg-scale-group]");
-const motionSlot = menu.querySelector(".lg-motion-slot");
 const themeRadios = Array.from(menu.querySelectorAll("[name=appearance]"));
 const scaleRadios = Array.from(menu.querySelectorAll("[name=text-scale]"));
 const motion = menu.querySelector("[name=background-motion]");
 const motionNote = menu.querySelector(".appearance-motion-note");
 const quickThemeBtn = document.querySelector("#quick-theme-toggle");
-
-const THEME_VALUES = ["system", "light", "dark"];
-const SCALE_VALUES = ["default", "large", "xlarge"];
 
 const savedTheme = stored("xunwei-theme");
 const savedScale = stored("xunwei-text-scale");
@@ -26,84 +19,12 @@ let theme = themeRadios.some(choice => choice.value === savedTheme) ? savedTheme
 let textScale = scaleRadios.some(choice => choice.value === savedScale) ? savedScale : "default";
 let animated = stored("xunwei-background-motion") !== false;
 
-let themeGlass = null;
-let scaleGlass = null;
-let motionGlass = null;
-
 function isDarkEffective() {
   return theme === "dark" || (theme === "system" && systemDark.matches);
 }
 
 function syncScrollState() {
   if (header) header.classList.toggle("is-scrolled", window.scrollY > 12);
-}
-
-function syncMenuGlass() {
-  themeGlass?.setIndex(Math.max(0, THEME_VALUES.indexOf(theme)));
-  scaleGlass?.setIndex(Math.max(0, SCALE_VALUES.indexOf(textScale)));
-  motionGlass?.setChecked(animated);
-}
-
-function destroyMenuGlass() {
-  themeGlass?.destroy();
-  scaleGlass?.destroy();
-  motionGlass?.destroy();
-  themeGlass = null;
-  scaleGlass = null;
-  motionGlass = null;
-}
-
-function mountMenuGlass() {
-  if (!menu.open || themeGlass) return;
-  if (themeGroup) {
-    themeGlass = mountLiquidTabs(themeGroup, {
-      surface: "popover",
-      scope: "manual",
-      ariaLabel: "外观模式切换",
-      activeIndex: Math.max(0, THEME_VALUES.indexOf(theme)),
-      tabs: [
-        { icon: "system", label: "系统" },
-        { icon: "light", label: "浅色" },
-        { icon: "dark", label: "深色" },
-      ],
-      onChange(idx) {
-        theme = THEME_VALUES[idx] ?? "system";
-        store("xunwei-theme", theme);
-        apply();
-      },
-    });
-  }
-  if (scaleGroup) {
-    scaleGlass = mountLiquidTabs(scaleGroup, {
-      surface: "popover",
-      scope: "manual",
-      ariaLabel: "字号大小切换",
-      activeIndex: Math.max(0, SCALE_VALUES.indexOf(textScale)),
-      tabs: [
-        { icon: "font", label: "标准" },
-        { icon: "font", label: "较大" },
-        { icon: "font", label: "大号" },
-      ],
-      onChange(idx) {
-        textScale = SCALE_VALUES[idx] ?? "default";
-        store("xunwei-text-scale", textScale);
-        apply();
-      },
-    });
-  }
-  if (motionSlot) {
-    motionGlass = mountLiquidToggle(motionSlot, {
-      surface: "popover",
-      scope: "manual",
-      ariaLabel: "背景微动效开关",
-      checked: animated,
-      onChange(next) {
-        animated = next;
-        store("xunwei-background-motion", animated);
-        apply();
-      },
-    });
-  }
 }
 
 function apply() {
@@ -126,14 +47,7 @@ function apply() {
     quickThemeBtn.title = dark ? "当前深色，点击切换浅色模式" : "当前浅色，点击切换深色模式";
   }
 
-  syncMenuGlass();
-  window.dispatchEvent(new CustomEvent("xunwei-theme-change", { detail: { dark } }));
 }
-
-menu.addEventListener("toggle", () => {
-  if (menu.open) mountMenuGlass();
-  else destroyMenuGlass();
-});
 
 menu.addEventListener("change", event => {
   if (event.target === motion) {

@@ -173,6 +173,18 @@ class Api(unittest.TestCase):
         self.status(404, "/assets/china-standard.jpg")
         self.status(404, "/online-map.js")
 
+    def test_sign_in_assets_are_local_and_bundled_fonts_have_license(self):
+        with urlopen(self.base + "/#login", timeout=4) as response:
+            page = response.read().decode()
+            self.assertIn("script-src 'self';", response.headers["Content-Security-Policy"])
+            self.assertNotRegex(page, r'<script\b[^>]*\bsrc=["\'](?:https?:)?//')
+        with urlopen(self.base + "/assets/OFL-noto.txt", timeout=4) as response:
+            license_text = response.read().decode()
+            self.assertIn("Noto Sans SC", license_text)
+            self.assertIn("Noto Serif SC", license_text)
+            self.assertIn("SIL OPEN FONT LICENSE", license_text)
+            self.assertIn("DISCLAIMER", license_text)
+
     def test_cookbook_variant_can_be_saved_and_reviewed(self):
         key = "book-495b"
         recipe = app.RECIPES[key]
