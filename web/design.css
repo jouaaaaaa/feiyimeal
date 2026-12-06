@@ -1672,6 +1672,42 @@
 :root .workshop-materials .button:disabled { color: var(--jade); }
 :root .kitchen-pin { min-height: 2.35rem; padding: .38rem .55rem; border-radius: .6rem; }
 
+.free-kitchen [hidden] { display: none; }
+.free-kitchen .kitchen-guide { grid-template-columns: minmax(0, 1fr) auto; padding-block: .9rem; }
+.free-kitchen .kitchen-guide p { margin-top: .3rem; color: var(--muted); }
+.free-recipe-tip { max-width: 20rem; align-self: start; }
+.free-recipe-tip summary { color: var(--rust-dark); cursor: pointer; font-weight: 650; padding-block: .25rem; }
+.free-recipe-tip ol { padding-inline-start: 1.3rem; margin: .6rem 0 .35rem; }
+.free-recipe-tip button { min-height: 2.75rem; }
+.free-stations, .free-station-controls, .free-portions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.free-stations { padding: .65rem 1rem; border-block: 1px solid var(--line); }
+.free-stations .button[aria-pressed="true"] {
+  color: var(--rust-dark);
+  border-color: var(--rust);
+  background: var(--rust-soft);
+}
+.free-kitchen .kitchen-interface { gap: .8rem; }
+.free-station-controls { align-items: end; }
+.free-station-controls label { display: grid; gap: .2rem; min-width: 6.5rem; color: var(--muted); font-size: .85rem; }
+.free-station-controls select { width: auto; max-width: 100%; }
+.free-station-controls input { max-width: 9rem; }
+.free-kitchen h3 { margin: 0 0 .4rem; font-size: .9rem; }
+.free-kitchen .free-service { margin-top: 0; }
+@media (max-width: 34rem) {
+  .free-kitchen .kitchen-guide { grid-template-columns: minmax(0, 1fr); }
+  .free-stations { padding-inline: .65rem; }
+  .free-stations .button, .free-station-controls .button, .free-portions .button { padding-inline: .72rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .free-recipe-tip[open] > :not(summary), .recipe-reference[open] > .recipe-reference-body {
+    animation: workshop-detail-in 200ms var(--spring) both;
+  }
+  @keyframes workshop-detail-in {
+    from { opacity: .35; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
 /* --------------------------------------------------------------------------
    Footer, HUD Toast & Modals
    -------------------------------------------------------------------------- */

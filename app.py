@@ -109,6 +109,7 @@ def initialize():
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + community.CARD_SCHEMA)
         db.execute("BEGIN IMMEDIATE")
+        community.migrate_accounts(db)
         community.return_card_listings(db)
 
 
@@ -346,9 +347,10 @@ class Handler(BaseHTTPRequestHandler):
             db.execute("BEGIN IMMEDIATE")
             if creating:
                 user = community.add_user(db, username, salt, digest)
+                community.start_card_guide(db, user["id"])
             else:
                 user = db.execute(
-                    "SELECT id, username, role FROM users WHERE id=? AND active=1 AND salt=?",
+                    "SELECT id, username, role, nickname FROM users WHERE id=? AND active=1 AND salt=?",
                     (stored_user["id"], stored_user["salt"]),
                 ).fetchone()
                 if user is None:
@@ -395,7 +397,9 @@ class Handler(BaseHTTPRequestHandler):
         with database() as db:
             db.execute("BEGIN IMMEDIATE")
             user = self.user(db, required=True)
-            if route == "/api/import-browser":
+            if route == "/api/nickname":
+                result = community.change_nickname(db, user, body.get("nickname"))
+            elif route == "/api/import-browser":
                 known = catalog_snapshot(db)["dish"]
                 dishes = body.get("favorites")
                 if not isinstance(dishes, list) or len(dishes) > 4000 or any(not isinstance(item, str) for item in dishes):
@@ -453,6 +457,8 @@ class Handler(BaseHTTPRequestHandler):
                 result = community.accept_card_share(db, user["id"], body.get("token"))
             elif action == "daily":
                 result = {"claimed": community.claim_card_daily(db, user["id"])}
+            elif action == "guide":
+                result = CARD_POOL.guide_action(db, user["id"], body)
             else:
                 request_id = body.get("requestId")
                 if not match_id(request_id):
@@ -468,7 +474,7 @@ class Handler(BaseHTTPRequestHandler):
                         db, user["id"], request_id, body.get("card"), body.get("quantity"), body.get("order"),
                     )
                     result.update(community.card_sales_history(db, user["id"]))
-            if writing and action in ("draw", "battle", "daily", "sell", "deck"):
+            if writing and action in ("draw", "battle", "daily", "sell", "deck", "guide"):
                 result["profile"] = community.card_profile(db, user["id"])
         self.json_response(result)
 
@@ -560,9 +566,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.authenticate(route)
         if route == "/api/change-password":
             return self.change_password()
-        if route in ("/api/logout", "/api/favorites", "/api/import-browser"):
+        if route in ("/api/logout", "/api/favorites", "/api/import-browser", "/api/nickname"):
             return self.account_update(route)
-        card_action = re.fullmatch(r"/api/cards/(draw|battle|deck|share|accept-share|daily|sell)", route)
+        card_action = re.fullmatch(r"/api/cards/(draw|battle|deck|share|accept-share|daily|sell|guide)", route)
         if card_action:
             return self.cards(card_action[1], writing=True)
         review = re.fullmatch(r"/api/reviews/(dish|workshop)/([a-z0-9-]{1,60})", route)

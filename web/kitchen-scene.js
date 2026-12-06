@@ -232,6 +232,7 @@ export function createKitchenScene(view, onAction, onLost) {
   let level = 0;
   let mixingKind, mixingAt = -Infinity;
   let heatOn = false;
+  let manualHeat = false;
   let pointer;
   let width = 0;
   let height = 0;
@@ -331,11 +332,12 @@ export function createKitchenScene(view, onAction, onLost) {
     fx = [];
   }
 
-  function configure(nextMode, nextAppliance, props, { burner = false, heated = false, interactiveTool = true } = {}) {
+  function configure(nextMode, nextAppliance, props, { burner = false, heated = false, manualHeat: manual = false, interactiveTool = true } = {}) {
     mode = nextMode;
     appliance = nextAppliance;
     activeModel = models[appliance];
     hotEffect = heated;
+    manualHeat = manual;
     smoke = false;
     utensil.visible = drip.visible = false;
     level = 0;
@@ -439,7 +441,7 @@ export function createKitchenScene(view, onAction, onLost) {
     mixingKind = kind;
     mixingAt = performance.now();
     smoke = hotEffect && ["steam", "simmer", "boil", "fry"].includes(kind);
-    if (hotEffect) turn(2, true);
+    if (hotEffect && !manualHeat) turn(2, true);
   }
 
   function addPortion(name) {
@@ -516,8 +518,26 @@ export function createKitchenScene(view, onAction, onLost) {
   const observer = new ResizeObserver(resize);
   observer.observe(view);
   resize();
+  let visible = true;
+  function syncFrame() {
+    if (visible && !document.hidden) {
+      frame ??= requestAnimationFrame(render);
+    } else if (frame !== undefined) {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+    }
+  }
+  const viewportObserver = "IntersectionObserver" in window ? new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncFrame();
+  }) : null;
+  viewportObserver?.observe(view);
+  document.addEventListener("visibilitychange", syncFrame, { signal });
 
   function render(now) {
+    frame = undefined;
+    syncFrame();
+    if (frame === undefined) return;
     azimuth = reducedMotion ? aim : azimuth + (aim - azimuth) * .12;
     camera.position.set(Math.sin(azimuth) * 10, 8.7, Math.cos(azimuth) * 10);
     camera.lookAt(0, .57, .12);
@@ -593,13 +613,13 @@ export function createKitchenScene(view, onAction, onLost) {
     }
     fx = fx.filter(animation => animation.object.parent);
     renderer.render(scene, camera);
-    frame = requestAnimationFrame(render);
   }
-  frame = requestAnimationFrame(render);
+  syncFrame();
 
   function dispose() {
     cancelAnimationFrame(frame);
     observer.disconnect();
+    viewportObserver?.disconnect();
     events.abort();
     for (const material of materials.values()) material.dispose();
     for (const geometry of parts) geometry.dispose();
@@ -611,5 +631,5 @@ export function createKitchenScene(view, onAction, onLost) {
     canvas.remove();
   }
 
-  return { configure, select, markUsed, setSample, motion, addPortion, perform, dispose };
+  return { configure, select, markUsed, setSample, motion, addPortion, perform, turn, dispose };
 }

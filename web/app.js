@@ -1,4 +1,4 @@
-import { api, esc, setAccount, store, stored, toast } from "./common.js";
+import { animateEntrance, api, esc, setAccount, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
 import { browserFavorites, mountAccount, refreshAccountFavorites } from "./account.js";
 import { mountAdmin } from "./admin.js";
@@ -596,6 +596,13 @@ function cook(item, recipe, id) {
       ${dishMedia(item, id, recipe.label ?? item.name)}
     </header>
     <div class="kitchen-modes" aria-label="选择练习模式">
+      <button class="button kitchen-mode" type="button" data-mode="free" aria-pressed="false">
+        <div class="kitchen-mode-head">
+          <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}自由下厨</strong>
+          <span class="kitchen-mode-badge">开放工作台</span>
+        </div>
+        <span>自由取料、切配、调火和装盘，想看做法时再打开菜谱。</span>
+      </button>
       <button class="button kitchen-mode" type="button" data-mode="guided" aria-pressed="false">
         <div class="kitchen-mode-head">
           <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("compass", { size: 18 })}跟着学</strong>
@@ -603,16 +610,9 @@ function cook(item, recipe, id) {
         </div>
         <span>跟着配料、用具和手势提示逐步练习</span>
       </button>
-      <button class="button kitchen-mode" type="button" data-mode="free" aria-pressed="false">
-        <div class="kitchen-mode-head">
-          <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}自由探索</strong>
-          <span class="kitchen-mode-badge">自主评分</span>
-        </div>
-        <span>任选工序，完成后看配比、步骤和手法评分</span>
-      </button>
     </div>
-    <p class="scope-note">动作次数仅用于演练。各步骤的实做时间请看参考菜谱。切换模式会开启新一轮。</p>
-    <p class="cook-prompt-hint" data-cook-hint>${icon("sparkles", { size: 16 })}<span>点击上方「跟着学」或「自由探索」模式卡片，即可启动 3D 互动厨房工作台。</span></p>
+    <p class="scope-note">实做时间请看参考菜谱。切换模式会开启新一轮。</p>
+    <p class="cook-prompt-hint" data-cook-hint>${icon("sparkles", { size: 16 })}<span>选择「自由下厨」或「跟着学」打开厨房工作台。</span></p>
     <section class="panel game-stage" id="game-stage" aria-label="烹饪工作台" hidden></section>
     ${recipeView(recipe)}
     ${reviewPanel("工坊评分与评论", catalog.ratings.workshop[id])}</div>`;
@@ -636,7 +636,7 @@ function cook(item, recipe, id) {
       const pressed = button.dataset.mode === mode;
       button.setAttribute("aria-pressed", String(pressed));
       const badge = button.querySelector(".kitchen-mode-badge");
-      if (badge) badge.textContent = pressed ? "进行中" : (button.dataset.mode === "guided" ? "步骤引导" : "自主评分");
+      if (badge) badge.textContent = pressed ? "进行中" : (button.dataset.mode === "guided" ? "步骤引导" : "开放工作台");
     }
     if (hintEl) hintEl.hidden = true;
     stage.hidden = false;
@@ -644,14 +644,17 @@ function cook(item, recipe, id) {
     stage.innerHTML = '<p role="status">正在打开厨房…</p>';
     try {
       const { mountKitchen } = await import("./kitchen.js");
-      if (active && current === generation) mounted = mountKitchen(stage, id, recipe, mode);
+      if (active && current === generation) {
+        mounted = mountKitchen(stage, id, recipe, mode);
+        animateEntrance(stage, { distance: 8, duration: 260 });
+      }
     } catch {
       if (!active || current !== generation) return;
       selected = undefined;
       for (const button of selectors) {
         button.setAttribute("aria-pressed", "false");
         const badge = button.querySelector(".kitchen-mode-badge");
-        if (badge) badge.textContent = button.dataset.mode === "guided" ? "步骤引导" : "自主评分";
+        if (badge) badge.textContent = button.dataset.mode === "guided" ? "步骤引导" : "开放工作台";
       }
       if (hintEl) hintEl.hidden = false;
       stage.innerHTML = '<p role="status">厨房暂时无法加载。可以重新选择模式，或查看下方菜谱。</p>';
@@ -734,12 +737,7 @@ function render(navigating = false) {
     main.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
     pageTransition?.cancel();
-    if (!reducedMotion.matches) {
-      pageTransition = main.animate(
-        [{ opacity: .65, transform: "translateY(7px)" }, { opacity: 1, transform: "translateY(0)" }],
-        { duration: 230, easing: "cubic-bezier(.22, 1, .36, 1)" },
-      );
-    }
+    pageTransition = animateEntrance(main, { distance: 9, duration: 270 });
   }
 }
 

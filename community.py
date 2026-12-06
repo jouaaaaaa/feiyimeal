@@ -9,6 +9,7 @@ import re
 import secrets
 from threading import BoundedSemaphore
 import time
+import unicodedata
 
 from rules import EXPLORATION_VERSION, WORKSHOP_VERSION
 
@@ -25,7 +26,8 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE,
     salt BLOB NOT NULL, password_hash BLOB NOT NULL,
     role TEXT NOT NULL CHECK(role IN ('user','admin')),
-    active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL
+    active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL,
+    nickname TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS sessions (
     token BLOB PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -64,6 +66,25 @@ def now_text():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def migrate_accounts(db):
+    if "nickname" not in {row["name"] for row in db.execute("PRAGMA table_info(users)")}:
+        db.execute("ALTER TABLE users ADD COLUMN nickname TEXT NOT NULL DEFAULT ''")
+
+
+def change_nickname(db, user, value):
+    if not isinstance(value, str):
+        raise RequestError(400, "请输入有效昵称")
+    value = unicodedata.normalize("NFC", value.strip())
+    if len(value) > 24 or any(unicodedata.category(char).startswith("C") for char in value):
+        raise RequestError(400, "昵称最多 24 个字符，请勿使用控制字符")
+    db.execute("UPDATE users SET nickname=? WHERE id=?", (value, user["id"]))
+    return profile(db, {**dict(user), "nickname": value})
+
+
+def display_name(user):
+    return user["nickname"] or user["username"]
+
+
 def credentials(body, creating):
     username, password = body.get("username"), body.get("password")
     username = username.strip().lower() if isinstance(username, str) else ""
@@ -97,7 +118,7 @@ def add_user(db, username, salt, digest, role="user"):
     )
     if not row.rowcount:
         raise RequestError(409, "用户名已被使用")
-    return db.execute("SELECT id, username, role FROM users WHERE id=?", (row.lastrowid,)).fetchone()
+    return db.execute("SELECT id, username, role, nickname FROM users WHERE id=?", (row.lastrowid,)).fetchone()
 
 
 def replace_password(db, user, salt, digest):
@@ -124,7 +145,7 @@ def throttle(db, buckets):
 def find_user(db, token):
     if token:
         return db.execute(
-            """SELECT users.id, username, role FROM sessions JOIN users ON user_id=users.id
+            """SELECT users.id, username, role, nickname FROM sessions JOIN users ON user_id=users.id
                WHERE token=? AND expires>? AND active=1""", (token, int(time.time())),
         ).fetchone()
     return None
@@ -191,7 +212,8 @@ def reviews(db, kind, item, user, page):
         (kind, item),
     ).fetchone()
     rows = db.execute(
-        """SELECT username, rating, comment, updated_at FROM reviews JOIN users ON user_id=users.id
+        """SELECT coalesce(nullif(nickname, ''), username) AS username, rating, comment, updated_at
+           FROM reviews JOIN users ON user_id=users.id
            WHERE kind=? AND item=? AND comment<>''
            ORDER BY updated_at DESC, reviews.id DESC LIMIT ? OFFSET ?""",
         (kind, item, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE),
@@ -375,11 +397,33 @@ CREATE TABLE IF NOT EXISTS card_buybacks (
     PRIMARY KEY (user_id, request_id)
 );
 CREATE INDEX IF NOT EXISTS card_buybacks_history ON card_buybacks (user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS card_guides (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    step INTEGER NOT NULL DEFAULT 0 CHECK(step BETWEEN 0 AND 5),
+    deck TEXT NOT NULL DEFAULT '[]'
+);
 """
 
 
 def _card_day():
     return datetime.now(CARD_REWARD_TIMEZONE).date().isoformat()
+
+
+def start_card_guide(db, user_id):
+    step = int(len(_card_holdings(db, user_id)) >= CARD_DECK_SIZE)
+    db.execute(
+        """INSERT INTO card_guides (user_id, step) VALUES (?, ?)
+           ON CONFLICT(user_id) DO UPDATE SET step=excluded.step, deck='[]' WHERE card_guides.step=5""",
+        (user_id, step),
+    )
+
+
+def advance_card_guide(db, user_id, step, deck=None):
+    if deck is None:
+        db.execute("UPDATE card_guides SET step=? WHERE user_id=? AND step=?", (step + 1, user_id, step))
+    else:
+        db.execute("UPDATE card_guides SET step=?, deck=? WHERE user_id=? AND step=?",
+                   (step + 1, json.dumps(deck), user_id, step))
 
 
 def _card_points(db, user_id):
@@ -600,6 +644,8 @@ class CardPool:
                 _change_card_points(db, user_id, -points)
             cards = self.pick(db, count, excluded)
         _give_cards(db, user_id, cards)
+        if len(owned.keys() | set(cards)) >= CARD_DECK_SIZE:
+            advance_card_guide(db, user_id, 0)
         created = now_text()
         db.execute("INSERT INTO card_draws VALUES (?, ?, ?, ?)", (user_id, request_id, json.dumps(cards), created))
         if pack == "select":
@@ -679,7 +725,22 @@ class CardPool:
             "INSERT INTO card_buybacks VALUES (?, ?, ?, ?, ?, ?, ?)",
             (user_id, request_id, selection, quantity, json.dumps(items), points, now_text()),
         )
+        advance_card_guide(db, user_id, 3)
         return {"earned": points}
+
+    def guide_action(self, db, user_id, body):
+        action = body.get("action")
+        if action == "start":
+            start_card_guide(db, user_id)
+        elif action == "skip":
+            db.execute("UPDATE card_guides SET step=5 WHERE user_id=?", (user_id,))
+        elif action == "deck":
+            advance_card_guide(db, user_id, 1, self.deck(db, user_id, body.get("cards")))
+        elif action == "finish":
+            advance_card_guide(db, user_id, 4)
+        else:
+            raise RequestError(400, "指引操作无效")
+        return {}
 
     def cpu_deck(self, db, player_cards, rating):
         hidden = self.hidden_dishes(db)
@@ -713,18 +774,25 @@ class CardPool:
 
     def _pick_player_opponent(self, db, user_id, fresh, matches):
         pool = fresh or matches
-        if len(pool) > 1:
-            recent = db.execute(
-                "SELECT opponent_id FROM card_battles WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1",
-                (user_id,),
-            ).fetchone()
-            recent_id = recent["opponent_id"] if recent else None
-            if recent_id is not None:
-                filtered = [item for item in pool if item[1]["id"] != recent_id]
-                if filtered:
-                    pool = filtered
-        pool.sort(key=lambda item: item[0])
-        return secrets.choice(pool[:5])
+        recent_ids = [row[0] for row in db.execute(
+            """SELECT opponent FROM (
+                   SELECT opponent_id AS opponent, created_at, rowid FROM card_battles
+                   WHERE user_id=? AND opponent_id IS NOT NULL
+                   UNION ALL SELECT user_id, created_at, rowid FROM card_battles WHERE opponent_id=?
+               ) ORDER BY created_at DESC, rowid DESC LIMIT 6""",
+            (user_id, user_id),
+        )]
+
+        def distance(match):
+            quality, opponent, _ = match
+            repeat = recent_ids.count(opponent["id"]) * .12
+            if recent_ids and opponent["id"] == recent_ids[0]:
+                repeat += .2
+            return quality + repeat
+
+        ordered = sorted(pool, key=distance)
+        cutoff = distance(ordered[0]) + .10
+        return secrets.choice([match for match in ordered[:5] if distance(match) <= cutoff])
 
     def battle(self, db, user, request_id, cards):
         user_id = user["id"]
@@ -742,23 +810,26 @@ class CardPool:
         own_rating = _card_elo(db, user_id)
         own_total = sum(self.powers[card] for card in cards)
         candidates = db.execute(
-            """SELECT u.id, u.username, d.cards, coalesce(e.rating, ?) AS rating, r.day AS rematch
+            """SELECT u.id, u.username, u.nickname, d.cards, coalesce(e.rating, ?) AS rating, r.day AS rematch
                FROM card_decks d JOIN users u ON u.id=d.user_id
                LEFT JOIN card_elo e ON u.id=e.user_id
                LEFT JOIN card_ranked_matches r ON r.day=?
                    AND r.player_one=min(u.id, ?) AND r.player_two=max(u.id, ?)
-               WHERE u.id<>? AND u.active=1 AND abs(coalesce(e.rating, ?) - ?) <= ?
-               ORDER BY r.day IS NOT NULL, abs(coalesce(e.rating, ?) - ?), random() LIMIT 100""",
-            (CARD_ELO_START, day, user_id, user_id, user_id, CARD_ELO_START, own_rating, CARD_ELO_WINDOW,
-             CARD_ELO_START, own_rating),
+               WHERE u.id<>? AND u.active=1 AND abs(coalesce(e.rating, ?) - ?) <= ?""",
+            (CARD_ELO_START, day, user_id, user_id, user_id, CARD_ELO_START, own_rating, CARD_ELO_WINDOW),
         )
         matches = []
+        power_window = max(150, round(own_total * .15))
         for candidate in candidates:
             deck = json.loads(candidate["cards"])
+            if len(deck) != CARD_DECK_SIZE or not all(card in self.powers for card in deck):
+                continue
             difference = abs(sum(self.powers[card] for card in deck) - own_total)
-            if difference <= max(150, round(own_total * .15)):
-                priority = difference, abs(candidate["rating"] - own_rating)
+            if difference <= power_window:
+                priority = .7 * difference / power_window + .3 * abs(candidate["rating"] - own_rating) / CARD_ELO_WINDOW
                 matches.append((priority, candidate, deck))
+        close = [match for match in matches if match[0] <= .4]
+        matches = close or matches
         fresh = [match for match in matches if match[1]["rematch"] is None]
         if not matches or self._prefer_cpu(bool(fresh)):
             opponent_id = None
@@ -767,7 +838,7 @@ class CardPool:
         else:
             _, opponent, opponent_cards = self._pick_player_opponent(db, user_id, fresh, matches)
             opponent_id = opponent["id"]
-            opponent_name = opponent["username"]
+            opponent_name = display_name(opponent)
         opponent_total = sum(self.powers[card] for card in opponent_cards)
         outcome = "win" if own_total > opponent_total else "loss" if own_total < opponent_total else "tie"
         winner = {"win": user_id, "loss": opponent_id, "tie": None}[outcome]
@@ -792,7 +863,7 @@ class CardPool:
             "points": points,
             "winDraws": int(winner is not None),
             "mode": "cpu" if opponent_id is None else "player",
-            "player": {"name": user["username"], "cards": cards, "total": own_total},
+            "player": {"name": display_name(user), "cards": cards, "total": own_total},
             "opponent": {"name": opponent_name, "cards": opponent_cards, "total": opponent_total},
             "createdAt": created,
         }
@@ -800,6 +871,7 @@ class CardPool:
             "INSERT INTO card_battles VALUES (?, ?, ?, ?, ?)",
             (user_id, request_id, opponent_id, json.dumps(result, ensure_ascii=False), created),
         )
+        advance_card_guide(db, user_id, 2)
         return {"battle": result}
 
 
@@ -859,13 +931,13 @@ def card_leaderboard(db):
                SELECT opponent_id, CASE outcome WHEN 'win' THEN 'loss' WHEN 'loss' THEN 'win' ELSE outcome END
                FROM weekly WHERE opponent_id IS NOT NULL
              )
-           SELECT username, sum(outcome='win') AS wins, sum(outcome='loss') AS losses
+           SELECT coalesce(nullif(nickname, ''), username) AS username, sum(outcome='win') AS wins, sum(outcome='loss') AS losses
            FROM results JOIN users ON id=player WHERE active=1
            GROUP BY player ORDER BY wins DESC, losses, username, player LIMIT 25""",
         (start.isoformat(timespec="seconds"), end.isoformat(timespec="seconds")),
     )
     collection = db.execute(
-        """SELECT username, count(*) AS score, sum(substr(card, -1)='S') AS rare
+        """SELECT coalesce(nullif(nickname, ''), username) AS username, count(*) AS score, sum(substr(card, -1)='S') AS rare
            FROM card_holdings JOIN users ON id=user_id WHERE active=1
            GROUP BY user_id ORDER BY score DESC, rare DESC, username, user_id LIMIT 25"""
     )
@@ -875,6 +947,7 @@ def card_leaderboard(db):
 
 def card_profile(db, user_id):
     deck = db.execute("SELECT cards FROM card_decks WHERE user_id=?", (user_id,)).fetchone()
+    guide = db.execute("SELECT step, deck FROM card_guides WHERE user_id=?", (user_id,)).fetchone()
     draws = db.execute(
         """SELECT cards, created_at, card_select_draws.request_id IS NOT NULL AS selected_pack
            FROM card_draws LEFT JOIN card_select_draws USING (user_id, request_id)
@@ -882,17 +955,25 @@ def card_profile(db, user_id):
         (user_id,),
     )
     battles = db.execute(
-        """SELECT * FROM (
-               SELECT rowid, user_id, result, created_at FROM card_battles WHERE user_id=?
+        """SELECT recent.*, coalesce(nullif(first.nickname, ''), first.username) AS player_name,
+                  coalesce(nullif(second.nickname, ''), second.username) AS opponent_name
+           FROM (
+               SELECT rowid, user_id, opponent_id, result, created_at FROM card_battles WHERE user_id=?
                UNION ALL
-               SELECT rowid, user_id, result, created_at FROM card_battles WHERE opponent_id=?
-           ) ORDER BY created_at DESC, rowid DESC LIMIT 12""",
+               SELECT rowid, user_id, opponent_id, result, created_at FROM card_battles WHERE opponent_id=?
+               ORDER BY created_at DESC, rowid DESC LIMIT 12
+           ) AS recent JOIN users first ON first.id=recent.user_id
+           LEFT JOIN users second ON second.id=recent.opponent_id
+           ORDER BY recent.created_at DESC, recent.rowid DESC""",
         (user_id, user_id),
     )
     history = []
     for row in battles:
         result = json.loads(row["result"])
         result.pop("elo", None)
+        result["player"]["name"] = row["player_name"]
+        if row["opponent_name"] is not None:
+            result["opponent"]["name"] = row["opponent_name"]
         if row["user_id"] != user_id:
             result["player"], result["opponent"] = result["opponent"], result["player"]
             result["result"] = {"win": "loss", "loss": "win", "tie": "tie"}[result["result"]]
@@ -905,6 +986,7 @@ def card_profile(db, user_id):
             "SELECT 1 FROM card_rewards WHERE user_id=? AND kind='daily' AND source=?", (user_id, _card_day()),
         ).fetchone() is not None,
         "owned": _card_holdings(db, user_id),
+        "guide": {"step": guide["step"], "deck": json.loads(guide["deck"])} if guide else None,
         "defense": json.loads(deck["cards"]) if deck else [],
         "draws": [{"cards": json.loads(row["cards"]), "createdAt": row["created_at"],
                    "pack": "select" if row["selected_pack"] else "standard"} for row in draws],

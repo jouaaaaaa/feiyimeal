@@ -2,6 +2,16 @@ const cache = new Map();
 const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = value => String(value).replace(/[&<>"']/g, char => entities[char]);
 
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+export function animateEntrance(element, { distance = 7, duration = 230, opacity = .65 } = {}) {
+  if (!element || reduceMotion.matches) return;
+  return element.animate(
+    [{ opacity, transform: `translateY(${distance}px)` }, { opacity: 1, transform: "translateY(0)" }],
+    { duration, easing: "cubic-bezier(.22, 1, .36, 1)" },
+  );
+}
+
 export function stored(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? cache.get(key) ?? fallback;

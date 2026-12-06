@@ -4,7 +4,7 @@ import { WORKSHOP_VERSION, scoreWorkshop } from "./rules.js";
 export function showExplorationResult(section, recipe, dishId, attempt, answers, signal) {
   const resultForUI = scoreWorkshop(recipe, answers);
   section.hidden = false;
-  section.innerHTML = `<h3>自由探索评分 <strong data-total></strong></h3>
+  section.innerHTML = `<h3>出餐参考反馈 <strong data-total></strong></h3>
     <div class="exploration-breakdown" data-breakdown></div>
     <ul data-feedback></ul><p class="small muted" data-save role="status"></p>`;
   const saveStatus = section.querySelector("[data-save]");

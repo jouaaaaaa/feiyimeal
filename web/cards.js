@@ -1,8 +1,9 @@
 import { loginLink } from "./account.js";
-import { announceCardActivity, api, displayDate, esc, openCardActivityChannel, toast, uuid } from "./common.js";
+import { animateEntrance, announceCardActivity, api, displayDate, esc, openCardActivityChannel, toast, uuid } from "./common.js";
 import { dishIllustration } from "./dish-images.js";
 import { icon } from "./icons.js";
 import { mountCardBuyback, mountCardLeaderboard } from "./card-market.js";
+import { cardGuideView } from "./card-guide.js";
 
 const tabs = [
   ["draw", "抽卡"], ["collection", "卡牌图鉴"], ["battle", "PK 对战"], ["market", "卡牌回收"], ["rank", "排行榜"],
@@ -55,6 +56,7 @@ export function mountCards(main, user, params, dishes) {
     </header>
     <nav class="taste-tabs" aria-label="风味卡牌导航">${tabs.map(([id, label]) =>
       `<a href="#cards?tab=${id}" data-taste-tab="${id}">${label}</a>`).join("")}</nav>
+    <div class="taste-guide" data-card-guide hidden></div>
     <p class="taste-invitation panel" data-invitation role="status" hidden></p>
     <section data-taste-panel aria-busy="true">${loadingView}</section>
     <dialog class="taste-dialog" aria-labelledby="taste-dialog-title">
@@ -70,6 +72,7 @@ export function mountCards(main, user, params, dishes) {
   const dialogContent = dialog.querySelector("[data-taste-dialog-content]");
   const dialogClose = dialog.querySelector("button");
   const invitation = root.querySelector("[data-invitation]");
+  const guideHost = root.querySelector("[data-card-guide]");
   const wallet = root.querySelector("[data-wallet]");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let tab = tabs.some(([id]) => id === params.get("tab")) ? params.get("tab") : "draw";
@@ -98,6 +101,8 @@ export function mountCards(main, user, params, dishes) {
   let refreshRank;
   let status = "";
   let deckStatus = "";
+  let guideMarkup;
+  let guidePending = false;
 
   function openDialog(title, html, from) {
     trigger = from;
@@ -113,6 +118,9 @@ export function mountCards(main, user, params, dishes) {
   dialog.addEventListener("cancel", event => { if (resultPending) event.preventDefault(); });
 
   function applyProfile(latest) {
+    if (latest?.guide?.step === 2 && profile?.guide?.step !== 2) {
+      selected = latest.guide.deck;
+    }
     profile = latest;
     profileRevision++;
     selected = selected.filter(id => latest?.owned[id]);
@@ -133,7 +141,7 @@ export function mountCards(main, user, params, dishes) {
 
   function writeProfile(action, body) {
     const operation = pendingWrite.then(async () => {
-      const result = action === "daily" || action === "deck"
+      const result = ["daily", "deck", "guide"].includes(action)
         ? await api(`/api/cards/${action}`, body)
         : await charge(user, action, body);
       if (root.isConnected) applyProfile(result.profile);
@@ -298,7 +306,7 @@ export function mountCards(main, user, params, dishes) {
     if (!profile) return `<section class="panel taste-section taste-empty"><h2>PK 对战</h2>
       <p>双方各出 ${data.deckSize} 张不同的卡牌，战力总和高的一方获胜。登录后可出战或发布守擂卡组。</p>${signIn()}</section>`;
     const owned = Object.keys(profile.owned).filter(id => cards.has(id));
-    if (!deckEdited && !selected.length && owned.length >= data.deckSize) selected = strongestDeck();
+    if (profile.guide?.step !== 1 && !deckEdited && !selected.length && owned.length >= data.deckSize) selected = strongestDeck();
     const choices = owned.filter(id => !selected.includes(id)).sort((a, b) => cards.get(b).power - cards.get(a).power);
     const ready = selected.length === data.deckSize;
     const defense = profile.defense.length > 0;
@@ -311,7 +319,7 @@ export function mountCards(main, user, params, dishes) {
         ${ready && !battlePending ? "" : "disabled"}>${battlePending ? "匹配中…" : "开始匹配"}</button>
         <a class="text-link" href="#cards?tab=rank" data-taste-tab="rank">查看排行</a>
       </div>
-      <p class="small form-message" data-battle-status role="status">${battlePending ? "正在匹配对手…" : esc(status)}</p>
+      <p class="small form-message ${battlePending ? "taste-matching" : ""}" data-battle-status role="status">${battlePending ? "正在匹配实力接近的对手…" : esc(status)}</p>
     </section>
     <div class="taste-arena">
       <section class="panel taste-section taste-deck" aria-labelledby="taste-deck-title">
@@ -380,6 +388,7 @@ export function mountCards(main, user, params, dishes) {
           if (tab === "market" && panel.contains(host)) {
             renderedProfile = profile;
             refreshWallet();
+            renderGuide();
           }
           else showPanel();
         },
@@ -387,6 +396,55 @@ export function mountCards(main, user, params, dishes) {
     } else {
       panel.innerHTML = tab === "draw" ? drawPage() : tab === "collection" ? collectionPageView() : battlePage();
       if (tab === "collection") results();
+    }
+    renderGuide();
+  }
+
+  function renderGuide() {
+    if (!profile) return;
+    guideHost.hidden = false;
+    const markup = cardGuideView(profile.guide, tab, selected.length === data.deckSize);
+    if (guideMarkup === markup) return;
+    guideMarkup = markup;
+    guideHost.innerHTML = markup;
+    animateEntrance(guideHost.firstElementChild, { distance: 4, duration: 180, opacity: .75 });
+  }
+
+  async function guideAction(button) {
+    const action = button.dataset.guideAction;
+    if (!profile || guidePending || tabSyncing) return;
+    if (action === "visit") {
+      await selectTab(button.dataset.guideTab);
+      guideHost.querySelector("[data-guide-action]")?.focus({ preventScroll: true });
+      return;
+    }
+    if (action === "pack" || action === "fight") {
+      const target = panel.querySelector(action === "pack" ?
+        '[data-open-pack="1"]:not([data-pack-kind])' : "[data-start-battle]");
+      if (target && !target.disabled) target.click();
+      else toast("请先准备好抽卡次数或出战卡组");
+      return;
+    }
+    if (action === "stock") {
+      const target = panel.querySelector("#taste-market-stock, [data-stock-title], [data-inventory-sell]");
+      target?.scrollIntoView({ block: "start", behavior: motion.matches ? "instant" : "smooth" });
+      if (target?.matches("button")) target.focus({ preventScroll: true });
+      return;
+    }
+    guidePending = true;
+    for (const control of guideHost.querySelectorAll("button")) control.disabled = true;
+    try {
+      await writeProfile("guide", { action, ...(action === "deck" ? { cards: selected } : {}) });
+      if (!root.isConnected) return;
+      if (tabSyncing) return;
+      renderGuide();
+      guideHost.querySelector("[data-guide-action]")?.focus({ preventScroll: true });
+    } catch (error) {
+      if (root.isConnected) toast(error.message);
+    } finally {
+      guidePending = false;
+      guideMarkup = undefined;
+      if (root.isConnected && !tabSyncing && guideHost.querySelector("button:disabled")) renderGuide();
     }
   }
 
@@ -437,6 +495,7 @@ export function mountCards(main, user, params, dishes) {
         showPanel();
       }
       renderedProfile = profile;
+      renderGuide();
     } catch {
       // The next visible refresh can recover without discarding the current view.
     } finally {
@@ -479,12 +538,7 @@ export function mountCards(main, user, params, dishes) {
       if (!root.isConnected || visit !== tabRevision) return;
       tabSyncing = false;
       showPanel(preloaded);
-      if (!motion.matches) {
-        panelTransition = panel.animate(
-          [{ opacity: .6, transform: "translateY(7px)" }, { opacity: 1, transform: "translateY(0)" }],
-          { duration: 230, easing: "cubic-bezier(.22, 1, .36, 1)" },
-        );
-      }
+      panelTransition = animateEntrance(panel, { opacity: .6 });
     } catch (error) {
       if (!root.isConnected || visit !== tabRevision) return;
       tabSyncing = false;
@@ -652,7 +706,9 @@ export function mountCards(main, user, params, dishes) {
     battlePending = true;
     from.disabled = true;
     from.textContent = "匹配中…";
-    panel.querySelector("[data-battle-status]").textContent = "正在匹配对手…";
+    const message = panel.querySelector("[data-battle-status]");
+    message.classList.add("taste-matching");
+    message.textContent = "正在匹配实力接近的对手…";
     status = "";
     try {
       const result = await writeProfile("battle", { cards: [...selected] });
@@ -675,7 +731,9 @@ export function mountCards(main, user, params, dishes) {
         const control = panel.querySelector("[data-start-battle]");
         control.textContent = "开始匹配";
         control.disabled = selected.length !== data.deckSize;
-        panel.querySelector("[data-battle-status]").textContent = status;
+        const message = panel.querySelector("[data-battle-status]");
+        message.classList.remove("taste-matching");
+        message.textContent = status;
       }
     }
   }
@@ -785,7 +843,9 @@ export function mountCards(main, user, params, dishes) {
     const button = event.target.closest("button, a");
     if (!button) return;
     const dataset = button.dataset;
-    if (dataset.tasteTab || "ownedLink" in dataset) {
+    if (dataset.guideAction) {
+      guideAction(button);
+    } else if (dataset.tasteTab || "ownedLink" in dataset) {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !data) return;
       event.preventDefault();
       const next = dataset.tasteTab ?? "collection";
@@ -866,7 +926,8 @@ export function mountCards(main, user, params, dishes) {
       data = snapshot;
       applyProfile(snapshot.profile);
       if (!profile) filter.owned = false;
-      selected = profile?.defense.every(id => cards.has(id)) ? [...profile.defense] : [];
+      const draft = profile?.guide?.step === 2 ? profile.guide.deck : profile?.defense;
+      selected = draft?.every(id => cards.has(id) && profile.owned[id]) ? [...draft] : [];
       showPanel();
       visitInvite();
     } catch (error) {

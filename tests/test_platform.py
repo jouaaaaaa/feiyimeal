@@ -343,6 +343,20 @@ class Api(unittest.TestCase):
         self.request(f"/api/admin/users/{first_user['id']}", {"active": True}, client=admin)
         self.assertEqual(self.member("first", first, login=True)["id"], first_user["id"])
 
+    def test_display_nickname_updates_account_and_existing_reviews(self):
+        client = self.client()
+        self.member("flavor_fan", client)
+        archive = "/api/reviews/dish/luosifen"
+        self.request(archive, {"rating": 5, "comment": "很喜欢"}, client=client)
+        self.status(401, "/api/nickname", {"nickname": "寻味人"})
+        self.status(400, "/api/nickname", {"nickname": "长" * 25}, client=client)
+        saved = self.request("/api/nickname", {"nickname": "  寻味人  "}, client=client)["user"]
+        self.assertEqual((saved["username"], saved["nickname"]), ("flavor_fan", "寻味人"))
+        self.assertEqual(self.member("flavor_fan", client, login=True)["nickname"], "寻味人")
+        self.assertEqual(self.request(archive)["rows"][0]["username"], "寻味人")
+        self.request("/api/nickname", {"nickname": ""}, client=client)
+        self.assertEqual(self.request(archive)["rows"][0]["username"], "flavor_fan")
+
     def test_admin_catalog_updates_preserve_history(self):
         admin = self.admin()
         dish = self.request("/api/admin/catalog/dish/luosifen", client=admin)
@@ -377,6 +391,31 @@ class Api(unittest.TestCase):
             for _ in hand:
                 self.request("/api/cards/draw", {"requestId": str(uuid4()), "count": 1}, client=client)
         return hand
+
+    def test_card_guide_progress_follows_account_actions(self):
+        client = self.client()
+        self.member("new_collector", client)
+
+        def guide(action, **body):
+            return self.request("/api/cards/guide", {"action": action, **body}, client=client)["profile"]
+
+        def card_action(action, **body):
+            return self.request(f"/api/cards/{action}", {"requestId": str(uuid4()), **body}, client=client)["profile"]
+
+        self.assertEqual(guide("finish")["guide"]["step"], 0)
+        hand = self.deal_cards(client, self.card_hand())
+        profile = self.request("/api/cards/profile", client=client)["profile"]
+        self.assertEqual(profile["guide"]["step"], 1)
+        self.status(400, "/api/cards/guide", {"action": "deck", "cards": [hand[0]] * 3}, client=client)
+        profile = guide("deck", cards=hand)
+        self.assertEqual(profile["guide"], {"step": 2, "deck": hand})
+        self.assertEqual(profile["defense"], [])
+        self.assertEqual(card_action("battle", cards=hand)["guide"]["step"], 3)
+        profile = card_action("sell", card=hand[0], quantity=1)
+        self.assertEqual(profile["guide"]["step"], 4)
+        self.assertNotIn(hand[0], profile["owned"])
+        self.assertTrue(self.request("/api/cards/leaderboard")["battle"])
+        self.assertEqual(guide("finish")["guide"]["step"], 5)
 
     def test_card_pool_draws_and_battle_ownership(self):
         guest = self.request("/api/cards")
@@ -484,6 +523,21 @@ class Api(unittest.TestCase):
         result = self.request("/api/cards/battle", {**data, "requestId": str(uuid4())}, client=first)["battle"]
         self.assertEqual(result["mode"], "cpu")
         self.assertNotIn("elo", result)
+
+    def test_matchmaking_prefers_closer_history_at_similar_power(self):
+        player, nearby, distant = self.client(), self.client(), self.client()
+        self.member("match_player", player)
+        self.member("match_nearby", nearby)
+        distant_user = self.member("match_distant", distant)
+        hand = self.deal_cards(player, self.card_hand())
+        for client, offset in ((nearby, 8), (distant, 1)):
+            guard = self.deal_cards(client, self.card_hand(offset))
+            self.request("/api/cards/deck", {"cards": guard}, client=client)
+        with app.database() as db:
+            db.execute("INSERT INTO card_elo VALUES (?, 1170)", (distant_user["id"],))
+        with patch.object(app.CARD_POOL, "_prefer_cpu", return_value=False):
+            battle = self.request("/api/cards/battle", {"requestId": str(uuid4()), "cards": hand}, client=player)["battle"]
+        self.assertEqual(battle["opponent"]["name"], "match_nearby")
 
     def test_card_rewards_from_reviews_and_share_visits(self):
         sender, visitor, third = self.client(), self.client(), self.client()

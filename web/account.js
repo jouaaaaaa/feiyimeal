@@ -1,4 +1,4 @@
-import { api, displayDate, esc, forget, pagination, store, stored, toast } from "./common.js";
+import { animateEntrance, api, displayDate, esc, forget, pagination, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
 import { confirmAction } from "./ui-dialog.js";
 
@@ -61,6 +61,41 @@ function bindPasswordDialog(root) {
   });
 }
 
+function bindNicknameDialog(root, user, saved) {
+  const trigger = root.querySelector("[data-change-nickname]");
+  const dialog = root.querySelector("#nickname-dialog");
+  const form = dialog.querySelector("form");
+  const submit = form.querySelector("[type=submit]");
+  const status = form.querySelector("[role=status]");
+  let current = user.nickname ?? "";
+  trigger.addEventListener("click", () => {
+    form.elements.nickname.value = current;
+    status.textContent = "";
+    dialog.showModal();
+  });
+  form.querySelector("[data-close-nickname]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => trigger.focus({ preventScroll: true }));
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    try {
+      const result = await api("/api/nickname", { nickname: form.elements.nickname.value });
+      current = result.user.nickname;
+      if (dialog.isConnected && saved(result)) {
+        const name = current || result.user.username;
+        root.querySelector("[data-account-name]").textContent = name;
+        root.querySelector(".account-avatar").textContent = Array.from(name)[0].toUpperCase();
+        dialog.close();
+        toast("昵称已保存");
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
 async function fetchUserReviews(catalog) {
   try {
     const data = await api("/api/my-reviews");
@@ -109,7 +144,8 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
     const { catalog, favorites, card, refreshCatalog } = ctx;
     const savedDishes = catalog.dishes.filter(item => favorites.has(item.id));
     const canImport = user && (stored("xunwei-player") || browserFavorites().length);
-    const initial = user ? esc(user.username[0].toUpperCase()) : icon("user", { size: 26 });
+    const name = user?.nickname || user?.username;
+    const initial = name ? esc(Array.from(name)[0].toUpperCase()) : icon("user", { size: 26 });
 
     main.innerHTML = `<div class="wrap page account-home">
       <section class="panel account-hero">
@@ -119,7 +155,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
             ${user ? `<div class="meta">
               <span class="tag">${user.role === "admin" ? "平台管理员" : "非遗寻味人"}</span>
             </div>` : ""}
-            <h1>${user ? esc(user.username) : "我的主页"}</h1>
+            <h1 data-account-name>${name ? esc(name) : "我的主页"}</h1>
             <p class="subtitle">${user ? "管理你的饮食非遗收藏、评分评论与烹饪工坊成绩。" :
               "游客收藏和练习记录保存在当前浏览器，登录后可导入账号。"}</p>
           </div>
@@ -127,7 +163,8 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <div class="actions account-hero-actions">
           <a class="button" href="#cards?tab=collection&owned=1">我的卡牌</a>
           ${user?.role === "admin" ? `<a class="button tinted" href="#admin">${icon("shieldCheck", { size: 16 })}管理员后台</a>` : ""}
-          ${user ? `<button class="button" type="button" data-change-password aria-haspopup="dialog">修改密码</button>
+          ${user ? `<button class="button" type="button" data-change-nickname aria-haspopup="dialog">修改昵称</button>
+          <button class="button" type="button" data-change-password aria-haspopup="dialog">修改密码</button>
           <button class="button" type="button" data-logout>退出登录</button>` :
           '<a class="button primary" data-account-sign-in href="#login">登录 / 注册</a>'}
         </div>
@@ -211,6 +248,16 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
             <button class="button primary" type="submit">保存新密码</button>
           </div>
         </form>
+      </dialog>
+      <dialog id="nickname-dialog" class="action-dialog" aria-labelledby="nickname-title">
+        <h2 id="nickname-title">修改显示昵称</h2>
+        <p>昵称最多 24 个字符，会显示在评论、PK 和排行榜。留空时显示登录用户名。</p>
+        <form class="site-form">
+          <label>显示昵称<input class="input" name="nickname" maxlength="48" autocomplete="nickname" autofocus></label>
+          <p class="small form-message" role="status"></p>
+          <div class="actions"><button class="button" type="button" data-close-nickname>取消</button>
+            <button class="button primary" type="submit">保存昵称</button></div>
+        </form>
       </dialog>` : ""}
     </div>`;
 
@@ -225,12 +272,14 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
 
     const tablist = main.querySelector(".account-tablist");
     const signInLink = main.querySelector("[data-account-sign-in]");
-    function applyTab(tab) {
+    function applyTab(tab, animate = false) {
       for (const button of tablist.querySelectorAll("[data-account-tab]")) {
         button.setAttribute("aria-pressed", String(button.dataset.accountTab === tab));
       }
       for (const section of main.querySelectorAll(".account-section")) {
+        const wasHidden = section.hidden;
         section.hidden = tab !== "all" && section.dataset.section !== tab;
+        if (animate && wasHidden && !section.hidden) animateEntrance(section);
       }
       if (view === "account") {
         const address = tab === "all" ? "#account" : `#account?tab=${tab}`;
@@ -244,10 +293,17 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
     applyTab(selectedTab?.dataset.accountTab ?? "all");
     tablist.addEventListener("click", event => {
       const btn = event.target.closest("[data-account-tab]");
-      if (btn) applyTab(btn.dataset.accountTab);
+      if (btn) applyTab(btn.dataset.accountTab, true);
     });
 
-    if (user) bindPasswordDialog(main);
+    if (user) {
+      bindPasswordDialog(main);
+      bindNicknameDialog(main, user, result => {
+        if (!onProfile(result, user.id)) return false;
+        user = result.user;
+        return true;
+      });
+    }
     logoutBtn?.addEventListener("click", async () => {
       logoutBtn.disabled = true;
       try {
@@ -436,7 +492,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
       const fields = Object.fromEntries(new FormData(form));
       const profile = await api(registering ? "/api/register" : "/api/login", fields);
       onProfile(profile);
-      if (form.isConnected) location.hash = safeReturn;
+      if (form.isConnected) location.hash = registering && safeReturn === "#account" ? "#cards" : safeReturn;
       toast(registering ? "账号已创建" : "已登录");
     } catch (error) {
       if (status.isConnected) status.textContent = error.message;
