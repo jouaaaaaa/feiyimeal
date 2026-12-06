@@ -84,22 +84,74 @@
 .taste-tabs a:hover { color: var(--rust-dark); }
 .taste-page .taste-invitation { padding: .8rem 1rem; }
 
-.taste-guide:has(> button) { display: flex; justify-content: flex-end; }
-.taste-guide > button { min-height: 2.75rem; }
-.taste-guide-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(5rem, 8rem);
-  align-items: start;
-  gap: .75rem 1rem;
-  padding: clamp(.9rem, 3vw, 1.35rem);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: linear-gradient(135deg, var(--rust-soft), var(--panel) 75%);
+:root .taste-guide-entry, :root .taste-tour-actions button {
+  min-height: 2.75rem;
+  padding: .15rem .35rem;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
 }
-.taste-guide-card h2 { margin-block: .22rem; }
-.taste-guide-card p:last-child { color: var(--muted); }
-.taste-guide-card progress { margin-top: .35rem; width: 100%; height: .65rem; accent-color: var(--rust); }
-.taste-guide-card .actions { grid-column: 1 / -1; margin: 0; }
+.taste-guide-finish { display: none; }
+.taste-section:has([data-rank-view=collection][aria-pressed=true]) .taste-guide-finish { display: block; }
+.taste-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  margin: 0;
+  padding: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: var(--ink);
+  pointer-events: none;
+}
+.taste-tour[hidden] { display: none; }
+.taste-tour-mask {
+  position: absolute;
+  background: #101418ae;
+  pointer-events: auto;
+  touch-action: none;
+}
+.taste-tour-mask.top { inset: 0 0 auto; height: var(--tour-y, 100%); }
+.taste-tour-mask.left { top: var(--tour-y); left: 0; width: var(--tour-x); height: var(--tour-h); }
+.taste-tour-mask.right { top: var(--tour-y); left: calc(var(--tour-x) + var(--tour-w)); right: 0; height: var(--tour-h); }
+.taste-tour-mask.bottom { inset: calc(var(--tour-y, 100%) + var(--tour-h, 0px)) 0 0; }
+.taste-tour-ring {
+  display: none;
+  position: absolute;
+  top: var(--tour-y);
+  left: var(--tour-x);
+  width: var(--tour-w);
+  height: var(--tour-h);
+  border: 2px solid #ffda8a;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #241b147f, 0 0 1rem #ffca5780;
+}
+.taste-tour-has-target .taste-tour-ring { display: block; }
+.taste-tour-card {
+  position: absolute;
+  display: grid;
+  gap: .25rem;
+  padding: .85rem 1rem .55rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  overflow: auto;
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+.taste-tour-card h2 { font-size: 1.1rem; margin: 0; }
+.taste-tour-card .taste-tour-progress { color: var(--rust-dark); font-size: .75rem; font-weight: 700; }
+.taste-tour-card .taste-tour-description { color: var(--muted); font-size: .86rem; line-height: 1.45; }
+.taste-tour-actions { display: flex; justify-content: space-between; gap: .5rem; margin-top: .15rem; }
+:root .taste-tour-actions button { min-height: 2.25rem; font-size: .8rem; }
+:root .taste-tour-actions button:last-child { color: var(--muted); }
+.taste-dialog:has(.taste-tour:not([popover]):not([hidden])) { animation: none; }
 .taste-matching { display: inline-flex; gap: .45rem; align-items: center; }
 .taste-matching::before {
   content: "";
@@ -111,10 +163,6 @@
   animation: taste-match-spin 700ms linear infinite;
 }
 @keyframes taste-match-spin { to { transform: rotate(1turn); } }
-@media (max-width: 28rem) {
-  .taste-guide-card { grid-template-columns: minmax(0, 1fr); }
-  .taste-guide-card progress { grid-row: 2; max-width: 7rem; margin-top: 0; }
-}
 @media (prefers-reduced-motion: reduce) {
   .taste-matching::before { animation: none; }
 }

@@ -1,9 +1,9 @@
 import { loginLink } from "./account.js";
-import { animateEntrance, announceCardActivity, api, displayDate, esc, openCardActivityChannel, toast, uuid } from "./common.js";
+import { animateEntrance, announceCardActivity, api, displayDate, esc, openCardActivityChannel, store, stored, toast, uuid } from "./common.js";
 import { dishIllustration } from "./dish-images.js";
 import { icon } from "./icons.js";
 import { mountCardBuyback, mountCardLeaderboard } from "./card-market.js";
-import { cardGuideView } from "./card-guide.js";
+import { cardGuidePrompt, mountCardGuide } from "./card-guide.js";
 
 const tabs = [
   ["draw", "抽卡"], ["collection", "卡牌图鉴"], ["battle", "PK 对战"], ["market", "卡牌回收"], ["rank", "排行榜"],
@@ -51,12 +51,12 @@ function pack() {
 
 export function mountCards(main, user, params, dishes) {
   main.innerHTML = `<div class="wrap page taste-page">
-    <header class="taste-heading"><div><h1>风味卡牌</h1><p class="subtitle">从饮食非遗档案中集卡，用你的卡组来一场战力对决。</p></div>
+    <header class="taste-heading"><div><h1>风味卡牌</h1><p class="subtitle">从饮食非遗档案中集卡，用你的卡组来一场战力对决。</p>
+      <button class="text-link taste-guide-entry" type="button" data-guide-action="start" hidden>玩法指引</button></div>
       <div class="taste-wallet" data-wallet aria-label="我的卡牌账户"></div>
     </header>
     <nav class="taste-tabs" aria-label="风味卡牌导航">${tabs.map(([id, label]) =>
       `<a href="#cards?tab=${id}" data-taste-tab="${id}">${label}</a>`).join("")}</nav>
-    <div class="taste-guide" data-card-guide hidden></div>
     <p class="taste-invitation panel" data-invitation role="status" hidden></p>
     <section data-taste-panel aria-busy="true">${loadingView}</section>
     <dialog class="taste-dialog" aria-labelledby="taste-dialog-title">
@@ -72,7 +72,7 @@ export function mountCards(main, user, params, dishes) {
   const dialogContent = dialog.querySelector("[data-taste-dialog-content]");
   const dialogClose = dialog.querySelector("button");
   const invitation = root.querySelector("[data-invitation]");
-  const guideHost = root.querySelector("[data-card-guide]");
+  const guideEntry = root.querySelector('[data-guide-action="start"]');
   const wallet = root.querySelector("[data-wallet]");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let tab = tabs.some(([id]) => id === params.get("tab")) ? params.get("tab") : "draw";
@@ -101,18 +101,25 @@ export function mountCards(main, user, params, dishes) {
   let refreshRank;
   let status = "";
   let deckStatus = "";
-  let guideMarkup;
   let guidePending = false;
+  const pauseKey = `taste-guide-pause:${user?.id}`;
+  let guidePaused = Boolean(user && stored(pauseKey, false));
+  const tour = mountCardGuide(root, dialog, () => guidePaused ? null : cardGuidePrompt({
+    guide: profile?.guide, tab, dialog, root, panel, syncing: tabSyncing,
+    drawn: profile ? Object.keys(profile.owned).length : 0,
+    deckReady: selected.length === data?.deckSize,
+    packBusy: checkingPackFor === tabRevision, battleBusy: battlePending,
+  }), guideAction);
 
   function openDialog(title, html, from) {
     trigger = from;
     dialogTitle.textContent = title;
     dialogContent.innerHTML = html;
     if (!dialog.open) dialog.showModal();
-    dialogTitle.focus({ preventScroll: true });
+    if (!tour.refresh()) dialogTitle.focus({ preventScroll: true });
   }
   dialog.addEventListener("close", () => {
-    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    if (!tour.refresh() && trigger?.isConnected) trigger.focus({ preventScroll: true });
     refreshVisibleCards();
   });
   dialog.addEventListener("cancel", event => { if (resultPending) event.preventDefault(); });
@@ -339,6 +346,8 @@ export function mountCards(main, user, params, dishes) {
             }).join("")}
           </select></label>
           <button class="button" type="button" data-best-deck>一键选最强</button>
+          ${profile.guide?.step === 1 ? `<button class="button primary" type="button" data-guide-action="deck"
+            ${ready ? "" : "disabled"}>确认出战卡组</button>` : ""}
         </div>` : `<p class="muted">集齐 ${data.deckSize} 张不同的卡牌即可出战。<a class="text-link" href="#cards?tab=draw" data-taste-tab="draw">去抽卡</a></p>`}
       </section>
       <section class="panel taste-section taste-guard" aria-labelledby="taste-guard-title">
@@ -375,9 +384,10 @@ export function mountCards(main, user, params, dishes) {
       const host = document.createElement("div");
       host.className = "taste-module";
       panel.replaceChildren(host);
-      if (tab === "rank") refreshRank = mountCardLeaderboard(host, preloaded);
+      if (tab === "rank") refreshRank = mountCardLeaderboard(host, preloaded, Boolean(profile));
       else refreshMarket = mountCardBuyback(host, {
         cards, cardButton, profile, economy: data.economy, initialOrders: preloaded?.orders,
+        initialSort: profile?.guide?.step === 3 && !guidePaused ? "power-low" : "grade",
         charge: writeProfile,
         async readProfile() {
           await syncProfile();
@@ -401,50 +411,51 @@ export function mountCards(main, user, params, dishes) {
   }
 
   function renderGuide() {
-    if (!profile) return;
-    guideHost.hidden = false;
-    const markup = cardGuideView(profile.guide, tab, selected.length === data.deckSize);
-    if (guideMarkup === markup) return;
-    guideMarkup = markup;
-    guideHost.innerHTML = markup;
-    animateEntrance(guideHost.firstElementChild, { distance: 4, duration: 180, opacity: .75 });
+    const active = !guidePaused && profile?.guide?.step < 5;
+    guideEntry.hidden = !profile || active;
+    guideEntry.textContent = profile?.guide?.step < 5 ? "继续玩法指引" : "玩法指引";
+    const finish = panel.querySelector('[data-guide-action="finish"]');
+    if (finish) finish.hidden = !active || profile?.guide?.step !== 4;
+    const deck = panel.querySelector('[data-guide-action="deck"]');
+    if (deck) deck.hidden = !active || profile?.guide?.step !== 1;
+    tour.refresh();
   }
 
-  async function guideAction(button) {
-    const action = button.dataset.guideAction;
-    if (!profile || guidePending || tabSyncing) return;
-    if (action === "visit") {
-      await selectTab(button.dataset.guideTab);
-      guideHost.querySelector("[data-guide-action]")?.focus({ preventScroll: true });
+  async function guideAction(action, button) {
+    if (!profile || guidePending) return;
+    if (action === "pause") {
+      guidePaused = true;
+      store(pauseKey, true);
+      renderGuide();
+      (dialog.open ? dialogClose : guideEntry).focus({ preventScroll: true });
       return;
     }
-    if (action === "pack" || action === "fight") {
-      const target = panel.querySelector(action === "pack" ?
-        '[data-open-pack="1"]:not([data-pack-kind])' : "[data-start-battle]");
-      if (target && !target.disabled) target.click();
-      else toast("请先准备好抽卡次数或出战卡组");
-      return;
-    }
-    if (action === "stock") {
-      const target = panel.querySelector("#taste-market-stock, [data-stock-title], [data-inventory-sell]");
-      target?.scrollIntoView({ block: "start", behavior: motion.matches ? "instant" : "smooth" });
-      if (target?.matches("button")) target.focus({ preventScroll: true });
+    if (action === "start" && profile.guide?.step < 5) {
+      guidePaused = false;
+      store(pauseKey, false);
+      renderGuide();
       return;
     }
     guidePending = true;
-    for (const control of guideHost.querySelectorAll("button")) control.disabled = true;
+    if (button) button.disabled = true;
     try {
       await writeProfile("guide", { action, ...(action === "deck" ? { cards: selected } : {}) });
       if (!root.isConnected) return;
-      if (tabSyncing) return;
-      renderGuide();
-      guideHost.querySelector("[data-guide-action]")?.focus({ preventScroll: true });
+      if (action === "start") {
+        guidePaused = false;
+        store(pauseKey, false);
+        if (!tabSyncing) showPanel();
+      }
+      if (action === "finish") toast("玩法指引已完成");
     } catch (error) {
       if (root.isConnected) toast(error.message);
     } finally {
       guidePending = false;
-      guideMarkup = undefined;
-      if (root.isConnected && !tabSyncing && guideHost.querySelector("button:disabled")) renderGuide();
+      if (button?.isConnected) button.disabled = false;
+      if (root.isConnected) {
+        renderGuide();
+        if ((action === "finish" || action === "skip") && !guideEntry.hidden && !dialog.open) guideEntry.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -844,7 +855,7 @@ export function mountCards(main, user, params, dishes) {
     if (!button) return;
     const dataset = button.dataset;
     if (dataset.guideAction) {
-      guideAction(button);
+      guideAction(dataset.guideAction, button);
     } else if (dataset.tasteTab || "ownedLink" in dataset) {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !data) return;
       event.preventDefault();
@@ -883,7 +894,7 @@ export function mountCards(main, user, params, dishes) {
       deckEdited = true;
       selected = strongestDeck();
       showPanel();
-      panel.querySelector("[data-best-deck]")?.focus();
+      if (!tour.refresh()) panel.querySelector("[data-best-deck]")?.focus();
     } else if ("startBattle" in dataset) {
       fight(button);
     } else if (dataset.defense) {
@@ -908,7 +919,7 @@ export function mountCards(main, user, params, dishes) {
       deckEdited = true;
       selected.push(target.value);
       showPanel();
-      (panel.querySelector("[data-deck-option]:enabled") ?? panel.querySelector("[data-best-deck]"))?.focus();
+      if (!tour.refresh()) (panel.querySelector("[data-deck-option]:enabled") ?? panel.querySelector("[data-best-deck]"))?.focus();
     }
   });
 
@@ -951,6 +962,7 @@ export function mountCards(main, user, params, dishes) {
   load();
   return () => {
     listeners.abort();
+    tour.dispose();
     panelTransition?.cancel();
     activity?.close();
     clearInterval(timer);

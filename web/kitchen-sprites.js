@@ -59,6 +59,6 @@ export function recipeDishSprite(id, title, recipe) {
 }
 
 export function pantryTile(name, index) {
-  return `<button class="cook-pantry-tile" data-free-ingredient="${index}" type="button"
+  return `<button class="cook-pantry-tile" data-counter-grab="ingredient" data-free-ingredient="${index}" type="button"
     aria-label="放入${esc(name)}">${foodSprite(name)}<span>${esc(name)}</span></button>`;
 }

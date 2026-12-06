@@ -1,20 +1,21 @@
 import { animateEntrance, esc, uuid } from "./common.js";
 import { showExplorationResult } from "./exploration-result.js";
-import { createKitchenTable } from "./kitchen-table.js";
-import { pantryTile, recipeDishSprite, toolSprite } from "./kitchen-sprites.js";
+import { bindCounterDrag } from "./kitchen-counter-drag.js";
+import { foodSprite, pantryTile, recipeDishSprite, toolSprite } from "./kitchen-sprites.js";
 import { mountKitchenShop } from "./kitchen-shop.js";
-import { methodFor, stationNames, usesHeat } from "./workshop-tools.js";
+import { stationNames, usesHeat } from "./workshop-tools.js";
 
 const extraActions = {
-  basket: ["boil"], board: ["cut", "mix"], bowl: ["mix"], claypot: ["simmer", "mix"],
+  basket: ["boil"], board: ["cut", "mix"], bowl: ["mix"], claypot: ["simmer"],
   copperpot: ["boil", "simmer"], griddle: ["flip"], grill: ["bake", "flip"], mixbowl: ["mix", "knead"],
-  oven: ["bake"], plate: ["mix"], saucepot: ["boil", "simmer"], skillet: ["fry", "flip"],
-  steamer: ["steam"], stockpot: ["boil", "simmer", "mix"], wok: ["fry", "mix", "flip"],
+  oven: ["bake"], saucepot: ["boil", "simmer"], skillet: ["fry", "flip"],
+  steamer: ["steam"], stockpot: ["boil", "simmer"], wok: ["flip", "fry", "mix"],
 };
 const actionNames = {
-  bake: "烤", boil: "煮", brush: "刷", cut: "切", dry: "摊晾", filter: "过滤",
-  flip: "翻动", fry: "煎炸", grind: "磨", knead: "揉", mix: "拌", pound: "捶打",
-  pour: "倒入", press: "压制", pull: "拉伸", put: "装入", roll: "擀", shake: "抖散", simmer: "炖煮", steam: "蒸", wrap: "包裹",
+  bake: "烤", boil: "煮", brush: "刷", cut: "切配", dry: "摊晾", filter: "过滤",
+  flip: "翻炒", fry: "煎炸", grind: "磨", knead: "揉", mix: "拌", pound: "捶打",
+  pour: "淋入", press: "压制", pull: "拉伸", put: "装入", roll: "擀", shake: "抖散",
+  simmer: "炖煮", steam: "蒸", wrap: "包裹",
 };
 
 export function mountFreeKitchen(stage, dishId, recipe, { title, user, business = false } = {}) {
@@ -22,362 +23,368 @@ export function mountFreeKitchen(stage, dishId, recipe, { title, user, business 
   const tools = [...new Set(["board", ...steps.map(step => step.tool), "wok", "stockpot", "bowl", "plate"])];
   const pantry = [...new Set([...recipe.amounts.map(item => item.name), ...steps.flatMap(step => step.ingredients)])];
   const stations = new Map(tools.map(tool => {
-    const actions = [...new Set([...steps.filter(step => step.tool === tool).map(step => step.action),
-      ...(extraActions[tool] ?? [])])].filter(action => action !== "put");
-    return [tool, { portions: new Map(), actions, action: actions[0], heat: 0, job: undefined }];
+    const actions = [...new Set([...steps.filter(step => step.tool === tool).map(step => step.action), ...(extraActions[tool] ?? [])])]
+      .filter(action => action !== "put");
+    return [tool, { portions: [], actions, action: actions[0], heat: 0, job: undefined }];
   }));
-  const amounts = Object.fromEntries(recipe.amounts.map(item => [item.id, 0]));
   const completed = [];
+  const cookerTools = tools.filter(tool => !["board", "plate"].includes(tool));
+  const defaultCooker = cookerTools.find(tool => stations.get(tool).actions.some(action => usesHeat({ action, tool }))) ?? cookerTools[0];
   const events = new AbortController();
+  const { signal } = events;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let selected = "board";
+  let cooker = defaultCooker;
+  let portionId = 0;
+  let carried = false;
   let feedbackRequest;
-  let served;
-  let tool = tools[0];
-  let scene;
   let shop;
-  let selectedAmount = recipe.amounts[0];
+  let guest = 0;
 
-  stage.classList.add("game-immersive", "free-kitchen");
-  stage.innerHTML = `<div class="kitchen-guide">
-      <div><h2 tabindex="-1">${business ? "工坊营业" : "自由厨房"}</h2><p>点按或拖入食材。在台面点按或划动处理，做好后拖到盘里。</p></div>
-      <details class="free-recipe-tip"><summary>做法提示</summary>
-        <div class="cook-tip-content">
-          <p>点按或拖入食材。划动台面处理，拖到另一张工作台换台，点盘子装盘。</p>
-          <ul>${recipe.amounts.map(item => `<li>${esc(item.name)} ${esc(item.target)} ${esc(item.unit ?? "克")}</li>`).join("")}</ul>
-          <ol>${steps.map(step => `<li>${esc(step.name)} · ${esc(stationNames[step.tool])}</li>`).join("")}</ol>
-        </div>
-      </details>
-    </div>
-    <div class="free-stations" role="group" aria-label="切换工作台">
-      ${[...tools, "scale"].map(key => `<button class="cook-station-tile" type="button" data-free-tool="${key}">
-        ${toolSprite(key)}<span>${esc(stationNames[key] ?? "称量台")}</span><small data-station-count hidden></small></button>`).join("")}
-    </div>
-    <div class="cook-workbench">
-    <div class="kitchen-view">
-      <span class="kitchen-station"></span>
-      <output class="kitchen-counter"></output>
-      <button class="cook-heat-toggle" type="button" data-free-action="heat" aria-pressed="false" hidden>开中火</button>
-      <div class="free-station-controls" data-free-controls></div>
-      <p class="kitchen-status small" data-free-status role="status"></p>
-    </div>
-    <aside class="cook-side">
-      ${business ? '<section class="kitchen-shop" data-kitchen-shop aria-label="工坊营业"></section>' : ""}
-      <section class="free-pantry" data-free-pantry aria-labelledby="free-pantry-title">
-        <h3 id="free-pantry-title">食材架</h3>
-        <div class="cook-pantry-grid">${pantry.map(pantryTile).join("")}</div>
-      </section>
-      ${business ? "" : `<div class="free-service" data-cook-served hidden>
-        <div class="cook-served" data-cook-art></div>
-        <button class="button" type="button" data-free-action="feedback" hidden>查看参考反馈</button>
-        <button class="button" type="button" data-free-action="restart" hidden>再做一轮</button>
-      </div>`}
-    </aside></div>
-    <dialog class="action-dialog cook-feedback" aria-label="出餐参考反馈">
-      <form method="dialog"><button class="button">返回厨房</button></form>
-      <section class="exploration-result" tabindex="-1" hidden></section>
-    </dialog>`;
+  const zone = key => `<section class="counter-zone" data-counter-zone="${key}">
+    <strong class="counter-zone-label" data-counter-label></strong>
+    <button class="counter-surface" type="button" data-counter-grab="station">
+      <span class="counter-tool-art"></span><span class="counter-food"></span>
+      <span class="counter-vapor" aria-hidden="true"></span>
+    </button>
+    <span class="counter-zone-hint" data-counter-hint></span>
+    ${key === "cooker" ? `<button class="counter-dial" type="button" data-counter-heat aria-label="调节火候" hidden>
+       <span class="counter-dial-face" aria-hidden="true"></span><span data-counter-heat-text></span></button>` : ""}
+    ${key === "plate" ? '<span class="counter-plate-tag">拖成品盘给顾客</span>' : ""}
+  </section>`;
 
+  stage.classList.add("game-immersive", "counter-kitchen");
+  stage.innerHTML = `<div class="counter-game">
+    <div class="counter-room">
+      <div class="counter-tickets">${business ? '<div class="kitchen-shop counter-shop" data-kitchen-shop></div>' :
+        `<div class="counter-practice-ticket"><strong>${esc(title)}</strong>
+          <small>食材入盘后，整盘拖给顾客</small></div>`}</div>
+      <div class="counter-queue" aria-hidden="true">
+        <span class="counter-guest-art counter-waiter" data-counter-waiter></span>
+        <span class="counter-guest-art counter-waiter" data-counter-waiter></span>
+      </div>
+      <button class="counter-window" type="button" data-counter-target="serve" aria-label="出餐窗口">
+        <span class="counter-guest-art" data-counter-customer></span>
+        <span class="counter-window-label">出餐窗口</span>
+      </button>
+    </div>
+    <div class="counter-worktop">
+      <div class="counter-workstations">
+        ${zone("board")} ${zone("cooker")} ${zone("plate")}
+      </div>
+      <div class="counter-tools" role="group" aria-label="切换用具">
+        ${cookerTools.map(tool => `<button class="counter-tool-switch" type="button" data-counter-tool="${tool}"
+          aria-label="${esc(stationNames[tool])}" title="${esc(stationNames[tool])}">${toolSprite(tool)}<span>${esc(stationNames[tool])}</span></button>`).join("")}
+        <div class="counter-methods" data-counter-methods></div>
+      </div>
+      <section class="counter-pantry" aria-label="取料架">${pantry.map(pantryTile).join("")}</section>
+    </div>
+    <footer class="counter-status-bar">
+      <output data-counter-status role="status">拖食材到砧板、锅或成品盘。</output>
+      <button class="counter-reference" type="button" data-counter-reference>菜谱</button>
+    </footer>
+  </div>
+  <dialog class="action-dialog cook-feedback" aria-label="出餐记录">
+    <form method="dialog"><button class="button" type="submit">返回厨房</button></form>
+    <div class="counter-served-art">${recipeDishSprite(dishId, title, recipe)}</div>
+    <section class="exploration-result" tabindex="-1" hidden></section>
+  </dialog>
+  <dialog class="action-dialog counter-recipe" aria-label="参照菜谱">
+    <form method="dialog"><button class="button" type="submit">返回厨房</button></form>
+    <h3>${esc(title)}</h3>
+    <p>${recipe.amounts.map(item => `${esc(item.name)} ${esc(item.target)} ${esc(item.unit ?? "克")}`).join(" · ")}</p>
+    <ol>${steps.map(step => `<li>${esc(step.name)} · ${esc(stationNames[step.tool])}</li>`).join("")}</ol>
+  </dialog>`;
   const query = selector => stage.querySelector(selector);
-  const view = query(".kitchen-view");
-  const controls = query("[data-free-controls]");
-  const status = query("[data-free-status]");
-  const result = query(".exploration-result");
-  const station = () => stations.get(tool);
+  const zones = Object.fromEntries([...stage.querySelectorAll("[data-counter-zone]")].map(el => [el.dataset.counterZone, el]));
+  const status = query("[data-counter-status]");
+  const pass = query(".counter-window");
+  const recipeDialog = query(".counter-recipe");
+  const feedbackDialog = query(".cook-feedback");
+  const heatDial = query("[data-counter-heat]");
+  const methods = query("[data-counter-methods]");
+  const methodLabels = ["关火", "小火", "中火", "大火"];
+
   const say = message => { status.textContent = message; };
-  const portionCount = groups => [...groups.values()].reduce((sum, count) => sum + count, 0);
+  const keysOnCounter = () => ["board", cooker, "plate"];
+  const plate = () => stations.get("plate").portions;
+  const heatAllowed = tool => stations.get(tool).actions.some(action => usesHeat({ action, tool }));
+  const canEdit = tool => tool !== "plate" || !shop?.isSelling();
 
-  function addPortions(portions, name, action, count) {
-    const groups = portions.get(name) ?? new Map();
-    groups.set(action, (groups.get(action) ?? 0) + count);
-    portions.set(name, groups);
-  }
-
-  function record(action, key = tool) {
-    const step = steps.find(entry => entry.tool === key && entry.action === action &&
-      !completed.includes(entry.id) && entry.ingredients.every(name => stations.get(key).portions.has(name)));
-    if (step) completed.push(step.id);
-  }
-
-  function availableHeat(key) {
-    return stations.get(key).actions.some(action => usesHeat({ tool: key, action }));
-  }
-
-  function displayStock(enter = false) {
-    const portions = station()?.portions;
-    query(".kitchen-counter").textContent = portions ?
-      `${[...portions.values()].reduce((sum, groups) => sum + portionCount(groups), 0)} 份食材` :
-      `${selectedAmount.name} ${amounts[selectedAmount.id]} ${selectedAmount.unit ?? "克"}`;
-    if (portions) {
-      const groups = [...portions].flatMap(([name, byAction]) => [...byAction].map(([action, count]) => ({ name, action, count })));
-      const extras = groups.flatMap(entry => Array.from({ length: Math.min(entry.count - 1, 3) }, () => entry));
-      scene.setFood([...groups, ...extras], enter);
+  function paintGuests() {
+    const visible = [query("[data-counter-customer]"), ...stage.querySelectorAll("[data-counter-waiter]")];
+    for (const [offset, item] of visible.entries()) {
+      const index = (guest + offset) % 8;
+      item.style.setProperty("--guest-x", (index % 4) * 100 / 3 + "%");
+      item.style.setProperty("--guest-y", index < 4 ? "0%" : "100%");
     }
-    for (const button of stage.querySelectorAll("[data-free-tool]")) {
-      const current = stations.get(button.dataset.freeTool);
-      const indicator = button.querySelector("[data-station-count]");
-      const count = current?.portions.size ?? 0;
-      indicator.hidden = !count;
-      indicator.textContent = current?.job ? "…" : count;
-    }
-    shop?.updatePlate();
-    scene.refreshTargets();
   }
 
-  function displayScene() {
-    const heatToggle = query('[data-free-action="heat"]');
-    heatToggle.hidden = tool === "scale" || !availableHeat(tool);
-    if (tool === "scale") {
-      view.dataset.phase = "amount";
-      delete view.dataset.tool;
-      delete view.dataset.heating;
-      view.classList.remove("cook-processing");
-      scene.configure("amount", "", false);
-      scene?.setSample(selectedAmount.name, amounts[selectedAmount.id]);
-      return;
+  function paintFood(portions, interactive = true) {
+    const visible = portions.slice(-8);
+    return visible.map((piece, index) => `<span class="counter-piece" data-preparation="${esc(piece.action)}"
+      ${interactive ? `data-counter-grab="portion" data-portion="${piece.id}" title="${esc(piece.name)}"` : ""}
+      style="--piece:${index}">${foodSprite(piece.name)}</span>`).join("");
+  }
+
+  function displayZone(zoneElement, tool) {
+    const state = stations.get(tool);
+    const face = zoneElement.querySelector(".counter-surface");
+    zoneElement.dataset.counterTarget = tool;
+    zoneElement.dataset.current = String(selected === tool);
+    zoneElement.toggleAttribute("data-cooking", Boolean(state.job));
+    zoneElement.querySelector("[data-counter-label]").textContent = tool === "plate" ? "成品盘" : stationNames[tool];
+    face.dataset.counterToolKey = tool;
+    face.setAttribute("aria-label", tool === "plate" ? "成品盘，拖到出餐窗口" : stationNames[tool] + "，点按处理");
+    if (face.dataset.paint !== tool) {
+      face.querySelector(".counter-tool-art").innerHTML = toolSprite(tool);
+      face.dataset.paint = tool;
     }
-    view.dataset.phase = "work";
-    view.dataset.tool = tool;
-    if (availableHeat(tool)) view.dataset.heating = station().heat ? "on" : "off";
-    else delete view.dataset.heating;
-    heatToggle.setAttribute("aria-pressed", String(Boolean(station().heat)));
-    heatToggle.textContent = heatName(station().heat);
-    scene.configure("events", tool, Boolean(station().action));
-    view.classList.toggle("cook-processing", Boolean(station().job));
+    const art = face.querySelector(".counter-food");
+    const food = paintFood(state.portions);
+    if (art.dataset.food !== food) {
+      art.innerHTML = food;
+      art.dataset.food = food;
+    }
+    const hint = tool === "plate" ? (state.portions.length ? "已装盘" : "食材放这里") :
+      state.job ? actionNames[state.job.action] + "中…" : state.portions.length ? state.portions.length + " 份" : "拖入食材";
+    zoneElement.querySelector("[data-counter-hint]").textContent = hint;
+  }
+
+  function updateWindow() {
+    pass.toggleAttribute("data-plate-ready", plate().length > 0);
+    pass.toggleAttribute("data-carried", carried);
+    pass.toggleAttribute("data-accepted", plate().length > 0 && (!shop || shop.canSell()));
   }
 
   function render() {
-    for (const button of stage.querySelectorAll("[data-free-tool]")) {
-      button.setAttribute("aria-pressed", String(button.dataset.freeTool === tool));
+    displayZone(zones.board, "board");
+    displayZone(zones.cooker, cooker);
+    displayZone(zones.plate, "plate");
+    for (const button of stage.querySelectorAll("[data-counter-tool]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.counterTool === cooker));
     }
-    query(".kitchen-station").textContent = tool === "scale" ? "电子秤" : stationNames[tool];
-    query("[data-free-pantry]").hidden = tool === "scale";
-    if (tool === "scale") {
-      controls.innerHTML = `<label>原料<select class="input" data-free-weigh>
-        ${recipe.amounts.map(item => `<option value="${esc(item.id)}" ${selectedAmount.id === item.id ? "selected" : ""}>${esc(item.name)}</option>`).join("")}
-      </select></label>
-      <label>用量（${esc(selectedAmount.unit ?? "克")}）<input type="number" class="input" data-free-amount
-        min="0" max="${selectedAmount.max}" step="1" value="${amounts[selectedAmount.id]}"></label>`;
-    } else {
-      const { actions, action } = station();
-      controls.innerHTML = actions.length > 1 ? `<fieldset aria-label="处理方式">
-        ${actions.map(key => `<button class="button" type="button" data-free-method="${key}" aria-pressed="${action === key}">${actionNames[key]}</button>`).join("")}
-        </fieldset>` : "";
+    const current = stations.get(cooker);
+    heatDial.hidden = !heatAllowed(cooker);
+    heatDial.dataset.level = current.heat;
+    heatDial.querySelector("[data-counter-heat-text]").textContent = methodLabels[current.heat];
+    heatDial.setAttribute("aria-label", "火候：" + methodLabels[current.heat] + "，轻点调节");
+    const variants = stations.get(selected).actions;
+    const markup = variants.length > 1 ? variants.map(action =>
+      `<button class="counter-method" type="button" data-counter-method="${action}" aria-pressed="${stations.get(selected).action === action}">${esc(actionNames[action])}</button>`).join("") : "";
+    if (methods.dataset.options !== markup) {
+      methods.innerHTML = markup;
+      methods.dataset.options = markup;
     }
-    displayScene();
-    displayStock();
+    shop?.updatePlate();
+    updateWindow();
   }
 
-  function useTool(next) {
-    if (tool === next) return;
-    tool = next;
-    render();
-    animateEntrance(controls, { distance: 4, duration: 180 });
+  function choose(tool) {
+    if (!["plate", "board"].includes(tool)) cooker = tool;
+    selected = tool;
+    carried = false;
   }
 
-  function add(index) {
+  function record(tool, action) {
+    const present = new Set(stations.get(tool).portions.map(piece => piece.name));
+    const step = steps.find(entry => entry.tool === tool && entry.action === action &&
+      !completed.includes(entry.id) && entry.ingredients.every(name => present.has(name)));
+    if (step) completed.push(step.id);
+  }
+
+  function add(index, tool) {
     const name = pantry[index];
-    const target = station();
-    if (!name || !target || (tool === "plate" && shop?.isSelling())) return;
-    addPortions(target.portions, name, "", 1);
-    record("put");
-    say(`已放入${name}。`);
-    displayStock(true);
+    const destination = stations.get(tool);
+    if (!name || !destination || !canEdit(tool)) return;
+    destination.portions.push({ id: ++portionId, name, action: "" });
+    record(tool, "put");
+    choose(tool);
+    say(tool === "plate" ? "已装盘，把整盘拖给顾客。" : name + "已放入" + stationNames[tool] + "。");
+    render();
+    const item = stage.querySelector('.counter-piece[data-portion="' + portionId + '"]');
+    animateEntrance(item, { distance: -10, duration: 180, opacity: .6 });
   }
 
-  function remove(piece) {
-    const target = station();
-    if (!target || (tool === "plate" && shop?.isSelling())) return;
-    const portions = target.portions;
-    if (piece) {
-      const { name, action } = piece;
-      const groups = portions.get(name);
-      const count = groups?.get(action);
-      if (!count) return;
-      if (count === 1) groups.delete(action);
-      else groups.set(action, count - 1);
-      if (!groups.size) portions.delete(name);
-    } else portions.clear();
-    if (!portions.size) {
-      stopJob(station());
-      view.classList.remove("cook-processing");
-    }
-    displayStock();
-    say(piece ? `已移出一份${piece.name}。` : "已清理台面。");
+  function stopJob(state) {
+    if (!state.job) return;
+    clearTimeout(state.job.timer);
+    state.job = undefined;
   }
 
-  function transfer(from, to) {
-    const source = stations.get(from)?.portions;
-    if (!source?.size || from === to || ([from, to].includes("plate") && shop?.isSelling())) return;
-    const destination = stations.get(to).portions;
-    for (const [name, groups] of source) {
-      for (const [action, count] of groups) addPortions(destination, name, action, count);
-    }
-    stopJob(stations.get(from));
-    source.clear();
-    useTool(to);
-    record("put");
-    say(`食材已转到${stationNames[to]}。`);
-  }
-
-  function stopJob(target) {
-    clearTimeout(target.job);
-    target.job = undefined;
-  }
-
-  function perform() {
-    const target = station();
-    const action = target?.action;
-    if (!action || target.job || (tool === "plate" && shop?.isSelling())) return;
-    if (!target.portions.size) {
-      say("先从食材架取料。");
+  function process(tool) {
+    choose(tool);
+    const state = stations.get(tool);
+    const action = state.action;
+    if (tool === "plate") {
+      say(plate().length ? "端起整盘，拖到顾客面前。" : "把食材拖到这里装盘。");
+      render();
       return;
     }
-    const key = tool;
-    const heated = usesHeat({ tool: key, action });
-    if (heated && !target.heat) {
-      say("工作台还没加热。调节火候后可以继续处理食材。");
+    if (!state.portions.length || !action || state.job) {
+      if (!state.portions.length) say("先从食材架拖入食材。");
+      render();
       return;
     }
-    scene?.perform(action);
+    const hot = usesHeat({ tool, action });
+    if (hot && !state.heat) {
+      state.heat = 2;
+      say("已开中火，正在" + actionNames[action] + "。");
+    } else say(hot ? actionNames[action] + "中，可以继续在旁边备料。" : "已" + actionNames[action] + "。");
     function finish() {
-      target.job = undefined;
-      for (const [name, groups] of target.portions) target.portions.set(name, new Map([[action, portionCount(groups)]]));
-      record(action, key);
-      if (key === tool) {
-        view.classList.remove("cook-processing");
-        say(`${actionNames[action]}好了。`);
-      }
-      displayStock();
+      state.job = undefined;
+      for (const piece of state.portions) piece.action = action;
+      record(tool, action);
+      if (hot) say(stationNames[tool] + "里的食材已" + actionNames[action] + "，可以装盘。");
+      render();
     }
-    if (heated) {
-      target.job = setTimeout(finish, 1500 - target.heat * 250);
-      view.classList.add("cook-processing");
-      say(`正在${actionNames[action]}。可以继续到其他工作台备料。`);
-      displayStock();
+    if (hot) {
+      state.job = { action, timer: setTimeout(finish, 1450 - state.heat * 250) };
+      render();
     } else finish();
+    const work = tool === "board" ? zones.board : zones.cooker;
+    if (!motion.matches) work.querySelector(".counter-food").animate([
+      { transform: "none" }, { transform: action === "cut" ? "scale(.94)" : "translateY(-14%) rotate(-8deg)" }, { transform: "none" },
+    ], { duration: 235, easing: "ease-out" });
+  }
+
+  function move(source, destination, id) {
+    const from = stations.get(source);
+    const to = stations.get(destination);
+    if (source === destination) {
+      process(source);
+      return;
+    }
+    if (!from || !to || !canEdit(source) || !canEdit(destination)) return;
+    const pieces = id ? from.portions.filter(item => item.id === id) : from.portions;
+    if (!pieces.length) return;
+    from.portions = id ? from.portions.filter(item => item.id !== id) : [];
+    if (!from.portions.length) stopJob(from);
+    to.portions.push(...pieces);
+    record(destination, "put");
+    choose(destination);
+    say(destination === "plate" ? "已装盘，把整盘拖到顾客面前。" : "已移到" + stationNames[destination] + "。");
+    render();
   }
 
   function serve() {
-    const source = station()?.portions.size ? tool : tools.find(key => stations.get(key).portions.size);
-    if (!source) return;
-    if (source !== "plate") transfer(source, "plate");
-    else useTool("plate");
-    feedbackRequest?.abort();
-    result.hidden = true;
-    served = { attempt: uuid(), answers: { amounts: { ...amounts }, steps: [...completed] } };
-    say("已出餐。可以查看参考反馈，或继续调整这道菜。");
-    query("[data-cook-served]").hidden = false;
-    const preview = query("[data-cook-art]");
-    preview.innerHTML = `<div>${recipeDishSprite(dishId, title, recipe)}</div><span>成品参考 · ${esc(title)}</span>`;
-    query('[data-free-action="feedback"]').hidden = false;
-    query('[data-free-action="restart"]').hidden = false;
-  }
-
-  function interact(action, target) {
-    if (action.startsWith("ingredient:")) add(Number(action.slice(11)));
-    else if (["station", "gesture"].includes(action)) perform();
-    else if (action === "plate") {
-      if (tool !== "plate") transfer(tool, "plate");
-      else if (shop) shop.sell();
-      else serve();
-    } else if (action === "handoff") transfer(tool, target);
-    else if (action === "waste") remove(target);
-    else if (action === "heat") setHeat((station().heat + 1) % 4);
-    else if (action === "feedback" && served) {
-      feedbackRequest?.abort();
-      feedbackRequest = new AbortController();
-      showExplorationResult(result, recipe, dishId, served.attempt, served.answers, feedbackRequest.signal);
-      if (!result.parentElement.open) result.parentElement.showModal();
-      animateEntrance(result);
-      result.focus();
-    } else if (action === "restart") reset();
-  }
-
-  const heatName = heat => ["火候 · 关", "火候 · 小", "火候 · 中", "火候 · 大"][heat];
-
-  function reset() {
-    feedbackRequest?.abort();
-    served = undefined;
-    for (const state of stations.values()) {
-      stopJob(state);
-      state.portions.clear();
-      state.heat = 0;
-      state.action = state.actions[0];
+    carried = false;
+    if (!plate().length) {
+      say("先把做好的食材放进成品盘，再把盘子拖给顾客。");
+      updateWindow();
+      return;
     }
-    for (const id of Object.keys(amounts)) amounts[id] = 0;
-    completed.length = 0;
-    tool = tools[0];
-    selectedAmount = recipe.amounts[0];
-    result.hidden = true;
-    for (const control of stage.querySelectorAll('[data-free-action="feedback"], [data-free-action="restart"], [data-cook-served]')) control.hidden = true;
+    if (shop) {
+      shop.deliver();
+      updateWindow();
+      return;
+    }
+    const amounts = Object.fromEntries(recipe.amounts.map(item => {
+      const count = plate().filter(piece => piece.name === item.name).length;
+      return [item.id, Math.min(item.max, count * Math.max(1, Math.round(item.target / 4)))];
+    }));
+    const answers = { amounts, steps: completed.splice(0) };
+    stations.get("plate").portions = [];
+    choose("board");
+    guest++;
+    paintGuests();
+    say("顾客已经收到了，正在保存这道菜。");
     render();
-    say("已开始新一轮。");
+    feedbackRequest?.abort();
+    feedbackRequest = new AbortController();
+    const result = feedbackDialog.querySelector(".exploration-result");
+    showExplorationResult(result, recipe, dishId, uuid(), answers, feedbackRequest.signal);
+    if (!feedbackDialog.open) feedbackDialog.showModal();
+    result.focus({ preventScroll: true });
   }
 
-  function setHeat(heat) {
-    station().heat = heat;
-    const toggle = query('[data-free-action="heat"]');
-    toggle.setAttribute("aria-pressed", String(Boolean(heat)));
-    toggle.textContent = heatName(heat);
-    view.dataset.heating = heat ? "on" : "off";
-    if (!heat) {
-      stopJob(station());
-      view.classList.remove("cook-processing");
-      displayStock();
-    }
-  }
+  bindCounterDrag(stage, {
+    signal,
+    onDragStart(source) {
+      if (source.dataset.freeIngredient !== undefined) return foodSprite(pantry[Number(source.dataset.freeIngredient)]);
+      const tool = source.closest("[data-counter-target]")?.dataset.counterTarget;
+      if (!stations.has(tool) || !canEdit(tool)) return "";
+      const portions = stations.get(tool).portions;
+      if (tool === "plate" && portions.length) {
+        return `<div class="counter-ghost-plate">${toolSprite("plate")}<span class="counter-food">${paintFood(portions, false)}</span></div>`;
+      }
+      const piece = portions.find(item => item.id === Number(source.dataset.portion));
+      return piece ? foodSprite(piece.name) : toolSprite(tool);
+    },
+    onDrop(source, from, target) {
+      if (!target) return;
+      const ingredient = source.dataset.freeIngredient;
+      if (target === "serve") {
+        if (from === "plate") serve();
+        else say("先装盘，再把整盘拖给顾客。");
+      } else if (ingredient !== undefined) add(Number(ingredient), target);
+      else if (from) move(from, target, Number(source.dataset.portion));
+    },
+  });
 
   stage.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) return;
-    const { freeAction, freeTool, freeIngredient, freeMethod } = button.dataset;
-    if (freeTool && event.shiftKey && freeTool !== "scale") transfer(tool, freeTool);
-    else if (freeTool) useTool(freeTool);
-    else if (freeIngredient !== undefined) add(Number(freeIngredient));
-    else if (freeMethod) {
-      station().action = freeMethod;
-      for (const control of controls.querySelectorAll("[data-free-method]")) control.setAttribute("aria-pressed", String(control === button));
-      say(methodFor({ action: freeMethod, tool })?.hint ?? actionNames[freeMethod]);
-    }
-    else if (freeAction) interact(freeAction);
-  }, { signal: events.signal });
-  stage.addEventListener("change", event => {
-    if (event.target.matches("[data-free-weigh]")) {
-      selectedAmount = recipe.amounts.find(item => item.id === event.target.value);
+    const { freeIngredient, counterTool, counterToolKey, counterMethod } = button.dataset;
+    if (freeIngredient !== undefined) add(Number(freeIngredient), selected);
+    else if (counterTool) { choose(counterTool); render(); }
+    else if (counterToolKey) process(counterToolKey);
+    else if (counterMethod) { stations.get(selected).action = counterMethod; render(); }
+    else if (button === heatDial) {
+      choose(cooker);
+      const state = stations.get(cooker);
+      state.heat = [2, 0, 3, 1][state.heat];
+      if (!state.heat) stopJob(state);
+      say(methodLabels[state.heat] + "。");
       render();
-      query("[data-free-weigh]").focus();
+    } else if (button.hasAttribute("data-counter-reference")) recipeDialog.showModal();
+    else if (button === pass) say(plate().length ? "拖成品盘到这里出餐。" : "等装好盘再给顾客。");
+  }, { signal });
+  stage.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    if (event.target.dataset.counterToolKey === "plate" && plate().length) {
+      event.preventDefault();
+      carried = true;
+      updateWindow();
+      pass.focus();
+      say("已端起成品盘。按确认键给顾客。");
+    } else if (event.target === pass && carried) {
+      event.preventDefault();
+      serve();
     }
-  }, { signal: events.signal });
-  stage.addEventListener("input", event => {
-    if (!event.target.matches("[data-free-amount]") || !event.target.validity.valid) return;
-    amounts[selectedAmount.id] = event.target.valueAsNumber || 0;
-    scene?.setSample(selectedAmount.name, amounts[selectedAmount.id]);
-    displayStock();
-  }, { signal: events.signal });
-  scene = createKitchenTable(view, interact, { transfer: true, sell: business, canDeliver: () => !shop || shop.canSell() });
+  }, { signal });
+
+  paintGuests();
   if (business) shop = mountKitchenShop(query("[data-kitchen-shop]"), {
-    dishId, title, recipe, user, methods: actionNames, onStart: reset,
-    readPlate: () => [...stations.get("plate").portions].flatMap(([name, groups]) =>
-      [...groups.keys()].map(action => [name, action])),
-    onStation(order) {
-      stations.get(order.tool).action = order.action;
-      tool = order.tool;
+    dishId, title, recipe, user, methods: actionNames,
+    onStart() {
+      for (const state of stations.values()) {
+        state.portions = [];
+        state.heat = 0;
+        stopJob(state);
+      }
       render();
-      view.querySelector("[data-cook-target]").focus();
     },
+    readPlate: () => plate().map(piece => [piece.name, piece.action]),
+    onStation(order) { if (order && stations.has(order.tool)) { choose(order.tool); render(); } },
     onPaid() {
-      stations.get("plate").portions.clear();
-      displayStock();
+      stations.get("plate").portions = [];
+      choose("board");
+      guest++;
+      paintGuests();
+      say("已把菜交给顾客。");
+      render();
     },
-    onUpdate() { scene.refreshTargets(); },
+    onUpdate: updateWindow,
   });
   render();
-  query("h2").focus({ preventScroll: true });
   return () => {
     events.abort();
     feedbackRequest?.abort();
     for (const state of stations.values()) stopJob(state);
     shop?.dispose();
-    scene?.dispose();
-    stage.classList.remove("game-immersive", "free-kitchen");
+    if (feedbackDialog.open) feedbackDialog.close();
+    if (recipeDialog.open) recipeDialog.close();
+    stage.classList.remove("game-immersive", "counter-kitchen");
   };
 }

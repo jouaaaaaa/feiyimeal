@@ -54,7 +54,7 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
     if (open()) {
       const hint = orderHost.querySelector("[data-plate-status]");
       const missing = missingIngredients();
-      if (hint) hint.textContent = missing.length ? `待装盘：${missing.join("、")}` : "轻点出餐台出售成品";
+      if (hint) hint.textContent = missing.length ? `待装盘：${missing.join("、")}` : "整盘拖给顾客即可出售";
     }
     onUpdate();
   }
@@ -76,7 +76,6 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
         <div class="shop-order-food">${order.ingredients.map(name => `<span>${foodSprite(name)}${esc(name)}</span>`).join("")}</div>
         <p class="small" data-plate-status></p>
       </div>
-      ${order.action === "put" ? "" : '<button class="button" type="button" data-shop="station">前往工作台</button>'}
     </article>` : "";
     updatePlate();
   }
@@ -108,7 +107,8 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
         if (signal.aborted) return;
         deadline = performance.now() + shift.remaining * 1000;
         onStart();
-        status.textContent = "开始营业，完成订单后装盘出售。";
+        status.textContent = "营业开始，做好后把整盘拖给顾客。";
+        onStation(current());
       } else {
         const order = current();
         const plate = readPlate().filter(([name, method]) => order.ingredients.includes(name) && (order.action === "put" || method === order.action));
@@ -118,6 +118,7 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
         shift = result.shift;
         deadline = Math.min(deadline, performance.now() + shift.remaining * 1000);
         onPaid();
+        if (open()) onStation(current());
         const reward = result.credited ? `积分 +${result.credited}，余额 ${shift.balance}` : "今日积分兑换额度已满";
         status.textContent = `已售出。营业额 ${shift.revenue}，${reward}。`;
       }
@@ -133,7 +134,6 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
   host.addEventListener("click", event => {
     const action = event.target.closest("[data-shop]")?.dataset.shop;
     if (action === "rank") return showBoard();
-    if (action === "station") return onStation(current());
     if (action === "start" && user) return transact("start");
   }, { signal });
 
@@ -147,7 +147,13 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
   }, 150);
   render();
   return {
-    updatePlate, canSell, sell: () => transact("sell"), isSelling: () => selling,
+    updatePlate, canSell, isSelling: () => selling,
+    deliver() {
+      if (busy) return;
+      if (!open()) status.textContent = "先开门营业，顾客才会下单。";
+      else if (missingIngredients().length) status.textContent = "这张订单还差：" + missingIngredients().join("、");
+      else return transact("sell");
+    },
     dispose() {
       events.abort();
       clearInterval(timer);

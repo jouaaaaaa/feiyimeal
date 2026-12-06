@@ -603,7 +603,7 @@ function cook(item, recipe, id) {
           <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}自由下厨</strong>
           <span class="kitchen-mode-badge">开放工作台</span>
         </div>
-        <span>自由取料、切配、调火和装盘，想看做法时再打开菜谱。</span>
+        <span>在同一张台面备料、烹饪和装盘，把成品拖给顾客。</span>
       </button>
       <button class="button kitchen-mode" type="button" data-mode="guided" aria-pressed="false">
         <div class="kitchen-mode-head">

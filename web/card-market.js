@@ -4,7 +4,7 @@ import { api, displayDate, esc, toast } from "./common.js";
 const stockPageSize = 12;
 const grades = ["B", "A", "S"];
 
-export function mountCardBuyback(host, { cards, cardButton, profile: initialProfile, economy, initialOrders, charge, onProfile, readProfile }) {
+export function mountCardBuyback(host, { cards, cardButton, profile: initialProfile, economy, initialOrders, initialSort = "grade", charge, onProfile, readProfile }) {
   host.innerHTML = `<section class="panel taste-section taste-buyback">
     <div class="taste-section-head"><div><h2>卡牌回收</h2><p class="small muted">出售后寻味积分立即到账。</p></div>
       ${initialProfile ? '<div class="taste-buyback-value"><span class="small muted">可出售估值</span><strong data-buyback-value></strong></div>' : ""}</div>
@@ -39,6 +39,7 @@ export function mountCardBuyback(host, { cards, cardButton, profile: initialProf
   const amount = host.querySelector("[data-sale-amount]");
   const search = host.querySelector("[data-stock-search]");
   const sort = host.querySelector("[data-stock-sort]");
+  sort.value = initialSort;
   const stockList = host.querySelector("[data-stock-list]");
   const stockGrades = host.querySelector("[data-stock-grades]");
   const status = host.querySelector("[data-sale-status]");
@@ -210,7 +211,7 @@ export function mountCardBuyback(host, { cards, cardButton, profile: initialProf
 }
 
 
-export function mountCardLeaderboard(host, initialBoard) {
+export function mountCardLeaderboard(host, initialBoard, withGuide = false) {
   host.innerHTML = `<section class="panel taste-section">
     <div class="taste-section-head"><div><h2>排行榜</h2><p class="small muted">查看本周 PK 战绩和卡牌收藏进度。</p></div></div>
     <div class="taste-battle-modes" role="group" aria-label="排行类型">
@@ -218,6 +219,7 @@ export function mountCardLeaderboard(host, initialBoard) {
       <button class="button" type="button" data-rank-view="collection" aria-pressed="false">收藏排行</button>
     </div>
     <div data-rank-results aria-live="polite"></div>
+    ${withGuide ? '<div class="taste-guide-finish"><button class="button primary" type="button" data-guide-action="finish" hidden>完成指引</button></div>' : ""}
   </section>`;
   const results = host.querySelector("[data-rank-results]");
   let mode = "battle";
@@ -226,6 +228,7 @@ export function mountCardLeaderboard(host, initialBoard) {
 
   function render() {
     if (!data) return;
+    results.setAttribute("data-rank-loaded", "");
     const pk = mode === "battle";
     const rows = data[mode];
     const description = pk ?
