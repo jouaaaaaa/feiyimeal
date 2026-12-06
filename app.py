@@ -23,7 +23,6 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import catalog_admin as admin_catalog
 import community
-import kitchen_business
 from community import RequestError
 from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score, score_exploration, score_workshop
 
@@ -108,7 +107,7 @@ def initialize():
     DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     with database() as db:
         db.execute("PRAGMA journal_mode=WAL")
-        db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + community.CARD_SCHEMA + kitchen_business.SCHEMA)
+        db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + community.CARD_SCHEMA + community.KITCHEN_SCHEMA)
         db.execute("BEGIN IMMEDIATE")
         community.migrate_accounts(db)
         community.return_card_listings(db)
@@ -522,7 +521,7 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/kitchen/leaderboard":
             with database() as db:
                 db.execute("BEGIN")
-                result = kitchen_business.leaderboard(db)
+                result = community.kitchen_leaderboard(db)
                 catalog = catalog_snapshot(db)
                 for row in result["rows"]:
                     recipe = catalog["workshop"].get(row["dish"], {})
@@ -592,9 +591,9 @@ class Handler(BaseHTTPRequestHandler):
                     recipe = catalog_snapshot(db, public=True)["workshop"].get(dish) if isinstance(dish, str) else None
                     if recipe is None:
                         raise RequestError(404, "找不到这个关卡")
-                    result = kitchen_business.start(db, user["id"], dish, recipe)
+                    result = community.start_kitchen_shift(db, user["id"], dish, recipe)
                 else:
-                    result = kitchen_business.sell(db, user["id"], body)
+                    result = community.sell_kitchen_order(db, user["id"], body)
             return self.json_response(result)
         review = re.fullmatch(r"/api/reviews/(dish|workshop)/([a-z0-9-]{1,60})", route)
         if review:
