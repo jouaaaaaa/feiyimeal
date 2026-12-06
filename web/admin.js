@@ -27,7 +27,10 @@ const commitButtons = create => `<div class="actions">
 </div>`;
 
 function dishFields(record = {}) {
-  const { position = [], ingredients = [], techniques = [] } = record;
+  const { position = [], ingredients = [], techniques = [], archive = {} } = record;
+  const people = (archive.people ?? []).map(({ name, ethnicity, url, detail }) =>
+    [name, ethnicity, url, detail].map(value => value ?? "").join("｜")).join("\n");
+  const references = (archive.references ?? []).map(({ title, url }) => `${title}｜${url}`).join("\n");
   return `<div class="admin-fields">
     ${input("name", "档案名称", record.name, "required maxlength=120")}
     ${input("category", "分类", record.category, "required maxlength=60")}
@@ -44,13 +47,43 @@ function dishFields(record = {}) {
   </div>
   ${area("summary", "简介", record.summary, "required maxlength=1500")}
   ${area("introduction", "详情介绍（选填）", record.introduction, "maxlength=3000")}
-  ${area("note", "技艺说明（选填）", record.note, "maxlength=2000")}`;
+  ${area("note", "技艺说明（选填）", record.note, "maxlength=2000")}
+  <details class="admin-rules">
+    <summary>项目概况、传承信息和相关资料</summary>
+    <div class="admin-fields">
+      ${input("archiveCategory", "名录类别", archive.category, "maxlength=60 placeholder=传统技艺")}
+      ${input("archiveDistribution", "分布区域", archive.distribution, "maxlength=500")}
+      ${area("archiveGroups", "涉及民族或社群（每行一项）", archive.ethnicGroups?.join("\n"))}
+      ${area("archiveModes", "传承类型（每行一项）", archive.modes?.join("\n"))}
+    </div>
+    ${area("archiveOverview", "项目概况", archive.overview, "maxlength=1500")}
+    ${area("archiveCraft", "制作技艺或习俗基本内容", archive.craft, "maxlength=2000")}
+    ${area("archiveCulture", "文化轶事与习俗", archive.culture, "maxlength=2000")}
+    ${area("archiveSteps", "详细工序（按顺序每行一步）", archive.steps?.join("\n"))}
+    ${area("archivePeople", "代表性传承人（每行姓名｜民族｜资料链接｜简介，姓名必填）", people)}
+    ${area("archiveReferences", "补充资料（每行名称｜链接）", references)}
+  </details>`;
 }
 
 function dishPayload(fields) {
-  const { longitude, latitude, ingredients, techniques, ...rest } = fields;
+  const { longitude, latitude, ingredients, techniques, archiveCategory, archiveDistribution,
+    archiveGroups, archiveModes, archiveOverview, archiveCraft, archiveCulture, archiveSteps,
+    archivePeople, archiveReferences, ...rest } = fields;
+  const columns = line => line.split("｜").map(cell => cell.trim());
+  const people = lines(archivePeople).map(line => {
+    const [name, ethnicity = "", url = "", detail = ""] = columns(line);
+    return { name, ethnicity, url, detail };
+  });
+  const references = lines(archiveReferences).map(line => {
+    const [title, url] = columns(line);
+    return { title, url: url ?? "" };
+  });
   return { ...rest, position: [Number(longitude), Number(latitude)],
-    ingredients: lines(ingredients), techniques: lines(techniques) };
+    ingredients: lines(ingredients), techniques: lines(techniques), archive: {
+      category: archiveCategory, distribution: archiveDistribution, ethnicGroups: lines(archiveGroups),
+      modes: lines(archiveModes), overview: archiveOverview, craft: archiveCraft, culture: archiveCulture,
+      steps: lines(archiveSteps), people, references,
+    } };
 }
 
 function workshopFields(record, dishes, create) {

@@ -26,8 +26,15 @@ def snapshot(db, dishes, workshops, public=False):
     items = {"dish": dishes.copy(), "workshop": workshops.copy()}
     hidden = {"dish": set(), "workshop": set()}
     for row in db.execute("SELECT kind, id, data, hidden FROM catalog_entries"):
+        entries = items[row["kind"]]
         if row["data"] is not None:
-            items[row["kind"]][row["id"]] = json.loads(row["data"])
+            record = json.loads(row["data"])
+            bundled = entries.get(row["id"], {})
+            if bundled and record.get("source") == bundled["source"]:
+                for key in ("registry", "archive"):
+                    if key in bundled:
+                        record.setdefault(key, bundled[key])
+            entries[row["id"]] = record
         if row["hidden"]:
             hidden[row["kind"]].add(row["id"])
     for item, recipe in items["workshop"].items():
@@ -75,6 +82,44 @@ def point(value, ranges, label):
     return value
 
 
+def archive_details(data):
+    if not isinstance(data, dict):
+        raise RequestError(400, "扩展档案格式无效")
+    record = {}
+    for key, label, maximum in (
+        ("category", "名录类别", 60), ("distribution", "分布区域", 500),
+        ("overview", "项目概况", 1500), ("craft", "传承基本内容", 2000), ("culture", "文化与风俗", 2000),
+    ):
+        value = field(data, key, label, maximum, optional=True)
+        if value:
+            record[key] = value
+    for key, label, maximum in (
+        ("ethnicGroups", "涉及民族或社群", 20), ("modes", "传承类型", 12), ("steps", "制作工序", 24),
+    ):
+        values = text_list(data.get(key, []), label, maximum, optional=True)
+        if values:
+            record[key] = values
+    for key, label, name_key, maximum in (("people", "代表性传承人", "name", 40),
+                                          ("references", "补充资料", "title", 12)):
+        rows = data.get(key, [])
+        if not isinstance(rows, list) or len(rows) > maximum or any(not isinstance(row, dict) for row in rows):
+            raise RequestError(400, f"{label}最多填写 {maximum} 项")
+        if rows:
+            record[key] = []
+        for row in rows:
+            entry = {name_key: field(row, name_key, label, 240)}
+            address = field(row, "url", "资料链接", 500, optional=key == "people")
+            if address:
+                entry["url"] = url(address)
+            if key == "people":
+                for name, title, size in (("ethnicity", "民族", 60), ("detail", "传承人介绍", 400)):
+                    value = field(row, name, title, size, optional=True)
+                    if value:
+                        entry[name] = value
+            record[key].append(entry)
+    return record
+
+
 def dish_details(item, data, original):
     record = dict(original or {}, id=item)
     for key, label, maximum in (
@@ -84,6 +129,8 @@ def dish_details(item, data, original):
     ):
         record[key] = field(data, key, label, maximum, optional=key == "note")
     record["introduction"] = field(data, "introduction", "详情介绍", 3000, optional=True)
+    if "archive" in data:
+        record["archive"] = archive_details(data["archive"])
     if record["level"] not in LEVELS:
         raise RequestError(400, "请选择有效的非遗级别")
     if record["level"] != (original or {}).get("level"):

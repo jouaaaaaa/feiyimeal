@@ -4,6 +4,7 @@ import { browserFavorites, mountAccount, refreshAccountFavorites } from "./accou
 import { mountAdmin } from "./admin.js";
 import { recipeIntroductions } from "./dish-introductions.js";
 import { archiveStories } from "./archive-stories.js";
+import { archiveSections } from "./archive-detail.js";
 import { closeDishImage, dishIllustration, dishImageCaption, dishMedia, openDishImage } from "./dish-images.js";
 import { recipeView } from "./recipe-view.js";
 import { mountReviews, ratingText, reviewPanel, reviewShortcut } from "./reviews.js";
@@ -201,41 +202,15 @@ function atlas(params) {
   apply();
 }
 
-function dishStory(story) {
-  if (!story) return "";
-  const entries = [
-    ["技艺看点", story.craft],
-    ["地方饮食", story.culture],
-    ["怎么吃", story.tasting],
-  ].filter(([, value]) => value);
-  return `<section class="panel detail-note dish-story" aria-labelledby="dish-story-title">
-    <h2 id="dish-story-title">${story.tasting ? "技艺与吃法" : story.culture ? "技艺与地方饮食" : "制作技艺"}</h2>
-    <div class="dish-story-grid">${entries.map(([label, value]) => `<div>
-      <h3>${label}</h3><p>${esc(value)}</p>
-    </div>`).join("")}</div>
-  </section>`;
-}
-
-function dishRegistration(item) {
-  const registry = item.registry;
-  const fields = [
-    ["项目编号", registry?.code ?? (registry?.number ? `自治区级第 ${registry.number} 项` : "")],
-    ["公布批次", registry?.batch], ["申报地区或单位", registry?.applicant], ["保护单位", registry?.protectionUnit],
-    ["核实状态", item.verified],
-  ].filter(([, value]) => value);
-  if (!fields.length) return "";
-  return `<dl class="dish-facts registry-facts">${fields.map(([label, value]) =>
-    `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`;
-}
-
 function detail(item) {
   const story = Object.hasOwn(archiveStories, item.id) ? archiveStories[item.id] : undefined;
   const artworkCaption = dishImageCaption(item);
   const recipes = new Map();
   // Prefer the contributed recipe when the original practice uses the same dish name.
   for (const row of [...(byDish.get(item.id) ?? [])].reverse()) {
-    const name = row[1].label ?? item.name;
-    if (!recipes.has(name)) recipes.set(name, row);
+    const [id, recipe] = row;
+    const name = recipe.label ?? item.name;
+    if (!recipes.has(name)) recipes.set(name, { id, name, recipe, summary: description(item, id) });
   }
   const node = (field, value) => `<a class="chip" href="#atlas?${field}=${encodeURIComponent(value)}">${esc(value)}</a>`;
   const chips = (field, values) => values.length ? values.map(value => node(field, value)).join("") :
@@ -249,10 +224,7 @@ function detail(item) {
       <section class="panel dish-profile">
         <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(item.category)}</span></div>
         <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}</div>
-        <h2>${story ? "风味与食材" : "项目介绍"}</h2>
-        <p class="dish-lead">${esc(item.introduction || story?.flavor || description(item))}</p>
-        ${story ? "" : archiveFacts(item)}
-        ${!story && item.note && item.note !== item.summary ? `<p class="dish-context">${esc(item.note)}</p>` : ""}
+        <p class="dish-lead">${esc(item.archive?.overview || item.introduction || story?.flavor || description(item))}</p>
         <div class="actions">
           <a class="button" href="#map/${esc(item.id)}">查看地域</a>
           <button class="button" type="button" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${favorites.has(item.id) ? "取消收藏" : "收藏档案"}</button>
@@ -260,20 +232,7 @@ function detail(item) {
         </div>
       </section>
     </div>
-    ${dishStory(story)}
-    ${recipes.size ? `<section class="panel detail-note" aria-labelledby="related-dishes-title">
-      <h2 id="related-dishes-title">参考菜谱</h2>
-      <ul class="dish-related">${[...recipes.entries()].map(([name, [id, recipe]]) => `<li>
-        <div><h3>${esc(name)}</h3><p>${esc(description(item, id))}</p>
-          ${!story ? `<p class="dish-practice-note">工坊演练 · ${esc(recipe.seasonings.map(({ name }) => name).join("、"))}</p>` : ""}</div>
-        <a class="button" href="#cook/${esc(id)}">看菜谱</a>
-      </li>`).join("")}</ul>
-    </section>` : ""}
-    <section class="panel detail-note dish-registration" aria-labelledby="registration-title">
-      <h2 id="registration-title">非遗档案</h2>
-      ${dishRegistration(item)}
-      <p class="source small"><a class="text-link" href="${esc(item.source)}" target="_blank" rel="noopener noreferrer">${esc(item.title)} ↗</a></p>
-    </section>
+    ${archiveSections(item, story, levelLabel(item), [...recipes.values()])}
     <section class="panel detail-note" aria-labelledby="graph-title">
       <h2 id="graph-title">关系图谱</h2><p class="small muted">选择节点，查看同一地域、类别、食材或技法的档案。</p>
       <div class="graph"><div class="graph-col">
@@ -286,6 +245,13 @@ function detail(item) {
     </section>
     ${reviewPanel("图谱评分与评论", catalog.ratings.dish[item.id])}
   </div>`;
+  main.querySelector(".archive-jumps").addEventListener("click", event => {
+    const jump = event.target.closest("[data-archive-jump]");
+    if (!jump) return;
+    const section = document.getElementById(jump.dataset.archiveJump);
+    section.querySelector("h2").focus({ preventScroll: true });
+    section.scrollIntoView({ behavior: reducedMotion.matches ? "instant" : "smooth", block: "start" });
+  });
   mountReviews(main.querySelector(".review-panel"), "dish", item.id, user, summary => { catalog.ratings.dish[item.id] = summary; });
 }
 

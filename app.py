@@ -29,6 +29,10 @@ from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score,
 ROOT = Path(__file__).resolve().parent
 WEB = (ROOT / "web").resolve()
 DISHES = json.loads((ROOT / "data/dishes.json").read_text(encoding="utf-8"))
+ARCHIVE_DETAILS = json.loads((ROOT / "data/archive-details.json").read_text(encoding="utf-8"))
+for dish in DISHES:
+    if dish["id"] in ARCHIVE_DETAILS:
+        dish["archive"] = ARCHIVE_DETAILS[dish["id"]]
 RECIPES = json.loads((ROOT / "data/recipes.json").read_text(encoding="utf-8"))
 RECIPES.update(json.loads((ROOT / "data/cookbook.json").read_text(encoding="utf-8")))
 for recipe_id, lesson in json.loads((ROOT / "data/lessons.json").read_text(encoding="utf-8")).items():
@@ -545,7 +549,7 @@ class Handler(BaseHTTPRequestHandler):
                 catalog = catalog_snapshot(db)
                 items = community.user_reviews(db, user["id"], catalog["dish"], catalog["workshop"])
             return self.json_response({"rows": items})
-        review = re.fullmatch(r"/api/reviews/(dish|workshop)/([a-z0-9-]{1,60})", route)
+        review = re.fullmatch(r"/api/reviews/(dish|workshop)/([A-Za-z0-9-]{1,60})", route)
         if review:
             return self.review(*review.groups(), query)
         if route.startswith("/api/admin/"):
@@ -596,7 +600,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     result = community.sell_kitchen_order(db, user["id"], body)
             return self.json_response(result)
-        review = re.fullmatch(r"/api/reviews/(dish|workshop)/([a-z0-9-]{1,60})", route)
+        review = re.fullmatch(r"/api/reviews/(dish|workshop)/([A-Za-z0-9-]{1,60})", route)
         if review:
             return self.review(*review.groups(), {}, writing=True)
         if route.startswith("/api/admin/"):
@@ -669,7 +673,7 @@ class Handler(BaseHTTPRequestHandler):
                                "parentHidden": ("dish", recipe.get("dishId", key)) in hidden}
                               for key, recipe in items["workshop"].items()],
             }
-        entry = re.fullmatch(r"/api/admin/catalog/(dish|workshop)/([a-z0-9-]{1,60})", route)
+        entry = re.fullmatch(r"/api/admin/catalog/(dish|workshop)/([A-Za-z0-9-]{1,60})", route)
         if entry:
             kind, item = entry.groups()
             record = catalog_snapshot(db)[kind].get(item)
@@ -696,7 +700,7 @@ class Handler(BaseHTTPRequestHandler):
         return community.page_result(rows, page)
 
     def admin_post(self, db, route, body):
-        entry = re.fullmatch(r"/api/admin/catalog/(dish|workshop)(?:/([a-z0-9-]{1,60}))?", route)
+        entry = re.fullmatch(r"/api/admin/catalog/(dish|workshop)(?:/([A-Za-z0-9-]{1,60}))?", route)
         if entry:
             kind, current = entry.groups()
             item = current or admin_catalog.entry_id(body.get("id"))

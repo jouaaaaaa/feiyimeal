@@ -434,6 +434,36 @@ class Api(unittest.TestCase):
         self.request("/api/admin/catalog/dish/test-dish", {"hidden": False}, client=admin)
         self.assertIn("test-workshop", self.request("/api/catalog")["recipes"])
 
+    def test_archive_details_cover_national_records_and_survive_catalog_edits(self):
+        self.assertLessEqual(app.ARCHIVE_DETAILS.keys(), app.BY_ID.keys())
+        for item, dish in app.BY_ID.items():
+            with self.subTest(item=item):
+                archive = dish.get("archive", {})
+                self.assertEqual(app.admin_catalog.archive_details(archive), archive)
+                if dish["level"] == "国家级":
+                    self.assertTrue(archive.get("craft"))
+        admin = self.admin()
+        item = "sc6-SC-VIII-137-6-12"
+        endpoint = "/api/admin/catalog/dish/" + item
+        bundled = app.BY_ID[item]
+        legacy = {key: value for key, value in bundled.items() if key not in ("archive", "registry")}
+        legacy["summary"] = "此前保存的档案摘要"
+        with app.database() as db:
+            app.admin_catalog.save_entry(db, "dish", item, legacy)
+        record = self.request(endpoint, client=admin)
+        self.assertEqual(record["summary"], legacy["summary"])
+        self.assertEqual(record["registry"], bundled["registry"])
+        self.assertEqual(record["archive"], bundled["archive"])
+        self.request(f"/api/reviews/dish/{item}")
+        record["archive"] = {"category": "传统技艺", "steps": ["第一道工序"],
+                             "references": [{"title": "名录原件", "url": bundled["source"]}]}
+        self.request(endpoint, record, client=admin)
+        public = next(dish for dish in self.request("/api/catalog")["dishes"] if dish["id"] == item)
+        self.assertEqual(public["archive"], record["archive"])
+        record["archive"]["references"][0]["url"] = "javascript:void(0)"
+        self.status(400, endpoint, record, client=admin)
+        self.assertNotIn("archive", app.BY_ID["gx-451281-3"])
+
     def card_hand(self, offset=0):
         keys = sorted(app.CARD_POOL.powers, key=app.CARD_POOL.powers.__getitem__)
         return [keys[index + offset] for index in (100, 110, 120)]

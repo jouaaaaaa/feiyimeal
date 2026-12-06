@@ -515,19 +515,17 @@ button.dish-media:focus-visible { outline-offset: -4px; }
 .dish-figure .dish-media .dish-art { left: 0; width: 100%; }
 .dish-figure figcaption { font-size: .83rem; color: var(--muted); margin: .4rem 0 0; }
 .dish-profile .page-head { margin: .55rem 0 .75rem; }
-.dish-profile h2 { font-size: 1rem; margin-bottom: .3rem; }
-.dish-profile .dish-context { margin-top: .7rem; color: var(--muted); }
 .dish-lead { color: var(--ink); line-height: 1.6; overflow-wrap: anywhere; }
 .dish-facts { display: grid; gap: .42rem; margin: .8rem 0; }
 .dish-facts > div { display: grid; grid-template-columns: 4.15em 1fr; gap: .25rem .55rem; font-size: .88rem; }
 .dish-facts dt { color: var(--rust-dark); font-weight: 650; }
 .dish-facts dd { margin: 0; min-width: 0; }
 .dish-related { list-style: none; margin: 0; padding: 0; }
-.dish-related li { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .68rem 0; }
-.dish-related li + li { border-top: 1px solid var(--line); }
-.dish-related h3 { margin: 0 0 .25rem; }
+.dish-related > li { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding: .68rem 0; }
+.dish-related > li + li { border-top: 1px solid var(--line); }
+.dish-related > li > div { flex: 1 1 24rem; min-width: 0; }
+.dish-related h4 { margin: 0 0 .25rem; }
 .dish-related p { margin: 0; color: var(--muted); }
-.dish-related .button { flex-shrink: 0; }
 .cook-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, 28%); gap: .8rem 1rem; align-items: center; margin: .3rem 0 1rem; }
 .cook-overview h1 { font-size: clamp(1.75rem, 4.3vw, 2.8rem); }
 .cook-overview .dish-lead { margin: .4rem 0 0; }
@@ -569,26 +567,11 @@ button.dish-media:focus-visible { outline-offset: -4px; }
 .dish-viewer-tools .icon-button { min-width: 42px; min-height: 42px; }
 .dish-viewer-tools output { min-width: 3.6rem; text-align: center; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) {
-  .dish-related li { align-items: flex-start; }
   .dish-related p { font-size: .87rem; }
   .cook-overview { align-items: start; }
   .cook-overview .dish-lead { font-size: .89rem; }
 }
-.dish-profile .source .text-link { white-space: normal; overflow-wrap: anywhere; }
-
 .dish-detail-page .dish-profile .dish-lead { max-width: 36em; font-size: clamp(.99rem, 1.9vw, 1.11rem); }
-.dish-story-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: .7rem 1rem; }
-.dish-story-grid > div { border-top: 2px solid #d5b29c; padding-top: .7rem; }
-.dish-story-grid h3 { font-size: 1.03rem; margin-bottom: .42rem; }
-.dish-story-grid p { margin: 0; color: var(--ink); line-height: 1.7; }
-.dish-registration .source .text-link { white-space: normal; overflow-wrap: anywhere; }
-.registry-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: .85rem; }
-.registry-facts > div { grid-template-columns: minmax(5.5em, auto) minmax(0, 1fr); align-items: baseline; }
-.dish-related .dish-practice-note { font-size: .81rem; margin-top: .35rem; }
-@media (max-width: 580px) {
-  .registry-facts { grid-template-columns: 1fr; }
-  .dish-story-grid { grid-template-columns: 1fr; gap: .8rem; }
-}
 
 .workshop-nav { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .55rem 1rem; background: #f6ecd9; border-block: 1px solid var(--line); }
 .workshop-nav label { display: flex; flex: 1 1 auto; align-items: center; gap: .5rem; min-width: 0; white-space: nowrap; }

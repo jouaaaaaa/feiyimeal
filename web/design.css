@@ -1572,10 +1572,59 @@
   color: var(--rust-dark);
 }
 :root .graph-core::before,
-:root .graph-core::after,
-:root .dish-story-grid > div { border-color: var(--line); }
+:root .graph-core::after { border-color: var(--line); }
 :root .graph-core::before,
 :root .graph-core::after { background: var(--line); }
+
+.archive-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem clamp(.4rem, 3vw, 1.25rem);
+  margin-block: 1.1rem .25rem;
+  padding-inline: .25rem;
+  border-block-end: 1px solid var(--line);
+}
+.archive-jumps .text-link { min-height: 2.75rem; padding-inline: .3rem; font-size: .9rem; }
+.archive-jumps button, .archive-text button.text-link {
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+}
+.archive-jumps button:hover, .archive-text button.text-link:hover { background: var(--rust-soft); }
+.archive-section { scroll-margin-block-start: .5rem; }
+.archive-section h2 { margin-block-end: 1rem; }
+.archive-section h3 { margin: 0 0 .4rem; font-size: 1.02rem; }
+.archive-section p { max-width: 50em; line-height: 1.75; }
+.archive-section .text-link { white-space: normal; overflow-wrap: anywhere; }
+.archive-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .7rem;
+  margin: 0;
+}
+.archive-facts > div {
+  min-width: 0;
+  padding: .75rem .85rem;
+  border-radius: var(--radius-control);
+  background: var(--panel-control);
+  overflow-wrap: anywhere;
+}
+.archive-facts dt { margin-block-end: .25rem; color: var(--muted); font-size: .82rem; }
+.archive-facts dd { margin: 0; line-height: 1.55; }
+.archive-text { display: grid; gap: 1.15rem; }
+.archive-text p { margin: 0; }
+.archive-people, .archive-sources { list-style: none; margin: 0; padding: 0; }
+.archive-people li { padding-block: .6rem; border-block-start: 1px solid var(--line); }
+.archive-people .tag { margin-inline-start: .35rem; }
+.archive-steps, .archive-recipe ol { max-width: 50em; padding-inline-start: 1.55rem; margin-block: .45rem 0; }
+.archive-steps li, .archive-recipe ol li { padding-inline-start: .3rem; line-height: 1.7; }
+.archive-steps li + li, .archive-recipe ol li + li { margin-block-start: .6rem; }
+.archive-steps li::marker { font-weight: 700; color: var(--rust-dark); }
+.archive-recipe { margin-block-start: .55rem; }
+.archive-recipe summary { min-height: 2.75rem; padding-block: .6rem; color: var(--rust-dark); cursor: pointer; }
+.archive-recipe p { margin-block-start: .65rem; }
+.archive-sources .text-link, .archive-text button.text-link { min-height: 2.75rem; }
 
 :root .site-form label { font-size: .9375rem; font-weight: 600; }
 :root .site-form .star-choice {
