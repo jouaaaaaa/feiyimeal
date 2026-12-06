@@ -38,7 +38,8 @@ function artwork(item, info, name) {
   const y = Math.floor(id / columns) * 100 / (rows - 1);
   const description = `${info.subject ?? name}示意图`;
   const filename = kind === "atlas" ? "heritage-plate" : "workshop-dishes";
-  const sheet = page ? `--dish-page:url('/assets/${filename}-${page}.webp');` : "";
+  const revision = kind === "atlas" && item.id.startsWith("gx-") ? "?v=gx-photo-1" : "";
+  const sheet = page ? `--dish-page:url('/assets/${filename}-${page}.webp${revision}');` : "";
   return `<span class="dish-art dish-art-${kind}" role="img" aria-label="${esc(description)}"
     style="${sheet}--cell-x:${x}%;--cell-y:${y}%"></span>`;
 }

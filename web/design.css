@@ -1197,6 +1197,17 @@
   font-weight: 620;
   margin: .15rem 0 .35rem;
 }
+:root .heritage-pending {
+  display: inline-block;
+  margin: .15rem 0 .35rem .4rem;
+  padding: .05rem .4rem;
+  border: 1px solid var(--control-line);
+  border-radius: 999px;
+  color: var(--tertiary);
+  font-size: .72rem;
+  font-weight: 600;
+  vertical-align: baseline;
+}
 
 :root .dish-media {
   position: relative;
@@ -1799,18 +1810,19 @@
     inset-block-end: var(--mobile-nav-offset);
     inset-inline-start: max(.7rem, env(safe-area-inset-left));
     inset-inline-end: max(.7rem, env(safe-area-inset-right));
-    max-width: 16rem;
+    max-width: 15rem;
     margin-inline: auto;
-    padding: 0 .13rem;
+    padding: .12rem .2rem;
     border: 0;
-    gap: .1rem;
+    gap: .12rem;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
   :root .nav a {
     flex-direction: column;
     gap: .16rem;
-    min-height: 3.125rem;
+    min-height: 3rem;
     padding: .08rem .15rem;
     font-size: .65625rem;
     line-height: 1.12;

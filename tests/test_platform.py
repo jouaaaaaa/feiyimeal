@@ -474,9 +474,9 @@ class Api(unittest.TestCase):
         self.assertIsNone(guest["profile"])
         powers = {f"{row['id']}:{grade}": power for row in guest["projects"]
                   for grade, power in row["powers"].items()}
-        self.assertEqual(len(guest["projects"]), 512)
-        self.assertEqual(len(powers), 1536)
-        self.assertEqual(len(set(powers.values())), 1536)
+        self.assertEqual(len(guest["projects"]), len(app.BY_ID))
+        self.assertEqual(len(powers), len(app.BY_ID) * 3)
+        self.assertEqual(len(set(powers.values())), len(app.BY_ID) * 3)
         draw = {"requestId": str(uuid4()), "count": 1}
         self.status(401, "/api/cards/draw", draw)
         first, second = self.client(), self.client()

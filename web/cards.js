@@ -84,7 +84,7 @@ export function mountCards(main, user, params, dishes) {
   let selected = [];
   let deckEdited = false;
   let collectionPage = 1;
-  let filter = { term: "", grade: "", owned: params.get("owned") === "1" };
+  let filter = { term: (params.get("q") ?? "").slice(0, 80), grade: "", owned: params.get("owned") === "1" };
   let battlePending = false;
   let resultPending = false;
   let deckPending = false;
@@ -291,7 +291,7 @@ export function mountCards(main, user, params, dishes) {
   function collectionPageView() {
     return `<div class="taste-section-head"><div><h2 tabindex="-1" data-collection-title>卡牌图鉴</h2><p class="small muted">按名称、地区或等级找卡，点击卡面查看详情。</p></div></div>
     <div class="taste-filters">
-      <label>搜索卡牌<input class="input" type="search" data-card-search value="${esc(filter.term)}" placeholder="菜名、项目或地区"></label>
+      <label>搜索卡牌<input class="input" type="search" data-card-search maxlength="80" value="${esc(filter.term)}" placeholder="菜名、项目或地区"></label>
       <label>卡牌等级<select class="input" data-card-grade>
         <option value="">全部等级</option>${data.tiers.map(({ grade }) =>
           `<option value="${grade}" ${filter.grade === grade ? "selected" : ""}>${grade} 级</option>`).join("")}
@@ -532,6 +532,7 @@ export function mountCards(main, user, params, dishes) {
     if (invite) query.set("invite", invite);
     else invitation.hidden = true;
     if (tab === "collection" && filter.owned) query.set("owned", "1");
+    if (tab === "collection" && filter.term.trim()) query.set("q", filter.term.trim());
     history.replaceState(null, "", `#cards?${query}`);
     panelTransition?.cancel();
     panel.setAttribute("aria-busy", "true");
@@ -573,6 +574,7 @@ export function mountCards(main, user, params, dishes) {
     const ownership = owned ? `已拥有 ${owned} 张` : card.available ? "可从风味卡包抽取" : "已停止发放";
     openDialog(card.name, `<div class="taste-detail-card">${face(card, owned)}</div>
       <div class="taste-detail-links"><p>${ownership}</p>
+      ${card.dish?.verified === "待核实" ? '<p class="small muted">非遗认定待核实</p>' : ""}
       ${card.dish ? `<a class="text-link" href="#dish/${esc(card.dish.id)}">查看非遗档案 ${icon("chevronRight", { size: 14 })}</a>` : ""}</div>
       ${canSell ? `<div class="taste-detail-sale"><span class="small muted">1 张 · +${price} 积分</span>
         <button class="button" type="button" data-sell-card="${esc(card.id)}">出售</button></div>` : ""}`, from);

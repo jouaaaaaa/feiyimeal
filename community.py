@@ -298,6 +298,8 @@ def attempts_history(db, player, recipes, dishes, page):
 # Collectible cards and battle history
 
 CARD_TIERS = (("B", 70, 300), ("A", 25, 850), ("S", 5, 1400))
+CARD_TIER_FLOOR = 300
+CARD_TIER_GAP = 40
 CARD_START_DRAWS = 3
 CARD_REVIEW_LIMIT = 3
 CARD_DECK_SIZE = 3
@@ -560,10 +562,13 @@ class CardPool:
     def __init__(self, dishes):
         self.projects = tuple(sorted(dishes))
         self.powers = {}
-        for grade, _, floor in CARD_TIERS:
-            # Position within each tier gives every card a unique, reproducible power.
+        # Each tier gets its own contiguous block so powers stay unique and ordered
+        # no matter how many archives the catalog holds.
+        floor = CARD_TIER_FLOOR
+        for grade, _, _ in CARD_TIERS:
             ranked = sorted(self.projects, key=lambda dish: sha256(f"{grade}:{dish}".encode()).digest())
             self.powers.update((f"{dish}:{grade}", floor + position) for position, dish in enumerate(ranked))
+            floor += len(self.projects) + CARD_TIER_GAP
 
     def public(self, db):
         hidden = self.hidden_dishes(db)

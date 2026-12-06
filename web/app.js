@@ -9,6 +9,7 @@ import { recipeView } from "./recipe-view.js";
 import { mountReviews, ratingText, reviewPanel, reviewShortcut } from "./reviews.js";
 import { mountMap } from "./map.js";
 import { mountCards } from "./cards.js";
+import { funOverview, funShell } from "./fun-hub.js";
 
 const main = document.querySelector("main");
 const pendingFavorites = new Set();
@@ -50,6 +51,11 @@ function levelLabel(item) {
   return item.related ? "非遗关联示例" : `${item.registry?.originalLevel ?? item.level ?? "国家级"}非遗`;
 }
 
+// Records taken from a compiled list rather than a checked announcement say so.
+function pendingBadge(item) {
+  return item.verified === "待核实" ? '<span class="heritage-pending">待核实</span>' : "";
+}
+
 function recipeLinks(item) {
   return (byDish.get(item.id) ?? []).map(([id, recipe], index) =>
     `<a href="#cook/${esc(id)}" class="button${index === 0 ? " primary" : ""}">${esc(recipe.label ?? "进厨房")}</a>`).join("");
@@ -69,7 +75,7 @@ function card(item, recipeId, { showLocation = false } = {}) {
     <div class="card-content">
       <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(level?.difficulty ?? item.category)}</span></div>
       <h3><a href="${url}">${esc(name)}</a></h3>
-      <span class="heritage-level">${esc(levelLabel(item))}</span>
+      <span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}
       <p class="card-rating small${emptyRating ? " is-empty" : ""}">${ratingText(ratingSummary)}</p>
       <p class="card-description">${esc(description(item, recipeId))}</p>
       ${showLocation ? `<div class="featured-card-links">${link}
@@ -212,10 +218,10 @@ function dishStory(story) {
 
 function dishRegistration(item) {
   const registry = item.registry;
-  if (!registry) return "";
   const fields = [
-    ["项目编号", registry.code], ["公布批次", registry.batch],
-    ["申报地区或单位", registry.applicant], ["保护单位", registry.protectionUnit],
+    ["项目编号", registry?.code ?? (registry?.number ? `自治区级第 ${registry.number} 项` : "")],
+    ["公布批次", registry?.batch], ["申报地区或单位", registry?.applicant], ["保护单位", registry?.protectionUnit],
+    ["核实状态", item.verified],
   ].filter(([, value]) => value);
   if (!fields.length) return "";
   return `<dl class="dish-facts registry-facts">${fields.map(([label, value]) =>
@@ -242,7 +248,7 @@ function detail(item) {
       </figure>
       <section class="panel dish-profile">
         <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(item.category)}</span></div>
-        <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span></div>
+        <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}</div>
         <h2>${story ? "风味与食材" : "项目介绍"}</h2>
         <p class="dish-lead">${esc(item.introduction || story?.flavor || description(item))}</p>
         ${story ? "" : archiveFacts(item)}
@@ -286,7 +292,7 @@ function detail(item) {
 function mapDescription(item) {
   return `<article class="map-intro">${dishMedia(item)}
     <div class="map-intro-copy"><h3>${esc(item.name)}</h3>
-      <span class="heritage-level">${esc(levelLabel(item))}</span>
+      <span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}
       <p>${esc(description(item))}</p>
       ${archiveFacts(item)}
       ${item.registry ? `<p class="muted small">${esc([item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
@@ -557,17 +563,17 @@ function map(id) {
   };
 }
 
-function kitchen() {
+function kitchen(host = main) {
   const entries = Object.entries(catalog.recipes).sort((a, b) => {
     const rank = ([, recipe]) => recipe.station === "prep" ? 3 : recipe.dishId ? 1 : 2;
     return rank(a) - rank(b);
   });
-  main.innerHTML = page("烹饪工坊", `${entries.length} 道菜的操作演练，可跟着学，也可自由探索。`,
+  host.innerHTML = page("烹饪工坊", `${entries.length} 道菜的操作演练，可跟着学，也可自由探索。`,
     `<label class="kitchen-search">搜索关卡<span class="search-field">${icon("search", { size: 16 })}<input class="input" type="search" placeholder="菜名、项目或地区"></span></label>
      <p class="small muted" role="status" data-match-count></p><div class="grid" data-recipe-grid></div>`);
-  const grid = main.querySelector("[data-recipe-grid]");
-  const search = main.querySelector(".kitchen-search input");
-  const count = main.querySelector("[data-match-count]");
+  const grid = host.querySelector("[data-recipe-grid]");
+  const search = host.querySelector(".kitchen-search input");
+  const count = host.querySelector("[data-match-count]");
   function filter() {
     const term = search.value.trim().toLocaleLowerCase("zh-CN");
     const visible = entries.filter(([id, recipe]) => {
@@ -580,6 +586,17 @@ function kitchen() {
   }
   search.addEventListener("input", filter);
   filter();
+}
+
+// 趣味非遗 gathers the two playable modes behind one entry. #kitchen and #cards
+// keep working as deep links and simply render their tab inside the same shell.
+function fun(tab, params) {
+  const recipes = Object.keys(catalog.recipes).length;
+  main.innerHTML = funShell(tab, { dishes: catalog.dishes, recipes });
+  const panel = main.querySelector("[data-fun-panel]");
+  if (tab === "kitchen") kitchen(panel);
+  else if (tab === "cards") dispose = mountCards(panel, user, params, byId);
+  else panel.innerHTML = funOverview({ dishes: catalog.dishes, recipes, byId });
 }
 
 function cook(item, recipe, id) {
@@ -769,8 +786,8 @@ function render(navigating = false) {
   const [path, query] = hash.split("?", 2);
   const [view, id] = path.split("/", 2);
   route = !view || view === "home" ? "map" : view;
-  const activeNav = route === "dish" ? "atlas" : route === "cook" ? "kitchen" : route === "coverage" ? "map" :
-    ["login", "register", "admin"].includes(route) ? "account" : route;
+  const activeNav = route === "dish" ? "atlas" : ["cook", "kitchen", "cards", "fun"].includes(route) ? "fun" :
+    route === "coverage" ? "map" : ["login", "register", "admin"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
     if (element.dataset.nav === activeNav) element.setAttribute("aria-current", "page");
     else element.removeAttribute("aria-current");
@@ -779,8 +796,9 @@ function render(navigating = false) {
     case "atlas": atlas(new URLSearchParams(query)); break;
     case "dish": if (byId.has(id)) detail(byId.get(id)); else notFound(); break;
     case "map": map(id); break;
-    case "kitchen": kitchen(); break;
-    case "cards": dispose = mountCards(main, user, new URLSearchParams(query), byId); break;
+    case "fun": fun("overview", new URLSearchParams(query)); break;
+    case "kitchen": fun("kitchen", new URLSearchParams(query)); break;
+    case "cards": fun("cards", new URLSearchParams(query)); break;
     case "cook": {
       const recipe = Object.hasOwn(catalog.recipes, id) && catalog.recipes[id];
       const item = recipe && byId.get(recipe.dishId ?? id);
@@ -878,7 +896,7 @@ async function refreshCatalog() {
 async function navigate() {
   const step = ++navigation;
   const view = location.hash.slice(1).split(/[/?]/, 1)[0];
-  if (user && ["account", "saved", "login", "register", "admin", "cards"].includes(view)) {
+  if (user && ["account", "saved", "login", "register", "admin", "cards", "fun"].includes(view)) {
     try {
       const profile = await api("/api/session");
       if (step === navigation) useProfile(profile);
