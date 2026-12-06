@@ -62,7 +62,7 @@ function card(item, recipeId, { showLocation = false } = {}) {
   const name = level?.label ?? item.name;
   const ratingSummary = level ? catalog.ratings.workshop[recipeId] : catalog.ratings.dish[item.id];
   const emptyRating = !ratingSummary?.count;
-  const link = `<a class="text-link" href="${url}">${level ? "进 3D 厨房" : "查看档案"} ${icon("chevronRight", { size: 14 })}</a>`;
+  const link = `<a class="text-link" href="${url}">${level ? "进入厨房" : "查看档案"} ${icon("chevronRight", { size: 14 })}</a>`;
   return `<article class="card" data-card="${esc(recipeId ?? item.id)}">
     ${dishMedia(item, recipeId, name)}
     <button type="button" class="save-btn" data-favorite="${esc(item.id)}" aria-pressed="${favorite}" aria-label="收藏${esc(item.name)}">${icon(favorite ? "heartFill" : "heart", { size: 17 })}</button>
@@ -106,7 +106,7 @@ function atlas(params) {
         <button type="button" class="chip" data-quick-filter="all" aria-pressed="true">全部档案</button>
         <button type="button" class="chip" data-quick-filter="国家级" aria-pressed="false">国家级非遗</button>
         <button type="button" class="chip" data-quick-filter="省级" aria-pressed="false">省级非遗</button>
-        <button type="button" class="chip" data-quick-filter="playable" aria-pressed="false">可进 3D 厨房</button>
+        <button type="button" class="chip" data-quick-filter="playable" aria-pressed="false">可进厨房</button>
       </div>
       <div class="view-switcher" role="group" aria-label="卡片视图切换">
         <button type="button" data-atlas-view="grid" aria-pressed="${viewMode === "grid"}">${icon("grid", { size: 15 })}<span>网格</span></button>
@@ -317,7 +317,7 @@ function landing(featured) {
         <p>从一张地图，走进各地的风味与手艺。</p>
         <div class="hero-metrics" aria-label="平台数据概览">
           <a class="hero-metric-pill" href="#atlas"><strong>${catalog.dishes.length}</strong><span>项非遗档案</span></a>
-          <a class="hero-metric-pill" href="#kitchen"><strong>${recipeCount}</strong><span>门 3D 工坊</span></a>
+          <a class="hero-metric-pill" href="#kitchen"><strong>${recipeCount}</strong><span>道工坊菜品</span></a>
           <a class="hero-metric-pill" href="#coverage"><strong>${provinces}</strong><span>省区收录</span></a>
         </div>
         <div class="actions">
@@ -583,6 +583,8 @@ function kitchen() {
 }
 
 function cook(item, recipe, id) {
+  const title = recipe.label ?? item.name;
+  const modeBadge = { free: "开放工作台", guided: "步骤引导", business: "90 秒挑战" };
   main.innerHTML = `<div class="wrap page game">
     <a href="#kitchen" class="text-link back">${icon("chevronLeft", { size: 15 })} 返回烹饪工坊</a>
     <header class="cook-overview">
@@ -610,21 +612,80 @@ function cook(item, recipe, id) {
         </div>
         <span>跟着配料、用具和手势提示逐步练习</span>
       </button>
+      <button class="button kitchen-mode" type="button" data-mode="business" aria-pressed="false">
+        <div class="kitchen-mode-head">
+          <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}开店营业</strong>
+          <span class="kitchen-mode-badge">${modeBadge.business}</span>
+        </div>
+        <span>按订单出餐，赚取寻味积分，挑战本周营业榜。</span>
+      </button>
     </div>
-    <p class="scope-note">实做时间请看参考菜谱。切换模式会开启新一轮。</p>
-    <p class="cook-prompt-hint" data-cook-hint>${icon("sparkles", { size: 16 })}<span>选择「自由下厨」或「跟着学」打开厨房工作台。</span></p>
-    <section class="panel game-stage" id="game-stage" aria-label="烹饪工作台" hidden></section>
+    <p class="scope-note">选择模式后进入横屏厨房。实做时间请参考菜谱。</p>
+    <dialog class="cook-player" aria-labelledby="cook-player-title">
+      <div class="cook-player-shell">
+        <div class="cook-player-surface">
+        <header class="cook-player-bar">
+          <form method="dialog"><button class="button" type="submit" aria-label="退出厨房">${icon("close", { size: 16 })}退出</button></form>
+          <h2 id="cook-player-title">${esc(title)}</h2>
+          <button class="button" type="button" data-cook-fullscreen aria-label="切换全屏">${icon("expand", { size: 17 })}</button>
+        </header>
+        <section class="panel game-stage" id="game-stage" aria-label="烹饪工作台"></section>
+        </div>
+      </div>
+    </dialog>
     ${recipeView(recipe)}
     ${reviewPanel("工坊评分与评论", catalog.ratings.workshop[id])}</div>`;
   mountReviews(main.querySelector(".review-panel"), "workshop", id, user, summary => { catalog.ratings.workshop[id] = summary; });
   const stage = main.querySelector("#game-stage");
-  const cardEl = main.querySelector("#recipe-card");
-  const hintEl = main.querySelector("[data-cook-hint]");
+  const player = main.querySelector(".cook-player");
+  const shell = player.querySelector(".cook-player-shell");
+  const expand = player.querySelector("[data-cook-fullscreen]");
+  const eventScope = new AbortController();
+  const orientation = window.screen.orientation;
   const selectors = [...main.querySelectorAll(".kitchen-mode")];
   let mounted;
   let selected;
   let active = true;
   let generation = 0;
+
+  async function enterFullscreen() {
+    if (typeof shell.requestFullscreen !== "function" || document.fullscreenElement) return;
+    try {
+      await shell.requestFullscreen({ navigationUI: "hide" });
+      if (!player.open) leaveFullscreen();
+      else if (navigator.maxTouchPoints > 0) await orientation?.lock?.("landscape");
+    } catch {
+      // The dialog also provides a viewport-sized landscape layout.
+    }
+  }
+
+  function leaveFullscreen() {
+    if (document.fullscreenElement === shell) {
+      orientation?.unlock?.();
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  expand.hidden = !document.fullscreenEnabled;
+  expand.addEventListener("click", () => {
+    if (document.fullscreenElement === shell) leaveFullscreen();
+    else enterFullscreen();
+  });
+  player.addEventListener("close", () => {
+    if (player.open) return;
+    leaveFullscreen();
+    generation++;
+    mounted?.();
+    mounted = undefined;
+    stage.replaceChildren();
+    selectors.find(button => button.dataset.mode === selected)?.focus({ preventScroll: true });
+    selected = undefined;
+    for (const button of selectors) {
+      button.setAttribute("aria-pressed", "false");
+      button.querySelector(".kitchen-mode-badge").textContent = modeBadge[button.dataset.mode];
+    }
+  }, { signal: eventScope.signal });
+  player.classList.toggle("cook-touch", navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches);
 
   async function start(mode) {
     if (selected === mode) return;
@@ -636,16 +697,15 @@ function cook(item, recipe, id) {
       const pressed = button.dataset.mode === mode;
       button.setAttribute("aria-pressed", String(pressed));
       const badge = button.querySelector(".kitchen-mode-badge");
-      if (badge) badge.textContent = pressed ? "进行中" : (button.dataset.mode === "guided" ? "步骤引导" : "开放工作台");
+      if (badge) badge.textContent = pressed ? "进行中" : modeBadge[button.dataset.mode];
     }
-    if (hintEl) hintEl.hidden = true;
-    stage.hidden = false;
-    cardEl.open = false;
+    if (!player.open) player.showModal();
+    enterFullscreen();
     stage.innerHTML = '<p role="status">正在打开厨房…</p>';
     try {
       const { mountKitchen } = await import("./kitchen.js");
-      if (active && current === generation) {
-        mounted = mountKitchen(stage, id, recipe, mode);
+      if (active && player.open && current === generation) {
+        mounted = mountKitchen(stage, id, recipe, mode, { title, user });
         animateEntrance(stage, { distance: 8, duration: 260 });
       }
     } catch {
@@ -654,17 +714,18 @@ function cook(item, recipe, id) {
       for (const button of selectors) {
         button.setAttribute("aria-pressed", "false");
         const badge = button.querySelector(".kitchen-mode-badge");
-        if (badge) badge.textContent = button.dataset.mode === "guided" ? "步骤引导" : "开放工作台";
+        if (badge) badge.textContent = modeBadge[button.dataset.mode];
       }
-      if (hintEl) hintEl.hidden = false;
-      stage.innerHTML = '<p role="status">厨房暂时无法加载。可以重新选择模式，或查看下方菜谱。</p>';
-      cardEl.open = true;
+      stage.innerHTML = '<p role="status">厨房暂时无法加载。退出后可以重新进入。</p>';
     }
   }
 
   for (const button of selectors) button.addEventListener("click", () => start(button.dataset.mode));
   dispose = () => {
     active = false;
+    eventScope.abort();
+    if (player.open) player.close();
+    leaveFullscreen();
     mounted?.();
   };
 }

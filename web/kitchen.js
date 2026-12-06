@@ -1,12 +1,14 @@
 import { animateEntrance, esc } from "./common.js";
-import { createKitchenScene } from "./kitchen-scene.js";
+import { createKitchenTable } from "./kitchen-table.js";
+import { foodSprite } from "./kitchen-sprites.js";
 import { mountFreeKitchen } from "./free-kitchen.js";
-import { methodFor, stationNames, usesBurner, usesHeat } from "./workshop-tools.js";
+import { methodFor, stationNames, usesHeat } from "./workshop-tools.js";
 
 const button = (action, label, extra = "") =>
   `<button type="button" class="button ${extra}" data-action="${action}">${esc(label)}</button>`;
 const optionName = (step, i) => `${i + 1}. ${step.name}`;
 const amountName = item => `${item.name} · ${item.target} ${item.unit ?? "克"}`;
+const ingredient = ({ id, name }) => `<button class="cook-pantry-tile" type="button" data-table-drag="${id}" data-action="${id}">${foodSprite(name)}<span>${esc(name)}</span></button>`;
 
 function acceptsStroke(stroke, { dx, dy }) {
   if (stroke === "side") return Math.abs(dx) >= Math.abs(dy);
@@ -14,8 +16,8 @@ function acceptsStroke(stroke, { dx, dy }) {
   return dy > Math.abs(dx) * .66;
 }
 
-export function mountKitchen(stage, dishId, recipe, mode) {
-  if (mode === "free") return mountFreeKitchen(stage, dishId, recipe);
+export function mountKitchen(stage, dishId, recipe, mode, context) {
+  if (mode !== "guided") return mountFreeKitchen(stage, dishId, recipe, { ...context, business: mode === "business" });
   const steps = recipe.workshop;
   const practice = steps.map(() => ({ loaded: new Set(), moves: 0, done: false }));
   const amounts = Object.fromEntries(recipe.amounts.map(item => [item.id, 0]));
@@ -29,14 +31,12 @@ export function mountKitchen(stage, dishId, recipe, mode) {
   stage.classList.add("game-immersive");
   stage.innerHTML = `<div class="kitchen-guide">
       <h2 tabindex="-1"></h2><p data-direction></p>
-      <button type="button" class="text-link kitchen-recipe-link" data-action="recipe">查看参考</button>
     </div>
     <div class="workshop-nav">
       <label>工序 <select class="input" data-step></select></label>
       <output data-overall></output>
     </div>
     <div class="kitchen-view">
-      <div class="kitchen-pins" aria-label="台面上的用具和原料"></div>
       <span class="kitchen-station"></span>
       <output class="kitchen-counter"></output>
     </div>
@@ -49,7 +49,6 @@ export function mountKitchen(stage, dishId, recipe, mode) {
 
   const query = selector => stage.querySelector(selector);
   const view = query(".kitchen-view");
-  const pins = query(".kitchen-pins");
   const status = query(".kitchen-status");
   const controls = query(".kitchen-controls");
   const directions = query("[data-direction]");
@@ -65,14 +64,6 @@ export function mountKitchen(stage, dishId, recipe, mode) {
   const inRange = item => Boolean(amounts[item.id]) && Math.abs(amounts[item.id] - item.target) <= item.tolerance;
   const targetAmount = () => recipe.amounts.find(item => !inRange(item));
   const ready = () => weighing() ? !targetAmount() : state()?.done;
-
-  function enableFallback() {
-    scene?.dispose();
-    scene = undefined;
-    view.classList.add("kitchen-no-3d");
-    view.dataset.renderer = "controls";
-    render();
-  }
 
   function refresh() {
     menu.innerHTML = `<option value="-1"${position === -1 ? " selected" : ""}>称量练习${targetAmount() ? "" : " ✓"}</option>` +
@@ -91,7 +82,7 @@ export function mountKitchen(stage, dishId, recipe, mode) {
       for (const item of recipe.amounts) {
         const option = materials.querySelector(`[data-action="amount:${item.id}"]`);
         option.setAttribute("aria-pressed", String(selected.id === item.id));
-        option.textContent = `${item.name} ${amounts[item.id]} ${item.unit ?? "克"}`;
+        option.lastElementChild.textContent = `${item.name} ${amounts[item.id]} ${item.unit ?? "克"}`;
       }
       scene?.select(`amount:${id}`);
       return;
@@ -105,13 +96,11 @@ export function mountKitchen(stage, dishId, recipe, mode) {
         : `${method.hint}，也可以按下方的操作按钮。`;
     counter.textContent = loading || step.action === "put" || progress.done ?
       `${progress.loaded.size} / ${step.ingredients.length} 样原料` : `${progress.moves} / ${method.repetitions ?? 1} 次练习`;
-    const perform = controls.querySelector('[data-action="perform"]');
-    if (perform) perform.disabled = loading || progress.done;
     for (const [index, name] of step.ingredients.entries()) {
       const option = materials.querySelector(`[data-action="portion:${index}"]`);
       const added = progress.loaded.has(index);
       option.disabled = added;
-      option.textContent = added ? `${name} ✓` : name;
+      option.lastElementChild.textContent = added ? `${name} ✓` : name;
     }
   }
 
@@ -119,7 +108,6 @@ export function mountKitchen(stage, dishId, recipe, mode) {
     const step = finished ? steps[steps.length - 1] : current();
     status.textContent = "";
     counter.textContent = "";
-    pins.replaceChildren();
     view.dataset.phase = finished ? "result" : weighing() ? "amount" : "work";
     if (step) view.dataset.tool = step.tool;
     else delete view.dataset.tool;
@@ -134,7 +122,7 @@ export function mountKitchen(stage, dishId, recipe, mode) {
       const shown = completed >= 0 ? steps[completed] : step;
       view.dataset.tool = shown.tool;
       query(".kitchen-station").textContent = stationNames[shown.tool];
-      scene?.configure("events", shown.tool, [], { interactiveTool: false });
+      scene.configure("events", shown.tool, false);
       if (completed >= 0) shown.ingredients.forEach(name => scene?.addPortion(name));
       view.hidden = false;
       controls.replaceChildren();
@@ -143,23 +131,21 @@ export function mountKitchen(stage, dishId, recipe, mode) {
     } else if (weighing()) {
       title.textContent = "称量练习";
       const props = recipe.amounts.map(item => ({ id: `amount:${item.id}`, name: item.name }));
-      scene?.configure("amount", "", props);
+      scene.configure("amount", "");
       scene?.setSample(selected.name, amounts[selected.id]);
-      materials.innerHTML = props.map(item => button(item.id, item.name)).join("");
+      materials.innerHTML = props.map(ingredient).join("");
       controls.innerHTML = button("minus", "− 减量") + button("plus", "＋ 加量") + button("weigh", "称到目标");
       actions.innerHTML = button("next", "开始第一步 →", "primary");
     } else {
       const progress = state();
       const props = step.ingredients.map((name, i) => ({ id: `portion:${i}`, name }));
       title.textContent = optionName(step, position);
-      scene?.configure("events", step.tool, props, { burner: usesBurner(step), heated: usesHeat(step), interactiveTool: step.action !== "put" });
+      scene.configure("events", step.tool, step.action !== "put");
       for (const index of progress.loaded) {
         scene?.addPortion(step.ingredients[index]);
-        scene?.markUsed(`portion:${index}`);
       }
-      materials.innerHTML = props.map(item => button(item.id, item.name)).join("");
-      const method = methodFor(step);
-      controls.innerHTML = method ? button("perform", method.label, "primary") : "";
+      materials.innerHTML = props.map(ingredient).join("");
+      controls.replaceChildren();
       actions.innerHTML = button("back", position === 0 ? "去称量" : "上一步") +
         button("next", position < steps.length - 1 ? "下一步 →" : "完成练习", "primary");
     }
@@ -185,11 +171,8 @@ export function mountKitchen(stage, dishId, recipe, mode) {
     const progress = state();
     if (!step.ingredients[index] || progress.loaded.has(index)) return;
     const name = step.ingredients[index];
-    const id = `portion:${index}`;
     progress.loaded.add(index);
-    scene?.motion(id, name);
     scene?.addPortion(name);
-    scene?.markUsed(id);
     status.textContent = `已放入${name}。`;
     if (progress.loaded.size === step.ingredients.length && step.action === "put") markDone();
     refresh();
@@ -238,9 +221,9 @@ export function mountKitchen(stage, dishId, recipe, mode) {
       scene?.setSample(selected.name, amounts[selected.id]);
       refresh();
     } else if (action.startsWith("portion:") && !finished && !weighing()) add(Number(action.slice(8)));
-    else if (action === "station" || action === "gesture" || action === "perform") perform(typeof stroke === "object" ? stroke : undefined);
+    else if (action === "station" && weighing()) weigh(amounts[selected.id] + Math.max(1, Math.round(selected.target / 10)));
+    else if ((action === "station" || action === "gesture" || action === "perform") && !weighing() && !finished) perform(stroke);
     else if (action === "plus" || action === "scale") {
-      scene?.motion(`amount:${selected.id}`, selected.name);
       weigh(amounts[selected.id] + Math.max(1, Math.round(selected.target / 10)));
     } else if (action === "minus") weigh(amounts[selected.id] - Math.max(1, Math.round(selected.target / 10)));
     else if (action === "weigh") weigh(selected.target);
@@ -248,10 +231,6 @@ export function mountKitchen(stage, dishId, recipe, mode) {
     else if (action === "next" && ready()) {
       if (position === steps.length - 1) finish();
       else go(position + 1);
-    } else if (action === "recipe") {
-      const card = document.querySelector("#recipe-card");
-      card.open = true;
-      card.querySelector("summary").focus();
     } else if (action === "restart") {
       for (const key of Object.keys(amounts)) amounts[key] = 0;
       for (const progress of practice) {
@@ -271,12 +250,8 @@ export function mountKitchen(stage, dishId, recipe, mode) {
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (action) interact(action);
   }, { signal: events.signal });
-  try {
-    scene = createKitchenScene(view, interact, enableFallback);
-    render();
-  } catch {
-    enableFallback();
-  }
+  scene = createKitchenTable(view, interact);
+  render();
   title.focus({ preventScroll: true });
   return () => {
     events.abort();

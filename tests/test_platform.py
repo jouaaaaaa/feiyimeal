@@ -357,6 +357,32 @@ class Api(unittest.TestCase):
         self.request("/api/nickname", {"nickname": ""}, client=client)
         self.assertEqual(self.request(archive)["rows"][0]["username"], "flavor_fan")
 
+    def test_kitchen_sales_credit_card_wallet_and_rank_finished_shifts(self):
+        cook, other = self.client(), self.client()
+        self.member("counter_cook", cook)
+        self.member("another_cook", other)
+        start, sell = "/api/kitchen/start", "/api/kitchen/sell"
+        self.status(401, start, {"dish": "luosifen"})
+        shift = self.request(start, {"dish": "luosifen"}, client=cook)
+        self.assertEqual(self.request(start, {"dish": "luosifen"}, client=cook)["id"], shift["id"])
+        before = self.request("/api/cards/profile", client=cook)["profile"]["points"]
+        order = shift["orders"][0]
+        bill = {"shift": shift["id"], "ticket": 0, "plate": []}
+        self.status(422, sell, bill, client=cook)
+        bill["plate"] = [[name, order["action"]] for name in order["ingredients"]]
+        self.status(404, sell, bill, client=other)
+        receipt = self.request(sell, bill, client=cook)
+        self.assertEqual(receipt["credited"], order["price"])
+        self.assertEqual(self.request(sell, bill, client=cook)["credited"], order["price"])
+        self.assertEqual(self.request("/api/cards/profile", client=cook)["profile"]["points"], before + order["price"])
+        self.assertEqual(self.request("/api/kitchen/leaderboard")["rows"], [])
+        with app.database() as db:
+            db.execute("UPDATE kitchen_shifts SET closes=0 WHERE id=?", (shift["id"],))
+        self.status(409, sell, {**bill, "ticket": 1}, client=cook)
+        board = self.request("/api/kitchen/leaderboard")
+        self.assertEqual(board["seconds"], 90)
+        self.assertEqual([(row["name"], row["revenue"]) for row in board["rows"]], [("counter_cook", order["price"])])
+
     def test_admin_catalog_updates_preserve_history(self):
         admin = self.admin()
         dish = self.request("/api/admin/catalog/dish/luosifen", client=admin)

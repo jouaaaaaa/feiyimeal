@@ -23,6 +23,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import catalog_admin as admin_catalog
 import community
+import kitchen_business
 from community import RequestError
 from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score, score_exploration, score_workshop
 
@@ -107,7 +108,7 @@ def initialize():
     DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     with database() as db:
         db.execute("PRAGMA journal_mode=WAL")
-        db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + community.CARD_SCHEMA)
+        db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + community.CARD_SCHEMA + kitchen_business.SCHEMA)
         db.execute("BEGIN IMMEDIATE")
         community.migrate_accounts(db)
         community.return_card_listings(db)
@@ -518,6 +519,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(result)
         if route == "/api/cards":
             return self.cards("")
+        if route == "/api/kitchen/leaderboard":
+            with database() as db:
+                db.execute("BEGIN")
+                result = kitchen_business.leaderboard(db)
+                catalog = catalog_snapshot(db)
+                for row in result["rows"]:
+                    recipe = catalog["workshop"].get(row["dish"], {})
+                    dish = catalog["dish"].get(recipe.get("dishId", row["dish"]), {})
+                    row["dish"] = recipe.get("label") or dish.get("name") or "烹饪工坊"
+            return self.json_response(result)
         card_view = re.fullmatch(r"/api/cards/(market|leaderboard|profile)", route)
         if card_view:
             return self.cards(card_view[1])
@@ -547,7 +558,7 @@ class Handler(BaseHTTPRequestHandler):
             path = WEB / "index.html"
         elif route in ("/assets/OFL-noto.txt", "/assets/logo.svg") or re.fullmatch(
             r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route
-        ):
+        ) or re.fullmatch(r"/assets/kitchen-2d/(?:(?:tools|ingredients)-[1-3]|dishes-[1-5])\.webp", route):
             path = WEB / route.lstrip("/")
         else:
             raise RequestError(404, "页面不存在")
@@ -571,6 +582,20 @@ class Handler(BaseHTTPRequestHandler):
         card_action = re.fullmatch(r"/api/cards/(draw|battle|deck|share|accept-share|daily|sell|guide)", route)
         if card_action:
             return self.cards(card_action[1], writing=True)
+        if route in ("/api/kitchen/start", "/api/kitchen/sell"):
+            body = self.body()
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                user = self.user(db, required=True)
+                if route.endswith("/start"):
+                    dish = body.get("dish")
+                    recipe = catalog_snapshot(db, public=True)["workshop"].get(dish) if isinstance(dish, str) else None
+                    if recipe is None:
+                        raise RequestError(404, "找不到这个关卡")
+                    result = kitchen_business.start(db, user["id"], dish, recipe)
+                else:
+                    result = kitchen_business.sell(db, user["id"], body)
+            return self.json_response(result)
         review = re.fullmatch(r"/api/reviews/(dish|workshop)/([a-z0-9-]{1,60})", route)
         if review:
             return self.review(*review.groups(), {}, writing=True)
