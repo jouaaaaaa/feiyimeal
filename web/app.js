@@ -557,12 +557,11 @@ function kitchen(host = main) {
 // 趣味非遗 gathers the two playable modes behind one entry. #kitchen and #cards
 // keep working as deep links and simply render their tab inside the same shell.
 function fun(tab, params) {
-  const recipes = Object.keys(catalog.recipes).length;
-  main.innerHTML = funShell(tab, { dishes: catalog.dishes, recipes });
+  main.innerHTML = funShell(tab);
   const panel = main.querySelector("[data-fun-panel]");
   if (tab === "kitchen") kitchen(panel);
   else if (tab === "cards") dispose = mountCards(panel, user, params, byId);
-  else panel.innerHTML = funOverview({ dishes: catalog.dishes, recipes, byId });
+  else panel.innerHTML = funOverview(byId);
 }
 
 function cook(item, recipe, id) {
