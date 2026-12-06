@@ -372,16 +372,42 @@ class Api(unittest.TestCase):
         bill["plate"] = [[name, order["action"]] for name in order["ingredients"]]
         self.status(404, sell, bill, client=other)
         receipt = self.request(sell, bill, client=cook)
+        self.assertEqual(receipt["price"], order["price"])
         self.assertEqual(receipt["credited"], order["price"])
+        with app.database() as db:
+            db.execute("UPDATE kitchen_sales SET price=NULL WHERE shift_id=? AND ticket=0", (shift["id"],))
         self.assertEqual(self.request(sell, bill, client=cook)["credited"], order["price"])
-        self.assertEqual(self.request("/api/cards/profile", client=cook)["profile"]["points"], before + order["price"])
+        self.assertEqual(self.request(sell, bill, client=cook)["price"], order["price"])
+
+        partial = shift["orders"][1]
+        self.assertGreater(len(partial["ingredients"]), 1)
+        self.assertNotEqual(partial["action"], "put")
+        partial_bill = {**bill, "ticket": 1, "plate": [[partial["ingredients"][0], ""]] * 2}
+        discounted = max(1, partial["price"] // (2 * len(partial["ingredients"])))
+        receipt = self.request(sell, partial_bill, client=cook)
+        self.assertEqual((receipt["price"], receipt["credited"]), (discounted, discounted))
+        replay = self.request(sell, {**partial_bill, "plate": []}, client=cook)
+        self.assertEqual((replay["price"], replay["credited"]), (discounted, discounted))
+        self.assertEqual(replay["shift"]["revenue"], receipt["shift"]["revenue"])
+
+        raw = shift["orders"][2]
+        self.assertNotEqual(raw["action"], "put")
+        raw_bill = {**bill, "ticket": 2, "plate": [[name, ""] for name in raw["ingredients"]]}
+        raw_price = raw["price"] // 2
+        self.assertEqual(self.request(sell, raw_bill, client=cook)["price"], raw_price)
+
+        unmatched_bill = {**bill, "ticket": 3, "plate": [["花生", ""]]}
+        self.assertNotIn("花生", shift["orders"][3]["ingredients"])
+        self.assertEqual(self.request(sell, unmatched_bill, client=cook)["price"], 1)
+        revenue = order["price"] + discounted + raw_price + 1
+        self.assertEqual(self.request("/api/cards/profile", client=cook)["profile"]["points"], before + revenue)
         self.assertEqual(self.request("/api/kitchen/leaderboard")["rows"], [])
         with app.database() as db:
             db.execute("UPDATE kitchen_shifts SET closes=0 WHERE id=?", (shift["id"],))
-        self.status(409, sell, {**bill, "ticket": 1}, client=cook)
+        self.status(409, sell, {**bill, "ticket": 4}, client=cook)
         board = self.request("/api/kitchen/leaderboard")
         self.assertEqual(board["seconds"], 90)
-        self.assertEqual([(row["name"], row["revenue"]) for row in board["rows"]], [("counter_cook", order["price"])])
+        self.assertEqual([(row["name"], row["revenue"]) for row in board["rows"]], [("counter_cook", revenue)])
 
     def test_admin_catalog_updates_preserve_history(self):
         admin = self.admin()

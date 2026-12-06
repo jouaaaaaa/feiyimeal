@@ -10,6 +10,7 @@
   color: var(--counter-cream);
   background: var(--counter-dark);
   isolation: isolate;
+  container-type: size;
 }
 
 .counter-room {
@@ -140,19 +141,27 @@
   -webkit-tap-highlight-color: transparent;
 }
 .counter-surface:active, .counter-piece:active { cursor: grabbing; }
-.counter-tool-art { display: block; filter: drop-shadow(0 .28rem .23rem #42291363); }
+.counter-tool-art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 72%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 .28rem .23rem #42291363);
+}
+.counter-zone[data-counter-target=plate] .counter-tool-art { width: 80%; }
 .counter-food {
   position: absolute;
-  inset: 28% 24%;
+  inset: 22% 17%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-content: center;
   pointer-events: none;
 }
-.counter-food:has(.counter-piece:only-child) { grid-template-columns: 1fr; inset: 32%; }
+.counter-food:has(.counter-piece:only-child) { grid-template-columns: 1fr; inset: 24%; }
 .counter-food:has(.counter-piece:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .counter-piece { pointer-events: auto; filter: drop-shadow(0 1px 1px #2a140354); }
-.counter-piece[data-preparation=cut] { transform: scale(.78) rotate(9deg); }
+.counter-piece[data-preparation=cut] { transform: scale(.87) rotate(9deg); }
 .counter-piece[data-preparation=flip], .counter-piece[data-preparation=fry], .counter-piece[data-preparation=bake] {
   filter: sepia(.4) saturate(1.36) brightness(.84) drop-shadow(0 1px 1px #2a140354);
 }
@@ -271,7 +280,7 @@
   box-shadow: inset 0 -.15rem .23rem #66482d38;
   font-size: clamp(.53rem, 1.08vw, .77rem);
 }
-.counter-pantry .cook-pantry-tile .cook-sprite { width: clamp(1.65rem, 4.3vh, 3.2rem); }
+.counter-pantry .cook-pantry-tile .cook-sprite { width: min(100%, clamp(2.2rem, 7cqh, 3.5rem)); }
 .counter-pantry .cook-pantry-tile:hover { border-color: #4c3425; }
 .counter-status-bar {
   display: flex;

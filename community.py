@@ -1009,9 +1009,15 @@ CREATE INDEX IF NOT EXISTS kitchen_shift_user ON kitchen_shifts(user_id, opened 
 CREATE INDEX IF NOT EXISTS kitchen_shift_board ON kitchen_shifts(closes, user_id);
 CREATE TABLE IF NOT EXISTS kitchen_sales (
     shift_id TEXT NOT NULL REFERENCES kitchen_shifts(id), ticket INTEGER NOT NULL,
-    day TEXT NOT NULL, credited INTEGER NOT NULL, PRIMARY KEY (shift_id, ticket)
+    day TEXT NOT NULL, credited INTEGER NOT NULL, price INTEGER CHECK (price > 0),
+    PRIMARY KEY (shift_id, ticket)
 );
 """
+
+
+def migrate_kitchen_sales(db):
+    if "price" not in {row["name"] for row in db.execute("PRAGMA table_info(kitchen_sales)")}:
+        db.execute("ALTER TABLE kitchen_sales ADD COLUMN price INTEGER CHECK (price > 0)")
 
 
 def _kitchen_shift_view(db, row, now):
@@ -1060,37 +1066,41 @@ def sell_kitchen_order(db, user_id, body):
     if not row:
         raise RequestError(404, "未找到这轮营业")
     now = int(time.time())
-    previous = db.execute("SELECT credited FROM kitchen_sales WHERE shift_id=? AND ticket=?", (shift, ticket)).fetchone()
+    order = json.loads(row["orders"])[ticket]
+    previous = db.execute("SELECT credited, price FROM kitchen_sales WHERE shift_id=? AND ticket=?", (shift, ticket)).fetchone()
     if previous:
-        return {"shift": _kitchen_shift_view(db, row, now), "credited": previous["credited"]}
+        price = previous["price"] if previous["price"] is not None else order["price"]
+        return {"shift": _kitchen_shift_view(db, row, now), "credited": previous["credited"], "price": price}
     if now >= row["closes"]:
         raise RequestError(409, "营业时间已到")
     if ticket != row["sold"]:
         raise RequestError(409, "订单已更新")
-    order = json.loads(row["orders"])[ticket]
     if not isinstance(plate, list) or len(plate) > 64 or any(
             not isinstance(item, list) or len(item) != 2 or any(not isinstance(field, str) for field in item)
+            or not item[0].strip()
             for item in plate):
         raise RequestError(400, "成品信息无效")
-    states = {name: set() for name in order["ingredients"]}
-    for name, action in plate:
-        if name in states:
-            states[name].add(action)
+    if not plate:
+        raise RequestError(422, "先把食材装盘，再交给顾客")
     method = order["action"]
-    if not all(actions and (method == "put" or method in actions) for actions in states.values()):
-        raise RequestError(422, "装盘食材或处理方式还未达到订单要求")
+    requested = set(order["ingredients"])
+    present = requested.intersection(name for name, _ in plate)
+    prepared = requested.intersection(name for name, action in plate if method == "put" or method == action)
+    price = max(1, order["price"] * (len(present) + len(prepared)) // (2 * len(requested)))
+    day = _card_day()
     already = db.execute(
         """SELECT coalesce(sum(s.credited), 0) FROM kitchen_sales s
            JOIN kitchen_shifts k ON k.id=s.shift_id WHERE k.user_id=? AND s.day=?""",
-        (user_id, _card_day()),
+        (user_id, day),
     ).fetchone()[0]
-    credited = min(order["price"], max(0, KITCHEN_DAILY_REWARD - already))
+    credited = min(price, max(0, KITCHEN_DAILY_REWARD - already))
     if credited:
         _change_card_points(db, user_id, credited)
-    db.execute("INSERT INTO kitchen_sales VALUES (?, ?, ?, ?)", (shift, ticket, _card_day(), credited))
+    db.execute("INSERT INTO kitchen_sales (shift_id, ticket, day, credited, price) VALUES (?, ?, ?, ?, ?)",
+               (shift, ticket, day, credited, price))
     row = db.execute("UPDATE kitchen_shifts SET sold=sold+1, revenue=revenue+? WHERE id=? RETURNING *",
-                     (order["price"], shift)).fetchone()
-    return {"shift": _kitchen_shift_view(db, row, now), "credited": credited}
+                     (price, shift)).fetchone()
+    return {"shift": _kitchen_shift_view(db, row, now), "credited": credited, "price": price}
 
 
 def kitchen_leaderboard(db):

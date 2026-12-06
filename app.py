@@ -110,6 +110,7 @@ def initialize():
         db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + community.CARD_SCHEMA + community.KITCHEN_SCHEMA)
         db.execute("BEGIN IMMEDIATE")
         community.migrate_accounts(db)
+        community.migrate_kitchen_sales(db)
         community.return_card_listings(db)
 
 

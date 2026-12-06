@@ -39,22 +39,30 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
   const status = query("[data-shop-message]");
   const board = query("dialog");
 
-  function missingIngredients() {
-    const order = current();
-    const plate = readPlate();
-    return order?.ingredients.filter(name => !plate.some(([food, action]) =>
-      food === name && (order.action === "put" || action === order.action))) ?? [];
+  function plateSummary(order) {
+    const portions = readPlate();
+    const done = action => order.action === "put" || order.action === action;
+    const matched = order.ingredients.map(name =>
+      portions.find(([food, action]) => food === name && done(action)) ??
+      portions.find(([food]) => food === name)).filter(Boolean);
+    const prepared = matched.filter(([, action]) => done(action)).length;
+    const missing = order.ingredients.length - matched.length;
+    const unprepared = matched.length - prepared;
+    const price = portions.length ? Math.max(1, Math.floor(order.price * (matched.length + prepared) / (2 * order.ingredients.length))) : 0;
+    return { price, missing, unprepared, plate: matched.length ? matched : portions.slice(0, 1) };
   }
 
   function canSell() {
-    return !busy && open() && !missingIngredients().length;
+    return !busy && open() && readPlate().length > 0;
   }
 
   function updatePlate() {
     if (open()) {
       const hint = orderHost.querySelector("[data-plate-status]");
-      const missing = missingIngredients();
-      if (hint) hint.textContent = missing.length ? `待装盘：${missing.join("、")}` : "整盘拖给顾客即可出售";
+      const { price, missing, unprepared } = plateSummary(current());
+      const deductions = [missing ? `缺 ${missing} 样` : "", unprepared ? `${unprepared} 样待处理` : ""].filter(Boolean);
+      const message = price ? `预计成交 ${price} 积分 · ${deductions.join(" · ") || "已做完"}` : "装盘后可以出售，没做完会折价。";
+      if (hint && hint.textContent !== message) hint.textContent = message;
     }
     onUpdate();
   }
@@ -72,9 +80,9 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
     orderHost.innerHTML = open() ? `<article class="shop-order">
       <div class="shop-dish-art">${recipeDishSprite(dishId, title, recipe)}</div>
       <div><h4>订单 ${shift.sold + 1} · ${esc(title)}</h4>
-        <p class="small">${order.action === "put" ? "直接装盘" : `在${esc(stationNames[order.tool])}完成「${esc(methods[order.action])}」`} · 售价 ${order.price}</p>
+        <p class="small">${order.action === "put" ? "直接装盘" : `在${esc(stationNames[order.tool])}完成「${esc(methods[order.action])}」`} · 满额 ${order.price} 积分</p>
         <div class="shop-order-food">${order.ingredients.map(name => `<span>${foodSprite(name)}${esc(name)}</span>`).join("")}</div>
-        <p class="small" data-plate-status></p>
+        <p class="small" data-plate-status aria-live="polite"></p>
       </div>
     </article>` : "";
     updatePlate();
@@ -111,7 +119,7 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
         onStation(current());
       } else {
         const order = current();
-        const plate = readPlate().filter(([name, method]) => order.ingredients.includes(name) && (order.action === "put" || method === order.action));
+        const { plate } = plateSummary(order);
         const result = await api("/api/kitchen/sell", { shift: shift.id, ticket: shift.sold, plate });
         announceCardActivity(user.id);
         if (signal.aborted) return;
@@ -120,7 +128,8 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
         onPaid();
         if (open()) onStation(current());
         const reward = result.credited ? `积分 +${result.credited}，余额 ${shift.balance}` : "今日积分兑换额度已满";
-        status.textContent = `已售出。营业额 ${shift.revenue}，${reward}。`;
+        const price = result.price < order.price ? `折价售出 ${result.price}（满额 ${order.price}）` : `售出 ${result.price}`;
+        status.textContent = `${price} · ${reward}。`;
       }
     } catch (error) {
       if (!signal.aborted) status.textContent = error.message;
@@ -151,7 +160,7 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
     deliver() {
       if (busy) return;
       if (!open()) status.textContent = "先开门营业，顾客才会下单。";
-      else if (missingIngredients().length) status.textContent = "这张订单还差：" + missingIngredients().join("、");
+      else if (!readPlate().length) status.textContent = "先把食材装盘，再交给顾客。";
       else return transact("sell");
     },
     dispose() {
