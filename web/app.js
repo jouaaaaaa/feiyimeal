@@ -2,6 +2,7 @@ import { animateEntrance, api, esc, setAccount, store, stored, toast } from "./c
 import { icon } from "./icons.js";
 import { browserFavorites, mountAccount, refreshAccountFavorites } from "./account.js";
 import { mountAdmin } from "./admin.js";
+import { mountArchiveHistory, mountContributions } from "./archive-editor.js";
 import { recipeIntroductions } from "./dish-introductions.js";
 import { archiveStories } from "./archive-stories.js";
 import { archiveSections } from "./archive-detail.js";
@@ -102,7 +103,10 @@ function atlas(params) {
     .sort((a, b) => a.localeCompare(b, "zh-CN"))
     .map(value => `<option>${esc(value)}</option>`).join("")}`;
   main.innerHTML = page("美食图谱", "按地域、类别、食材和技法，找到你想了解的饮食档案。",
-    `<div class="filters">
+    `<div class="actions archive-contribution-actions">
+      <a class="button tinted" href="#contribute?new=1">新建非遗档案</a>
+      ${user ? '<a class="text-link" href="#contribute">我的投稿</a>' : ""}
+    </div><div class="filters">
       <div class="search-field">${icon("search", { size: 16 })}<input type="search" name="q" aria-label="搜索美食" placeholder="搜索菜名、食材或技法"></div>
       <select name="province" aria-label="省级地区">${options("province", "所有地区")}</select>
       <select name="category" aria-label="饮食类别">${options("category", "所有类别")}</select>
@@ -229,11 +233,15 @@ function detail(item) {
         <div class="actions">
           <a class="button" href="#map/${esc(item.id)}">查看地域</a>
           <button class="button" type="button" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${favorites.has(item.id) ? "取消收藏" : "收藏档案"}</button>
+          <a class="button tinted" href="#contribute?dish=${encodeURIComponent(item.id)}">编辑档案</a>
           ${reviewShortcut(catalog.ratings.dish[item.id])}
         </div>
       </section>
     </div>
     ${archiveSections(item, story, levelLabel(item), [...recipes.values()])}
+    <details class="panel submission-section archive-history" data-archive-history>
+      <summary>修订记录</summary><div data-history-results aria-live="polite">正在加载…</div>
+    </details>
     <section class="panel detail-note" aria-labelledby="graph-title">
       <h2 id="graph-title">关系图谱</h2><p class="small muted">选择节点，查看同一地域、类别、食材或技法的档案。</p>
       <div class="graph"><div class="graph-col">
@@ -254,6 +262,7 @@ function detail(item) {
     section.scrollIntoView({ behavior: reducedMotion.matches ? "instant" : "smooth", block: "start" });
   });
   mountReviews(main.querySelector(".review-panel"), "dish", item.id, user, summary => { catalog.ratings.dish[item.id] = summary; });
+  mountArchiveHistory(main.querySelector("[data-archive-history]"), item.id);
 }
 
 function mapDescription(item) {
@@ -752,7 +761,7 @@ function render(navigating = false) {
   const [path, query] = hash.split("?", 2);
   const [view, id] = path.split("/", 2);
   route = !view || view === "home" ? "map" : view;
-  const activeNav = route === "dish" ? "atlas" : ["cook", "kitchen", "cards", "fun"].includes(route) ? "fun" :
+  const activeNav = ["dish", "contribute"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "fun"].includes(route) ? "fun" :
     route === "coverage" ? "map" : ["login", "register", "admin"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
     if (element.dataset.nav === activeNav) element.setAttribute("aria-current", "page");
@@ -761,6 +770,7 @@ function render(navigating = false) {
   switch (route) {
     case "atlas": atlas(new URLSearchParams(query)); break;
     case "dish": if (byId.has(id)) detail(byId.get(id)); else notFound(); break;
+    case "contribute": mountContributions(main, user, new URLSearchParams(query)); break;
     case "map": map(id); break;
     case "fun": fun("overview", new URLSearchParams(query)); break;
     case "kitchen": fun("kitchen", new URLSearchParams(query)); break;
@@ -861,8 +871,11 @@ async function refreshCatalog() {
 
 async function navigate() {
   const step = ++navigation;
-  const view = location.hash.slice(1).split(/[/?]/, 1)[0];
-  if (user && ["account", "saved", "login", "register", "admin", "cards", "fun"].includes(view)) {
+  const [view, item] = location.hash.slice(1).split("?", 1)[0].split("/", 2);
+  if (view === "dish" && (!byId.has(item) || ["contribute", "admin"].includes(route))) {
+    try { await refreshCatalog(); } catch { /* Existing cached archives remain available. */ }
+  }
+  if (user && ["account", "saved", "login", "register", "admin", "cards", "fun", "contribute"].includes(view)) {
     try {
       const profile = await api("/api/session");
       if (step === navigation) useProfile(profile);

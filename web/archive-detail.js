@@ -11,6 +11,7 @@ const verificationLabels = {
   "公告": "已核对认定公告",
   "名录": "已核对官方名录",
   "报道": "公开报道确认入选",
+  "投稿": "档案投稿已审核",
 };
 
 const text = value => esc(value).replace(/\r?\n/g, "<br>");
@@ -74,7 +75,7 @@ function transmission(item, archive, story) {
 function materials(item, archive, story, recipes) {
   const steps = archive.steps ?? [];
   const caption = dishImageCaption(item);
-  const sourceTitle = item.verified === "待核实" ? "广西非遗保护中心 · 名录查询入口" : item.title;
+  const sourceTitle = item.sourceTitle || (item.verified === "待核实" ? "广西非遗保护中心 · 名录查询入口" : item.title);
   const sources = [{ title: sourceTitle, url: item.source }, ...(archive.references ?? [])];
   return `<div class="archive-text">
     ${block("文化轶事与地方饮食", archive.culture || story?.culture)}
@@ -93,7 +94,7 @@ function materials(item, archive, story, recipes) {
       </li>`).join("")}</ul></div>` : ""}
     <div><h3>图片与出处</h3>
       ${caption ? `<p><button class="text-link" type="button" data-dish-image="${esc(item.id)}" aria-haspopup="dialog">
-        ${icon("expand", { size: 14 })} 放大查看菜品示意图</button></p>` : ""}
+        ${icon("expand", { size: 14 })} 放大查看配图</button></p>` : ""}
       <ul class="archive-sources">${sources.map(source => `<li>${reference(source.title, source.url)}</li>`).join("")}</ul>
     </div>
   </div>`;

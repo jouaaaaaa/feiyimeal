@@ -38,6 +38,7 @@ RECIPES.update(json.loads((ROOT / "data/cookbook.json").read_text(encoding="utf-
 for recipe_id, lesson in json.loads((ROOT / "data/lessons.json").read_text(encoding="utf-8")).items():
     RECIPES[recipe_id]["lesson"] = lesson
 BY_ID = {item["id"]: item for item in DISHES}
+ARCHIVE_PROVINCES = admin_catalog.province_locations(WEB / "assets/china-administrative.json")
 CARD_POOL = community.CardPool(BY_ID)
 workshops = json.loads((ROOT / "data/workshops.json").read_text(encoding="utf-8"))
 for recipe_id, recipe in RECIPES.items():
@@ -111,7 +112,8 @@ def initialize():
     DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     with database() as db:
         db.execute("PRAGMA journal_mode=WAL")
-        db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + community.CARD_SCHEMA + community.KITCHEN_SCHEMA)
+        db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + admin_catalog.CONTRIBUTION_SCHEMA +
+                         community.CARD_SCHEMA + community.KITCHEN_SCHEMA)
         db.execute("BEGIN IMMEDIATE")
         community.migrate_accounts(db)
         community.migrate_kitchen_sales(db)
@@ -499,6 +501,52 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.guarded(self.get)
 
+    def archive_photo(self, key):
+        with database() as db:
+            db.execute("BEGIN")
+            row = admin_catalog.get_contribution(db, key)
+            published = row["status"] == "approved" and db.execute(
+                "SELECT 1 FROM catalog_entries WHERE kind='dish' AND id=? AND hidden=0",
+                (row["published_id"],),
+            ).fetchone() is not None
+            viewer = self.user(db, check_expected=False) if not published else None
+            authorized = viewer and (viewer["id"] == row["author"] or
+                                     (viewer["role"] == "admin" and row["status"] != "draft"))
+            if row["photo"] is None or not (published or authorized):
+                raise RequestError(404, "找不到这张配图")
+            data = row["photo"]
+        return self.respond(200, data, "image/jpeg")
+
+    def archive_get(self, route, query):
+        options = route == "/api/archive-submissions/options"
+        if options:
+            return self.json_response({"provinces": list(ARCHIVE_PROVINCES), "levels": admin_catalog.CONTRIBUTION_LEVELS})
+        photo = re.fullmatch(r"/api/archive-photos/([a-f0-9-]+)", route)
+        if photo and admin_catalog.CONTRIBUTION_ID.fullmatch(photo[1]):
+            return self.archive_photo(photo[1])
+        with database() as db:
+            db.execute("BEGIN")
+            history = re.fullmatch(r"/api/archive-history/([A-Za-z0-9-]{1,60})", route)
+            if history:
+                if history[1] not in catalog_snapshot(db, public=True)["dish"]:
+                    raise RequestError(404, "找不到这份档案")
+                return self.json_response(admin_catalog.archive_history(db, history[1], page_number(query)))
+            user = self.user(db, required=True)
+            if route == "/api/archive-submissions":
+                result = admin_catalog.list_contributions(db, page_number(query), author=user["id"])
+            else:
+                base = re.fullmatch(r"/api/archive-edit/([A-Za-z0-9-]{1,60})", route)
+                draft = re.fullmatch(r"/api/archive-submissions/([a-f0-9-]+)", route)
+                items = catalog_snapshot(db, public=True)["dish"]
+                if base and base[1] in items:
+                    result = admin_catalog.archive_edit_base(items[base[1]])
+                elif draft and admin_catalog.CONTRIBUTION_ID.fullmatch(draft[1]):
+                    row = admin_catalog.get_contribution(db, draft[1], user["id"])
+                    result = admin_catalog.contribution_payload(row, detail=True, current=items.get(row["target"]))
+                else:
+                    raise RequestError(404, "找不到这份档案")
+        return self.json_response(result)
+
     def get(self):
         request = urlsplit(self.path)
         route, query = request.path, parse_qs(request.query)
@@ -549,6 +597,8 @@ class Handler(BaseHTTPRequestHandler):
                 catalog = catalog_snapshot(db)
                 items = community.user_reviews(db, user["id"], catalog["dish"], catalog["workshop"])
             return self.json_response({"rows": items})
+        if route.startswith(("/api/archive-submissions", "/api/archive-edit/", "/api/archive-history/", "/api/archive-photos/")):
+            return self.archive_get(route, query)
         review = re.fullmatch(r"/api/reviews/(dish|workshop)/([A-Za-z0-9-]{1,60})", route)
         if review:
             return self.review(*review.groups(), query)
@@ -583,6 +633,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.change_password()
         if route in ("/api/logout", "/api/favorites", "/api/import-browser", "/api/nickname"):
             return self.account_update(route)
+        proposal = re.fullmatch(r"/api/archive-submissions/([a-f0-9-]+)", route)
+        if proposal and admin_catalog.CONTRIBUTION_ID.fullmatch(proposal[1]):
+            body = self.body(admin_catalog.CONTRIBUTION_BODY_LIMIT)
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                user = self.user(db, required=True)
+                public = catalog_snapshot(db, public=True)["dish"]
+                dishes = catalog_snapshot(db)["dish"]
+                result = admin_catalog.save_contribution(db, proposal[1], user["id"], body, public, dishes, ARCHIVE_PROVINCES)
+            return self.json_response(result)
         card_action = re.fullmatch(r"/api/cards/(draw|battle|deck|share|accept-share|daily|sell|guide)", route)
         if card_action:
             return self.cards(card_action[1], writing=True)
@@ -607,8 +667,8 @@ class Handler(BaseHTTPRequestHandler):
             body = self.body(65536)
             with database() as db:
                 db.execute("BEGIN IMMEDIATE")
-                self.user(db, admin=True)
-                result = self.admin_post(db, route, body)
+                user = self.user(db, admin=True)
+                result = self.admin_post(db, route, body, user)
             return self.json_response(result)
         if route not in ("/api/score", "/api/comment"):
             raise RequestError(404, "接口不存在")
@@ -662,6 +722,15 @@ class Handler(BaseHTTPRequestHandler):
         self.json_response({"result": result, "comment": fallback(dish, result)})
 
     def admin_get(self, db, route, query):
+        if route == "/api/admin/archive-submissions":
+            return admin_catalog.list_contributions(db, page_number(query), status=query.get("status", ["pending"])[0])
+        prefix = "/api/admin/archive-submissions/"
+        if route.startswith(prefix) and admin_catalog.CONTRIBUTION_ID.fullmatch(key := route[len(prefix):]):
+            row = admin_catalog.get_contribution(db, key)
+            if row["status"] == "draft":
+                raise RequestError(404, "找不到待审核稿件")
+            current = catalog_snapshot(db, public=True)["dish"].get(row["target"])
+            return admin_catalog.contribution_payload(row, detail=True, current=current, admin=True)
         if route == "/api/admin/catalog":
             items = catalog_snapshot(db)
             hidden = {(row["kind"], row["id"]) for row in db.execute("SELECT kind,id FROM catalog_entries WHERE hidden=1")}
@@ -699,7 +768,11 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestError(404, "接口不存在")
         return community.page_result(rows, page)
 
-    def admin_post(self, db, route, body):
+    def admin_post(self, db, route, body, user):
+        prefix = "/api/admin/archive-submissions/"
+        if route.startswith(prefix) and admin_catalog.CONTRIBUTION_ID.fullmatch(key := route[len(prefix):]):
+            return admin_catalog.review_contribution(db, key, user["id"], body, catalog_snapshot(db, public=True)["dish"],
+                                        catalog_snapshot(db)["dish"], ARCHIVE_PROVINCES)
         entry = re.fullmatch(r"/api/admin/catalog/(dish|workshop)(?:/([A-Za-z0-9-]{1,60}))?", route)
         if entry:
             kind, current = entry.groups()

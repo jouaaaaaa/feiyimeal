@@ -1,9 +1,10 @@
 import { api, displayDate, esc, pagination, toast } from "./common.js";
 import { loginLink } from "./account.js";
+import { mountArchiveModeration } from "./archive-editor.js";
 import { confirmAction } from "./ui-dialog.js";
 import { methods, stationNames } from "./workshop-tools.js";
 
-const tabs = { dish: "美食图谱", workshop: "烹饪工坊", users: "用户", reviews: "评分与评论" };
+const tabs = { dish: "美食图谱", submissions: "档案审核", workshop: "烹饪工坊", users: "用户", reviews: "评分与评论" };
 const levels = ["国家级", "省级", "市级", "县级", "相关示例"];
 const catalogEndpoint = "/api/admin/catalog";
 const options = (values, current) => values.map(([value, label]) =>
@@ -362,7 +363,7 @@ export function mountAdmin(main, user, params, refreshPublic) {
     <div class="page-head"><h1>管理员后台</h1></div>
     <nav class="actions admin-tabs" aria-label="后台菜单">${Object.entries(tabs).map(([key, title]) =>
       `<a class="button ${key === tab ? "primary" : ""}" href="#admin?tab=${key}" ${key === tab ? 'aria-current="page"' : ""}>${title}</a>`).join("")}</nav>
-    <section class="panel admin-section">
+    <div data-admin-content>${tab === "submissions" ? "" : `<section class="panel admin-section">
       <div class="admin-toolbar">
         ${editingCatalog ? `<input class="input" type="search" aria-label="${placeholder}" placeholder="${placeholder}">
           <button class="button primary" type="button" data-admin-add disabled>新增${tab === "dish" ? "档案" : "关卡"}</button>` :
@@ -372,8 +373,12 @@ export function mountAdmin(main, user, params, refreshPublic) {
       <p class="small form-message" data-admin-status role="status"></p>
       <div data-admin-editor class="admin-editor" hidden></div>
       <div data-admin-list></div>
-    </section>
+    </section>`}</div>
   </div>`;
+  if (tab === "submissions") {
+    mountArchiveModeration(main.querySelector("[data-admin-content]"), params, refreshPublic);
+    return;
+  }
   const root = main.querySelector(".admin-section");
   if (editingCatalog) mountCatalog(root, tab, refreshPublic);
   else mountModeration(root, tab, refreshPublic);

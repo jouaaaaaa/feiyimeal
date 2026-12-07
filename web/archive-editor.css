@@ -1,0 +1,167 @@
+.archive-contribution-actions,
+.submission-top { margin-bottom: 1.25rem; }
+
+.submission-page { max-width: 68rem; }
+.submission-page .page-head { margin-bottom: 1.75rem; }
+.submission-form,
+.submission-form [data-edit-fields] { display: grid; gap: 1rem; }
+.submission-form > div:empty { display: none; }
+.submission-section { padding: clamp(1rem, 2.7vw, 1.65rem); }
+.submission-section > :last-child { margin-bottom: 0; }
+.submission-section > summary {
+  cursor: pointer;
+  font-size: 1.14rem;
+  font-weight: 720;
+  color: var(--ink);
+}
+.submission-form button.text-link {
+  border: 0;
+  background: none;
+  padding: .3rem .1rem;
+  font: inherit;
+  cursor: pointer;
+}
+.submission-section[open] > summary { margin-bottom: 1rem; }
+.submission-section h2 { margin-block: 0 .55rem; }
+
+.submission-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.submission-full { grid-column: 1 / -1; }
+.submission-form label {
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  font-weight: 650;
+  min-width: 0;
+}
+.submission-form label .input {
+  width: 100%;
+  min-width: 0;
+  font-weight: 450;
+}
+.submission-form textarea { resize: vertical; }
+.submission-form input[type="file"] { padding: .55rem .75rem; }
+.submission-form input::file-selector-button {
+  margin-inline-end: .65rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  padding: .35rem .62rem;
+  color: var(--ink);
+  background: var(--panel);
+}
+.submission-ref-list:not(:empty) {
+  margin-block: 1rem;
+  display: grid;
+  gap: .75rem;
+}
+.submission-reference-row {
+  display: grid;
+  grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr) auto;
+  align-items: end;
+  gap: .65rem;
+}
+.submission-fields + [data-references]:empty + button { margin-top: 1rem; }
+.submission-actions { justify-content: flex-end; }
+.submission-notice {
+  border-radius: .85rem;
+  padding: .85rem 1rem;
+  margin-block: 0 1rem;
+  background: var(--rust-soft);
+  color: var(--ink);
+}
+.submission-status {
+  border-radius: 999px;
+  padding: .27rem .65rem;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  background: var(--field);
+  font-size: .82rem;
+  font-weight: 690;
+}
+.submission-status[data-state="pending"],
+.submission-status[data-state="returned"] { background: var(--rust-soft); color: var(--rust-dark); }
+.submission-status[data-state="approved"] {
+  background: color-mix(in srgb, var(--jade) 12%, var(--panel));
+  color: var(--jade);
+}
+.submission-list,
+.submission-history { list-style: none; margin: 0; padding: 0; }
+.submission-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: .85rem;
+  align-items: start;
+  padding-block: .9rem;
+  border-bottom: 1px solid var(--line);
+}
+.submission-list li:first-child { padding-top: 0; }
+.submission-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.submission-list p,
+.submission-history p { margin: .26rem 0 0; }
+.submission-list li > div,
+.submission-review { overflow-wrap: anywhere; }
+.submission-history li + li { margin-top: 1rem; }
+.submission-review form { margin-top: 1rem; }
+.submission-review form .form-message:empty { display: none; }
+.submission-diff { margin: 1rem 0; }
+.submission-diff-new {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1rem;
+}
+.submission-diff-new > :is([data-field="summary"], [data-field="craft"], [data-field="culture"],
+  [data-field="steps"], [data-field="references"], [data-field="people"], [data-field="distribution"]) {
+  grid-column: 1 / -1;
+}
+.submission-diff > div {
+  padding-block: .7rem;
+  border-top: 1px solid var(--line);
+}
+.submission-diff dt {
+  margin-bottom: .4rem;
+  font-size: .92rem;
+  font-weight: 700;
+}
+.submission-diff dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.submission-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+}
+.submission-columns > div, .submission-added {
+  background: var(--field);
+  padding: .6rem .75rem;
+  border-radius: .65rem;
+}
+.submission-columns > div:last-child { background: var(--rust-soft); }
+.submission-value-list { margin: 0; padding-inline-start: 1.2rem; }
+.submission-photo { margin: .4rem 0; max-width: 18rem; }
+.submission-photo img {
+  width: 100%;
+  max-height: 18rem;
+  aspect-ratio: 4/3;
+  object-fit: contain;
+  background: var(--field);
+  border-radius: .85rem;
+}
+.submission-photo figcaption { margin-top: .4rem; color: var(--muted); font-size: .85rem; }
+.archive-history { margin-block: 1.4rem; }
+.dish-art-contributed { background-position: center; background-size: cover; }
+.dish-viewer-sheet .dish-art-contributed { background-size: contain; }
+
+@media (max-width: 600px) {
+  .submission-fields { grid-template-columns: minmax(0, 1fr); }
+  .submission-reference-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .submission-reference-row label:first-child { grid-column: 1 / -1; }
+  .submission-columns, .submission-diff-new { grid-template-columns: minmax(0, 1fr); }
+  .submission-actions { justify-content: flex-start; }
+}

@@ -162,6 +162,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         </div>
         <div class="actions account-hero-actions">
           <a class="button" href="#cards?tab=collection&owned=1">我的卡牌</a>
+          ${user ? '<a class="button" href="#contribute">我的档案投稿</a>' : ""}
           ${user?.role === "admin" ? `<a class="button tinted" href="#admin">${icon("shieldCheck", { size: 16 })}管理员后台</a>` : ""}
           ${user ? `<button class="button" type="button" data-change-nickname aria-haspopup="dialog">修改昵称</button>
           <button class="button" type="button" data-change-password aria-haspopup="dialog">修改密码</button>

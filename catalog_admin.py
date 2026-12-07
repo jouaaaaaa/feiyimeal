@@ -1,11 +1,14 @@
 """Persistent catalog edits layered over the bundled dishes and workshops."""
 
+import base64
+import binascii
 from hashlib import sha256
 import json
+from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-from community import RequestError
+from community import PAGE_SIZE, RequestError, now_text
 
 
 SCHEMA = """
@@ -251,3 +254,369 @@ def set_hidden(db, kind, item, hidden):
 def revision(recipe):
     data = json.dumps([recipe["amounts"], recipe["workshop"]], sort_keys=True)
     return sha256(data.encode()).hexdigest()[:24]
+
+
+# Community archive submissions and moderation.
+
+CONTRIBUTION_SCHEMA = """
+CREATE TABLE IF NOT EXISTS archive_submissions (
+    id TEXT PRIMARY KEY,
+    author INTEGER NOT NULL REFERENCES users(id),
+    target TEXT,
+    base_revision TEXT NOT NULL,
+    base_data TEXT NOT NULL,
+    data TEXT NOT NULL,
+    change_note TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('draft','pending','returned','approved')),
+    version INTEGER NOT NULL DEFAULT 1,
+    photo BLOB,
+    photo_credit TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    reviewed_at TEXT,
+    reviewer INTEGER REFERENCES users(id),
+    review_note TEXT NOT NULL DEFAULT '',
+    published_id TEXT
+);
+CREATE INDEX IF NOT EXISTS archive_submissions_author ON archive_submissions(author, updated_at DESC);
+CREATE INDEX IF NOT EXISTS archive_submissions_status ON archive_submissions(status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS archive_submissions_history ON archive_submissions(published_id, reviewed_at DESC);
+"""
+
+CONTRIBUTION_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+TARGET_ID = re.compile(r"[A-Za-z0-9-]{1,60}")
+CONTRIBUTION_LEVELS = LEVELS[:-1]
+PHOTO_LIMIT = 420_000
+CONTRIBUTION_BODY_LIMIT = PHOTO_LIMIT * 4 // 3 + 65_536
+ACTIVE_LIMIT = 25
+
+REGIONS = {
+    "11": "华北", "12": "华北", "13": "华北", "14": "华北", "15": "华北",
+    "21": "东北", "22": "东北", "23": "东北",
+    "31": "华东", "32": "华东", "33": "华东", "34": "华东", "35": "华东", "36": "华东", "37": "华东",
+    "41": "华中", "42": "华中", "43": "华中",
+    "44": "华南", "45": "华南", "46": "华南", "81": "华南", "82": "华南", "71": "华东",
+    "50": "西南", "51": "西南", "52": "西南", "53": "西南", "54": "西南",
+    "61": "西北", "62": "西北", "63": "西北", "64": "西北", "65": "西北",
+}
+PROVINCE_NAMES = {"15": "内蒙古", "45": "广西", "54": "西藏", "64": "宁夏", "65": "新疆", "81": "香港", "82": "澳门"}
+
+
+def province_locations(boundaries):
+    features = json.loads(Path(boundaries).read_text(encoding="utf-8"))["features"]
+    locations = {}
+    for feature in features:
+        data = feature["properties"]
+        prefix = str(data["adcode"])[:2]
+        if prefix in REGIONS and data.get("center"):
+            name = PROVINCE_NAMES.get(prefix, data["name"].rstrip("省市"))
+            locations[name] = (REGIONS[prefix], data["center"])
+    return locations
+
+
+CONTRIBUTION_FIELDS = (
+    ("name", "档案名称", 120), ("projectTitle", "名录项目名称", 240),
+    ("province", "省级地区", 60), ("city", "市、县或区", 60),
+    ("category", "饮食分类", 60), ("level", "非遗级别", 20),
+    ("summary", "项目简介", 1500),
+    ("sourceTitle", "认定出处名称", 240), ("source", "认定出处链接", 500),
+)
+CONTRIBUTION_REGISTRY_FIELDS = (
+    ("code", "项目编号", 80), ("batch", "公布批次", 120),
+    ("applicant", "申报地区或单位", 160), ("protectionUnit", "保护单位", 160),
+)
+
+
+def _archive_json(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _editable_archive(record):
+    if not record:
+        return {}
+    info = record.get("archive", {})
+    registry = record.get("registry", {})
+    values = {key: record.get(key, "") for key, _, _ in CONTRIBUTION_FIELDS}
+    values.update(
+        projectTitle=registry.get("title") or record.get("title", ""),
+        sourceTitle=record.get("sourceTitle") or record.get("title", ""),
+        summary=info.get("overview") or record.get("introduction") or record.get("summary", ""),
+        archive={key: value for key, value in info.items() if key != "overview"},
+        registry={key: str(registry[key]) for key, _, _ in CONTRIBUTION_REGISTRY_FIELDS if registry.get(key)},
+        ingredients=record.get("ingredients", []),
+        techniques=record.get("techniques", []),
+    )
+    return values
+
+
+def archive_edit_base(record):
+    return {
+        "data": _editable_archive(record),
+        "revision": sha256(_archive_json(record).encode()).hexdigest() if record else "",
+        "photo": record.get("contributorPhoto") if record else None,
+    }
+
+
+def _validate_contribution(values, provinces, strict=False):
+    if not isinstance(values, dict):
+        raise RequestError(400, "请填写档案资料")
+    cleaned = {key: field(values, key, label, limit, optional=not strict)
+               for key, label, limit in CONTRIBUTION_FIELDS}
+    if cleaned["province"] and cleaned["province"] not in provinces:
+        raise RequestError(400, "请选择有效的省级地区")
+    if cleaned["level"] and cleaned["level"] not in (CONTRIBUTION_LEVELS if strict else LEVELS):
+        raise RequestError(400, "请选择国家级、省级、市级或县级非遗")
+    if cleaned["source"]:
+        try:
+            url(cleaned["source"])
+        except ValueError:
+            raise RequestError(400, "认定出处须为有效的 HTTP 或 HTTPS 链接") from None
+    cleaned["ingredients"] = text_list(values.get("ingredients", []), "档案用料", 30, optional=True)
+    cleaned["techniques"] = text_list(values.get("techniques", []), "相关工序", 30, optional=True)
+    registry = values.get("registry", {})
+    if not isinstance(registry, dict):
+        raise RequestError(400, "名录信息格式无效")
+    cleaned["registry"] = {key: value for key, label, limit in CONTRIBUTION_REGISTRY_FIELDS
+                           if (value := field(registry, key, label, limit, optional=True))}
+    info = archive_details(values.get("archive", {}))
+    info.pop("overview", None)
+    if strict and not info.get("category"):
+        raise RequestError(400, "请填写官方名录类别")
+    cleaned["archive"] = info
+    return cleaned
+
+
+def jpeg_photo(value):
+    if not isinstance(value, str) or len(value) > PHOTO_LIMIT * 4 // 3:
+        raise RequestError(400, "配图大小超出限制")
+    try:
+        image = base64.b64decode(value, validate=True)
+    except (ValueError, binascii.Error):
+        raise RequestError(400, "配图格式无效") from None
+    if not image.startswith(b"\xff\xd8") or not image.endswith(b"\xff\xd9"):
+        raise RequestError(400, "配图须为有效的 JPEG")
+    offset = 2
+    dimensions = None
+    # Validate the dimensions and segments before the compressed image data.
+    while offset + 4 <= len(image) and image[offset] == 255:
+        marker = image[offset + 1]
+        size = int.from_bytes(image[offset + 2:offset + 4], "big")
+        if size < 2 or offset + 2 + size >= len(image):
+            break
+        if marker in (0xC0, 0xC2) and size >= 8:
+            dimensions = [int.from_bytes(image[offset + pos:offset + pos + 2], "big") for pos in (5, 7)]
+        if marker == 0xDA and dimensions and all(1 <= part <= 1600 for part in dimensions):
+            return image
+        offset += 2 + size
+    raise RequestError(400, "配图无法读取，或宽高超过 1600 像素")
+
+
+def get_contribution(db, key, author=None):
+    row = db.execute(
+        """SELECT s.*, u.nickname, u.username FROM archive_submissions s
+           JOIN users u ON s.author=u.id WHERE s.id=?""", (key,),
+    ).fetchone()
+    if row is None or (author is not None and row["author"] != author):
+        raise RequestError(404, "找不到这份投稿")
+    return row
+
+
+def contribution_payload(row, *, detail=False, current=None, admin=False):
+    values = json.loads(row["data"])
+    result = {
+        "id": row["id"], "target": row["target"], "name": values.get("name", ""),
+        "status": row["status"], "version": row["version"], "changeNote": row["change_note"],
+        "reviewNote": row["review_note"], "publishedId": row["published_id"],
+        "updatedAt": row["updated_at"], "reviewedAt": row["reviewed_at"],
+    }
+    if admin:
+        result["author"] = row["nickname"] or row["username"]
+    if detail:
+        result.update(data=values, baseData=json.loads(row["base_data"]), baseRevision=row["base_revision"],
+                      current=archive_edit_base(current), photoCredit=row["photo_credit"], hasPhoto=row["photo"] is not None)
+        result["stale"] = bool(row["target"] and result["current"]["revision"] != row["base_revision"])
+    return result
+
+
+def list_contributions(db, page, author=None, status=""):
+    constraints, parameters = [], []
+    if author is not None:
+        constraints.append("s.author=?")
+        parameters.append(author)
+    if status:
+        if status not in ("pending", "returned", "approved"):
+            raise RequestError(400, "审核状态无效")
+        constraints.append("s.status=?")
+        parameters.append(status)
+    if author is None and not status:
+        constraints.append("s.status!='draft'")
+    where = " AND ".join(constraints) or "1=1"
+    rows = db.execute(
+        f"""SELECT s.id, s.target, s.data, s.status, s.version, s.change_note, s.review_note,
+                   s.published_id, s.updated_at, s.reviewed_at, u.nickname, u.username FROM archive_submissions s
+            JOIN users u ON s.author=u.id WHERE {where}
+            ORDER BY s.updated_at DESC, s.id DESC LIMIT ? OFFSET ?""",
+        (*parameters, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE),
+    ).fetchall()
+    return {"rows": [contribution_payload(row, admin=author is None) for row in rows[:PAGE_SIZE]],
+            "page": page, "more": len(rows) > PAGE_SIZE}
+
+
+def _duplicate_archive(values, dishes):
+    title = values["projectTitle"]
+    return next((item for item in dishes.values() if
+                 (item["province"], item["city"]) == (values["province"], values["city"]) and
+                 ((item.get("registry", {}).get("title") or item.get("title")) == title or
+                  item["name"] == values["name"])), None)
+
+
+def save_contribution(db, key, author, body, public, all_dishes, provinces):
+    action = body.get("action")
+    if action not in ("save", "submit", "withdraw", "discard"):
+        raise RequestError(400, "投稿操作无效")
+    version = body.get("version")
+    if type(version) is not int or version < 0:
+        raise RequestError(400, "稿件版本无效")
+    key_in_use = db.execute("SELECT 1 FROM archive_submissions WHERE id=?", (key,)).fetchone()
+    row = get_contribution(db, key, author) if key_in_use else None
+    if (row and row["version"] != version) or (not row and version != 0):
+        raise RequestError(409, "稿件已更新，请重新打开后继续")
+    if action == "withdraw":
+        if not row or row["status"] != "pending":
+            raise RequestError(409, "只有待审核的稿件可撤回")
+        db.execute("UPDATE archive_submissions SET status='draft', version=version+1, updated_at=? WHERE id=?",
+                   (now_text(), key))
+        return contribution_payload(get_contribution(db, key, author))
+    if action == "discard":
+        if not row or row["status"] not in ("draft", "returned"):
+            raise RequestError(409, "只有草稿或退回稿件可删除")
+        db.execute("DELETE FROM archive_submissions WHERE id=?", (key,))
+        return {"ok": True}
+    if row and row["status"] not in ("draft", "returned"):
+        raise RequestError(409, "当前稿件不可编辑")
+    if not row and db.execute(
+        "SELECT COUNT(*) FROM archive_submissions WHERE author=? AND status!='approved'", (author,),
+    ).fetchone()[0] >= ACTIVE_LIMIT:
+        raise RequestError(409, "未完成的投稿已达 25 份，请先处理已有稿件")
+
+    target = body.get("target")
+    if target is not None and (not isinstance(target, str) or not TARGET_ID.fullmatch(target)):
+        raise RequestError(400, "档案编号无效")
+    if row and target != row["target"]:
+        raise RequestError(400, "稿件关联的档案不可更换")
+    if target and target not in public:
+        raise RequestError(404, "原档案已不可查看")
+    current = archive_edit_base(public.get(target))
+    base_revision = body.get("baseRevision")
+    if base_revision == current["revision"]:
+        base_data = current["data"]
+    elif row and action == "save" and base_revision == row["base_revision"]:
+        base_data = json.loads(row["base_data"])
+    else:
+        raise RequestError(409, "公开档案已更新，请同步最新版本并检查改动")
+
+    strict = action == "submit"
+    values = _validate_contribution(body.get("data"), provinces, strict)
+    note = field(body, "changeNote", "投稿说明", 400, optional=not strict)
+    photo = row["photo"] if row else None
+    if "photo" in body:
+        photo = None if body["photo"] is None else jpeg_photo(body["photo"])
+    credit = field(body, "photoCredit", "配图署名与出处", 200, optional=not (photo and strict))
+    if strict and not target and _duplicate_archive(values, all_dishes):
+        raise RequestError(409, "已有同一地区的同名档案，请从原档案提议修改")
+    if strict and target and not photo and values == base_data:
+        raise RequestError(400, "请至少修改一项档案内容")
+
+    status = "pending" if strict else "draft"
+    stamp = now_text()
+    fields = (base_revision, _archive_json(base_data), _archive_json(values), note, status, photo, credit if photo else "", stamp)
+    if row:
+        db.execute(
+            """UPDATE archive_submissions SET base_revision=?, base_data=?, data=?, change_note=?, status=?,
+               photo=?, photo_credit=?, updated_at=?, version=version+1 WHERE id=?""", (*fields, key),
+        )
+    else:
+        db.execute(
+            """INSERT INTO archive_submissions(id, author, target, base_revision, base_data, data, change_note,
+               status, photo, photo_credit, updated_at, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (key, author, target, *fields, stamp),
+        )
+    return contribution_payload(get_contribution(db, key, author), detail=True, current=public.get(target))
+
+
+def _published_archive(key, row, values, original, places, provinces):
+    record = dict(original or {})
+    prior = _editable_archive(original)
+    for field in ("name", "province", "city", "category", "level", "ingredients", "techniques",
+                  "source", "sourceTitle"):
+        if values[field] != prior.get(field):
+            record[field] = values[field]
+    if values["summary"] != prior.get("summary"):
+        record["summary"] = values["summary"]
+    info = {**values["archive"]}
+    if values["summary"] != prior.get("summary"):
+        info["overview"] = values["summary"]
+    elif (original or {}).get("archive", {}).get("overview"):
+        info["overview"] = original["archive"]["overview"]
+    record["archive"] = info
+    registry = {**record.get("registry", {})}
+    identity_changed = any(values[key] != prior.get(key) for key in ("projectTitle", "level", "province", "city"))
+    if identity_changed:
+        for key_to_clear in ("id", "number", "originalLevel"):
+            registry.pop(key_to_clear, None)
+        record.pop("related", None)
+    if identity_changed or values["registry"] != prior.get("registry") or values["source"] != prior.get("source"):
+        record["verified"] = "投稿"
+    for field, _, _ in CONTRIBUTION_REGISTRY_FIELDS:
+        registry.pop(field, None)
+    registry.update(values["registry"], title=values["projectTitle"])
+    record.update(id=key, title=values["projectTitle"], sourceTitle=values["sourceTitle"], registry=registry)
+    location = (values["province"], values["city"])
+    if location != (prior.get("province"), prior.get("city")):
+        region, center = provinces[values["province"]]
+        place = places.get(location)
+        record.update(region=region, city=location[1], position=place["position"] if place else center,
+                      place=place["place"] if place else {"name": location[1]})
+    if row["photo"] is not None:
+        record["contributorPhoto"] = {"id": row["id"], "credit": row["photo_credit"]}
+    return record
+
+
+def review_contribution(db, key, reviewer, body, public, all_dishes, provinces):
+    row = get_contribution(db, key)
+    if row["status"] != "pending" or type(body.get("version")) is not int or body["version"] != row["version"]:
+        raise RequestError(409, "该稿件已更新，请重新查看")
+    action = body.get("action")
+    if action not in ("approve", "return"):
+        raise RequestError(400, "审核操作无效")
+    note = field(body, "note", "退回原因" if action == "return" else "审核意见", 500,
+                         optional=action == "approve")
+    published = None
+    if action == "approve":
+        original = public.get(row["target"])
+        if row["target"] and (not original or archive_edit_base(original)["revision"] != row["base_revision"]):
+            raise RequestError(409, "公开版本已变化，请退回投稿人同步后重新提交")
+        values = _validate_contribution(json.loads(row["data"]), provinces, strict=True)
+        published = row["target"] or f"archive-{row['id']}"
+        if not row["target"] and (published in all_dishes or _duplicate_archive(values, all_dishes)):
+            raise RequestError(409, "该档案已存在，请退回并注明应补充的原档案")
+        places = {(item["province"], item["city"]): item for item in public.values()}
+        record = _published_archive(published, row, values, original, places, provinces)
+        save_entry(db, "dish", published, record)
+    stamp = now_text()
+    db.execute(
+        """UPDATE archive_submissions SET status=?, reviewer=?, review_note=?, reviewed_at=?,
+           updated_at=?, published_id=?, version=version+1 WHERE id=?""",
+        ("approved" if published else "returned", reviewer, note, stamp, stamp, published, key),
+    )
+    return contribution_payload(get_contribution(db, key), admin=True)
+
+
+def archive_history(db, item, page):
+    rows = db.execute(
+        """SELECT reviewed_at AS publishedAt, change_note AS changeNote, target IS NULL AS created
+           FROM archive_submissions WHERE published_id=? AND status='approved'
+           ORDER BY reviewed_at DESC, id DESC LIMIT ? OFFSET ?""",
+        (item, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE),
+    ).fetchall()
+    return {"rows": [dict(row) for row in rows[:PAGE_SIZE]], "page": page, "more": len(rows) > PAGE_SIZE}

@@ -491,6 +491,73 @@ class Api(unittest.TestCase):
         self.assertEqual(catalog["gx-450100-5"]["verified"], "待核实")
         self.assertNotIn("registry", catalog["gx-450100-5"])
 
+    def test_archive_submission_stays_private_until_approved(self):
+        author, other, admin = self.client(), self.client(), self.admin()
+        self.member("archive_author", author)
+        self.member("other_author", other)
+        key = str(uuid4())
+        path = f"/api/archive-submissions/{key}"
+        review = f"/api/admin/archive-submissions/{key}"
+        body = {"action": "save", "target": None, "baseRevision": "", "version": 0, "data": {"name": "投稿演练档案"}}
+        self.status(401, path, body)
+        draft = self.request(path, body, client=author)
+        self.assertEqual(draft["status"], "draft")
+        self.status(404, path, client=other)
+        self.status(404, review, client=admin)
+        self.status(403, "/api/admin/archive-submissions", client=author)
+        body.update(action="submit", version=draft["version"])
+        self.status(400, path, body, client=author)
+
+        record = {"name": "投稿演练档案", "projectTitle": "演练传统茶制作技艺", "province": "浙江", "city": "绍兴市",
+                  "category": "茶饮", "level": "市级", "summary": "用于验证投稿审核的示例内容。",
+                  "sourceTitle": "绍兴市代表性项目名录", "source": "https://example.org/catalog",
+                  "archive": {"category": "传统技艺", "references": [{"title": "资料", "url": "https://example.org/detail"}]}}
+        body.update(data=record, changeNote="补充地方名录档案")
+        pending = self.request(path, body, client=author)
+        self.assertEqual(pending["status"], "pending")
+        self.status(409, path, {**body, "version": pending["version"]}, client=author)
+        published_id = f"archive-{key}"
+        self.assertNotIn(published_id, {row["id"] for row in self.request("/api/catalog")["dishes"]})
+        self.status(404, f"/api/archive-history/{published_id}")
+        judgment = {"action": "approve", "version": pending["version"]}
+        self.status(403, review, judgment, client=other)
+        self.status(400, review, {**judgment, "action": "return"}, client=admin)
+        returned = self.request(review, {**judgment, "action": "return", "note": "请补充技艺内容"}, client=admin)
+        self.assertEqual(self.request(path, client=author)["reviewNote"], "请补充技艺内容")
+        body.update(version=returned["version"], data={**record, "archive": {**record["archive"], "craft": "摊青后揉制。"}})
+        resubmitted = self.request(path, body, client=author)
+        decision = {**judgment, "version": resubmitted["version"]}
+        result = self.request(review, decision, client=admin)
+        self.assertEqual((result["status"], result["publishedId"]), ("approved", published_id))
+        self.status(409, review, decision, client=admin)
+        published = next(row for row in self.request("/api/catalog")["dishes"] if row["id"] == published_id)
+        self.assertEqual(published["archive"]["craft"], "摊青后揉制。")
+        self.assertEqual(published["sourceTitle"], record["sourceTitle"])
+        rows = self.request(f"/api/archive-history/{published_id}")["rows"]
+        self.assertEqual((len(rows), rows[0]["created"], rows[0]["changeNote"]), (1, 1, body["changeNote"]))
+
+    def test_competing_archive_edits_preserve_published_changes_and_identity(self):
+        author, admin = self.client(), self.admin()
+        self.member("revision_author", author)
+        base = self.request("/api/archive-edit/luosifen", client=author)
+        contents = base["data"]
+        contents["archive"]["category"] = "传统技艺"
+        contents["summary"] = "补充柳州螺蛳粉的公开项目概况。"
+        body = {"action": "submit", "version": 0, "target": "luosifen", "baseRevision": base["revision"],
+                "changeNote": "补充项目概况", "data": contents}
+        candidates = [self.request(f"/api/archive-submissions/{uuid4()}", body, client=author) for _ in range(2)]
+        review = "/api/admin/archive-submissions/"
+        self.request(review + candidates[0]["id"], {"action": "approve", "version": 1}, client=admin)
+        self.status(409, review + candidates[1]["id"], {"action": "approve", "version": 1}, client=admin)
+        stale = self.request(review + candidates[1]["id"], client=admin)
+        self.assertTrue(stale["stale"])
+        self.assertEqual(stale["status"], "pending")
+        record = self.request("/api/admin/catalog/dish/luosifen", client=admin)
+        for field in ("id", "image", "position", "place", "ingredients", "techniques"):
+            self.assertEqual(record[field], app.BY_ID["luosifen"][field])
+        self.assertEqual(record["registry"]["id"], app.BY_ID["luosifen"]["registry"]["id"])
+        self.assertEqual(record["archive"]["overview"], contents["summary"])
+
     def card_hand(self, offset=0):
         keys = sorted(app.CARD_POOL.powers, key=app.CARD_POOL.powers.__getitem__)
         return [keys[index + offset] for index in (100, 110, 120)]

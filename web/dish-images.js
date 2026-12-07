@@ -13,6 +13,9 @@ const references = {
 };
 
 function imageInfo(item, recipeId) {
+  if (!recipeId && /^[a-f0-9-]{36}$/.test(item.contributorPhoto?.id ?? "")) {
+    return { kind: "contributed", id: item.contributorPhoto.id, credit: item.contributorPhoto.credit };
+  }
   const key = recipeId || dishArtwork[item.id];
   const custom = recipeArtwork[key];
   if (custom) return { kind: "generated", id: custom[1], columns: 3, rows: 4, page: custom[0], key };
@@ -26,14 +29,19 @@ function imageInfo(item, recipeId) {
 }
 
 export function dishImageCaption(item) {
-  const { subject, kind } = imageInfo(item);
+  const { subject, kind, credit } = imageInfo(item);
   if (!kind) return "";
+  if (kind === "contributed") return credit ? `投稿配图 · ${credit}` : "投稿配图";
   return subject ? `AI 生成示意图 · ${subject}` : "AI 生成菜品示意图";
 }
 
 function artwork(item, info, name) {
   const { kind, id, columns, rows, page } = info;
   if (!kind) return `<span class="dish-art dish-art-empty">${esc(item.category)}</span>`;
+  if (kind === "contributed") {
+    return `<span class="dish-art dish-art-contributed" role="img" aria-label="${esc(name)}投稿配图"
+      style="background-image:url('/api/archive-photos/${id}')"></span>`;
+  }
   const x = (id % columns) * 100 / (columns - 1);
   const y = Math.floor(id / columns) * 100 / (rows - 1);
   const description = `${info.subject ?? name}示意图`;
@@ -183,7 +191,8 @@ function createViewer() {
       trigger = button;
       dialog.querySelector("h2").textContent = name;
       const caption = dialog.querySelector("[data-caption]");
-      caption.textContent = info.subject ? `AI 生成示意图 · ${info.subject}` : "AI 生成菜品示意图";
+      caption.textContent = info.kind === "contributed" ? dishImageCaption(item)
+        : info.subject ? `AI 生成示意图 · ${info.subject}` : "AI 生成菜品示意图";
       const appearance = references[info.key];
       const reference = appearance ?? (item.source ? ["项目名录", item.source] : null);
       if (reference) {
