@@ -7,6 +7,11 @@ const sections = [
   ["archive-transmission", "传承信息"],
   ["archive-materials", "相关资料"],
 ];
+const verificationLabels = {
+  "公告": "已核对认定公告",
+  "名录": "已核对官方名录",
+  "报道": "公开报道确认入选",
+};
 
 const text = value => esc(value).replace(/\r?\n/g, "<br>");
 const block = (heading, value) => value ? `<div><h3>${heading}</h3><p>${text(value)}</p></div>` : "";
@@ -38,7 +43,7 @@ function overview(item, archive, level) {
     ["公布批次", registry?.batch],
     ["申报地区或单位", registry?.applicant],
     ["保护单位", registry?.protectionUnit],
-    ["核实状态", item.verified === "公告" ? "已核对认定公告" : item.verified],
+    ["核实状态", verificationLabels[item.verified] ?? item.verified],
   ].filter(([, value]) => value);
   return `<dl class="archive-facts">${fields.map(([label, value]) =>
     `<div><dt>${label}</dt><dd>${text(value)}</dd></div>`).join("")}</dl>
@@ -69,7 +74,8 @@ function transmission(item, archive, story) {
 function materials(item, archive, story, recipes) {
   const steps = archive.steps ?? [];
   const caption = dishImageCaption(item);
-  const sources = [{ title: item.title, url: item.source }, ...(archive.references ?? [])];
+  const sourceTitle = item.verified === "待核实" ? "广西非遗保护中心 · 名录查询入口" : item.title;
+  const sources = [{ title: sourceTitle, url: item.source }, ...(archive.references ?? [])];
   return `<div class="archive-text">
     ${block("文化轶事与地方饮食", archive.culture || story?.culture)}
     ${block("品尝方式", story?.tasting)}

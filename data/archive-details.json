@@ -4567,7 +4567,13 @@
     ]
   },
   "gx-450110-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=878"
+      }
+    ]
   },
   "gx-450110-2": {
     "category": "传统技艺",
@@ -4583,6 +4589,10 @@
       {
         "title": "广西新闻网：武鸣灰水粽图文与传承故事",
         "url": "https://sub.gxnews.com.cn/subject/2021/2021asfy/article.php?id=20594334"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=879"
       }
     ],
     "people": [
@@ -4597,6 +4607,12 @@
     "category": "传统技艺",
     "ethnicGroups": [
       "壮族"
+    ],
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=880"
+      }
     ]
   },
   "gx-450223-1": {
@@ -4624,6 +4640,12 @@
     "category": "传统技艺",
     "ethnicGroups": [
       "回族"
+    ],
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=896"
+      }
     ]
   },
   "gx-450421-1": {
@@ -4633,25 +4655,61 @@
     "category": "传统技艺"
   },
   "gx-450403-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=899"
+      }
+    ]
   },
   "gx-450403-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=900"
+      }
+    ]
   },
   "gx-450403-3": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=901"
+      }
+    ]
   },
   "gx-450405-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=902"
+      }
+    ]
   },
   "gx-450406-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=903"
+      }
+    ]
   },
   "gx-450521-1": {
     "category": "传统技艺"
   },
   "gx-450700-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=907"
+      }
+    ]
   },
   "gx-450881-1": {
     "category": "传统技艺"
@@ -4676,6 +4734,10 @@
       {
         "title": "广西新闻网：玉林牛巴非遗介绍",
         "url": "https://v.gxnews.com.cn/a/21560554"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=912"
       }
     ]
   },
@@ -4701,13 +4763,31 @@
     "category": "传统技艺"
   },
   "gx-451102-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=926"
+      }
+    ]
   },
   "gx-451102-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=927"
+      }
+    ]
   },
   "gx-451102-3": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=928"
+      }
+    ]
   },
   "gx-451121-1": {
     "category": "传统技艺"
@@ -4785,128 +4865,372 @@
       {
         "title": "广西新闻网：酸嘢的市井饮食与两种制法",
         "url": "https://v.gxnews.com.cn/a/21484639"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1037"
       }
     ]
   },
   "gx-450107-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1039"
+      }
+    ]
   },
   "gx-450110-4": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1043"
+      }
+    ]
   },
   "gx-450102-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1045"
+      }
+    ]
   },
   "gx-450102-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1046"
+      }
+    ]
   },
   "gx-450125-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1048"
+      }
+    ]
   },
   "gx-450124-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1049"
+      }
+    ]
   },
   "gx-450103-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1050"
+      }
+    ]
   },
   "gx-450222-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1051"
+      }
+    ]
   },
   "gx-450224-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1052"
+      }
+    ]
   },
   "gx-450225-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1053"
+      }
+    ]
   },
   "gx-450226-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1054"
+      }
+    ]
   },
   "gx-450321-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1056"
+      }
+    ]
   },
   "gx-450321-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1057"
+      }
+    ]
   },
   "gx-450330-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1058"
+      }
+    ]
   },
   "gx-450326-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1059"
+      }
+    ]
   },
   "gx-450304-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1060"
+      }
+    ]
   },
   "gx-450304-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1061"
+      }
+    ]
   },
   "gx-450332-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1063"
+      }
+    ]
   },
   "gx-450312-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1064"
+      }
+    ]
   },
   "gx-450400-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1066"
+      }
+    ]
   },
   "gx-450400-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1067"
+      }
+    ]
   },
   "gx-450421-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1068"
+      }
+    ]
   },
   "gx-450423-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1069"
+      }
+    ]
   },
   "gx-450521-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1070"
+      }
+    ]
   },
   "gx-450521-3": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1071"
+      }
+    ]
   },
   "gx-450503-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1074"
+      }
+    ]
   },
   "gx-450621-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1075"
+      }
+    ]
   },
   "gx-450603-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1076"
+      }
+    ]
   },
   "gx-450700-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1077"
+      }
+    ]
   },
   "gx-450721-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1078"
+      }
+    ]
   },
   "gx-450722-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1079"
+      }
+    ]
   },
   "gx-450722-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1080"
+      }
+    ]
   },
   "gx-450722-3": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1081"
+      }
+    ]
   },
   "gx-450722-4": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1082"
+      }
+    ]
   },
   "gx-450722-5": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1083"
+      }
+    ]
   },
   "gx-450722-6": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1084"
+      }
+    ]
   },
   "gx-450722-7": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1085"
+      }
+    ]
   },
   "gx-450703-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1086"
+      }
+    ]
   },
   "gx-450702-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1087"
+      }
+    ]
   },
   "gx-450702-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1088"
+      }
+    ]
   },
   "gx-450800-1": {
     "category": "传统技艺",
@@ -4926,138 +5250,370 @@
       {
         "title": "广西日报：贵港荷文化与藕粉传承",
         "url": "https://ssw.gxrb.com.cn/json/interface/epaper/index.php?code=012&date=2025-06-20&name=gxrb&xuhao=2"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1089"
       }
     ]
   },
   "gx-450881-3": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1090"
+      }
+    ]
   },
   "gx-450881-4": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1091"
+      }
+    ]
   },
   "gx-450902-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1093"
+      }
+    ]
   },
   "gx-450921-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1095"
+      }
+    ]
   },
   "gx-450924-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1097"
+      }
+    ]
   },
   "gx-450981-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1098"
+      }
+    ]
   },
   "gx-451024-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1099"
+      }
+    ]
   },
   "gx-451027-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1101"
+      }
+    ]
   },
   "gx-451028-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1102"
+      }
+    ]
   },
   "gx-451031-4": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1103"
+      }
+    ]
   },
   "gx-451030-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1104"
+      }
+    ]
   },
   "gx-451030-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1105"
+      }
+    ]
   },
   "gx-451030-3": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1106"
+      }
+    ]
   },
   "gx-451121-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1108"
+      }
+    ]
   },
   "gx-451225-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1109"
+      }
+    ]
   },
   "gx-451225-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1110"
+      }
+    ]
   },
   "gx-451221-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1111"
+      }
+    ]
   },
   "gx-451221-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1112"
+      }
+    ]
   },
   "gx-451224-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1113"
+      }
+    ]
   },
   "gx-451227-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1115"
+      }
+    ]
   },
   "gx-451223-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1116"
+      }
+    ]
   },
   "gx-451323-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1121"
+      }
+    ]
   },
   "gx-451323-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1122"
+      }
+    ]
   },
   "gx-451322-2": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1123"
+      }
+    ]
   },
   "gx-451322-3": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1124"
+      }
+    ]
   },
   "gx-451324-2": {
     "category": "传统技艺",
     "ethnicGroups": [
       "瑶族"
+    ],
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1125"
+      }
     ]
   },
   "gx-451324-3": {
     "category": "传统技艺",
     "ethnicGroups": [
       "瑶族"
+    ],
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1126"
+      }
     ]
   },
   "gx-451421-2": {
     "category": "传统技艺",
     "ethnicGroups": [
       "壮族"
+    ],
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1127"
+      }
     ]
   },
   "gx-451421-3": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1128"
+      }
+    ]
   },
   "gx-451423-2": {
     "category": "传统技艺",
     "ethnicGroups": [
       "壮族"
+    ],
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1130"
+      }
     ]
   },
   "gx-451481-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1131"
+      }
+    ]
   },
   "gx-451402-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1133"
+      }
+    ]
   },
   "gx-450100-1": {
-    "category": "传统技艺"
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1134"
+      }
+    ]
   },
   "gx-450226-3": {
-    "category": "民俗"
+    "category": "民俗",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1166"
+      }
+    ]
   },
   "gx-450324-2": {
-    "category": "民俗"
+    "category": "民俗",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1170"
+      }
+    ]
   },
   "gx-450400-3": {
-    "category": "民俗"
+    "category": "民俗",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1172"
+      }
+    ]
   },
   "gx-450721-2": {
-    "category": "民俗"
+    "category": "民俗",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1175"
+      }
+    ]
   },
   "gx-451221-3": {
-    "category": "民俗"
+    "category": "民俗",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=1180"
+      }
+    ]
   },
   "gx-450100-2": {
     "craft": "老友粉的香气先来自豆豉、酸笋、蒜和辣料的热锅爆香。然后加入汤和粉，酸、辣和发酵香汇在粉汤里。",
-    "culture": "南宁市已建立老友粉制作技艺相关的地方标准，酸笋、豆豉也是街坊辨别老友味的线索。",
+    "culture": "非遗保护中心收录了店家特地为生病的老食客煮面、后来演变成老友粉的传说。",
     "distribution": "广西南宁市",
     "references": [
       {
@@ -5067,33 +5623,51 @@
       {
         "title": "广西新闻网：南宁发布老友粉相关标准",
         "url": "https://v.gxnews.com.cn/a/21705552"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=308"
       }
-    ]
+    ],
+    "category": "传统技艺",
+    "overview": "南宁老友粉沿用了老友面的调味，以当地常见的米粉入汤，酸、辣、咸、香兼具。"
   },
   "gx-450110-5": {
-    "craft": "武鸣柠檬鸭以腌柠檬和多种酸料炒鸭。酸料接入火候合适的鸭肉，使咸鲜与酸香相衬。",
+    "craft": "鸭块和酸料入锅煸炒后以小火焖熟，再转旺火收浓汁。旧式做法尤其看重腌柠檬与酸梅的搭配。",
     "culture": "高峰林场界牌一带与柠檬鸭的流传有关，菜也常被叫作高峰柠檬鸭。",
     "distribution": "广西南宁武鸣",
     "references": [
       {
         "title": "广西日报：武鸣柠檬鸭的来历与食材",
         "url": "https://gxxwfb.gxnews.com.cn/article.v2019.php?id=21831776"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=743"
       }
-    ]
+    ],
+    "category": "传统技艺",
+    "overview": "武鸣柠檬鸭用界牌一带的鸭配咸柠檬、酸藠头等酸料，成菜以柠檬香和酸辣味见长。"
   },
   "gx-450110-7": {
-    "craft": "灵马旱藕粉用旱藕根茎磨取淀粉，以淘洗、过滤和沉淀去除纤维，之后可加工成粉条。",
+    "craft": "旱藕磨浆并反复过滤沉清；把所得淀粉调浆入盘蒸制，随后剔粉、拉晾、切条。",
     "culture": "村内作坊同时是技艺传习空间，公开报道记载何敏祖所在作坊曾被列为传承基地。",
     "distribution": "广西南宁武鸣灵马镇",
     "references": [
       {
         "title": "广西日报：武鸣灵马旱藕粉传承基地",
         "url": "https://gx.cri.cn/chinanews/20180402/442424e4-326c-3a1f-2bd7-8e08d513fa55.html"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=748"
       }
-    ]
+    ],
+    "category": "传统技艺",
+    "overview": "灵马旱藕粉取蕉芋地下茎淀粉加工。过滤、沉粉与蒸粉是定下细腻质地的关键。"
   },
   "gx-450110-9": {
-    "craft": "糯米分批着色：枫叶可用于黑色，红兰草染红，黄姜等染黄，紫兰藤染紫，原色糯米保留为白色。染好的米蒸熟后按颜色拼摆。",
+    "craft": "植物制成染汁后分批浸染糯米，白色留用米本色。染好的各色米沥净后分别入甑蒸制。",
     "culture": "五色糯米饭在广西壮族三月三等节俗中可用于祭祖、待客或分享。",
     "distribution": "广西壮族居住区，档案收录地点为武鸣",
     "ethnicGroups": [
@@ -5112,11 +5686,17 @@
       {
         "title": "中国非遗数字博物馆：壮族三月三与五色糯米饭",
         "url": "https://www.ihchina.cn/project_details/14951.html"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=200"
       }
-    ]
+    ],
+    "category": "传统技艺",
+    "overview": "壮族五色糯米饭以晚稻糯米为底，分用枫叶、红蓝草、密蒙花等调出不同米色。"
   },
   "gx-451181-3": {
-    "craft": "横州大粽使用糯米，猪肉、绿豆用于馅料。粽叶重叠包住大体积米馅后再扎紧、长时间煮制。",
+    "craft": "备好肉馅、豆、米和煮软的叶子，依层包裹后扎牢。大锅煮粽时还要翻粽，以照顾不同位置的受热。",
     "distribution": "广西南宁横州",
     "steps": [
       "准备粽叶、糯米、猪肉和绿豆。",
@@ -5127,11 +5707,17 @@
       {
         "title": "广西新闻网：横县大粽规范介绍",
         "url": "https://v.gxnews.com.cn/a/20051653?pageno=3&remains=1"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=199"
       }
-    ]
+    ],
+    "category": "传统技艺",
+    "overview": "横县大粽以粽叶包住糯米、去皮绿豆和粽心肉。当地旧称“起镬粽”指刚从锅里取出的粽。"
   },
   "gx-451181-5": {
-    "craft": "用新鲜茉莉为茶坯赋香，须在花香释放时拌合。通花散热、起花筛分、复烘和提花影响成茶是否清鲜。",
+    "craft": "先备茶坯并养花，传统工艺可用玉兰打底。茶花拌合后视温湿散热和续窨，起花后复烘、提花和筛整。",
     "culture": "有公开报道记录谢大高工作室的多轮窨制，也有展馆和博览会向访客展示这套做法。",
     "distribution": "广西南宁横州",
     "steps": [
@@ -5147,11 +5733,17 @@
       {
         "title": "广西日报：走访谢大高的茉莉花茶工作室",
         "url": "https://v.gxnews.com.cn/a/21684761"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=97"
       }
-    ]
+    ],
+    "category": "传统技艺",
+    "overview": "横县茉莉花茶用新鲜茉莉和烘青茶坯窨制。鲜花吐香和茶坯吸香需要在窨制过程中相互配合。"
   },
   "gx-450126-1": {
-    "craft": "宾阳酸粉以薄粉片为基底，配调好的酸味汁，可加炸肉和清脆蔬菜。粉片、酥脆浇头和酸香卤汁在同碗中组合。",
+    "craft": "淘洗晚稻糙米，泡软后混少量米饭石磨磨浆，手工蒸成粉片。米醋加糖成酸汁，再按香脆、酸爽搭配浇头。",
     "culture": "宾阳酸粉在夏季常作凉食。公开报道记录了当地体验店保留下来的石磨、醋缸，也写到它随炮龙节进入新式宴席。",
     "distribution": "广西南宁宾阳县",
     "references": [
@@ -5162,11 +5754,17 @@
       {
         "title": "广西网视：宾阳酸粉与炮龙节",
         "url": "https://m.tv.gxnews.com.cn/article.php?id=21998779"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=203"
       }
-    ]
+    ],
+    "category": "传统技艺",
+    "overview": "宾阳酸粉是淋糖醋汁吃的手工凉拌米粉，常配炸肉、香肠、炸黄豆或酸菜。"
   },
   "gx-450226-6": {
-    "craft": "侗族酸食包含腌鱼、酸肉等做法。三江民间以盐和发酵配料把鱼肉腌入坛，成品以酸香调味。",
+    "craft": "地方做法有封坛腌酸和淘米水煮酸。部分荤酸留在喜宴或贵客来访时开坛，素酸常用盐或炒米入味。",
     "culture": "春节前做酸鱼是三江部分村寨的年货习惯。有关图集记录了村民集体处理河鱼与装坛的场景。",
     "distribution": "广西柳州三江侗族自治县",
     "ethnicGroups": [
@@ -5180,23 +5778,35 @@
       {
         "title": "广西新闻网：侗族酸食传统",
         "url": "https://v.gxnews.com.cn/a/11575134?pageno=2"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=767"
       }
-    ]
+    ],
+    "category": "传统技艺",
+    "overview": "三江侗族酸食包括酸鱼、酸肉等荤酸，也有嫩姜、豆角、腌笋等素酸，各自采用不同的腌酸手法。"
   },
   "gx-450403-6": {
-    "craft": "纸包鸡先将鸡肉调味，再用纸包起下锅，借纸包延缓水分流失并留住香气，上桌拆纸后可直接分食。",
+    "craft": "将鸡块调味后带汁包起，传统做法用过油的竹料纸折成荷叶状，再以文火浸炸。",
     "culture": "梧州的粤西楼曾把纸包鸡作为招牌菜。此后做法向周边城市和两广餐馆流传。",
     "distribution": "广西梧州",
     "references": [
       {
         "title": "广西日报：梧州纸包鸡与粤西楼",
         "url": "https://gxxwfb.gxnews.com.cn/article.v2019.php?id=21831776"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=636"
       }
-    ]
+    ],
+    "category": "传统技艺",
+    "overview": "纸包鸡用玉扣纸包好腌制的三黄鸡块，再隔纸浸炸。拆包时纸内仍留有肉汁和调味香气。"
   },
   "gx-450681-2": {
-    "craft": "洗米、浸泡，磨成米浆后在蒸布上分两次摊浆，第二层可拌黑芝麻。蒸熟的薄饼先托晒，再在炭火上翻烤至膨起变脆。",
-    "culture": "风吹饼在京族沿海聚居地常作日常零食，也可用于待客。",
+    "craft": "米浆分层铺摊，后一层可拌黑芝麻。蒸好后用竹片挑出，竹架上晒干，再炭烤时翻面。",
+    "culture": "京族人常用腰部收窄的竹筐盛放风吹饼，饼也用于礼节馈赠。",
     "distribution": "广西防城港东兴京族聚居地区",
     "ethnicGroups": [
       "京族"
@@ -5213,6 +5823,10 @@
       {
         "title": "广西非遗专题：京族风吹饼制作和现场照片",
         "url": "https://sub.gxnews.com.cn/subject/2021/2021asfy/article.php?id=20594744"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=638"
       }
     ],
     "people": [
@@ -5221,16 +5835,1899 @@
         "detail": "第五代传承人，幼时跟母亲学做风吹饼，后来和家人经营作坊。",
         "url": "https://sub.gxnews.com.cn/subject/2021/2021asfy/article.php?id=20594744"
       }
-    ]
+    ],
+    "category": "传统技艺",
+    "overview": "京族风吹饼又称冰喇。两层米浆在蒸布上蒸熟，再托晒、炭烤，成饼薄圆酥脆。"
   },
   "gx-450721-4": {
-    "craft": "灵山大粽以较大粽形为特色，糯米配当地咸馅，裹叶、绑线后煮熟。在较大体积下把米、馅煮熟是做法中的难点。",
+    "craft": "柊叶汆软后叠放，依次铺米、豆和粽心，捆扎后在大锅里垒放煮制。",
     "culture": "灵山有包大粽过年的习惯，腊月底备粽，春节可切开分给家人和亲友。",
     "distribution": "广西钦州灵山",
     "references": [
       {
         "title": "广西非遗专题：灵山大粽的春节食俗",
         "url": "https://sub.gxnews.com.cn/subject/2021/2021asfy/article.php?id=21822731"
+      },
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=640"
+      }
+    ],
+    "category": "传统技艺",
+    "overview": "灵山大粽以大香糯配当地柊叶，常用绿豆和腌制的猪肉作粽心。粽体中间隆起、两端收平。"
+  },
+  "gx-450105-3": {
+    "category": "传统技艺",
+    "overview": "扬美沙糕以炒糯米磨成的糕粉配糖浆制成，可搭配绿豆粉或芝麻。",
+    "craft": "炒熟糯米，晾凉磨粉并留置润粉。另熬糖浆，与糕粉拌压至能成团，入模压紧后切块。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=95"
+      }
+    ]
+  },
+  "gx-450102-3": {
+    "category": "传统技艺",
+    "overview": "南宁铁鸟酱料以黄豆和小麦粉为底，还用酸梅、龙州野生山黄皮等做风味配料。",
+    "craft": "酱料经过选料、制曲、日晒夜露发酵，成酱前还要熬磨。传统制法用竹席滤出酱液。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=96"
+      }
+    ]
+  },
+  "gx-450107-2": {
+    "category": "传统技艺",
+    "overview": "陈米发酵为南宁生榨米粉带来淡酸和韧性。粉团从榨具的小孔压出，直接落入热水成条。",
+    "craft": "泡好的米沥水后发酵，磨浆并置布袋去水。米团制成后揉细，用多孔粉榨挤入锅中。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=622"
+      }
+    ]
+  },
+  "gx-450110-6": {
+    "category": "传统技艺",
+    "overview": "武鸣生榨米粉留有早稻米发酵的酸香，靠樟木粉榨把米浆团挤成条。",
+    "craft": "泡米后以叶覆盖发米，米料磨细揉成“砣”。米砣略煮、碾打并滤浆，再由人工压到沸水中。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=744"
+      }
+    ]
+  },
+  "gx-450110-8": {
+    "category": "传统技艺",
+    "overview": "府城红糖借连灶上的多口锅把蔗汁分段熬浓。木模成形后可切成糖块。",
+    "craft": "榨出蔗汁后多次滤渣、去浮沫。糖汁浓缩后倒入铁锅翻动起砂，再装模冷却。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=761"
+      }
+    ]
+  },
+  "gx-451181-1": {
+    "category": "传统技艺",
+    "overview": "横县鱼宴以当地的鱼食技艺为基础，鱼生的选鱼、刀工和摆盘在席面中占有一席。",
+    "craft": "名录载有两片鱼肉相连的“鸳鸯蝴蝶片”刀法。鱼肉薄而整齐，方便在宴席上组合成形。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=479"
+      }
+    ]
+  },
+  "gx-451181-2": {
+    "category": "传统技艺",
+    "overview": "横县鱼生俗称“两片”。名录记下选鱼、刀工和摆设三项要求，其中薄切的蝴蝶片最具辨识度。",
+    "craft": "传统席面的蝴蝶片以两片相连为形。取肉时沿鱼骨下刀，鱼片要求厚薄相近，以便摆盘。",
+    "culture": "横州食俗中也用“县菜”称呼鱼生。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=201"
+      }
+    ]
+  },
+  "gx-451181-4": {
+    "category": "传统技艺",
+    "overview": "南山白毛茶是带白毫的绿茶，地方又有“圣山种”之称。炒制时要兼顾茶条成形与保留白毫。",
+    "craft": "摘鲜叶后摊青、杀青和揉捻，理好条形再烘足，最后提香。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=98"
+      }
+    ]
+  },
+  "gx-451181-6": {
+    "category": "传统技艺",
+    "overview": "榃僧簸箕粉也叫炊粉。米浆摊在竹编簸箕上蒸成薄粉皮，粉皮带米香和淡竹香。",
+    "craft": "浸米混熟米饭磨浆，倒在擦过油的簸箕里摊匀。蒸成后剥卷成条，可配酸辣柠檬酱等佐料。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=745"
+      }
+    ]
+  },
+  "gx-451181-7": {
+    "category": "传统技艺",
+    "overview": "横县芝麻饼又称桂香饼。米粉饼皮裹不同甜咸馅料，表面附着芝麻，煎后薄脆。",
+    "craft": "糯米或籼米制皮，配红薯、芝麻、花生等馅。包馅后拍压饼坯，沾上芝麻再煎。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=762"
+      }
+    ]
+  },
+  "gx-450123-1": {
+    "category": "传统技艺",
+    "overview": "隆安布泉的壮族酸鱼以鱼肉、碎玉米和盐等配料腌制。当地腌鱼技法保留着装罐和熟成经验。",
+    "craft": "准备好的鱼切块，和蒸熟晾凉的碎玉米等配料配合后装罐。该档案记录的是布泉的传统腌酸工艺。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=766"
+      }
+    ]
+  },
+  "gx-450200-1": {
+    "category": "传统技艺",
+    "overview": "柳州礼饼是走亲、婚庆和祝寿可送的糕点。老饼模可压出花鸟、瑞兽或福寿文字等纹样。",
+    "craft": "用面粉或米粉备皮，随礼饼用途搭配馅料。饼坯在手工模具中成形，规格随礼仪变化。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=763"
+      }
+    ]
+  },
+  "gx-450222-2": {
+    "category": "传统技艺",
+    "overview": "柳城云片糕因薄且洁白得名。糯米粉与馅料逐层压实后切片，薄片柔润有韧性。",
+    "craft": "炒米研粉并润粉，另备桂花糖等馅料。粉馅交叠入模，用木槌拍紧后以板斧式工具切片。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=92"
+      }
+    ]
+  },
+  "gx-450222-3": {
+    "category": "传统技艺",
+    "overview": "太平牛腊巴选黄牛腿肉，先烤后炸。肉片带炭烤香，兼有甜味和辣味。",
+    "craft": "去除多余筋脂后切大小均匀的牛肉片，腌过后码在竹竿上进土窑烤，再用茶油炸至酥香。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=764"
+      }
+    ]
+  },
+  "gx-450224-3": {
+    "category": "传统技艺",
+    "overview": "长安滤粉以粳米、糯米磨成米浆，用漏底木滤滴入锅中成条，再浇调好的卤水。",
+    "craft": "泡米、磨浆后观察米浆浓稀，令米浆经木滤自然落入滚水。捞出后加卤汁、肉末及小洲头菜等。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=94"
+      }
+    ]
+  },
+  "gx-450224-4": {
+    "category": "传统技艺",
+    "overview": "长安芙蓉酥以猪肉、香菇、冬笋、荸荠等做馅，有炸食和蒸食两种风格。",
+    "craft": "把荤素料拌匀、整坯并覆皮。油炸版外酥，蒸熟再浇鸡汤的称“水晶芙蓉酥”。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=625"
+      }
+    ]
+  },
+  "gx-450225-2": {
+    "category": "传统技艺",
+    "overview": "融水苗族油茶用山地采制的干茶煮汤，配米花、花生和黄豆等一起吃。",
+    "craft": "鲜嫩叶炒干，老叶可经蒸、揉后晒或熏干。煮油茶时炒香茶和米，沸煮后滤渣，入碗加配食。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=627"
+      }
+    ]
+  },
+  "gx-450226-4": {
+    "category": "民俗",
+    "overview": "三江侗族百家宴由村寨各户自带酒菜，在鼓楼坪连起长桌招待来客。",
+    "craft": "林溪、八江、独峒、同乐等地流传这项食俗，村寨相访与节庆是常见会宴场合。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=297"
+      }
+    ]
+  },
+  "gx-450226-5": {
+    "category": "民俗",
+    "overview": "三江侗族油茶把茶汤与炒出的阴米花、炒豆和糍粑同碗，既是餐食，也是待客茶。",
+    "craft": "糯米蒸好后阴干并舂扁，制成阴米。打茶时另炒制米花，茶煮沸滤去渣后倒入有配料的碗。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=530"
+      }
+    ]
+  },
+  "gx-450300-1": {
+    "category": "传统技艺",
+    "overview": "桂林三花酒以大米酿成，也叫三蒸酒。反复蒸馏后把酒液收入陶缸，在象鼻山一带的岩洞陈放。",
+    "craft": "米料以酒曲发酵，采用半固态半液态方式组织酒醅。取酒后先封缸再入洞陈化。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=304"
+      }
+    ]
+  },
+  "gx-450302-1": {
+    "category": "传统技艺",
+    "overview": "桂林马肉米粉与以卤水和锅烧为特色的桂林米粉不同，常用腌卤马肉薄片、马骨汤和小份粉组合。",
+    "craft": "另行备好马肉、骨汤和肠类佐料，食用时烫粉合碗。骨汤熬制分旺火和温火两段。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=746"
+      }
+    ]
+  },
+  "gx-450312-3": {
+    "category": "传统技艺",
+    "overview": "桂林豆腐乳以豆腐坯经毛霉型发酵做成，传统调料包含桂林三花酒和辣椒等。",
+    "craft": "当地豆料磨浆后煮浆、点卤压坯。豆腐块先发酵再腌坯，加调料封装继续熟成。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=302"
+      }
+    ]
+  },
+  "gx-450312-4": {
+    "category": "传统技艺",
+    "overview": "临桂回族板鸭得名于以平板压定鸭身形状。腌制后用竹条撑开，再借通风和日晒形成扁平腊香。",
+    "craft": "选老鸭整治并腌制，上板压平。修边后以竹条绷住胸部，晾晒和风干定形。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=90"
+      }
+    ]
+  },
+  "gx-450324-3": {
+    "category": "传统技艺",
+    "overview": "全州醋血鸭用当地麻鸭和时蔬烹炒。坛酸入味和醋血收汁使菜肴呈酱紫色。",
+    "craft": "名录记述师傅把握放醋血时的炉火，让汁料先均匀裹肉，再翻炒定味。",
+    "culture": "当地以农历六月鸭肉和时蔬上桌的习惯与此菜相连。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=198"
+      }
+    ]
+  },
+  "gx-450324-4": {
+    "category": "传统技艺",
+    "overview": "全州红油米粉以籼米制粉，出碗时用骨汤、肉末和红油合成鲜辣味。",
+    "craft": "籼米磨浆后去水，生熟粉团配合压榨成条、煮成米粉。另熬红油用于调碗。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=89"
+      }
+    ]
+  },
+  "gx-450324-5": {
+    "category": "传统技艺",
+    "overview": "湘山酒以全州大米酿造，名字来自县城西侧湘山。当地传统在陶缸窖存成酒。",
+    "craft": "蒸饭摊凉拌根霉白曲，依次糖化和加水发酵，成熟后蒸馏入陶缸。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=208"
+      }
+    ]
+  },
+  "gx-450328-1": {
+    "category": "传统技艺",
+    "overview": "龙脊水酒是糯米酒，流传在龙脊村等地。农历重阳前后开始酿制，因此又称重阳酒。",
+    "craft": "糯米用当地山泉水浸泡、蒸熟后摊凉，拌酒药入瓮发酵。原醅再配水浸泡，成酒后封坛陈放。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=634"
+      }
+    ]
+  },
+  "gx-450328-2": {
+    "category": "传统技艺",
+    "overview": "龙胜苗族油茶用手制茶饼和炒米花，茶叶煮后再擂碎熬浓，配姜蒜等香料。",
+    "craft": "鲜芽煮软后捏成小团晒干；另做糯米米花。碗中备米花和花生，冲入滤过茶渣的热汤。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=752"
+      }
+    ]
+  },
+  "gx-450328-3": {
+    "category": "民俗",
+    "overview": "龙胜侗族百家宴的“合拢饭”由各户凑菜、饭、酒共同置席，常配香糯饭、糯米酒和酸食。",
+    "craft": "宴席可摆在鼓楼坪、风雨桥等处，入席前唱祝酒歌，席间以酒歌一问一答。风俗由村寨共同延续。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=296"
+      }
+    ]
+  },
+  "gx-450330-3": {
+    "category": "传统技艺",
+    "overview": "平乐水上油茶曾在以船运为生的家庭流行。茶、姜蒜与花生同擂，分锅煮过后合成茶汤。",
+    "craft": "老姜和粗茶经捣、炒、煮、滤，首锅较辛涩。多锅茶汤合匀入瓦钵，可配米花、锅巴等。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=195"
+      }
+    ]
+  },
+  "gx-450330-4": {
+    "category": "传统技艺",
+    "overview": "平乐石崖茶也叫石山茶。鲜叶质地较硬，茶师依叶片失水情况安排摊青与炒制。",
+    "craft": "选择春茶嫩芽，摊晾至合适状态后以铁锅杀青，揉紧茶条再炒干和烘干。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=750"
+      }
+    ]
+  },
+  "gx-450327-2": {
+    "category": "传统技艺",
+    "overview": "灌阳瑶族油茶也称筛茶。地方顺序常先奉糖茶或姜茶，再煮带炒米、豆类等配料的油茶。",
+    "craft": "姜与茶先煮成待客茶，后用茶叶、花生、豆类和其他配料炒煮作米花茶，可加粉、面或葱等。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=485"
+      }
+    ]
+  },
+  "gx-450403-4": {
+    "category": "传统技艺",
+    "overview": "冰泉豆浆以梧州冰泉井水磨豆，文武火配合做出较浓稠的豆浆。“冰泉滴珠”形容豆浆落勺成滴。",
+    "craft": "豆料浸洗细磨后过滤筛浆。以铁锅轮换大火滚煮和文火，最后隔水细炖。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=753"
+      }
+    ]
+  },
+  "gx-450403-5": {
+    "category": "传统技艺",
+    "overview": "梧州三蛇酒是旧式米酒浸泡类项目。名录从酒基选取、浸泡、兑配、澄清和贮存介绍这门工艺。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=754"
+      }
+    ]
+  },
+  "gx-450481-1": {
+    "category": "传统技艺",
+    "overview": "岑溪古典鸡选当地三黄鸡，经泉水蒸焗、斩件和配蘸料上桌，肉质细嫩。",
+    "craft": "根据鸡坯大小处理和沥晾，调味后蒸焗，熟后白切分件。传统还讲究选配佐料。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=756"
+      }
+    ]
+  },
+  "gx-450500-1": {
+    "category": "传统技艺",
+    "overview": "沙蟹汁是北海的发酵海味调料。地方常以它焖豆角，或作白切鸡、白灼虾的蘸汁。",
+    "craft": "以沙蟹为主料，按地方旧式腌渍手法处理并密存发酵，熟成香气是档案记录的技艺重点。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=757"
+      }
+    ]
+  },
+  "gx-450681-1": {
+    "category": "传统技艺",
+    "overview": "京族鱼露也叫鱼酱油，小鱼虾加盐腌制，经晒炼得到鲜咸调料。",
+    "craft": "原料经过腌渍和日晒发酵，汁液过滤后续晒，传统工序最后进行加热和过滤处理。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=305"
+      }
+    ]
+  },
+  "gx-450721-3": {
+    "category": "传统技艺",
+    "overview": "武利牛巴来自灵山县武利镇，地方又称丁香牛巴。牛腿肉薄片经腌、晒和炸呈现香韧口感。",
+    "craft": "黄牛腿肉切成均匀薄片，用丁香等香料调渍。竹床晾晒并烘干后入油炸制。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=765"
+      }
+    ]
+  },
+  "gx-450881-5": {
+    "category": "传统技艺",
+    "overview": "罗秀米粉出自桂平罗秀一带，使用白糙米和山泉水。粉条细匀，短烫即可食用。",
+    "craft": "浸米后用青石磨磨浆，蒸成粉片。粉片晾晒后折叠切条，再晒干扎束。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=102"
+      }
+    ]
+  },
+  "gx-450900-1": {
+    "category": "传统技艺",
+    "overview": "玉林茶泡是用冬瓜制成的茶点。瓜片经过錾刻与糖制，泡入茶水后可连同瓜片食用。",
+    "craft": "冬瓜切片錾形，经过糖、漂浸等处理后晒制，成品为清透的白色。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=642"
+      }
+    ]
+  },
+  "gx-450921-2": {
+    "category": "传统技艺",
+    "overview": "沙田柚皮酿利用柚子白瓤做外皮，处理去苦后酿入调好的肉馅，保留柚皮软韧的口感。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=491"
+      }
+    ]
+  },
+  "gx-450923-1": {
+    "category": "传统技艺",
+    "overview": "博白豉膏用黑豆制成，成品凝成膏状，常用于当地肉类调味。",
+    "craft": "黑豆煮过后晾凉发酵，洗豆后再发酵，最后淋取豆汁熬成膏。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=760"
+      }
+    ]
+  },
+  "gx-451082-1": {
+    "category": "传统技艺",
+    "overview": "平果芭蕉芋粉用蕉芋磨浆。淀粉经清洗沉淀、蒸成片、晾晒和切丝，形成耐烹煮的粉条。",
+    "craft": "芋浆用布袋反复滤去渣，漂浆去除浮层。调浆蒸片，晒至半干后切丝再干燥。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=749"
+      }
+    ]
+  },
+  "gx-451027-2": {
+    "category": "传统技艺",
+    "overview": "凌云白毫茶是壮族制茶传统的一支，茶芽表面的白毫是名称来源。绿茶工序包括杀青、揉捻、整形和干燥。",
+    "craft": "采细嫩的一芽一叶或二叶，摊青后下锅杀青，揉好茶条形状并烘干。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=494"
+      }
+    ]
+  },
+  "gx-451031-5": {
+    "category": "传统技艺",
+    "overview": "隆林辣椒骨以带肉猪骨舂碎后与辣椒、香料共同腌存。苗语称“埃敲”，也在当地多个民族间流传。",
+    "craft": "手艺侧重舂骨的细度、配料拌匀和坛内保存；腌成后鲜辣有骨肉香。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=770"
+      }
+    ]
+  },
+  "gx-451121-3": {
+    "category": "传统技艺",
+    "overview": "黄姚豆豉以黑豆为主，形成淡豆豉风味。旧作坊就地取泉水并依季节安排生产。",
+    "craft": "蒸好的豆子入发酵环节，随后洗去表层霉衣，经压白和晾晒成形。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=303"
+      }
+    ]
+  },
+  "gx-451121-4": {
+    "category": "传统技艺",
+    "overview": "昭平茶以茶树嫩芽初制，铁锅杀青与复揉、滚炒共同整理茶条。",
+    "craft": "鲜叶杀青后初揉，经过初干、摊凉再复揉，最后用锅内滚炒定形并足干。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=751"
+      }
+    ]
+  },
+  "gx-451281-1": {
+    "category": "传统技艺",
+    "overview": "怀远八宝饭又称八样饭，以糯米搭配豆、果脯、糖和肉等配料蒸成，成品香甜。",
+    "craft": "米提前浸泡，肉料先腌并切整，按配料层次装碗蒸制。怀远版本还保留粤菜加工手法。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=758"
+      }
+    ]
+  },
+  "gx-451281-2": {
+    "category": "传统技艺",
+    "overview": "德胜红兰酒以糯米酿酒，用红兰草汁带出琥珀色。处理顺序包含糖化、藏酿、过滤和煮酒。",
+    "craft": "红兰草也是当地壮族制作彩色糯食的取色材料。酿酒时先取汁、蒸饭，再糖化入藏。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=500"
+      }
+    ]
+  },
+  "gx-451221-4": {
+    "category": "传统技艺",
+    "overview": "南丹丹泉酒包括米香型和酱香型的传统酿法。前者以大米与小曲为主，后者用高粱、小麦配合反复发酵。",
+    "craft": "米香分蒸米、糖化、入缸发酵与蒸酒。酱香依轮次投料和取酒，并分阶段管理成熟度。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=498"
+      }
+    ]
+  },
+  "gx-451227-2": {
+    "category": "传统技艺",
+    "overview": "巴马蛇王酒是当地以米酒为基酒的旧式泡制技艺。官方介绍记录了选料、浸存与窖藏等环节。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=755"
+      }
+    ]
+  },
+  "gx-451228-1": {
+    "category": "传统技艺",
+    "overview": "都安旱藕粉丝是本地蕉芋淀粉制成的丝状食品。多次漂洗沉淀使粉料逐渐洁净。",
+    "craft": "鲜旱藕去节磨浆，滤渣后反复漂洗、沉粉，布袋沥水。粉团经晾晒、切片等工序加工。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=649"
+      }
+    ]
+  },
+  "gx-451302-1": {
+    "category": "传统技艺",
+    "overview": "兴宾红薯粉以红薯手工打浆取淀粉。澄净的浆摊薄蒸成粉片，晒后切成条。",
+    "craft": "旧式作坊用内壁带齿的陶盆磨薯。薯浆滤渣、漂洗后入蒸托，粉片摊上竹垫风干。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=747"
+      }
+    ]
+  },
+  "gx-451323-3": {
+    "category": "传统技艺",
+    "overview": "武宣红糟酸以米饭和红糟种子发酵得色，再用于腌时蔬或作菜肴的佐料。",
+    "craft": "饭拌红糟种后经过反复处理与发酵，红糟成熟后可拌豆角、姜或辣椒等配料腌制。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=768"
+      }
+    ]
+  },
+  "gx-451323-4": {
+    "category": "传统技艺",
+    "overview": "三里鱼圆是武宣节庆席面的地方菜，有团圆、年年有余的寓意。",
+    "craft": "当地传统曾用石磨将小鱼磨浆，与鸡蛋做成鱼圆。保护中心同时记载了用鸡蛋、淀粉、油和盐制作的做法。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=769"
+      }
+    ]
+  },
+  "gx-451423-3": {
+    "category": "传统技艺",
+    "overview": "龙州桄榔粉从桄榔树心取淀粉。树料舂碎后取浆，滤过、沉清和晒干得白色粉料。",
+    "craft": "将树心处理成薄片后入石碓舂碎，用布袋洗滤并静置沉粉，沥去多余水分再晾干。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=506"
+      }
+    ]
+  },
+  "gx-451421-4": {
+    "category": "传统技艺",
+    "overview": "扶绥壮族酸粥以稻米熬成的粥为底，在陶瓷容器中发酵形成酸味，食用时常复热。",
+    "craft": "作坊和家户以米种选择、洁净器具和封罐后观察粥状作为工艺要点。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=505"
+      }
+    ]
+  },
+  "gx-451425-3": {
+    "category": "传统技艺",
+    "overview": "天等指天椒加工技艺保留了石臼舂椒和以蒜盐等配料入味的当地做法。",
+    "craft": "清洗选好的鲜椒后舂或打浆，调入配料再腌制。成品可作菜肴的辛香调味。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=214"
+      }
+    ]
+  },
+  "gx-450100-3": {
+    "category": "传统技艺",
+    "overview": "广西抹茶用时令新梢制成细末茶粉。名录中的传统做法以蒸青和碾磨为特色。",
+    "craft": "用木桶蒸叶，随后烘焙、揉捻并干燥，再以石碾或木碾细磨。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=477"
+      }
+    ]
+  },
+  "gx-450105-2": {
+    "category": "传统技艺",
+    "overview": "扬美豆豉以当地黑豆制成。“杨美豆豉制作技艺”是自治区级名录中的写法。",
+    "craft": "黑豆挑洗、浸煮后先制曲，再洗豉、拌盐和复发酵，晾干作为豆豉调味。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=202"
+      }
+    ]
+  },
+  "gx-450702-3": {
+    "category": "传统技艺",
+    "overview": "钦州传统蚝豉以大蚝熟制后干燥。蚝肉大小、干透程度与摆晒火候决定成品口感。",
+    "craft": "开蚝后筛洗去壳渣，煮熟沥水，整齐摆在竹筛上翻晒。雨天旧时也可借炉具烘干。",
+    "references": [
+      {
+        "title": "广西非物质文化遗产保护中心 · 项目简介",
+        "url": "https://www.gxfybhw.cn/showdetail.php?cat=5&ID=759"
+      }
+    ]
+  },
+  "gx-450223-2": {
+    "category": "传统技艺"
+  },
+  "gx-450223-3": {
+    "category": "传统技艺"
+  },
+  "gx-450223-4": {
+    "category": "传统技艺"
+  },
+  "gx-450223-5": {
+    "category": "传统技艺"
+  },
+  "gx-450223-6": {
+    "category": "传统技艺"
+  },
+  "gx-450223-7": {
+    "category": "传统技艺"
+  },
+  "gx-450223-8": {
+    "category": "传统技艺"
+  },
+  "gx-450223-9": {
+    "category": "传统技艺"
+  },
+  "gx-450223-10": {
+    "category": "传统技艺"
+  },
+  "gx-450223-11": {
+    "category": "传统技艺"
+  },
+  "gx-450502-1": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450502-2": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450502-3": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450502-4": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450502-5": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450502-6": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450502-7": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450521-4": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450521-5": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450521-6": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450521-7": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450521-8": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450521-9": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450521-10": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450521-11": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450521-12": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450521-13": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450503-2": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "北海市非物质文化遗产保护中心 · 第七批名录",
+        "url": "https://www.bhich.cn/nd.jsp?id=542"
+      }
+    ]
+  },
+  "gx-450502-8": {
+    "category": "传统技艺"
+  },
+  "gx-450521-14": {
+    "category": "传统技艺"
+  },
+  "gx-450521-15": {
+    "category": "传统技艺"
+  },
+  "gx-450521-16": {
+    "category": "传统技艺"
+  },
+  "gx-450521-17": {
+    "category": "传统技艺"
+  },
+  "gx-450503-3": {
+    "category": "传统技艺",
+    "overview": "侨港蟹仔粉用小海蟹取出鲜味入汤，下米粉同食。",
+    "craft": "把小海蟹舂碎后入汤煮出鲜味，滤去碎壳后再配粉。",
+    "references": [
+      {
+        "title": "广西云 · 侨港蟹仔粉的做法",
+        "url": "https://m.tv.gxnews.com.cn/article.php?id=21954643"
+      }
+    ]
+  },
+  "gx-450502-9": {
+    "category": "传统技艺"
+  },
+  "gx-450502-10": {
+    "category": "传统技艺"
+  },
+  "gx-450502-11": {
+    "category": "传统技艺"
+  },
+  "gx-450400-4": {
+    "category": "传统技艺"
+  },
+  "gx-450421-3": {
+    "category": "传统技艺"
+  },
+  "gx-450400-5": {
+    "category": "传统技艺"
+  },
+  "gx-450400-6": {
+    "category": "传统技艺"
+  },
+  "gx-450400-7": {
+    "category": "传统技艺"
+  },
+  "gx-450421-4": {
+    "category": "传统技艺",
+    "overview": "六堡茶区俗称这门技艺为“打油茶”。当地人将茶叶与姜、蒜一道捶打，再加水熬煮。",
+    "craft": "捶打让茶与姜蒜混合，再煮出茶汤。其做法保留了岭南山地以煎煮方式饮茶的习惯。",
+    "references": [
+      {
+        "title": "梧州市非遗保护中心 · 第七批项目专题介绍",
+        "url": "https://gx.wodsy.com/list_24/1282.html"
+      }
+    ]
+  },
+  "gx-450422-2": {
+    "category": "传统技艺",
+    "overview": "黑糯米酒源于梧州市万秀区夏郢镇思委村，主要用当地黑糯米酿制。",
+    "craft": "传统制酒使用木蒸桶蒸料，以陶瓷缸发酵；非遗专题也记载了加入佛手等本地植物材料的做法。",
+    "references": [
+      {
+        "title": "梧州市非遗保护中心 · 第七批项目专题介绍",
+        "url": "https://gx.wodsy.com/list_24/1282.html"
+      }
+    ],
+    "distribution": "广西梧州市万秀区夏郢镇思委村"
+  },
+  "gx-450400-8": {
+    "category": "传统技艺",
+    "overview": "梧州茶点随当地早茶而发展，从早期小茶馆走入酒楼。",
+    "craft": "茶点制作依品种使用蒸、煮、煎、炸或烘烤，酒楼茶市形成了多样的点心选择。",
+    "references": [
+      {
+        "title": "梧州市非遗保护中心 · 第七批项目专题介绍",
+        "url": "https://gx.wodsy.com/list_24/1282.html"
+      }
+    ]
+  },
+  "gx-450400-9": {
+    "category": "传统技艺",
+    "overview": "梧州隔水炖汤重视食材本味，使用专门的容器密封炖制，是梧州酒楼的传统汤品。",
+    "craft": "将食材和调味料置入有盖容器，以锅中的热水间接加热。",
+    "references": [
+      {
+        "title": "梧州市非遗保护中心 · 第七批项目专题介绍",
+        "url": "https://gx.wodsy.com/list_24/1282.html"
+      }
+    ]
+  },
+  "gx-450400-10": {
+    "category": "传统技艺",
+    "overview": "梧州蜜枣以本地及周边鲜枣制成。清代《苍梧县志》已经记有划破枣皮、拌糖煮制的做法。",
+    "craft": "选枣后划纹并处理枣皮，煮制后捏制整形，晾晒到适合保存的程度。",
+    "references": [
+      {
+        "title": "梧州市非遗保护中心 · 第七批项目专题介绍",
+        "url": "https://gx.wodsy.com/list_24/1282.html"
+      }
+    ]
+  },
+  "gx-450406-2": {
+    "category": "传统技艺"
+  },
+  "gx-450400-11": {
+    "category": "传统技艺"
+  },
+  "gx-450422-3": {
+    "category": "传统技艺"
+  },
+  "gx-450400-12": {
+    "category": "传统技艺"
+  },
+  "gx-450400-13": {
+    "category": "传统技艺"
+  },
+  "gx-450300-3": {
+    "category": "传统技艺",
+    "overview": "金顺昌桂花糕以糯米粉和桂花蜜制作。桂林晚报记录了市级代表性传承人陈应平学习、制作桂花糕的经历。",
+    "people": [
+      {
+        "name": "陈应平",
+        "detail": "桂花糕制作技艺（金顺昌桂花糕制作技艺）代表性传承人。",
+        "url": "https://epaper.guilinlife.com/glwbh5/glwb/20260318/Page03BC.htm"
+      }
+    ],
+    "references": [
+      {
+        "title": "桂林晚报 · 桂花糕传承人采访",
+        "url": "https://epaper.guilinlife.com/glwbh5/glwb/20260318/Page03BC.htm"
+      }
+    ]
+  },
+  "gx-450312-5": {
+    "category": "传统技艺"
+  },
+  "gx-450300-2": {
+    "category": "传统技艺"
+  },
+  "gx-451028-2": {
+    "category": "传统技艺",
+    "overview": "乐业米豆腐以米浆加工而成，常见于当地家庭和小吃摊。",
+    "craft": "有的家庭会在米浆里加入蔬果汁，做出不同颜色和风味。",
+    "references": [
+      {
+        "title": "广西日报 · 乐业非遗项目介绍",
+        "url": "https://m.tv.gxnews.com.cn/article.php?id=21730412"
+      }
+    ]
+  },
+  "gx-451028-3": {
+    "category": "传统技艺",
+    "overview": "乐业柴把也称“柴把把”，以糯米配土鸭、猪肉等本地材料制作。",
+    "craft": "各家选料有变化，可用牛羊肉或蔬果搭配。",
+    "culture": "在乐业一些村寨，柴把是过节团聚时端上桌的一道菜。",
+    "references": [
+      {
+        "title": "广西日报 · 乐业非遗项目介绍",
+        "url": "https://m.tv.gxnews.com.cn/article.php?id=21730412"
+      }
+    ]
+  },
+  "gx-451281-3": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "广西文明网 · 宜州三姐香粽文化艺术节",
+        "url": "https://gx.wenming.cn/bgwcn/zxyw/202607/t20260722_7007354.html"
+      }
+    ]
+  },
+  "gx-450922-2": {
+    "category": "传统技艺",
+    "overview": "陆川猪扣肉以本地五花肉制作，虎皮状的外皮在蒸后软糯，是陆川节日宴席的菜品。",
+    "craft": "五花肉先煮，再抹盐和米醋入油炸出虎皮纹。浸软切块后配酱料蒸入味。"
+  },
+  "gx-451121-5": {
+    "category": "传统技艺",
+    "overview": "黄茅粽出自昭平县仙回瑶族乡。用黄茅叶裹米，包扎紧实，熟后有叶子的清香。",
+    "craft": "分拣叶片并铺好，填米压实，再整形、扎紧和收口。",
+    "distribution": "广西贺州市昭平县仙回瑶族乡",
+    "ethnicGroups": [
+      "瑶族"
+    ],
+    "people": [
+      {
+        "name": "黄庆弘",
+        "detail": "昭平县瑶乡黄茅粽制作技艺代表性传承人。",
+        "url": "https://www.gxnews.com.cn/staticpages/20260620/newgx6a3683fb-21959914.shtml"
+      }
+    ]
+  },
+  "fj-p7-75": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-76": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-77": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-78": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-79": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-80": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 非遗与旅游融合发展推荐目录",
+        "url": "https://wlt.fujian.gov.cn/wldt/btdt/202409/P020240911431242840967.pdf#page=3"
+      }
+    ],
+    "overview": "鼓浪屿馅饼是厦门鼓浪屿的手工糕点。省文旅厅的推荐目录记载了这门由多道工序组成的制饼手艺，以及当地品茶配饼的饮食场景。"
+  },
+  "fj-p7-81": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ],
+    "distribution": "福建厦门市思明区"
+  },
+  "fj-p7-82": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-83": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-84": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-85": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-86": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-87": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-88": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-89": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-90": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-91": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-92": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-93": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-94": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-95": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-96": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-97": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-98": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-100": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-101": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-102": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-103": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-104": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-105": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-107": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-108": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-109": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-110": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-111": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-112": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "fj-p7-113": {
+    "category": "传统技艺",
+    "references": [
+      {
+        "title": "福建省人民政府 · 闽政〔2022〕5号",
+        "url": "https://fj.gov.cn/zwgk/zxwj/szfwj/202202/t20220209_5831871.htm"
+      },
+      {
+        "title": "福建省文化和旅游厅 · 第七批省级项目保护单位名单",
+        "url": "https://wlt.fujian.gov.cn/zwgk/tzgg/gztz/202203/t20220317_5861635.htm"
+      }
+    ]
+  },
+  "zj-p6-40": {
+    "category": "传统技艺"
+  },
+  "zj-p6-43": {
+    "category": "传统技艺",
+    "overview": "永嘉麦饼是温州永嘉县的地方麦面小吃。当地既在店铺制作售卖，也在乡村麦田文化活动中展示制饼。",
+    "references": [
+      {
+        "title": "国家市场监督管理总局 · 永嘉麦饼与地方饮食",
+        "url": "https://www.samr.gov.cn/xw/df/art/2024/art_54e31573009640a7b7fcbb8992c28529.html"
+      }
+    ]
+  },
+  "zj-p6-45": {
+    "category": "传统技艺"
+  },
+  "zj-p6-46": {
+    "category": "传统技艺"
+  },
+  "zj-p6-50": {
+    "category": "传统技艺"
+  },
+  "zj-p6-52": {
+    "category": "传统技艺"
+  },
+  "zj-p6-55": {
+    "category": "传统技艺"
+  },
+  "zj-p6-56": {
+    "category": "传统技艺"
+  },
+  "zj-p6-58": {
+    "category": "传统技艺"
+  },
+  "zj-p6-59": {
+    "category": "传统技艺"
+  },
+  "zj-p6-60": {
+    "category": "传统技艺"
+  },
+  "zj-p6-61": {
+    "category": "传统技艺"
+  },
+  "zj-p6-62": {
+    "category": "传统技艺"
+  },
+  "zj-p6-63": {
+    "category": "传统技艺"
+  },
+  "zj-p6-64": {
+    "category": "传统技艺"
+  },
+  "zj-p6-65": {
+    "category": "传统技艺"
+  },
+  "zj-p6-68": {
+    "category": "传统技艺"
+  },
+  "zj-p6-69": {
+    "category": "传统技艺"
+  },
+  "zj-p6-71": {
+    "category": "传统技艺",
+    "overview": "食饼筒在天台叫饺饼筒，用薄面饼卷上炒制的馅料，可当主食，也是节日餐桌上的小吃。",
+    "craft": "先摊薄面饼，再备炒熟的粉、肉、菜等馅料，用薄饼包卷后煎制。",
+    "references": [
+      {
+        "title": "天台发布 · 饺饼筒制作与地方食俗",
+        "url": "https://www.cnsoe.com.cn/df/zj/gf/content_146931.html"
+      }
+    ]
+  },
+  "zj-p6-72": {
+    "category": "传统技艺"
+  },
+  "zj-p6-73": {
+    "category": "传统技艺"
+  },
+  "zj-p6-76": {
+    "category": "传统技艺"
+  },
+  "zj-p6-77": {
+    "category": "传统技艺"
+  },
+  "zj-p6-105": {
+    "category": "民俗"
+  },
+  "zj-p6-110": {
+    "category": "民俗"
+  },
+  "fj-fz-m7-7": {
+    "category": "传统技艺",
+    "overview": "福州鱼丸以鱼糜作外皮，常裹肉馅成丸。手打鱼糜需要掌握低温和搅打手法，使外皮滑润有弹性。",
+    "craft": "鲜鱼去皮去骨后取鱼肉，打成糜，冷拌时加入地瓜粉。取一份鱼糜包入馅料，手工挤成圆丸后入水熟制。",
+    "references": [
+      {
+        "title": "福州市人民政府 · 福州鱼丸手工流程",
+        "url": "https://www.fuzhou.gov.cn/zgfzzt/zjrc/rcyx/202504/t20250414_5003750.htm"
+      }
+    ]
+  },
+  "fj-fz-m7-8": {
+    "category": "传统技艺"
+  },
+  "fj-fz-m7-14": {
+    "category": "传统技艺"
+  },
+  "fj-fz-m7-16": {
+    "category": "传统技艺"
+  },
+  "fj-fz-m7-17": {
+    "category": "传统技艺"
+  },
+  "fj-fz-m7-18": {
+    "category": "传统技艺"
+  },
+  "fj-fz-m7-21": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-14": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-20": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-23": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-24": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-29": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-33": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-35": {
+    "category": "传统技艺",
+    "overview": "湖头米粉是安溪县湖头镇的传统米制品。当地水质与手工技艺影响粉条口感，素炒米粉也是湖头小吃的一种。",
+    "references": [
+      {
+        "title": "泉州市人民政府 · 安溪湖头炒米粉",
+        "url": "https://www.quanzhou.gov.cn/gastronomy/ch/msjy/fypx/202501/t20250104_3127007.htm"
+      }
+    ]
+  },
+  "fj-qz-m7-36": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-37": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-38": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-39": {
+    "category": "传统技艺"
+  },
+  "fj-qz-m7-58": {
+    "category": "民俗"
+  },
+  "fj-mh-c7-3": {
+    "category": "传统技艺"
+  },
+  "fj-mh-c7-4": {
+    "category": "传统技艺"
+  },
+  "fj-mh-c7-5": {
+    "category": "传统技艺"
+  },
+  "fj-yc-c5-2": {
+    "category": "传统技艺"
+  },
+  "fj-yc-c5-3": {
+    "category": "传统技艺"
+  },
+  "fj-yc-c5-6": {
+    "category": "传统技艺"
+  },
+  "fj-yc-c5-11": {
+    "category": "传统技艺"
+  },
+  "fj-yc-c5-14": {
+    "category": "传统技艺"
+  },
+  "fj-yc-c5-15": {
+    "category": "传统技艺"
+  },
+  "fj-sh-c9-6": {
+    "category": "传统技艺"
+  },
+  "fj-sh-c9-8": {
+    "category": "传统技艺"
+  },
+  "fj-sh-c9-9": {
+    "category": "传统技艺"
+  },
+  "fj-sh-c9-10": {
+    "category": "传统技艺"
+  },
+  "fj-sh-c9-11": {
+    "category": "传统技艺"
+  },
+  "fj-sh-c9-12": {
+    "category": "传统技艺"
+  },
+  "fj-sh-c9-13": {
+    "category": "传统技艺"
+  },
+  "fj-sh-c9-17": {
+    "category": "传统技艺"
+  },
+  "fj-jn-c4-1": {
+    "category": "传统技艺"
+  },
+  "sx-yq-m5-20": {
+    "category": "传统技艺"
+  },
+  "sx-yq-m5-22": {
+    "category": "传统技艺"
+  },
+  "sx-yq-m5-29": {
+    "category": "传统技艺"
+  },
+  "sx-yq-m5-30": {
+    "category": "传统技艺"
+  },
+  "sx-yq-m5-31": {
+    "category": "传统技艺"
+  },
+  "sx-yq-m5-33": {
+    "category": "传统技艺"
+  },
+  "sx-yq-m5-34": {
+    "category": "传统技艺"
+  },
+  "sx-yq-m5-35": {
+    "category": "传统技艺"
+  },
+  "sx-yq-m5-36": {
+    "category": "传统技艺"
+  },
+  "yn-th-c2024-4": {
+    "category": "传统技艺"
+  },
+  "yn-th-c2024-5": {
+    "category": "传统技艺"
+  },
+  "yn-th-c2024-6": {
+    "category": "传统技艺",
+    "ethnicGroups": [
+      "蒙古族"
+    ]
+  },
+  "yn-ya-c7-4": {
+    "category": "传统技艺"
+  },
+  "yn-ya-c7-5": {
+    "category": "传统技艺"
+  },
+  "yn-ya-c7-7": {
+    "category": "传统技艺",
+    "overview": "玫瑰花饼是姚安光禄镇的鲜花点心。当地种植食用玫瑰，每年花期的玫瑰宴中也有这类酥饼。",
+    "references": [
+      {
+        "title": "姚安县人民政府 · 光禄古镇玫瑰宴",
+        "url": "https://www.yaoan.gov.cn/info/10573/506264.htm"
+      }
+    ]
+  },
+  "yn-ya-c7-8": {
+    "category": "传统技艺"
+  },
+  "yn-ya-c7-12": {
+    "category": "传统技艺",
+    "ethnicGroups": [
+      "彝族"
+    ]
+  },
+  "yn-ya-c7-14": {
+    "category": "传统技艺",
+    "ethnicGroups": [
+      "彝族"
+    ]
+  },
+  "hn-gy-c6-5": {
+    "category": "传统技艺"
+  },
+  "hn-gy-c6-6": {
+    "category": "传统技艺"
+  },
+  "hn-gy-c6-10": {
+    "category": "传统技艺"
+  },
+  "gx-450923-2": {
+    "references": [
+      {
+        "title": "南国早报 · 博白端午食俗与簕古粽",
+        "url": "https://www.ngzb.com.cn/news/2024/06/11/hetong-baizhouzong-yulin-bobai-duocai-minsu-huodong-duanwu.html"
+      },
+      {
+        "title": "广西纪检监察网 · 博白簕古蛤蒌粽的端午食俗",
+        "url": "https://www.gxjjw.gov.cn/staticpages/20260514/gxjjw6a05a1e3-203975.shtml"
+      }
+    ],
+    "overview": "簕古粽是博白客家的端午小吃。簕古与蛤蒌出现在当地流传的包粽做法中，端午包粽是家人团聚时延续的习俗。",
+    "distribution": "广西玉林市博白县"
+  },
+  "gx-450100-6": {
+    "references": [
+      {
+        "title": "南宁广播电视报 · 那陈镇苏氏糯米香醋作坊采访",
+        "url": "https://www.nntv.cn/nngdb/20240815_nngbdsb.pdf#page=16"
+      }
+    ],
+    "distribution": "广西南宁市良庆区那陈镇",
+    "overview": "那陈镇有手工酿制糯米香醋的传统。南宁广播电视报采访了当地苏氏酿醋作坊，记录了以糯米制作香醋的做法。"
+  },
+  "gx-450400-14": {
+    "distribution": "广西梧州市藤县同心镇同心村一带",
+    "overview": "同心米粉因主要产自藤县同心镇得名。地方资料记载，以当地大米和泉水或井水加工的干米粉可以烫食，也可炒制。",
+    "references": [
+      {
+        "title": "梧州旅游线路资料 · 藤县同心米粉介绍",
+        "url": "https://www.sohu.com/a/589089877_121106875"
       }
     ]
   }

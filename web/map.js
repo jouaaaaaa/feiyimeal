@@ -92,7 +92,8 @@ export function mountMap(root, dishes, showCard, openingId) {
   function matchesFilters(dish, query) {
     return (!province.value || dish.province === province.value)
       && (!level.value || (dish.level ?? "国家级") === level.value)
-      && (!query || [dish.name, dish.title, dish.province, dish.city, dish.place?.name, dish.registry?.applicant,
+      && (!query || [dish.name, dish.title, dish.province, dish.city, dish.place?.name, dish.registry?.title,
+        dish.registry?.applicant, dish.registry?.code, dish.archive?.distribution,
         dish.category, ...dish.ingredients, ...dish.techniques].join(" ").toLowerCase().includes(query));
   }
 

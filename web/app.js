@@ -151,6 +151,7 @@ function atlas(params) {
     const tokens = q.split(/\s+/).filter(Boolean);
     const results = dishes.filter(dish => {
       const words = [dish.name, dish.city, dish.province, dish.category, dish.flavor, dish.title,
+        dish.registry?.title, dish.registry?.applicant, dish.registry?.code, dish.archive?.distribution,
         ...dish.techniques, ...dish.ingredients].join(" ").toLocaleLowerCase();
       const connections = { city: [dish.city], ingredient: dish.ingredients, technique: dish.techniques };
       return (!province.value || dish.province === province.value) &&
@@ -728,7 +729,7 @@ function coverage() {
         const group = totals.get(name);
         return `<tr><th scope="row"><a class="text-link" href="#atlas?level=${encodeURIComponent(name)}">${esc(name)}</a></th><td>${group.count}</td><td>${esc([...group.provinces].sort((a,b) => a.localeCompare(b,"zh-CN")).join("、"))}</td></tr>`;
       }).join("")}</tbody></table>
-      <p class="subtitle">国家级范围为五批公开名录中筛出的饮食相关项目。地方记录按已核对公告分批收录。区级与县级一起筛选。</p>
+      <p class="subtitle">国家级项目选自五批公开名录。地方档案按省级、市级、县级分批核对，认定出处可在详情页查看。市辖区和县级市的本级名录可在县级筛选中查看。</p>
       <p class="source"><a class="text-link" href="https://www.ihchina.cn/project" target="_blank" rel="noopener noreferrer">查看国家级公开名录 ↗</a></p>
     </div>`);
 }

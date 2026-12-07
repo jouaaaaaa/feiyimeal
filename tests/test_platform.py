@@ -462,7 +462,34 @@ class Api(unittest.TestCase):
         self.assertEqual(public["archive"], record["archive"])
         record["archive"]["references"][0]["url"] = "javascript:void(0)"
         self.status(400, endpoint, record, client=admin)
-        self.assertNotIn("archive", app.BY_ID["gx-451281-3"])
+        self.assertNotIn("archive", app.BY_ID["gx-450100-5"])
+
+    def test_local_archives_expose_recognition_and_project_sources(self):
+        catalog = {dish["id"]: dish for dish in self.request("/api/catalog")["dishes"]}
+        cases = {
+            "gx-450100-2": ("广西", "省级", "名录", "www.gxfybhw.cn"),
+            "gx-450223-5": ("广西", "县级", "公告", "www.luzhai.gov.cn"),
+            "gx-451281-3": ("广西", "县级", "报道", "gx.people.com.cn"),
+            "fj-p7-80": ("福建", "省级", "公告", "www.fujian.gov.cn"),
+            "zj-p6-71": ("浙江", "省级", "公告", "www.zj.gov.cn"),
+            "sx-yq-m5-20": ("山西", "市级", "公告", "xxgk.yq.gov.cn"),
+            "yn-th-c2024-6": ("云南", "县级", "公告", "www.tonghai.gov.cn"),
+            "hn-gy-c6-10": ("河南", "县级", "公告", "public.gongyishi.gov.cn"),
+        }
+        for item, (province, level, verified, host) in cases.items():
+            with self.subTest(item=item):
+                record = catalog[item]
+                self.assertEqual((record["province"], record["level"], record["verified"]),
+                                 (province, level, verified))
+                self.assertEqual(record["source"].split("/")[2], host)
+                self.assertTrue(record["registry"]["title"])
+                self.assertTrue(record["registry"]["batch"])
+                self.assertTrue(record["archive"]["category"])
+        self.assertTrue(catalog["gx-450100-2"]["archive"]["overview"])
+        self.assertIn("showdetail.php", catalog["gx-450100-2"]["archive"]["references"][-1]["url"])
+        self.assertEqual(catalog["gx-450422-2"]["place"]["code"], "450403")
+        self.assertEqual(catalog["gx-450100-5"]["verified"], "待核实")
+        self.assertNotIn("registry", catalog["gx-450100-5"])
 
     def card_hand(self, offset=0):
         keys = sorted(app.CARD_POOL.powers, key=app.CARD_POOL.powers.__getitem__)
