@@ -6,12 +6,13 @@ import { mountArchiveHistory, mountContributions } from "./archive-editor.js";
 import { recipeIntroductions } from "./dish-introductions.js";
 import { archiveStories } from "./archive-stories.js";
 import { archiveSections } from "./archive-detail.js";
-import { closeDishImage, dishIllustration, dishImageCaption, dishMedia, openDishImage } from "./dish-images.js";
+import { closeDishImage, dishIllustration, dishImageCaption, dishMedia, dishShareArtwork, openDishImage } from "./dish-images.js";
 import { recipeView } from "./recipe-view.js";
 import { mountReviews, ratingText, reviewPanel, reviewShortcut } from "./reviews.js";
 import { mountMap } from "./map.js";
 import { mountCards } from "./cards.js";
 import { funOverview, funShell } from "./fun-hub.js";
+import { closeSharePoster, openSharePoster } from "./share.js";
 
 const main = document.querySelector("main");
 const pendingFavorites = new Set();
@@ -234,6 +235,7 @@ function detail(item) {
           <a class="button" href="#map/${esc(item.id)}">查看地域</a>
           <button class="button" type="button" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${favorites.has(item.id) ? "取消收藏" : "收藏档案"}</button>
           <a class="button tinted" href="#contribute?dish=${encodeURIComponent(item.id)}">编辑档案</a>
+          <button class="button" type="button" data-share-archive="${esc(item.id)}">${icon("share", { size: 16 })} 分享档案</button>
           ${reviewShortcut(catalog.ratings.dish[item.id])}
         </div>
       </section>
@@ -274,6 +276,7 @@ function mapDescription(item) {
       ${item.registry ? `<p class="muted small">${esc([item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
       <div class="actions">
         <a href="#dish/${esc(item.id)}" class="button">查看完整介绍</a>
+        <button class="button" type="button" data-share-archive="${esc(item.id)}" aria-label="分享${esc(item.name)}档案">${icon("share", { size: 16 })} 分享档案</button>
         ${recipeLinks(item)}
       </div>
     </div>
@@ -545,7 +548,10 @@ function kitchen(host = main) {
     return rank(a) - rank(b);
   });
   host.innerHTML = page("烹饪工坊", `${entries.length} 道菜的操作演练，可跟着学，也可自由探索。`,
-    `<label class="kitchen-search">搜索关卡<span class="search-field">${icon("search", { size: 16 })}<input class="input" type="search" placeholder="菜名、项目或地区"></span></label>
+    `<div class="kitchen-discovery">
+       <label class="kitchen-search">搜索关卡<span class="search-field">${icon("search", { size: 16 })}<input class="input" type="search" placeholder="菜名、项目或地区"></span></label>
+       <button class="button" type="button" data-share-play="kitchen">${icon("share", { size: 16 })} 分享烹饪工坊</button>
+     </div>
      <p class="small muted" role="status" data-match-count></p><div class="grid" data-recipe-grid></div>`);
   const grid = host.querySelector("[data-recipe-grid]");
   const search = host.querySelector(".kitchen-search input");
@@ -585,7 +591,9 @@ function cook(item, recipe, id) {
         <h1>${esc(recipe.label ?? item.name)}</h1>
         <span class="heritage-level">${esc(levelLabel(item))}</span>
         <p class="dish-lead">${esc(description(item, id))}</p>
-        ${reviewShortcut(catalog.ratings.workshop[id])}
+        <div class="actions">${reviewShortcut(catalog.ratings.workshop[id])}
+          <button class="button" type="button" data-share-workshop="${esc(id)}">${icon("share", { size: 16 })} 分享关卡</button>
+        </div>
       </div>
       ${dishMedia(item, id, recipe.label ?? item.name)}
     </header>
@@ -756,6 +764,7 @@ function render(navigating = false) {
     history.replaceState(null, "", `#${hash}`);
   }
   closeDishImage();
+  closeSharePoster();
   dispose?.();
   dispose = undefined;
   const [path, query] = hash.split("?", 2);
@@ -803,6 +812,11 @@ document.querySelector(".skip").addEventListener("click", event => {
 });
 
 main.addEventListener("click", async event => {
+  const poster = event.target.closest("[data-share-archive], [data-share-workshop], [data-share-play]");
+  if (poster) {
+    sharePage(poster);
+    return;
+  }
   const imageButton = event.target.closest("[data-dish-image]");
   if (imageButton) {
     const item = byId.get(imageButton.dataset.dishImage);
@@ -856,6 +870,34 @@ main.addEventListener("click", async event => {
   }
   toast(added ? "已收藏档案" : "已移出收藏");
 });
+
+function sharePage(button) {
+  const { shareArchive, shareWorkshop, sharePlay } = button.dataset;
+  if (shareArchive || shareWorkshop) {
+    const recipe = shareWorkshop && catalog.recipes[shareWorkshop];
+    const item = byId.get(shareArchive || recipe?.dishId || shareWorkshop);
+    if (!item) return;
+    const pictures = [dishShareArtwork(item, shareWorkshop)].filter(Boolean);
+    openSharePoster({
+      kind: recipe ? "烹饪工坊" : "非遗档案",
+      title: recipe?.label ?? item.name,
+      meta: recipe ? [item.province, item.city, "烹饪演练"].filter(Boolean).join(" · ") :
+        [item.province, item.city, item.verified === "待核实" ? "认定待核实" : levelLabel(item)].filter(Boolean).join(" · "),
+      summary: recipe ? description(item, shareWorkshop) : item.archive?.overview || description(item),
+      target: recipe ? `cook/${encodeURIComponent(shareWorkshop)}` : `dish/${encodeURIComponent(item.id)}`,
+      scanLabel: recipe ? "扫码进入关卡" : "扫码查看档案",
+      pictures,
+    }, button);
+    return;
+  }
+  const play = {
+    overview: { title: "趣味非遗", target: "fun", meta: "烹饪工坊 · 风味卡牌", summary: "动手做一道非遗美食，或收集风味卡牌，搭配卡组来一场对战。", dishes: ["mapo", "luosifen", "longjing"] },
+    kitchen: { title: "烹饪工坊", target: "kitchen", meta: "自由下厨 · 开店营业", summary: "自主备料、烹饪和装盘，把菜端给顾客，赚取寻味积分。", dishes: ["mapo", "shaxian"] },
+    cards: { title: "风味卡牌", target: "cards", meta: "抽卡 · 装配 · PK", summary: "收集各地非遗美食卡牌，选三张出战，匹配实力接近的对手。", dishes: ["luosifen", "mapo", "longjing"] },
+  }[sharePlay];
+  if (play) openSharePoster({ ...play, kind: "趣味非遗 · 玩法", invite: Boolean(user && sharePlay === "cards"),
+    scanLabel: "扫码进入玩法", pictures: play.dishes.map(id => dishShareArtwork(byId.get(id))).filter(Boolean) }, button);
+}
 
 async function refreshCatalog() {
   const data = await api("/api/catalog");

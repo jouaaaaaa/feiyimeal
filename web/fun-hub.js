@@ -38,6 +38,7 @@ export function funShell(tab) {
       ${tab === "overview" ? `<header class="fun-hero">
         <h1>趣味非遗</h1>
         <p>下厨学手艺，集卡寻风味。</p>
+        <button class="button fun-hero-share" type="button" data-share-play="overview">${icon("share", { size: 16 })} 分享玩法</button>
       </header>` : ""}
       <nav class="fun-tabs" aria-label="玩法导航">${funTabs.map(([id, label, href]) =>
         `<a href="${href}" data-fun-tab="${id}"${id === tab ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("")}</nav>
@@ -56,6 +57,8 @@ export function funOverview(byId) {
         <span class="fun-game-arrow" aria-hidden="true">${icon("arrowRight", { size: 18 })}</span>
       </div>
     </a>
+    <div class="fun-game-actions"><button class="button" type="button" data-share-play="${key}">
+      ${icon("share", { size: 16 })} 分享${esc(title)}</button></div>
   </article>`;
   return `<div class="wrap page fun-overview">
     <div class="fun-games">

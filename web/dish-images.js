@@ -28,11 +28,27 @@ function imageInfo(item, recipeId) {
   return {};
 }
 
-export function dishImageCaption(item) {
-  const { subject, kind, credit } = imageInfo(item);
+export function dishImageCaption(item, recipeId) {
+  const { subject, kind, credit } = imageInfo(item, recipeId);
   if (!kind) return "";
   if (kind === "contributed") return credit ? `投稿配图 · ${credit}` : "投稿配图";
   return subject ? `AI 生成示意图 · ${subject}` : "AI 生成菜品示意图";
+}
+
+function imageSource(item, { kind, id, page }) {
+  if (kind === "contributed") return `/api/archive-photos/${id}`;
+  if (kind === "photo") return "/assets/dishes.webp";
+  const filename = kind === "atlas" ? "heritage-plate" : "workshop-dishes";
+  const revision = kind === "atlas" && item.id.startsWith("gx-") ? "?v=gx-photo-1" : "";
+  return `/assets/${filename}-${page}.webp${revision}`;
+}
+
+export function dishShareArtwork(item, recipeId) {
+  if (!item) return undefined;
+  const info = imageInfo(item, recipeId);
+  if (!info.kind) return undefined;
+  return { src: imageSource(item, info), columns: info.columns ?? 1, rows: info.rows ?? 1,
+    index: info.kind === "contributed" ? 0 : info.id, caption: dishImageCaption(item, recipeId) };
 }
 
 function artwork(item, info, name) {
@@ -40,14 +56,12 @@ function artwork(item, info, name) {
   if (!kind) return `<span class="dish-art dish-art-empty">${esc(item.category)}</span>`;
   if (kind === "contributed") {
     return `<span class="dish-art dish-art-contributed" role="img" aria-label="${esc(name)}投稿配图"
-      style="background-image:url('/api/archive-photos/${id}')"></span>`;
+      style="background-image:url('${imageSource(item, info)}')"></span>`;
   }
   const x = (id % columns) * 100 / (columns - 1);
   const y = Math.floor(id / columns) * 100 / (rows - 1);
   const description = `${info.subject ?? name}示意图`;
-  const filename = kind === "atlas" ? "heritage-plate" : "workshop-dishes";
-  const revision = kind === "atlas" && item.id.startsWith("gx-") ? "?v=gx-photo-1" : "";
-  const sheet = page ? `--dish-page:url('/assets/${filename}-${page}.webp${revision}');` : "";
+  const sheet = page ? `--dish-page:url('${imageSource(item, info)}');` : "";
   return `<span class="dish-art dish-art-${kind}" role="img" aria-label="${esc(description)}"
     style="${sheet}--cell-x:${x}%;--cell-y:${y}%"></span>`;
 }

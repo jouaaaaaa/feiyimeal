@@ -1,9 +1,10 @@
 import { loginLink } from "./account.js";
 import { animateEntrance, announceCardActivity, api, displayDate, esc, openCardActivityChannel, store, stored, toast, uuid } from "./common.js";
-import { dishIllustration } from "./dish-images.js";
+import { dishIllustration, dishShareArtwork } from "./dish-images.js";
 import { icon } from "./icons.js";
 import { mountCardBuyback, mountCardLeaderboard } from "./card-market.js";
 import { cardGuidePrompt, mountCardGuide } from "./card-guide.js";
+import { openSharePoster } from "./share.js";
 
 const tabs = [
   ["draw", "抽卡"], ["collection", "卡牌图鉴"], ["battle", "PK 对战"], ["market", "卡牌回收"], ["rank", "排行榜"],
@@ -52,7 +53,10 @@ function pack() {
 export function mountCards(main, user, params, dishes) {
   main.innerHTML = `<div class="wrap page taste-page">
     <header class="taste-heading"><div><h1>风味卡牌</h1><p class="subtitle">从饮食非遗档案中集卡，用你的卡组来一场战力对决。</p>
-      <button class="text-link taste-guide-entry" type="button" data-guide-action="start" hidden>玩法指引</button></div>
+      <div class="actions taste-heading-actions">
+        <button class="text-link taste-guide-entry" type="button" data-guide-action="start" hidden>玩法指引</button>
+        <button class="button" type="button" data-share-cards="${tabs.some(([id]) => id === params.get("tab")) ? esc(params.get("tab")) : "draw"}">${icon("share", { size: 16 })} 分享风味卡牌</button>
+      </div></div>
       <div class="taste-wallet" data-wallet aria-label="我的卡牌账户"></div>
     </header>
     <nav class="taste-tabs" aria-label="风味卡牌导航">${tabs.map(([id, label]) =>
@@ -102,9 +106,10 @@ export function mountCards(main, user, params, dishes) {
   let status = "";
   let deckStatus = "";
   let guidePending = false;
+  let sharedPreview = false;
   const pauseKey = `taste-guide-pause:${user?.id}`;
   let guidePaused = Boolean(user && stored(pauseKey, false));
-  const tour = mountCardGuide(root, dialog, () => guidePaused ? null : cardGuidePrompt({
+  const tour = mountCardGuide(root, dialog, () => guidePaused || sharedPreview ? null : cardGuidePrompt({
     guide: profile?.guide, tab, dialog, root, panel, syncing: tabSyncing,
     drawn: profile ? Object.keys(profile.owned).length : 0,
     deckReady: selected.length === data?.deckSize,
@@ -119,6 +124,7 @@ export function mountCards(main, user, params, dishes) {
     if (!tour.refresh()) dialogTitle.focus({ preventScroll: true });
   }
   dialog.addEventListener("close", () => {
+    sharedPreview = false;
     if (!tour.refresh() && trigger?.isConnected) trigger.focus({ preventScroll: true });
     refreshVisibleCards();
   });
@@ -197,6 +203,16 @@ export function mountCards(main, user, params, dishes) {
     return card ? `<button class="taste-card-button" type="button" data-taste-card="${esc(id)}" aria-haspopup="dialog"
       aria-label="${esc(card.name)}，${card.grade} 级，战力 ${card.power}">
       ${face(card, profile?.owned[id])}</button>` : "";
+  }
+
+  function cardShareButton(id) {
+    const card = cards.get(id);
+    return card ? `<button class="button taste-card-share" type="button" data-share-card="${esc(id)}"
+      aria-label="分享${esc(card.name)} ${esc(card.grade)} 级卡牌">${icon("share", { size: 14 })}<span>分享卡牌</span></button>` : "";
+  }
+
+  function shareableCard(id) {
+    return `<div class="taste-shareable-card">${cardButton(id)}${cardShareButton(id)}</div>`;
   }
 
   function signIn() {
@@ -279,7 +295,7 @@ export function mountCards(main, user, params, dishes) {
     collectionPage = Math.max(1, Math.min(collectionPage, pages));
     const shown = all.slice((collectionPage - 1) * pageSize, collectionPage * pageSize);
     panel.querySelector("[data-card-results]").innerHTML = `<p class="small muted" role="status">共 ${all.length} 张卡牌</p>
-      ${shown.length ? `<div class="taste-grid">${shown.map(card => cardButton(card.id)).join("")}</div>` :
+      ${shown.length ? `<div class="taste-grid">${shown.map(card => profile?.owned[card.id] ? shareableCard(card.id) : cardButton(card.id)).join("")}</div>` :
         '<p class="panel taste-empty">没有符合条件的卡牌。</p>'}
       ${pages > 1 ? `<nav class="actions taste-pagination" aria-label="图鉴分页">
         <button class="button" type="button" data-card-page="${collectionPage - 1}" ${collectionPage === 1 ? "disabled" : ""}>上一页</button>
@@ -325,6 +341,7 @@ export function mountCards(main, user, params, dishes) {
       <div class="actions taste-match-actions"><button class="button primary" type="button" data-start-battle
         ${ready && !battlePending ? "" : "disabled"}>${battlePending ? "匹配中…" : "开始匹配"}</button>
         <a class="text-link" href="#cards?tab=rank" data-taste-tab="rank">查看排行</a>
+        <button class="button" type="button" data-share-cards="battle">${icon("share", { size: 16 })} 分享 PK 玩法</button>
       </div>
       <p class="small form-message ${battlePending ? "taste-matching" : ""}" data-battle-status role="status">${battlePending ? "正在匹配实力接近的对手…" : esc(status)}</p>
     </section>
@@ -369,6 +386,7 @@ export function mountCards(main, user, params, dishes) {
   }
 
   function showPanel(preloaded) {
+    root.querySelector(".taste-heading-actions [data-share-cards]").dataset.shareCards = tab;
     for (const link of root.querySelectorAll(".taste-tabs a")) {
       if (link.dataset.tasteTab === tab) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
@@ -386,7 +404,7 @@ export function mountCards(main, user, params, dishes) {
       panel.replaceChildren(host);
       if (tab === "rank") refreshRank = mountCardLeaderboard(host, preloaded, Boolean(profile));
       else refreshMarket = mountCardBuyback(host, {
-        cards, cardButton, profile, economy: data.economy, initialOrders: preloaded?.orders,
+        cards, cardButton: shareableCard, profile, economy: data.economy, initialOrders: preloaded?.orders,
         initialSort: profile?.guide?.step === 3 && !guidePaused ? "power-low" : "grade",
         charge: writeProfile,
         async readProfile() {
@@ -564,7 +582,9 @@ export function mountCards(main, user, params, dishes) {
 
   function drawResult(ids) {
     return `<div class="taste-reveal ${ids.length > 3 ? "taste-reveal-batch" : ""}">${ids.map((id, index) =>
-      `<div style="--reveal-delay:${Math.min(index, 6) * 55}ms">${cardButton(id)}</div>`).join("")}</div>`;
+      `<div style="--reveal-delay:${Math.min(index, 6) * 55}ms">${cardButton(id)}${cardShareButton(id)}</div>`).join("")}</div>
+      ${ids.length > 1 ? `<div class="actions taste-share-draw"><button class="button" type="button" data-share-pack="${esc(ids.join(","))}">
+        ${icon("share", { size: 16 })} 分享整次开包</button></div>` : ""}`;
   }
 
   function showCardDetail(card, from) {
@@ -575,7 +595,9 @@ export function mountCards(main, user, params, dishes) {
     openDialog(card.name, `<div class="taste-detail-card">${face(card, owned)}</div>
       <div class="taste-detail-links"><p>${ownership}</p>
       ${card.dish?.verified === "待核实" ? '<p class="small muted">非遗认定待核实</p>' : ""}
-      ${card.dish ? `<a class="text-link" href="#dish/${esc(card.dish.id)}">查看非遗档案 ${icon("chevronRight", { size: 14 })}</a>` : ""}</div>
+      ${card.dish ? `<a class="text-link" href="#dish/${esc(card.dish.id)}">查看非遗档案 ${icon("chevronRight", { size: 14 })}</a>` : ""}
+      ${params.get("invite") && !user ? `<a class="text-link" href="${esc(loginLink())}">登录支持分享者</a>` : ""}</div>
+      <div class="actions taste-share-draw">${cardShareButton(card.id)}</div>
       ${canSell ? `<div class="taste-detail-sale"><span class="small muted">1 张 · +${price} 积分</span>
         <button class="button" type="button" data-sell-card="${esc(card.id)}">出售</button></div>` : ""}`, from);
   }
@@ -609,7 +631,7 @@ export function mountCards(main, user, params, dishes) {
     }
   }
 
-  function battleResult(result) {
+  function battleResult(result, repeat = false) {
     const details = [
       result.mode === "cpu" ? "人机对战" : "真人对战",
       result.result === "win" && result.winDraws ? `抽卡 +${result.winDraws}` : "",
@@ -624,7 +646,11 @@ export function mountCards(main, user, params, dishes) {
           const card = cards.get(id);
           return card ? `<li><b class="grade-${card.grade.toLowerCase()}">${card.grade}</b><span>${esc(card.name)}</span><strong>${card.power}</strong></li>` : "";
         }).join("")}</ul>
-      </section>`).join("")}</div>`;
+      </section>`).join("")}</div>
+      ${repeat ? `<div class="taste-result-repeat">
+        <button type="button" class="button primary" data-repeat-battle ${selected.length === data.deckSize ? "" : "disabled"}>再玩一局</button>
+        <p class="small form-message" role="status" data-repeat-status>${selected.length === data.deckSize ? "" : "请选择三张卡牌后继续。"}</p>
+      </div>` : ""}`;
   }
 
   async function openPack(count, button, kind) {
@@ -715,13 +741,16 @@ export function mountCards(main, user, params, dishes) {
   }
 
   async function fight(from) {
-    if (battlePending) return;
+    if (battlePending || !profile || tab !== "battle" || selected.length !== data.deckSize) return;
     battlePending = true;
+    const repeatMessage = from.hasAttribute("data-repeat-battle") ? dialogContent.querySelector("[data-repeat-status]") : null;
     from.disabled = true;
     from.textContent = "匹配中…";
+    panel.querySelector("[data-start-battle]").disabled = true;
     const message = panel.querySelector("[data-battle-status]");
     message.classList.add("taste-matching");
     message.textContent = "正在匹配实力接近的对手…";
+    if (repeatMessage) repeatMessage.textContent = message.textContent;
     status = "";
     try {
       const result = await writeProfile("battle", { cards: [...selected] });
@@ -734,12 +763,17 @@ export function mountCards(main, user, params, dishes) {
       }
       battlePending = false;
       showPanel();
-      openDialog("PK 结果", battleResult(result.battle), panel.querySelector("[data-start-battle]:enabled"));
+      openDialog("PK 结果", battleResult(result.battle, true), panel.querySelector("[data-start-battle]:enabled"));
     } catch (error) {
       status = error.message;
       if (await syncAfterConflict(error) && root.isConnected && tab === "battle" && !tabSyncing) showPanel();
+      if (repeatMessage?.isConnected) repeatMessage.textContent = status;
     } finally {
       battlePending = false;
+      if (repeatMessage?.isConnected) {
+        from.textContent = "再玩一局";
+        from.disabled = selected.length !== data.deckSize;
+      }
       if (root.isConnected && tab === "battle" && !tabSyncing) {
         const control = panel.querySelector("[data-start-battle]");
         control.textContent = "开始匹配";
@@ -771,40 +805,48 @@ export function mountCards(main, user, params, dishes) {
     }
   }
 
-  async function share(from) {
-    openDialog("分享集卡馆", '<p class="small muted" role="status">正在准备分享链接…</p>', from);
-    try {
-      const { token } = await api("/api/cards/share", {});
-      if (!dialog.open || !root.isConnected || dialogTitle.textContent !== "分享集卡馆") return;
-      const link = new URL("/", location.href);
-      link.hash = `cards?invite=${token}`;
-      dialogContent.innerHTML = `<p>发送给朋友，对方登录后打开链接，你会获得 1 次抽卡。</p>
-        <label class="taste-share-field">专属分享链接<input class="input" readonly value="${esc(link.href)}"></label>
-        <div class="actions"><button class="button primary" type="button" data-copy-share>复制链接</button>
-        ${navigator.share ? '<button class="button" type="button" data-native-share>分享…</button>' : ""}</div>
-        <p class="small form-message" role="status"></p>`;
-      const field = dialogContent.querySelector("input");
-      const message = dialogContent.querySelector("[role=status]");
-      dialogContent.querySelector("[data-copy-share]").addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(link.href);
-          message.textContent = "链接已复制。";
-        } catch {
-          field.focus();
-          field.select();
-          message.textContent = "已选中链接，可以手动复制。";
-        }
-      });
-      dialogContent.querySelector("[data-native-share]")?.addEventListener("click", async () => {
-        try {
-          await navigator.share({ url: link.href, title: "寻味非遗 · 风味卡牌" });
-        } catch (error) {
-          if (error.name !== "AbortError") message.textContent = "可以复制链接后发送给朋友。";
-        }
-      });
-    } catch (error) {
-      if (dialog.open && dialogTitle.textContent === "分享集卡馆") dialogContent.textContent = error.message;
-    }
+  function cardDestination(card) {
+    const query = new URLSearchParams({ tab: "collection" });
+    if (card?.available) query.set("card", card.id);
+    return `cards?${query}`;
+  }
+
+  function shareCard(card, from) {
+    if (!card) return;
+    const picture = dishShareArtwork(card.dish);
+    openSharePoster({
+      kind: `风味卡牌 · ${card.grade} 级`, title: card.name, grade: card.grade,
+      meta: [`战力 ${card.power}`, card.dish?.province, card.dish?.city].filter(Boolean).join(" · "),
+      summary: card.dish?.summary || "在风味卡牌图鉴中查看各地非遗美食。",
+      pictures: picture ? [picture] : [], target: cardDestination(card), invite: Boolean(user),
+      scanLabel: card.available ? "扫码查看这张卡" : "扫码查看卡牌图鉴",
+    }, from);
+  }
+
+  function sharePack(ids, from) {
+    const drawn = ids.map(id => cards.get(id)).filter(Boolean);
+    if (!drawn.length) return;
+    const showcase = [...drawn].sort((a, b) => b.power - a.power).find(card => card.available);
+    openSharePoster({
+      kind: "风味卡牌 · 抽卡分享", title: "风味开包结果", meta: `本次抽到 ${drawn.length} 张卡牌`,
+      summary: ["S", "A", "B"].map(grade => `${grade} 级 ${drawn.filter(card => card.grade === grade).length} 张`).join(" · "),
+      batch: drawn.map(card => ({ grade: card.grade, name: card.name, artwork: dishShareArtwork(card.dish) })),
+      target: cardDestination(showcase), invite: Boolean(user),
+      scanLabel: showcase ? "扫码查看精选卡牌" : "扫码查看卡牌图鉴",
+    }, from);
+  }
+
+  function shareGame(from) {
+    const section = tabs.some(([key]) => key === from.dataset.shareCards) ? from.dataset.shareCards : "draw";
+    const battle = section === "battle";
+    openSharePoster({
+      kind: "趣味非遗 · 玩法", title: battle ? "风味卡牌 PK 对战" : "风味卡牌",
+      meta: battle ? "三张卡牌 · 实力匹配" : "抽卡 · 装配 · PK",
+      summary: battle ? "选三张卡牌出战，匹配实力相近的玩家或人机。获胜可获得抽卡机会。" :
+        "抽取各地非遗美食卡牌，配成卡组，匹配对手来一场风味对战。",
+      pictures: ["luosifen", "mapo", "longjing"].map(id => dishShareArtwork(dishes.get(id))).filter(Boolean),
+      target: `cards?tab=${section}`, invite: Boolean(user), scanLabel: "扫码进入玩法",
+    }, from);
   }
 
   async function visitInvite() {
@@ -880,7 +922,11 @@ export function mountCards(main, user, params, dishes) {
       results();
       panel.querySelector("[data-collection-title]").focus();
     } else if ("shareCards" in dataset) {
-      share(button);
+      shareGame(button);
+    } else if (dataset.shareCard) {
+      shareCard(cards.get(dataset.shareCard), button);
+    } else if (dataset.sharePack) {
+      sharePack(dataset.sharePack.split(","), button);
     } else if ("refreshCards" in dataset) {
       refreshProfile(button);
     } else if (dataset.drawHistory !== undefined) {
@@ -897,7 +943,7 @@ export function mountCards(main, user, params, dishes) {
       selected = strongestDeck();
       showPanel();
       if (!tour.refresh()) panel.querySelector("[data-best-deck]")?.focus();
-    } else if ("startBattle" in dataset) {
+    } else if ("startBattle" in dataset || "repeatBattle" in dataset) {
       fight(button);
     } else if (dataset.defense) {
       defense(dataset.defense === "publish");
@@ -941,7 +987,15 @@ export function mountCards(main, user, params, dishes) {
       if (!profile) filter.owned = false;
       const draft = profile?.guide?.step === 2 ? profile.guide.deck : profile?.defense;
       selected = draft?.every(id => cards.has(id) && profile.owned[id]) ? [...draft] : [];
+      const shared = cards.get(params.get("card"));
+      if (tab === "collection" && shared?.available) {
+        filter = { term: shared.name, grade: "", owned: false };
+      }
       showPanel();
+      if (tab === "collection" && shared?.available) {
+        sharedPreview = true;
+        showCardDetail(shared, panel.querySelector(`[data-taste-card="${CSS.escape(shared.id)}"]`));
+      }
       visitInvite();
     } catch (error) {
       if (!root.isConnected) return;
