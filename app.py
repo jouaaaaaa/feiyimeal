@@ -29,6 +29,7 @@ from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score,
 ROOT = Path(__file__).resolve().parent
 WEB = (ROOT / "web").resolve()
 DISHES = json.loads((ROOT / "data/dishes.json").read_text(encoding="utf-8"))
+DISHES.extend(json.loads((ROOT / "data/regional-dishes.json").read_text(encoding="utf-8")))
 ARCHIVE_DETAILS = json.loads((ROOT / "data/archive-details.json").read_text(encoding="utf-8"))
 for dish in DISHES:
     if dish["id"] in ARCHIVE_DETAILS:
@@ -38,6 +39,8 @@ RECIPES.update(json.loads((ROOT / "data/cookbook.json").read_text(encoding="utf-
 for recipe_id, lesson in json.loads((ROOT / "data/lessons.json").read_text(encoding="utf-8")).items():
     RECIPES[recipe_id]["lesson"] = lesson
 BY_ID = {item["id"]: item for item in DISHES}
+if len(BY_ID) != len(DISHES):
+    raise ValueError("Duplicate heritage archive ID in the catalog")
 ARCHIVE_PROVINCES = admin_catalog.province_locations(WEB / "assets/china-administrative.json")
 CARD_POOL = community.CardPool(BY_ID)
 workshops = json.loads((ROOT / "data/workshops.json").read_text(encoding="utf-8"))

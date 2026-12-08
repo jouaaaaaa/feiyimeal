@@ -2,6 +2,7 @@ import { esc } from "./common.js";
 import { icon } from "./icons.js";
 import { dishArtwork, recipeArtwork } from "./workshop-art.js";
 import { atlasArtwork } from "./atlas-art.js";
+import { regionalArtwork } from "./regional-art.js";
 
 const references = {
   "book-120": ["中国潮州美食网", "https://www.czcityofgastronomy.com/detail/1926"],
@@ -20,7 +21,7 @@ function imageInfo(item, recipeId) {
   const custom = recipeArtwork[key];
   if (custom) return { kind: "generated", id: custom[1], columns: 3, rows: 4, page: custom[0], key };
   if (Number.isInteger(item.image)) return { kind: "photo", id: item.image, columns: 3, rows: 2 };
-  const atlas = atlasArtwork[item.id];
+  const atlas = regionalArtwork[item.id] ?? atlasArtwork[item.id];
   if (atlas) {
     const [page, id, subject] = atlas;
     return { kind: "atlas", id, columns: 4, rows: 4, page, subject };

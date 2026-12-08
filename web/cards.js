@@ -4,10 +4,11 @@ import { dishIllustration, dishShareArtwork } from "./dish-images.js";
 import { icon } from "./icons.js";
 import { mountCardBuyback, mountCardLeaderboard } from "./card-market.js";
 import { cardGuidePrompt, mountCardGuide } from "./card-guide.js";
+import { mountCardTrail } from "./card-trail.js";
 import { openSharePoster } from "./share.js";
 
 const tabs = [
-  ["draw", "抽卡"], ["collection", "卡牌图鉴"], ["battle", "PK 对战"], ["market", "卡牌回收"], ["rank", "排行榜"],
+  ["draw", "抽卡"], ["collection", "卡牌图鉴"], ["trail", "风味巡游"], ["battle", "PK 对战"], ["market", "卡牌回收"], ["rank", "排行榜"],
 ];
 const outcomes = { win: "获胜", loss: "落败", tie: "平局" };
 const pageSize = 24;
@@ -52,7 +53,7 @@ function pack() {
 
 export function mountCards(main, user, params, dishes) {
   main.innerHTML = `<div class="wrap page taste-page">
-    <header class="taste-heading"><div><h1>风味卡牌</h1><p class="subtitle">从饮食非遗档案中集卡，用你的卡组来一场战力对决。</p>
+    <header class="taste-heading"><div><h1>风味卡牌</h1><p class="subtitle">从饮食非遗档案中集卡，循线索巡游各地，或用你的卡组来一场战力对决。</p>
       <div class="actions taste-heading-actions">
         <button class="text-link taste-guide-entry" type="button" data-guide-action="start" hidden>玩法指引</button>
         <button class="button" type="button" data-share-cards="${tabs.some(([id]) => id === params.get("tab")) ? esc(params.get("tab")) : "draw"}">${icon("share", { size: 16 })} 分享风味卡牌</button>
@@ -109,7 +110,7 @@ export function mountCards(main, user, params, dishes) {
   let sharedPreview = false;
   const pauseKey = `taste-guide-pause:${user?.id}`;
   let guidePaused = Boolean(user && stored(pauseKey, false));
-  const tour = mountCardGuide(root, dialog, () => guidePaused || sharedPreview ? null : cardGuidePrompt({
+  const tour = mountCardGuide(root, dialog, () => guidePaused || sharedPreview || tab === "trail" ? null : cardGuidePrompt({
     guide: profile?.guide, tab, dialog, root, panel, syncing: tabSyncing,
     drawn: profile ? Object.keys(profile.owned).length : 0,
     deckReady: selected.length === data?.deckSize,
@@ -398,7 +399,11 @@ export function mountCards(main, user, params, dishes) {
     refreshWallet();
     panel.removeAttribute("aria-busy");
     panel.style.removeProperty("min-height");
-    if (tab === "market" || tab === "rank") {
+    if (tab === "trail") {
+      const host = document.createElement("div");
+      panel.replaceChildren(host);
+      mountCardTrail(host, data.projects.filter(p => p.available && dishes.has(p.id)).map(p => dishes.get(p.id)));
+    } else if (tab === "market" || tab === "rank") {
       const host = document.createElement("div");
       host.className = "taste-module";
       panel.replaceChildren(host);
@@ -430,7 +435,7 @@ export function mountCards(main, user, params, dishes) {
 
   function renderGuide() {
     const active = !guidePaused && profile?.guide?.step < 5;
-    guideEntry.hidden = !profile || active;
+    guideEntry.hidden = !profile || active || tab === "trail";
     guideEntry.textContent = profile?.guide?.step < 5 ? "继续玩法指引" : "玩法指引";
     const finish = panel.querySelector('[data-guide-action="finish"]');
     if (finish) finish.hidden = !active || profile?.guide?.step !== 4;
@@ -839,11 +844,12 @@ export function mountCards(main, user, params, dishes) {
   function shareGame(from) {
     const section = tabs.some(([key]) => key === from.dataset.shareCards) ? from.dataset.shareCards : "draw";
     const battle = section === "battle";
+    const trail = section === "trail";
     openSharePoster({
-      kind: "趣味非遗 · 玩法", title: battle ? "风味卡牌 PK 对战" : "风味卡牌",
-      meta: battle ? "三张卡牌 · 实力匹配" : "抽卡 · 装配 · PK",
+      kind: "趣味非遗 · 玩法", title: battle ? "风味卡牌 PK 对战" : trail ? "风味巡游" : "风味卡牌",
+      meta: battle ? "三张卡牌 · 实力匹配" : trail ? "地方名录 · 看线索认卡" : "抽卡 · 装配 · PK",
       summary: battle ? "选三张卡牌出战，匹配实力相近的玩家或人机。获胜可获得抽卡机会。" :
-        "抽取各地非遗美食卡牌，配成卡组，匹配对手来一场风味对战。",
+        trail ? "去省、市、县级档案找风味，猜对美食卡，收集本程印记。无需登录。" : "抽取各地非遗美食卡牌，配成卡组，匹配对手来一场风味对战。",
       pictures: ["luosifen", "mapo", "longjing"].map(id => dishShareArtwork(dishes.get(id))).filter(Boolean),
       target: `cards?tab=${section}`, invite: Boolean(user), scanLabel: "扫码进入玩法",
     }, from);

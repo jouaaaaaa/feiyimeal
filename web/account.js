@@ -451,7 +451,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   const requestedReturn = params.get("return");
   const destination = requestedReturn === "#saved" ? "#account?tab=favorites" : requestedReturn;
   const accountReturn = /^#(?:(?:dish|cook)\/[a-z0-9-]+|atlas|kitchen|map|admin|account(?:\?tab=(?:favorites|reviews|history))?)$/;
-  const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|battle|market|rank)(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
+  const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|trail|battle|market|rank)(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
   const safeReturn = accountReturn.test(destination) || cardsReturn.test(destination) ? destination : "#account";
   const alternate = registering ? loginLink(safeReturn) : `#register?return=${encodeURIComponent(safeReturn)}`;
   main.innerHTML = `<div class="wrap page account-page">
