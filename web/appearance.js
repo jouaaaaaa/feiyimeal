@@ -1,4 +1,4 @@
-import { store, stored } from "./common.js";
+import { store, stored, toast } from "./common.js";
 
 const root = document.documentElement;
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
@@ -10,6 +10,7 @@ const themeRadios = Array.from(menu.querySelectorAll("[name=appearance]"));
 const scaleRadios = Array.from(menu.querySelectorAll("[name=text-scale]"));
 const motion = menu.querySelector("[name=background-motion]");
 const motionNote = menu.querySelector(".appearance-motion-note");
+const quickThemeBtn = document.querySelector("#quick-theme-toggle");
 
 const savedTheme = stored("xunwei-theme");
 const savedScale = stored("xunwei-text-scale");
@@ -39,6 +40,13 @@ function apply() {
   for (const choice of scaleRadios) choice.checked = choice.value === textScale;
   motion.checked = animated;
   motionNote.hidden = !animated || !systemReducedMotion.matches;
+
+  if (quickThemeBtn) {
+    quickThemeBtn.setAttribute("aria-pressed", String(dark));
+    quickThemeBtn.setAttribute("aria-label", dark ? "切换至浅色模式" : "切换至深色模式");
+    quickThemeBtn.title = dark ? "当前深色，点击切换浅色模式" : "当前浅色，点击切换深色模式";
+  }
+
 }
 
 menu.addEventListener("change", event => {
@@ -53,6 +61,13 @@ menu.addEventListener("change", event => {
     store("xunwei-text-scale", textScale);
   }
   apply();
+});
+
+quickThemeBtn?.addEventListener("click", () => {
+  theme = isDarkEffective() ? "light" : "dark";
+  store("xunwei-theme", theme);
+  apply();
+  toast(theme === "dark" ? "已切换为深色模式" : "已切换为浅色模式");
 });
 
 document.addEventListener("click", event => {

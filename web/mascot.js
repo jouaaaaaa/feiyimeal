@@ -90,11 +90,11 @@
 
   function start() {
     /* ---------- 状态 ---------- */
-    let state = { form: "chibi", min: W.matchMedia?.("(max-width: 720px)")?.matches ?? false, pos: null };
+    let state = { form: "chibi", min: false, pos: null };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
       if (saved.form === "fairy" || saved.form === "chibi") state.form = saved.form;
-      if (typeof saved.min === "boolean") state.min = saved.min;
+      if (saved.min === true) state.min = true;
       if (saved.pos && Number.isFinite(saved.pos.x) && Number.isFinite(saved.pos.y)) state.pos = saved.pos;
     } catch { /* 忽略损坏的本地存储 */ }
     if (hash.includes("xw-fairy")) state.form = "fairy";
@@ -349,18 +349,12 @@
       if (name === "transform") transform();
       else if (name === "greet") greet();
       else if (name === "treat") treat();
-      else if (name === "min") {
-        state.min = true;
-        save();
-        root.classList.add("is-min");
-        minBtn.focus({ preventScroll: true });
-      }
+      else if (name === "min") { state.min = true; save(); root.classList.add("is-min"); }
     });
 
     minBtn.addEventListener("click", () => {
       state.min = false; save();
       root.classList.remove("is-min");
-      sprite.focus({ preventScroll: true });
       greet();
     });
 

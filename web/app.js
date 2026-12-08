@@ -71,19 +71,20 @@ function card(item, recipeId, { showLocation = false } = {}) {
   const name = level?.label ?? item.name;
   const ratingSummary = level ? catalog.ratings.workshop[recipeId] : catalog.ratings.dish[item.id];
   const emptyRating = !ratingSummary?.count;
+  const link = `<a class="text-link" href="${url}">${level ? "进入厨房" : "查看档案"} ${icon("chevronRight", { size: 14 })}</a>`;
   return `<article class="card" data-card="${esc(recipeId ?? item.id)}">
     ${dishMedia(item, recipeId, name)}
     <button type="button" class="save-btn" data-favorite="${esc(item.id)}" aria-pressed="${favorite}" aria-label="收藏${esc(item.name)}">${icon(favorite ? "heartFill" : "heart", { size: 17 })}</button>
     <div class="card-content">
       <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(level?.difficulty ?? item.category)}</span></div>
-      <h3><a class="card-title-link" href="${url}">${esc(name)} ${icon("chevronRight", { size: 15 })}</a></h3>
+      <h3><a href="${url}">${esc(name)}</a></h3>
       <span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}
       <p class="card-rating small${emptyRating ? " is-empty" : ""}">${ratingText(ratingSummary)}</p>
       <p class="card-description">${esc(description(item, recipeId))}</p>
-      ${showLocation ? `<div class="featured-card-links">
+      ${showLocation ? `<div class="featured-card-links">${link}
         <button class="text-link" type="button" data-featured-map="${esc(item.id)}"
           aria-controls="map-explore" aria-label="在地图上看${esc(item.name)}的所在地">${icon("mapPin", { size: 14 })} 在地图上看</button>
-      </div>` : ""}
+      </div>` : link}
     </div>
   </article>`;
 }
@@ -97,7 +98,7 @@ function atlas(params) {
   const { dishes } = catalog;
   const relationNames = { city: "城市", ingredient: "食材", technique: "技法" };
   let relation = Object.keys(relationNames).find(key => params.get(key));
-  let playableOnly = params.get("playable") === "1";
+  let playableOnly = false;
   let viewMode = stored("xunwei-atlas-view") === "list" ? "list" : "grid";
   const options = (field, label) => `<option value="">${label}</option>${[...new Set(dishes.map(dish => dish[field]))]
     .sort((a, b) => a.localeCompare(b, "zh-CN"))
@@ -114,8 +115,10 @@ function atlas(params) {
     </div>
     <div class="atlas-quick-bar">
       <div class="atlas-quick-chips" role="group" aria-label="快捷筛选">
-        <button type="button" class="chip" data-playable-filter aria-pressed="${playableOnly}">可进厨房</button>
-        <button type="button" class="text-link" data-clear-filters hidden>清除筛选</button>
+        <button type="button" class="chip" data-quick-filter="all" aria-pressed="true">全部档案</button>
+        <button type="button" class="chip" data-quick-filter="国家级" aria-pressed="false">国家级非遗</button>
+        <button type="button" class="chip" data-quick-filter="省级" aria-pressed="false">省级非遗</button>
+        <button type="button" class="chip" data-quick-filter="playable" aria-pressed="false">可进厨房</button>
       </div>
       <div class="view-switcher" role="group" aria-label="卡片视图切换">
         <button type="button" data-atlas-view="grid" aria-pressed="${viewMode === "grid"}">${icon("grid", { size: 15 })}<span>网格</span></button>
@@ -133,8 +136,7 @@ function atlas(params) {
   const level = form.querySelector("[name=level]");
   const listEl = main.querySelector("#atlas-list");
   const more = main.querySelector("#more-atlas");
-  const playable = main.querySelector("[data-playable-filter]");
-  const clear = main.querySelector("[data-clear-filters]");
+  const quickBtns = [...main.querySelectorAll("[data-quick-filter]")];
   const viewBtns = [...main.querySelectorAll("[data-atlas-view]")];
   let shown = 48;
   search.value = params.get("q") ?? "";
@@ -142,6 +144,13 @@ function atlas(params) {
   category.value = params.get("category") ?? "";
   level.value = params.get("level") ?? "";
   const relationElement = main.querySelector(".active-relation");
+  function syncQuickChips() {
+    for (const chip of quickBtns) {
+      const f = chip.dataset.quickFilter;
+      const active = f === "playable" ? playableOnly : (f === "all" ? (!playableOnly && !level.value) : (!playableOnly && level.value === f));
+      chip.setAttribute("aria-pressed", String(active));
+    }
+  }
   function apply(updateUrl = false) {
     const q = search.value.trim().toLocaleLowerCase();
     const tokens = q.split(/\s+/).filter(Boolean);
@@ -157,8 +166,7 @@ function atlas(params) {
         (!relation || connections[relation].includes(params.get(relation))) &&
         tokens.every(token => words.includes(token));
     });
-    playable.setAttribute("aria-pressed", String(playableOnly));
-    clear.hidden = !(q || province.value || category.value || level.value || playableOnly || relation);
+    syncQuickChips();
     main.querySelector(".results").textContent = `找到 ${results.length} 条档案`;
     listEl.innerHTML = results.length ? results.slice(0, shown).map(item => card(item)).join("") :
       '<p class="muted">试试其他关键词或清除筛选。</p>';
@@ -167,26 +175,21 @@ function atlas(params) {
       const query = new URLSearchParams();
       for (const field of [search, province, category, level]) if (field.value) query.set(field.name, field.value);
       if (relation) query.set(relation, params.get(relation));
-      if (playableOnly) query.set("playable", "1");
       const searchParams = query.toString();
       history.replaceState(null, "", "#atlas" + (searchParams ? "?" + searchParams : ""));
     }
   }
   for (const input of [search, province, category, level]) input.addEventListener("input", () => { shown = 48; apply(true); });
-  playable.addEventListener("click", () => {
-    playableOnly = !playableOnly;
-    shown = 48;
-    apply(true);
-  });
-  clear.addEventListener("click", () => {
-    for (const field of [search, province, category, level]) field.value = "";
-    playableOnly = false;
-    relation = undefined;
-    relationElement.hidden = true;
-    shown = 48;
-    apply(true);
-    search.focus();
-  });
+  for (const chip of quickBtns) {
+    chip.addEventListener("click", () => {
+      const f = chip.dataset.quickFilter;
+      if (f === "all") { playableOnly = false; level.value = ""; }
+      else if (f === "playable") { playableOnly = !playableOnly; }
+      else { playableOnly = false; level.value = level.value === f ? "" : f; }
+      shown = 48;
+      apply(true);
+    });
+  }
   for (const btn of viewBtns) {
     btn.addEventListener("click", () => {
       viewMode = btn.dataset.atlasView;
@@ -229,17 +232,12 @@ function detail(item) {
         <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}</div>
         <p class="dish-lead">${esc(item.archive?.overview || item.introduction || story?.flavor || description(item))}</p>
         <div class="actions">
-          <a class="button primary" href="#map/${esc(item.id)}">${icon("mapPin", { size: 16 })} 查看地图</a>
-          <button class="button tinted" type="button" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${favorites.has(item.id) ? "取消收藏" : "收藏档案"}</button>
+          <a class="button" href="#map/${esc(item.id)}">查看地域</a>
+          <button class="button" type="button" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${favorites.has(item.id) ? "取消收藏" : "收藏档案"}</button>
+          <a class="button tinted" href="#contribute?dish=${encodeURIComponent(item.id)}">编辑档案</a>
+          <button class="button" type="button" data-share-archive="${esc(item.id)}">${icon("share", { size: 16 })} 分享档案</button>
           ${reviewShortcut(catalog.ratings.dish[item.id])}
         </div>
-        <details class="archive-more">
-          <summary>更多档案操作</summary>
-          <div class="actions archive-more-actions">
-            <button class="button" type="button" data-share-archive="${esc(item.id)}">${icon("share", { size: 16 })} 分享档案</button>
-            <a class="button" href="#contribute?dish=${encodeURIComponent(item.id)}">编辑档案</a>
-          </div>
-        </details>
       </section>
     </div>
     ${archiveSections(item, story, levelLabel(item), [...recipes.values()])}
@@ -303,8 +301,8 @@ function landing(featured) {
         <h1 id="hero-title">一味入乡，<br>寻见中国。</h1>
         <p>从一张地图，走进各地的风味与手艺。</p>
         <div class="hero-metrics" aria-label="平台数据概览">
-          <span class="hero-metric-pill"><strong>${catalog.dishes.length}</strong><span>项非遗档案</span></span>
-          <span class="hero-metric-pill"><strong>${recipeCount}</strong><span>道工坊菜品</span></span>
+          <a class="hero-metric-pill" href="#atlas"><strong>${catalog.dishes.length}</strong><span>项非遗档案</span></a>
+          <a class="hero-metric-pill" href="#kitchen"><strong>${recipeCount}</strong><span>道工坊菜品</span></a>
           <a class="hero-metric-pill" href="#coverage"><strong>${provinces}</strong><span>省区收录</span></a>
         </div>
         <div class="actions">
