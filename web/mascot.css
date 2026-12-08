@@ -1,0 +1,332 @@
+/* ==========================================================================
+   寻味非遗 · 吉祥物「小龙女」组件样式（新增文件，不改动站点原有代码）
+   全部样式使用 xw- 前缀，配色取自 design.css 的主题变量，自动适配深浅色。
+   ========================================================================== */
+
+.xw-mascot {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: 14px;
+  z-index: 40; /* 低于站点弹层/通知（z-index 60），高于页面内容 */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-family: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* ---- 舞台与立绘 ---- */
+.xw-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.xw-sprite {
+  position: relative;
+  width: clamp(120px, 15vw, 200px);
+  cursor: grab;
+  border: 0;
+  padding: 0;
+  background: none;
+  outline-offset: 4px;
+}
+
+.xw-sprite:active { cursor: grabbing; }
+
+.xw-sprite:focus-visible {
+  outline: 2px solid var(--focus, #0066cc);
+  border-radius: 24px;
+}
+
+.xw-forms {
+  position: relative;
+  display: grid;
+  align-items: start;
+  filter: drop-shadow(0 10px 14px rgba(60, 30, 20, 0.18));
+}
+
+.xw-form { grid-area: 1 / 1; position: relative; }
+
+.xw-form[hidden] { display: none; }
+
+.xw-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+/* 形态切换：旧形态缩没 + 新形态长出来（keyframes，display 切换也能生效） */
+.xw-morphing .xw-form.is-out .xw-img { animation: xw-morph-out 0.6s ease forwards; }
+.xw-morphing .xw-form.is-in .xw-img { animation: xw-morph-in 0.6s ease both; }
+
+@keyframes xw-morph-out {
+  to { opacity: 0; transform: scale(0.72) rotate(-6deg); filter: blur(6px); }
+}
+
+@keyframes xw-morph-in {
+  from { opacity: 0; transform: scale(0.6) rotate(5deg); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+/* 底部落地阴影（随浮动缩放，营造呼吸感） */
+.xw-shadow {
+  width: 56%;
+  height: 10px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(50, 30, 20, 0.16), transparent 70%);
+}
+
+/* ---- 待机浮动（放在内层，动作动画放在外层，互不打架） ---- */
+.xw-float { animation: xw-float 4.4s ease-in-out infinite; transform-origin: 50% 100%; }
+
+@keyframes xw-float {
+  0%, 100% { transform: translateY(0) rotate(0.4deg); }
+  50%      { transform: translateY(-2.6%) rotate(-0.9deg); }
+}
+
+/* ---- 眨眼眼皮（位置由 JS 按立绘坐标注入） ---- */
+.xw-lid {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  transform: scaleY(0.04);
+  transform-origin: 50% 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.xw-lid::after {
+  content: "";
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -2%;
+  height: 34%;
+  border-bottom: var(--xw-lash-w, 2px) solid rgba(110, 62, 52, 0.62);
+  border-radius: 50%;
+}
+
+.is-blink .xw-lid {
+  animation: xw-blink 0.16s ease-in-out;
+}
+
+@keyframes xw-blink {
+  0%   { transform: scaleY(0.04); opacity: 0; }
+  45%  { transform: scaleY(1);    opacity: 1; }
+  100% { transform: scaleY(0.04); opacity: 0; }
+}
+
+/* ---- 动作：打招呼（左右摆身） ---- */
+.is-waving .xw-float { animation: xw-wave 1.7s ease-in-out 1; }
+
+@keyframes xw-wave {
+  0%   { transform: rotate(0); }
+  18%  { transform: rotate(7deg) translateY(-2%); }
+  38%  { transform: rotate(-6deg); }
+  58%  { transform: rotate(5deg) translateY(-2.4%); }
+  78%  { transform: rotate(-4deg); }
+  100% { transform: rotate(0); }
+}
+
+/* ---- 动作：请吃点心（捧着蒸笼轻轻奉上） ---- */
+.is-treat .xw-float { animation: xw-treat 1.8s ease-in-out 1; }
+
+@keyframes xw-treat {
+  0%   { transform: translateY(0) scale(1); }
+  30%  { transform: translateY(-3%) scale(1.035); }
+  55%  { transform: translateY(-1%) scale(1.02); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* ---- 动作：开心跳 ---- */
+.is-hop .xw-float { animation: xw-hop 0.95s ease-in-out 1; }
+
+@keyframes xw-hop {
+  0%   { transform: translateY(0) scale(1, 1); }
+  12%  { transform: translateY(2%) scale(1.05, 0.95); }
+  45%  { transform: translateY(-9%) scale(0.97, 1.04); }
+  80%  { transform: translateY(0) scale(1.04, 0.97); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* ---- 变身闪光 ---- */
+.xw-flash {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 214, 0.95) 0%, rgba(255, 244, 214, 0.42) 38%, transparent 68%);
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
+}
+
+.is-morphing .xw-flash { animation: xw-flash 0.7s ease-out 1; }
+
+@keyframes xw-flash {
+  0%   { opacity: 0; transform: scale(0.35); }
+  35%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+/* ---- 星星粒子（JS 动态生成） ---- */
+.xw-spark {
+  position: absolute;
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: none;
+  animation: xw-spark 0.85s ease-out 1 forwards;
+}
+
+@keyframes xw-spark {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(0deg); }
+  30%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 0), var(--dy, -34px)) scale(1.15) rotate(160deg); }
+}
+
+/* ---- 蒸笼热气 ---- */
+.xw-steam {
+  position: absolute;
+  pointer-events: none;
+  width: 0;
+}
+
+.xw-steam i {
+  position: absolute;
+  left: -7px;
+  bottom: 0;
+  width: 14px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.92), rgba(236, 226, 220, 0.55) 60%, transparent);
+  filter: blur(1.6px);
+  opacity: 0;
+  animation: xw-steam 2.8s ease-out infinite;
+}
+
+.xw-steam i:nth-child(2) { animation-delay: 0.9s; left: -16px; }
+.xw-steam i:nth-child(3) { animation-delay: 1.8s; left: 3px; }
+
+@keyframes xw-steam {
+  0%   { opacity: 0; transform: translateY(4px) scale(0.5); }
+  25%  { opacity: 0.85; }
+  100% { opacity: 0; transform: translateY(-30px) scale(1.35) translateX(3px); }
+}
+
+/* 请吃点心时热气加大 */
+.is-treat .xw-steam i { animation-duration: 1.5s; }
+
+/* ---- 语音气泡 ---- */
+.xw-bubble {
+  position: absolute;
+  right: 4px;
+  bottom: calc(100% + 10px);
+  max-width: min(240px, 62vw);
+  padding: 9px 13px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--panel-elevated, rgba(255, 255, 255, 0.92));
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line, rgba(60, 60, 67, 0.13));
+  box-shadow: var(--shadow, 0 4px 22px rgba(0, 0, 0, 0.06));
+  color: var(--ink, #1d1d1f);
+  font-size: 12.5px;
+  line-height: 1.55;
+  text-align: left;
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+  transform-origin: 100% 100%;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+
+.xw-bubble.is-show { opacity: 1; transform: translateY(0) scale(1); }
+
+/* ---- 按钮条 ---- */
+.xw-bar {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--glass-capsule, rgba(242, 242, 247, 0.78));
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-capsule-border, rgba(255, 255, 255, 0.82));
+  box-shadow: var(--shadow-pill, 0 2px 10px rgba(0, 0, 0, 0.08));
+}
+
+.xw-bar button {
+  appearance: none;
+  border: 0;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: var(--ink, #1d1d1f);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.xw-bar button:hover { background: var(--field, #ededf2); }
+.xw-bar button:active { background: var(--field-hover, #e3e3ea); }
+.xw-bar button:focus-visible { outline: 2px solid var(--focus, #0066cc); }
+
+.xw-bar [data-act="transform"] { color: var(--rust, #b03024); font-weight: 600; }
+
+/* ---- 收起状态：只剩一个小圆头像 ---- */
+.xw-mascot.is-min { bottom: 14px; }
+
+.is-min .xw-stage,
+.is-min .xw-bar { display: none; }
+
+.is-min .xw-min {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--glass-capsule-border, rgba(255, 255, 255, 0.82));
+  background: var(--glass-capsule, rgba(242, 242, 247, 0.85));
+  box-shadow: var(--shadow-lift, 0 16px 38px rgba(0, 0, 0, 0.09));
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.is-min .xw-min img { width: 78%; height: auto; pointer-events: none; }
+
+.xw-min { display: none; }
+
+/* ---- 深色模式微调 ---- */
+:root[data-theme="dark"] .xw-forms { filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45)); }
+:root[data-theme="dark"] .xw-bar { background: var(--glass-dark, rgba(22, 20, 20, 0.64)); }
+:root[data-theme="dark"] .xw-bar button:hover { background: rgba(255, 255, 255, 0.1); }
+:root[data-theme="dark"] .xw-bubble { background: rgba(40, 38, 42, 0.92); }
+
+/* ---- 移动端：缩小、避开底部导航 ---- */
+@media (max-width: 720px) {
+  .xw-mascot { bottom: calc(var(--mobile-nav-clearance, 0px) + 10px); }
+  .xw-sprite { width: clamp(96px, 26vw, 128px); }
+  .xw-bubble { max-width: 58vw; font-size: 12px; }
+  .xw-bar button { padding: 5px 8px; font-size: 11.5px; }
+}
+
+/* ---- 减少动态效果：停用浮动/热气/动作动画 ---- */
+@media (prefers-reduced-motion: reduce) {
+  .xw-float { animation: none !important; }
+  .is-waving .xw-float,
+  .is-treat .xw-float,
+  .is-hop .xw-float { animation: none !important; }
+  .xw-steam i { animation: none !important; opacity: 0 !important; }
+  .xw-spark { animation: none !important; }
+  .xw-img { transition: opacity 0.2s ease; }
+}
