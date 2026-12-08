@@ -1,0 +1,68 @@
+/* A single destination bar and a single home for display preferences. */
+:root .site-header .appearance-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .42rem;
+  width: auto;
+  min-height: 2.75rem;
+  padding-inline: .85rem;
+  border-color: var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--panel-control);
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 600;
+}
+:root .appearance-menu[open] > .appearance-trigger {
+  background: var(--field);
+  border-color: var(--control-line);
+}
+/* The mascot is a floating layer; the open settings panel must remain interactive. */
+:root .site-header:has(.appearance-menu[open]) { z-index: 45; }
+:root .appearance-panel {
+  max-height: calc(100dvh - 5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:root .appearance-themes label { min-height: 2.75rem; }
+:root .skip { z-index: 65; color: var(--ink); background: var(--panel); }
+
+@media (min-width: 62.001rem) {
+  :root .header-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  :root .header-row .nav {
+    justify-self: start;
+    gap: clamp(.5rem, 1.4vw, 1.4rem);
+  }
+  :root .nav a {
+    position: relative;
+    padding-inline: .45rem;
+  }
+  :root .nav a[aria-current="page"] { color: var(--rust-dark); }
+  :root .nav a[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: .45rem;
+    inset-block-end: .12rem;
+    height: 2px;
+    border-radius: var(--radius-pill);
+    background: currentColor;
+  }
+}
+
+@media (max-width: 62rem) {
+  :root .site-header .nav {
+    max-width: 22rem;
+    padding: .22rem;
+    border: 1px solid var(--line);
+  }
+  :root .nav a { min-width: 0; font-size: .72rem; }
+  /* The open and collapsed companion share the dock's safe-area clearance. */
+  :root .xw-mascot,
+  :root .xw-mascot.is-min { bottom: calc(var(--mobile-nav-clearance) + .6rem); }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root .site-header .nav,
+  :root .appearance-panel { background: var(--panel); }
+}

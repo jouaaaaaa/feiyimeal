@@ -57,7 +57,7 @@ export function mountCards(main, user, params, dishes) {
         <button class="text-link taste-guide-entry" type="button" data-guide-action="start" hidden>玩法指引</button>
         <button class="button" type="button" data-share-cards="${tabs.some(([id]) => id === params.get("tab")) ? esc(params.get("tab")) : "draw"}">${icon("share", { size: 16 })} 分享风味卡牌</button>
       </div></div>
-      <div class="taste-wallet" data-wallet aria-label="我的卡牌账户"></div>
+      <div class="taste-wallet" data-wallet aria-label="我的卡牌账户" hidden></div>
     </header>
     <nav class="taste-tabs" aria-label="风味卡牌导航">${tabs.map(([id, label]) =>
       `<a href="#cards?tab=${id}" data-taste-tab="${id}">${label}</a>`).join("")}</nav>
@@ -176,13 +176,8 @@ export function mountCards(main, user, params, dishes) {
   }
 
   function refreshWallet() {
-    if (!profile) {
-      if (!wallet.querySelector("[data-card-sign-in]")) {
-        wallet.innerHTML = '<a class="button" data-card-sign-in>登录集卡</a>';
-      }
-      wallet.querySelector("[data-card-sign-in]").href = loginLink();
-      return;
-    }
+    wallet.hidden = !profile;
+    if (!profile) return;
     if (!wallet.querySelector("[data-wallet-draws]")) {
       wallet.innerHTML = `<span><strong data-wallet-draws></strong>抽卡次数</span>
         <a href="#cards?tab=collection&owned=1" data-owned-link><strong data-wallet-owned></strong>库存卡牌</a>
@@ -263,11 +258,11 @@ export function mountCards(main, user, params, dishes) {
       <section class="panel taste-section taste-economy-offer">
         <div><h2>风味精选包</h2><p>每包 1 张，只含 A、S 级卡。A 级 ${data.economy.selectTiers[0].chance}%，S 级 ${data.economy.selectTiers[1].chance}%。</p></div>
         ${profile ? `<button class="button primary" type="button" data-open-pack="1" data-pack-kind="select" ${profile.points < data.economy.selectCost ? "disabled" : ""}>
-          ${data.economy.selectCost} 积分开包</button>` : signIn()}
+          ${data.economy.selectCost} 积分开包</button>` : '<span class="small muted">登录后可开包</span>'}
       </section>
       <section class="panel taste-section taste-economy-offer">
         <div><h2 tabindex="-1">每日签到</h2><p>领取 ${data.economy.daily} 寻味积分和 1 次抽卡。每天北京时间 0 点刷新。</p></div>
-        ${profile ? `<button class="button" type="button" data-claim-card-daily ${profile.dailyClaimed ? "disabled" : ""}>${profile.dailyClaimed ? "今日已签到" : "签到领奖"}</button>` : signIn()}
+        ${profile ? `<button class="button" type="button" data-claim-card-daily ${profile.dailyClaimed ? "disabled" : ""}>${profile.dailyClaimed ? "今日已签到" : "签到领奖"}</button>` : '<span class="small muted">登录后可签到</span>'}
       </section>
     </div>
     <section class="panel taste-section" aria-labelledby="taste-earn">
@@ -280,7 +275,7 @@ export function mountCards(main, user, params, dishes) {
         <div><h3>分享集卡馆</h3><p>另一位登录用户打开你的分享链接后到账，每天最多领取 1 次。</p>
           ${profile ? `<div class="actions"><button class="button" type="button" data-share-cards>分享集卡馆</button>
             <button class="button" type="button" data-refresh-cards>刷新次数</button></div>` :
-            `<a class="text-link" href="${esc(loginLink())}">登录后分享</a>`}</div>
+            `<span class="small muted">登录后可获得分享奖励</span>`}</div>
       </div>
     </section>
     ${profile ? recentDraws() : ""}`;

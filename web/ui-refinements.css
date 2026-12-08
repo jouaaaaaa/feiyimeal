@@ -1,0 +1,238 @@
+/* Editorial refinements for the atlas. Use the shared surface and ink tokens
+   so that light, dark and large-text modes remain first-class. */
+
+/* One primary action in the cover; the inventory reads like a colophon. */
+.food-hero-kicker {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  letter-spacing: .13em;
+}
+:root .food-hero h1 { font-family: var(--serif); font-weight: 740; }
+.hero-metrics {
+  gap: .2rem clamp(.95rem, 3.1vw, 1.85rem);
+  align-items: center;
+  margin-block: 1rem 1.4rem;
+}
+.hero-metrics .hero-metric-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .35rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #f1dfd1;
+  transform: none;
+}
+.hero-metrics .hero-metric-pill strong { color: #fff; font-size: 1.15rem; }
+.hero-metrics a.hero-metric-pill { padding-block: .65rem; text-underline-offset: .24em; }
+.hero-metrics a.hero-metric-pill span { text-decoration: underline; text-decoration-color: #cdb8a8; }
+.hero-metrics a.hero-metric-pill:hover span { text-decoration-color: currentColor; }
+:root[data-theme="dark"] .food-hero .primary { color: var(--primary-label); }
+
+/* Plain summaries and muted taxonomy leave the red accent to the most
+   important information: the protected status and the action. */
+:root .card, :root .atlas-map, :root .atlas-index,
+:root .account-home > .panel, :root .taste-page .taste-section {
+  box-shadow: var(--shadow-sm);
+}
+.card-title-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .25em;
+  max-inline-size: 100%;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+}
+.card-title-link .hig-icon {
+  flex: none;
+  width: .72em;
+  height: .72em;
+  color: var(--tertiary);
+}
+.card-title-link:is(:hover, :focus-visible) .hig-icon { color: var(--rust-dark); }
+:root .card-content .meta { font-size: .8125rem; gap: .25rem .65rem; }
+:root .card-content .meta .tag {
+  padding: 0;
+  border-radius: 0;
+  color: var(--muted);
+  background: none;
+  font-weight: 500;
+}
+:root .card-content .card-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+:root .card-content .heritage-pending { align-self: flex-start; margin-inline: 0; }
+:root .card .dish-media-action {
+  padding: .42rem;
+  border-radius: 50%;
+  box-shadow: none;
+}
+.card .dish-media-action > span { display: none; } /* The button retains its full accessible label. */
+
+:root #main :is(.button, .icon-button):not(.primary, .destructive, .destructive-subtle) {
+  box-shadow: none;
+}
+:root #main .button:not(:disabled):active { transform: scale(.985); }
+.atlas-quick-chips { align-items: center; }
+:root button[data-clear-filters] {
+  background: none;
+  border: 0;
+  padding: .35rem;
+  min-height: 2.75rem;
+}
+:root button[data-clear-filters][hidden] { display: none; }
+:root .results { font-variant-numeric: tabular-nums; }
+:root .map-navigation { flex-wrap: wrap; }
+.map-navigation .zoom-buttons { margin-inline-start: auto; }
+#map-count { white-space: normal; }
+:root .kitchen-discovery .kitchen-search { flex: 1 1 15rem; }
+
+.archive-more {
+  border-block-start: 1px solid var(--line);
+  margin-block-start: 1.1rem;
+}
+.archive-more > summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  width: fit-content;
+  list-style: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: .88rem;
+  cursor: pointer;
+}
+.archive-more > summary::-webkit-details-marker { display: none; }
+.archive-more > summary::after {
+  content: "";
+  width: .44rem;
+  height: .44rem;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  rotate: 45deg;
+}
+.archive-more[open] > summary::after { rotate: 225deg; }
+.archive-more > summary:hover, .archive-more[open] > summary { color: var(--ink); }
+:root .detail .archive-more-actions { margin-block: .15rem 0; gap: .5rem; }
+
+:root .fun-loop-steps, :root .fun-shortcut-list { gap: .75rem; }
+.fun-loop-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-block: .15rem .35rem;
+  border-radius: .6rem;
+  background: var(--rust-soft);
+}
+:root .fun-game .fun-game-actions .button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding-inline: .15rem;
+}
+:root .fun-game .fun-game-actions .button:hover { color: var(--rust-dark); }
+.taste-tabs { column-gap: clamp(.4rem, 2.7vw, 1.8rem); row-gap: .1rem; }
+.taste-tabs a { text-align: center; }
+.account-stats {
+  gap: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  border-block: 1px solid var(--line);
+}
+:root .account-stats .account-stat-card {
+  grid-row: auto;
+  margin: 0;
+  padding: .95rem clamp(.42rem, 1.5vw, 1.3rem);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.account-stat-card strong { font-size: clamp(1.25rem, 2.45vw, 1.8rem); }
+.account-stat-label { flex-wrap: wrap; }
+:root .account-identity > div { min-width: 0; }
+.account-identity h1 { overflow-wrap: anywhere; }
+
+/* A real list on small screens, rather than the grid view repeated. */
+@media (max-width: 44rem) {
+  :root .grid.is-list-view .card {
+    grid-template-columns: clamp(4.8rem, 21vw, 8rem) minmax(0, 1fr);
+    gap: clamp(.7rem, 2vw, 1rem);
+    align-items: start;
+    padding: .75rem;
+  }
+  :root .grid.is-list-view .card .dish-media {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1;
+    border-radius: .75rem;
+  }
+  :root .grid.is-list-view .card-content { min-width: 0; padding: 0; }
+  :root .grid.is-list-view .card-content .meta { padding-inline-end: 2.6rem; }
+  :root .grid.is-list-view .card h3 { margin-block: .35rem .12rem; padding-inline-end: 2.4rem; }
+  :root .grid.is-list-view .save-btn {
+    inset: .4rem .4rem auto auto;
+    background: var(--panel-control);
+    border-color: var(--line);
+    color: var(--muted);
+    box-shadow: none;
+  }
+  :root .grid.is-list-view .save-btn[aria-pressed="true"] { color: var(--rust-dark); background: var(--rust-soft); }
+  :root .grid.is-list-view .card-description { -webkit-line-clamp: 2; margin-block: .25rem; }
+  :root .grid.is-list-view .dish-media-action { right: .25rem; bottom: .25rem; padding: .25rem; }
+}
+@media (max-width: 40rem) {
+  :root .food-hero { min-height: 27rem; }
+  .hero-metrics { margin-block: .6rem .85rem; gap: .1rem .9rem; }
+  :root .map-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .map-toolbar > :is(.search-field, #map-count) { grid-column: 1 / -1; }
+  .map-toolbar .input { min-width: 0; }
+  .atlas-quick-bar { column-gap: .55rem; row-gap: .35rem; }
+  :root .fun-tabs a { padding-inline: .35rem; }
+  :root .view-switcher button { padding-inline: .6rem; }
+}
+
+/* Animate the small landmarks, not entire scrolling views or hundreds of
+   cards at once. Each animation is one-shot; the final state needs no JS. */
+@keyframes xw-ink-arrive {
+  from { opacity: .45; transform: translateY(.42rem); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-background-motion="on"] :is(.food-hero-copy, .page-head, .fun-hero, .taste-heading, .account-identity),
+  :root[data-background-motion="on"] .archive-more[open] > .archive-more-actions {
+    animation: xw-ink-arrive 260ms var(--spring);
+  }
+  :root[data-background-motion="on"] .card-title-link .hig-icon {
+    transition: translate 150ms var(--spring);
+  }
+  :root[data-background-motion="on"] .card-title-link:is(:hover, :focus-visible) .hig-icon {
+    translate: .12em 0;
+  }
+  :root[data-background-motion="on"] .archive-more > summary::after {
+    transition: rotate 160ms var(--spring);
+  }
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  :root .card:hover { transform: none; box-shadow: var(--shadow-sm); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html, .featured-track { scroll-behavior: auto; }
+  :root #main :is(.button, .chip, .icon-button):not(:disabled):active { transform: none; }
+}
