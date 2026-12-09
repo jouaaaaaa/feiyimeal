@@ -167,8 +167,8 @@ class AnalyticsHttp(unittest.TestCase):
     def test_normal_sessions_only_admin_report_only_and_privacy_headers(self):
         post, report = "/api/analytics", "/api/admin/analytics"
         hit = {"event":"view", "section":"map"}
-        self.assertEqual(self.req(post, data=hit)[0], 401)
-        self.assertEqual(self.req(post, self.admin, hit)[0], 403)
+        self.assertEqual(self.req(post, data={"event":"view","section":"admin"})[0], 403)
+        self.assertEqual(self.req(post, self.member, {"event":"view","section":"admin"})[0], 403)
         self.assertEqual(self.req(report)[0], 401)
         self.assertEqual(self.req(report, self.member)[0], 403)
         self.assertEqual(self.req(post, self.member, hit, {"X-Account":"guest"})[0], 401)
@@ -186,10 +186,40 @@ class AnalyticsHttp(unittest.TestCase):
         code, r = self.req(report + "?days=30", self.admin)
         self.assertEqual(code, 200)
         self.assertNotIn("private", json.dumps(r))
-        self.assertEqual(set(r), {"days", "firstDay", "lastCollectedDay", "summary", "trend", "events", "sections"})
+        self.assertEqual(set(r), {"days", "firstDay", "lastCollectedDay", "summary", "audience", "trend", "events", "sections"})
         self.assertEqual(r["days"], 30)
         self.assertEqual(r["summary"]["activeUsers"], 1)
         self.assertEqual(r["summary"]["registered"], 1)
+
+    def test_three_audiences_cookie_dedup_and_registered_count(self):
+        path = "/api/analytics"
+        view = {"event":"view","section":"atlas"}
+        headers = {"Content-Type":"application/json", "X-Account":"guest"}
+        make = lambda body, h: Request(self.base + path, json.dumps(body).encode(), h)
+        with urlopen(make(view, {**headers,"Sec-GPC":"1"})) as r:
+            self.assertIsNone(r.headers.get("Set-Cookie"))
+        with urlopen(make({"event":"engaged","section":"atlas"}, headers)) as r:
+            self.assertIsNone(r.headers.get("Set-Cookie"))
+        with urlopen(make(view, headers)) as r:
+            cookie = r.headers["Set-Cookie"]
+        self.assertIn("HttpOnly",cookie)
+        self.assertIn("SameSite=Lax",cookie)
+        self.assertEqual(self.req(path, cookie.split(";")[0], view)[0], 200)
+        self.assertEqual(self.req(path, self.admin, {"event":"view","section":"admin"})[0], 200)
+        self.assertEqual(self.req(path, self.member, view)[0], 200)
+        original = metrics.record_analytics
+        now = int(datetime.now(timezone.utc).timestamp())
+        def fixed(db, subject, data, *, guest=False):
+            return original(db, subject, data, now, guest=guest)
+        with patch.object(metrics,"record_analytics",fixed):
+            for actor in (cookie.split(";")[0], self.admin, self.member, cookie.split(";")[0]):
+                self.assertEqual(self.req(path, actor, {"event":"engaged","section":"atlas"})[0],200)
+        r = self.req("/api/admin/analytics",self.admin)[1]
+        self.assertEqual(r["audience"], {"users":1,"admins":1,"guests":1})
+        self.assertEqual(r["summary"]["activeUsers"],3)
+        self.assertEqual(r["summary"]["registered"],1)
+        self.assertEqual(r["summary"]["totalSeconds"],45)
+        self.assertNotIn(cookie.split(";")[0].split("=")[1],json.dumps(r))
 
     def test_simultaneous_heartbeats_are_credited_only_once(self):
         # Fix only the event clock, not session expiration or HTTP-server time.

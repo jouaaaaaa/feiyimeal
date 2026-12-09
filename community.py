@@ -2167,7 +2167,9 @@ def heritage_answer(question, history, dishes, settings, database):
 # event/section totals are immediately aggregated, never tied to an account.
 ANALYTICS_EVENTS = ("view", "engaged", "dish_open", "cooking_start", "shop_start",
                     "guess_answer", "cards_draw", "assistant_open")
-ANALYTICS_SECTIONS = ("map", "atlas", "kitchen", "cards", "guess", "fun", "assistant", "account", "other")
+ANALYTICS_SECTIONS = ("map", "atlas", "kitchen", "cards", "guess", "fun", "assistant", "account", "other", "admin")
+ANALYTICS_GUEST_COOKIE = "xunwei_metrics"
+ANALYTICS_GUEST_AGE = 30 * 86400
 ANALYTICS_ZONE = timezone(timedelta(hours=8))
 ANALYTICS_INTERVAL = 15
 ANALYTICS_RETENTION = 90
@@ -2189,6 +2191,18 @@ CREATE TABLE IF NOT EXISTS analytics_gate (
     member INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL,
     slot INTEGER NOT NULL, heartbeat INTEGER NOT NULL, actions INTEGER NOT NULL, daily INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS analytics_guest_tokens (
+    visitor BLOB PRIMARY KEY, expires INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS analytics_guest_token_expiry ON analytics_guest_tokens(expires);
+CREATE TABLE IF NOT EXISTS analytics_guest_members (
+    day TEXT NOT NULL, member BLOB NOT NULL, PRIMARY KEY(day, member)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS analytics_guest_gate (
+    member BLOB PRIMARY KEY, day TEXT NOT NULL, slot INTEGER NOT NULL,
+    heartbeat INTEGER NOT NULL, actions INTEGER NOT NULL, daily INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS analytics_guest_gate_day ON analytics_guest_gate(day);
 CREATE INDEX IF NOT EXISTS analytics_gate_day ON analytics_gate(day);
 CREATE INDEX IF NOT EXISTS users_registration_day ON users(role, date(created_at,'+8 hours'));
 """
@@ -2206,12 +2220,35 @@ def maintain_analytics(db, today=None):
     db.execute("DELETE FROM analytics_members WHERE day < ?", (cutoff,))
     db.execute("DELETE FROM analytics_totals WHERE day < ?", (cutoff,))
     db.execute("DELETE FROM analytics_gate WHERE day < ?", (day,))
+    db.execute("DELETE FROM analytics_guest_gate WHERE day < ?", (day,))
+    db.execute("DELETE FROM analytics_guest_members WHERE day < ?", (cutoff,))
+    midnight = datetime(today.year, today.month, today.day, tzinfo=ANALYTICS_ZONE).timestamp()
+    db.execute("DELETE FROM analytics_guest_tokens WHERE expires <= ?", (int(midnight),))
     db.execute("""INSERT INTO analytics_meta VALUES (1,?,?)
                   ON CONFLICT(id) DO UPDATE SET swept_day=excluded.swept_day""", (day, day))
 
 
-def record_analytics(db, member, body, now=None):
-    """Record one enum pair in an already authenticated, serialized transaction."""
+def analytics_guest(db, raw, mint):
+    """Return a signed-in-independent browser identity only if this site issued it."""
+    now = int(time.time())
+    digest = sha256(raw.encode("ascii")).digest() if TOKEN.fullmatch(raw) else None
+    if digest is not None and db.execute("SELECT 1 FROM analytics_guest_tokens WHERE visitor=? AND expires>?",
+                                         (digest, now)).fetchone():
+        return digest, None
+    if not mint:  # Don't mint multiple visitor IDs for simultaneous first actions.
+        return None, None
+    # Bound storage growth without collecting IP addresses or fingerprints.
+    throttle(db, [("analytics:guest:new", 1500)])
+    raw = secrets.token_urlsafe(32)
+    digest = sha256(raw.encode("ascii")).digest()
+    db.execute("INSERT INTO analytics_guest_tokens(visitor,expires) VALUES (?,?)", (digest, now + ANALYTICS_GUEST_AGE))
+    return digest, raw
+
+
+def record_analytics(db, member, body, now=None, *, guest=False):
+    """Record one enum pair for a known account or anonymous browser."""
+    gate, members = (("analytics_guest_gate", "analytics_guest_members") if guest
+                     else ("analytics_gate", "analytics_members"))
     event, section = body.get("event"), body.get("section")
     if set(body) != {"event", "section"} or event not in ANALYTICS_EVENTS or section not in ANALYTICS_SECTIONS:
         raise RequestError(400, "不支持的统计事件或栏目")
@@ -2219,7 +2256,7 @@ def record_analytics(db, member, body, now=None):
     today = datetime.fromtimestamp(now, ANALYTICS_ZONE).date()
     maintain_analytics(db, today)
     day, slot = today.isoformat(), now // ANALYTICS_INTERVAL
-    row = db.execute("SELECT day,slot,heartbeat,actions,daily FROM analytics_gate WHERE member=?", (member,)).fetchone()
+    row = db.execute(f"SELECT day,slot,heartbeat,actions,daily FROM {gate} WHERE member=?", (member,)).fetchone()
     if row and slot < row["slot"]:  # avoid double credit if the server clock steps back
         return
     same_slot = row is not None and slot == row["slot"]
@@ -2235,12 +2272,12 @@ def record_analytics(db, member, body, now=None):
             return   # preserve ordinary app operation; telemetry is best effort
         actions += 1
         daily += 1
-    db.execute("""INSERT INTO analytics_gate(member,day,slot,heartbeat,actions,daily) VALUES (?,?,?,?,?,?)
+    db.execute(f"""INSERT INTO {gate}(member,day,slot,heartbeat,actions,daily) VALUES (?,?,?,?,?,?)
                   ON CONFLICT(member) DO UPDATE SET day=excluded.day,slot=excluded.slot,
                   heartbeat=excluded.heartbeat,actions=excluded.actions,daily=excluded.daily""",
                (member, day, slot, heartbeat, actions, daily))
     if not row or row["day"] != day:
-        db.execute("INSERT OR IGNORE INTO analytics_members(day,member) VALUES (?,?)", (day, member))
+        db.execute(f"INSERT OR IGNORE INTO {members}(day,member) VALUES (?,?)", (day, member))
     db.execute("""INSERT INTO analytics_totals(day,event,section,n) VALUES (?,?,?,1)
                   ON CONFLICT(day,event,section) DO UPDATE SET n=n+1""", (day, event, section))
 
@@ -2262,7 +2299,15 @@ def analytics_report(db, days, today=None):
     for day, count in db.execute("""SELECT day,count(*) FROM analytics_members
                                     WHERE day BETWEEN ? AND ? GROUP BY day""", bounds):
         trend[day]["activeUsers"] = count
-    active = db.execute("SELECT count(DISTINCT member) FROM analytics_members WHERE day BETWEEN ? AND ?", bounds).fetchone()[0]
+    accounts = dict.fromkeys(("user", "admin"), 0)
+    for role, count in db.execute("""SELECT users.role, count(DISTINCT a.member)
+        FROM analytics_members a JOIN users ON users.id=a.member WHERE a.day BETWEEN ? AND ?
+        GROUP BY users.role""", bounds):
+        accounts[role] = count
+    guests = db.execute("SELECT count(DISTINCT member) FROM analytics_guest_members WHERE day BETWEEN ? AND ?", bounds).fetchone()[0]
+    for day, count in db.execute("SELECT day,count(*) FROM analytics_guest_members WHERE day BETWEEN ? AND ? GROUP BY day", bounds):
+        trend[day]["activeUsers"] += count
+    active = sum(accounts.values()) + guests
     sections = {key: {"views": 0, "seconds": 0} for key in ANALYTICS_SECTIONS}
     events = dict.fromkeys(ANALYTICS_EVENTS, 0)
     for day, event, section, n in db.execute("SELECT day,event,section,n FROM analytics_totals WHERE day BETWEEN ? AND ?", bounds):
@@ -2284,6 +2329,7 @@ def analytics_report(db, days, today=None):
         "summary": {"registered": registered, "newUsers": sum(item["newUsers"] for item in trend.values()),
                     "activeUsers": active, "totalSeconds": total,
                     "averageSeconds": (total * 2 + active) // (active * 2) if active else 0},
+        "audience": {"users": accounts["user"], "admins": accounts["admin"], "guests": guests},
         "trend": [{"day": day, **values} for day, values in trend.items()],
         "sections": [{"id": key, **values} for key, values in sections.items()],
         "events": [{"id": key, "count": n} for key, n in events.items()],

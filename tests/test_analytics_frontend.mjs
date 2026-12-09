@@ -36,17 +36,32 @@ function fixture() {
   };
 }
 const kind = (f, type) => f.events().filter(e => e.event === type);
-test("only ordinary authenticated accounts; GPC and both DNT signals suppress everything", () => {
-  for (const flags of [{globalPrivacyControl:true}, {doNotTrack:"1"}, {winDnt:"1"}, {}]) {
+test("GPC and both DNT signals suppress every audience", () => {
+  for (const flags of [{globalPrivacyControl:true}, {doNotTrack:"1"}, {winDnt:"1"}]) {
     const f = fixture();
     Object.assign(f.win.navigator, flags); f.win.doNotTrack = flags.winDnt;
-    for (const account of [null, admin, {id:7, role:"unexpected"}, ...(Object.keys(flags).length ? [user] : [])]) {
+    for (const account of [null, admin, user]) {
       f.app.setUser(account); f.app.visit("dish", "secret"); f.app.assistant(true);
       f.app.action("guess_answer", account); f.doc.fire("pointerdown"); f.progress(90_000);
     }
     assert.deepEqual(f.requests, []);
     assert.equal(f.timers.size, 0);
   }
+});
+test("guests bootstrap before their first activity, while admins can record the workbench", async () => {
+  const f = fixture();
+  f.app.setUser(null); f.app.visit("dish","private-record-id");
+  assert.deepEqual(f.events(), [{event:"view",section:"atlas"}]);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(kind(f,"dish_open").length,1);
+  f.doc.fire("click"); f.progress(15_000);
+  assert.equal(kind(f,"engaged").length,1);
+  assert.ok(f.requests.every(r=>r.req.headers["X-Account"]==="guest"));
+  f.app.visit("admin");
+  assert.equal(kind(f,"view").length,1);
+  f.app.setUser(admin); f.app.visit("admin"); f.doc.fire("click"); f.progress(15_000);
+  assert.deepEqual(f.events().slice(-2), [{event:"view",section:"admin"},{event:"engaged",section:"admin"}]);
+  assert.ok(f.requests.slice(-2).every(r=>r.req.headers["X-Account"]==="2"));
 });
 test("visible semantic visits and confirmed actions emit only fixed labels", () => {
   const f = fixture();

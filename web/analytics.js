@@ -1,15 +1,15 @@
-// First-party, lossy aggregate measurements. No storage, tracking IDs, location reads,
-// form values or chat text. The ordinary session + X-Account guard against a tab
-// accidentally attributing its actions to a different account after a login elsewhere.
+// First-party aggregate measurements. The server may issue an anonymous visitor
+// cookie; JS never reads or creates it and sends no location, inputs or chat text.
+// Session + X-Account guard against attributing an old tab to the wrong account.
 const BEAT_MS = 15_000, IDLE_MS = 60_000;
 const routes = {
   map:"map", atlas:"atlas", dish:"atlas", contribute:"atlas", coverage:"map", fun:"fun",
-  kitchen:"kitchen", cook:"kitchen", cards:"cards", guess:"guess", account:"account", other:"other",
+  kitchen:"kitchen", cook:"kitchen", cards:"cards", guess:"guess", account:"account", other:"other", admin:"admin",
 };
 const actions = {cooking_start:"kitchen", shop_start:"kitchen", guess_answer:"guess", cards_draw:"cards"};
 
 export function createAnalytics(win, doc) {
-  let owner, scope, timer, lastInput, lastTick, since;
+  let owner, ownerRole, scope, timer, lastInput, lastTick, since, guestInit, guestReady;
   const dwell = new Map(); // Only the current 15-second window, keyed by coarse section.
   let route, item, pendingView, assistant = false, away = false;
   const allowed = () => win.navigator.globalPrivacyControl !== true &&
@@ -20,18 +20,35 @@ export function createAnalytics(win, doc) {
 
   function send(event, area) {
     if (!scope || !area || !allowed() || !foreground()) return;
-    try {
-      // Nonessential: never block, retry, or change the success of a user action.
-      const active = scope;
-      win.fetch("/api/analytics", {
-        method:"POST", mode:"same-origin", credentials:"same-origin", redirect:"error",
-        referrerPolicy:"no-referrer", cache:"no-store", signal:active.signal,
-        headers:{"Content-Type":"application/json", "X-Account":String(owner)},
-        body:JSON.stringify({event, section:area}),
-      }).then(r => {
-        if (scope === active && (r.status === 401 || r.status === 403)) stop();
-      }).catch(() => {});
-    } catch { /* Best effort, including offline and unsupported browsers. */ }
+    const active = scope, actor = owner;
+    const deliver = () => {
+      if (scope !== active || !allowed() || !foreground()) return Promise.resolve(false);
+      try {
+        return win.fetch("/api/analytics", {
+          method:"POST", mode:"same-origin", credentials:"same-origin", redirect:"error",
+          referrerPolicy:"no-referrer", cache:"no-store", signal:active.signal,
+          headers:{"Content-Type":"application/json", "X-Account":String(actor)},
+          body:JSON.stringify({event, section:area}),
+        }).then(r => {
+          if (scope === active && (r.status === 401 || r.status === 403)) stop();
+          return r.ok ?? r.status === 200;
+        }).catch(() => false);
+      } catch { return Promise.resolve(false); }
+    };
+    if (actor !== "guest" || guestReady) { deliver(); return; }
+    if (!guestInit) {
+      if (event !== "view") return;
+      const locks = win.navigator.locks;
+      // Where available, serialize first visits across tabs before they mint a cookie.
+      const init = locks?.request ? Promise.resolve().then(() => locks.request("xunwei-metrics-init", deliver))
+        : deliver();
+      guestInit = init.catch(() => false).then(ok => {
+        if (scope === active) { guestInit = undefined; guestReady = ok; }
+        return ok;
+      });
+    } else {
+      guestInit.then(ok => { if (ok) deliver(); });
+    }
   }
 
   function showView() {
@@ -75,16 +92,17 @@ export function createAnalytics(win, doc) {
   }
   function stop() {
     scope?.abort();
-    scope = owner = route = item = undefined;
-    assistant = away = pendingView = false;
+    scope = owner = ownerRole = route = item = guestInit = undefined;
+    assistant = away = pendingView = guestReady = false;
     pause();
   }
   function setUser(user) {
-    const next = user?.role === "user" && allowed() ? user.id : undefined;
+    const next = allowed() ? (!user ? "guest" : ["user","admin"].includes(user.role) ? user.id : undefined) : undefined;
     if (owner === next) return;
     stop();
     if (next == null) return;
     owner = next;
+    ownerRole = user?.role;
     scope = new AbortController();
     const opt = {signal:scope.signal, capture:true, passive:true};
     for (const type of ["pointerdown", "pointermove", "keydown", "wheel", "click"]) doc.addEventListener(type, interact, opt);
@@ -99,9 +117,10 @@ export function createAnalytics(win, doc) {
     visit(name, subject) {
       if (!scope) return;
       if (timer != null) tick();
-      // Login/registration and admin screens are never measured. Unrecognised paths
-      // are collapsed, and queries/IDs are not sent. Subject only deduplicates rerenders.
-      if (["login", "register", "admin"].includes(name)) {
+      // Credential pages are never measured. The admin screen is recorded only
+      // by the authenticated admin; the server checks the role for this section.
+      // Unrecognised paths are collapsed, and queries/IDs are not sent.
+      if (["login", "register"].includes(name) || (name === "admin" && ownerRole !== "admin")) {
         route = item = undefined; pendingView = assistant = false; pause(); return;
       }
       name = Object.hasOwn(routes, name) ? name : "other";
@@ -110,7 +129,7 @@ export function createAnalytics(win, doc) {
       route = name; item = subject; pendingView = true; showView();
     },
     action(event, user) {
-      if (scope && section() && user?.id === owner && Object.hasOwn(actions, event)) send(event, actions[event]);
+      if (scope && section() && (user?.id ?? "guest") === owner && Object.hasOwn(actions, event)) send(event, actions[event]);
     },
     assistant(open) {
       if (!scope || !route || assistant === open) return;

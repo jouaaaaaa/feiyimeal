@@ -115,7 +115,6 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title } = {}
         const fresh = await api("/api/kitchen/start", {dish: dishId});
         if (signal.aborted) return;
         shift = fresh;
-        analytics.action("shop_start", user);
         deadline = performance.now() + fresh.remaining * 1000;
       } else {
         const order = practiceTicket(recipe);
@@ -123,6 +122,7 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title } = {}
         demo = true;
         shift = {sold:0, revenue:0, orders:[order]};
       }
+      analytics.action("shop_start", user);
       resetOrder();
       streak = { current: 0, best: 0 };
       say(demo ? "按小票线索选技法，选错可以重试。" : "食材齐、技法一次选对，就能累积好评连单。");

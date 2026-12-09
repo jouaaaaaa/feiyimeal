@@ -297,12 +297,11 @@ class Handler(BaseHTTPRequestHandler):
         cookie = cookies.get(community.COOKIE)
         return community.session_digest(cookie.value) if cookie else None
 
-    def cookie_header(self, raw=""):
+    def cookie_header(self, raw="", *, name=community.COOKIE, age=community.SESSION_AGE):
         secure = isinstance(self.connection, ssl.SSLSocket) or (
             ip_address(self.client_address[0]).is_loopback and self.headers.get("X-Forwarded-Proto") == "https"
         )
-        age = community.SESSION_AGE if raw else 0
-        cookie = f"{community.COOKIE}={raw}; Path=/; Max-Age={age}; HttpOnly; SameSite=Lax"
+        cookie = f"{name}={raw}; Path=/; Max-Age={age if raw else 0}; HttpOnly; SameSite=Lax"
         return cookie + ("; Secure" if secure else "")
 
     def auth_source(self):
@@ -660,14 +659,32 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         if route == "/api/analytics":
             body = self.body(384)
+            if self.headers.get("DNT") == "1" or self.headers.get("Sec-GPC") == "1":
+                return self.json_response({"ok": True})
+            if (set(body) != {"event", "section"} or body.get("event") not in community.ANALYTICS_EVENTS
+                    or body.get("section") not in community.ANALYTICS_SECTIONS):
+                raise RequestError(400, "不支持的统计事件或栏目")
+            cookie = None
             with database() as db:
-                user = self.user(db, required=True)
-                if user["role"] != "user":
-                    raise RequestError(403, "不统计管理员活动")
-                if self.headers.get("DNT") != "1" and self.headers.get("Sec-GPC") != "1":
-                    db.execute("BEGIN IMMEDIATE")
+                user = self.user(db)
+                if not user and self.session_token() and not self.headers.get("X-Account"):
+                    raise RequestError(401, "登录状态已变化，请刷新页面")
+                if body["section"] == "admin" and (not user or user["role"] != "admin"):
+                    raise RequestError(403, "仅管理员可访问")
+                db.execute("BEGIN IMMEDIATE")
+                if user:
                     community.record_analytics(db, user["id"], body)
-            return self.json_response({"ok": True})
+                else:
+                    try:
+                        value = SimpleCookie(self.headers.get("Cookie", "")).get(community.ANALYTICS_GUEST_COOKIE)
+                    except CookieError:
+                        value = None
+                    visitor, issued = community.analytics_guest(db, value.value if value else "", body["event"] == "view")
+                    if visitor is not None:
+                        community.record_analytics(db, visitor, body, guest=True)
+                    if issued:
+                        cookie = self.cookie_header(issued, name=community.ANALYTICS_GUEST_COOKIE, age=community.ANALYTICS_GUEST_AGE)
+            return self.json_response({"ok": True}, cookie=cookie)
         if route == "/api/heritage-assistant":
             question, history = community.assistant_input(self.body(65536))
             with database() as db:

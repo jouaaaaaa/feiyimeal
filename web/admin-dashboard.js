@@ -3,7 +3,7 @@ import { icon } from "./icons.js";
 
 const periods = [7, 30, 90];
 const sections = { map: "美食地图", atlas: "美食图谱与档案", kitchen: "烹饪工坊", cards: "卡牌玩法",
-  guess: "猜菜挑战", fun: "趣味非遗首页", assistant: "小龙女对话", account: "个人主页", other: "其他页面" };
+  guess: "猜菜挑战", fun: "趣味非遗首页", assistant: "小龙女对话", account: "个人主页", other: "其他页面", admin: "管理员后台" };
 const events = { dish_open: "打开美食档案", cooking_start: "开始做菜", shop_start: "开店营业",
   guess_answer: "猜菜作答", cards_draw: "抽卡操作", assistant_open: "打开小龙女对话" };
 const num = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
@@ -16,6 +16,7 @@ export function validReport(r, days) {
     numeric(r.summary, ["registered", "newUsers", "activeUsers", "totalSeconds", "averageSeconds"]) &&
     (r.firstDay === null || validDate(r.firstDay)) &&
     (r.lastCollectedDay == null || validDate(r.lastCollectedDay)) &&
+    (r.audience == null || numeric(r.audience, ["users", "admins", "guests"])) &&
     Array.isArray(r.trend) && r.trend.length === days &&
     r.trend.every((v, i) => validDate(v?.day) && (!i || v.day > r.trend[i-1].day) &&
       numeric(v, ["newUsers", "activeUsers", "seconds"])) &&
@@ -39,8 +40,8 @@ function metric(color, glyph, label, value, unit, note) {
 export function collectionNote(data) {
   if (!Object.hasOwn(data, "lastCollectedDay")) return null;
   if (!data.lastCollectedDay) return {
-    heading: "尚未收到普通账号的使用数据",
-    text: "埋点已启用。游客、管理员及开启 GPC 或「请勿跟踪」的浏览器不计入；注册人数不等于活跃人数。",
+    heading: "尚未收到访客的使用数据",
+    text: "埋点已启用。游客、普通账号和管理员都计入；开启 GPC 或「请勿跟踪」的浏览器不计入。",
   };
   if (!data.summary.activeUsers) return {
     heading: "所选周期内没有使用数据",
@@ -48,7 +49,7 @@ export function collectionNote(data) {
   };
   if (!data.summary.totalSeconds) return {
     heading: "已收到浏览或操作，还没有计时记录",
-    text: "普通账号前台打开站点并点击或滚动后，累计满一个 15 秒的可见互动时段才会上报时长。",
+    text: "前台打开站点并点击或滚动后，累计满一个 15 秒的可见互动时段才会上报时长。",
   };
   return {heading: "已收到使用数据", text:`最近收到：${data.lastCollectedDay}（北京时间）。`};
 }
@@ -58,7 +59,7 @@ function collectionPanel(data) {
   if (!note) return "";
   return `<div class="ops-collection" role="status">
     <strong>${esc(note.heading)}</strong><p>${esc(note.text)}</p>
-    ${data.summary.totalSeconds ? "" : "<p>自测：在另一个浏览器用已有普通账号登录 → 打开一份档案 → 保持前台点击或滚动至少 15 秒 → 返回这里刷新。</p>"}
+    ${data.summary.totalSeconds ? "" : "<p>自测：在另一个浏览器以游客身份打开一份档案 → 保持前台点击或滚动至少 15 秒 → 返回这里刷新。</p>"}
   </div>`;
 }
 
@@ -66,9 +67,11 @@ function cards(data) {
   const { registered, activeUsers, newUsers, totalSeconds, averageSeconds } = data.summary;
   return `<dl class="ops-metrics" aria-label="用户与使用情况">
     ${metric("jade", icon("user", {size:20}), "累计注册用户", num.format(registered), "人", `本期新增 <b>${num.format(newUsers)}</b> 人`)}
-    ${metric("blue", pulse, "活跃用户", num.format(activeUsers), "人", "所选周期内去重")}
+    ${metric("blue", pulse, "活跃访客", num.format(activeUsers), "位", data.audience
+      ? `游客 ${num.format(data.audience.guests)} · 普通账号 ${num.format(data.audience.users)} · 管理员 ${num.format(data.audience.admins)}`
+      : "所选周期内去重")}
     ${metric("amber", clock, "总使用时长", ...duration(totalSeconds), "只计前台互动时间")}
-    ${metric("violet", icon("compass", {size:20}), "人均使用时长", ...duration(averageSeconds), "按本期活跃用户计算")}
+    ${metric("violet", icon("compass", {size:20}), "人均使用时长", ...duration(averageSeconds), "按本期活跃访客计算")}
     </dl>`;
 }
 
@@ -154,8 +157,8 @@ function rankings(data) {
 function definitions(firstDay) {
   return `<details class="ops-definitions"><summary>${icon("shieldCheck", {size:16})} 统计口径</summary>
     <ul><li>注册来自现有普通账号的创建记录，含启用埋点前已注册的账号。新增与趋势按北京时间自然日统计，包含今天。</li>
-    <li>${firstDay ? `行为数据从 ${firstDay} 起采集，此前的活跃与时长不补算。` : "尚无行为采集记录，历史活跃与时长不补算。"}游客和管理员不计入这些指标。</li>
-    <li>活跃用户是本期有统计事件的去重普通账号，并非逐日人数相加。使用时长按可见、聚焦且近期有交互的页面估算，后台标签和长时间闲置不计。人均时长 = 总使用时长 ÷ 本期活跃用户数。</li>
+    <li>${firstDay ? `行为数据从 ${firstDay} 起采集，此前的活跃与时长不补算。` : "尚无行为采集记录，历史活跃与时长不补算。"}游客与管理员从新口径上线起计入。</li>
+    <li>活跃访客按登录账号或匿名游客浏览器去重，不逐日相加。同一人先以游客使用再登录，可能在两类中各计一次。使用时长只计前台互动，人均 = 总使用时长 ÷ 本期活跃访客数。</li>
     <li>重复浏览可增加访问次数；时长心跳仅用于计时，不混入关键操作排行。</li></ul></details>`;
 }
 
@@ -196,7 +199,7 @@ export function mountDashboard(root, picker) {
       if (request !== generation || !root.isConnected) return;
       if (!validReport(data, days)) throw new Error("服务返回的数据不完整。");
       current = data;
-      root.innerHTML = `<p class="ops-scope">${data.trend[0].day} 至 ${data.trend.at(-1).day} <span>北京时间 · 普通注册用户</span></p>
+      root.innerHTML = `<p class="ops-scope">${data.trend[0].day} 至 ${data.trend.at(-1).day} <span>北京时间 · 含游客、普通账号和管理员</span></p>
         ${cards(data)}${collectionPanel(data)}<section class="ops-box ops-trend"><header class="ops-box-head"><div><p class="ops-eyebrow">逐日观察</p><h2>使用趋势</h2></div>
         <div class="ops-modes" role="group" aria-label="趋势指标">${[["users", "用户数"], ["time", "使用时长"]].map(([k,l]) =>
           `<button type="button" data-mode="${k}" aria-pressed="${k === mode}">${l}</button>`).join("")}</div></header>
