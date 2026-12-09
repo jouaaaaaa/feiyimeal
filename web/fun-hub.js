@@ -62,7 +62,7 @@ export function funOverview(byId) {
   </article>`;
   return `<div class="wrap page fun-overview">
     <div class="fun-games">
-      ${game("kitchen", "烹饪工坊", "自由备料下厨，也可以跟着提示学做菜。开店给顾客出餐，赚取寻味积分。", kitchenArt(), "#kitchen")}
+      ${game("kitchen", "烹饪工坊", "点按操作，轻松学会每道菜的工序。想挑战时，再试自由下厨或开店营业。", kitchenArt(), "#kitchen")}
       ${game("cards", "风味卡牌", "抽取各地美食卡牌，搭配卡组迎战对手。重复卡可以出售换取积分。", cardArt(picks), "#cards")}
     </div>
     <section class="fun-loop" aria-labelledby="fun-loop-title">

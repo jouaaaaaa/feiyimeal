@@ -357,7 +357,6 @@ class Handler(BaseHTTPRequestHandler):
             db.execute("BEGIN IMMEDIATE")
             if creating:
                 user = community.add_user(db, username, salt, digest)
-                community.start_card_guide(db, user["id"])
             else:
                 user = db.execute(
                     "SELECT id, username, role, nickname FROM users WHERE id=? AND active=1 AND salt=?",

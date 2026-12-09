@@ -450,8 +450,8 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   const title = registering ? "注册账号" : "登录";
   const requestedReturn = params.get("return");
   const destination = requestedReturn === "#saved" ? "#account?tab=favorites" : requestedReturn;
-  const accountReturn = /^#(?:(?:dish|cook)\/[a-z0-9-]+|atlas|kitchen|map|admin|account(?:\?tab=(?:favorites|reviews|history))?)$/;
-  const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|trail|battle|market|rank)(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
+  const accountReturn = /^#(?:(?:dish|cook)\/[A-Za-z0-9_-]+|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|account(?:\?tab=(?:favorites|reviews|history))?)$/;
+  const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|trail|battle|market|rank)(?:&card=[A-Za-z0-9_-]+(?:%3[Aa]|:)[BAS])?(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
   const safeReturn = accountReturn.test(destination) || cardsReturn.test(destination) ? destination : "#account";
   const alternate = registering ? loginLink(safeReturn) : `#register?return=${encodeURIComponent(safeReturn)}`;
   main.innerHTML = `<div class="wrap page account-page">
@@ -493,7 +493,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
       const fields = Object.fromEntries(new FormData(form));
       const profile = await api(registering ? "/api/register" : "/api/login", fields);
       onProfile(profile);
-      if (form.isConnected) location.hash = registering && safeReturn === "#account" ? "#cards" : safeReturn;
+      if (form.isConnected) location.hash = safeReturn;
       toast(registering ? "账号已创建" : "已登录");
     } catch (error) {
       if (status.isConnected) status.textContent = error.message;

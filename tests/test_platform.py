@@ -578,6 +578,13 @@ class Api(unittest.TestCase):
         def card_action(action, **body):
             return self.request(f"/api/cards/{action}", {"requestId": str(uuid4()), **body}, client=client)["profile"]
 
+        # Account creation, a later login, and entering the cards page are not tutorial consent.
+        self.assertIsNone(self.request("/api/cards", client=client)["profile"]["guide"])
+        client = self.client()
+        self.member("new_collector", client, login=True)
+        self.assertIsNone(self.request("/api/cards/profile", client=client)["profile"]["guide"])
+        self.assertIsNone(guide("finish")["guide"])
+        self.assertEqual(guide("start")["guide"]["step"], 0)
         self.assertEqual(guide("finish")["guide"]["step"], 0)
         hand = self.deal_cards(client, self.card_hand())
         profile = self.request("/api/cards/profile", client=client)["profile"]

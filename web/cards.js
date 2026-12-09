@@ -1,5 +1,5 @@
 import { loginLink } from "./account.js";
-import { animateEntrance, announceCardActivity, api, displayDate, esc, openCardActivityChannel, store, stored, toast, uuid } from "./common.js";
+import { animateEntrance, announceCardActivity, api, displayDate, esc, openCardActivityChannel, toast, uuid } from "./common.js";
 import { dishIllustration, dishShareArtwork } from "./dish-images.js";
 import { icon } from "./icons.js";
 import { mountCardBuyback, mountCardLeaderboard } from "./card-market.js";
@@ -108,8 +108,8 @@ export function mountCards(main, user, params, dishes) {
   let deckStatus = "";
   let guidePending = false;
   let sharedPreview = false;
-  const pauseKey = `taste-guide-pause:${user?.id}`;
-  let guidePaused = Boolean(user && stored(pauseKey, false));
+  // Progress may exist from an older automatic tour. Show it only on an explicit start/resume.
+  let guidePaused = true;
   const tour = mountCardGuide(root, dialog, () => guidePaused || sharedPreview || tab === "trail" ? null : cardGuidePrompt({
     guide: profile?.guide, tab, dialog, root, panel, syncing: tabSyncing,
     drawn: profile ? Object.keys(profile.owned).length : 0,
@@ -448,14 +448,12 @@ export function mountCards(main, user, params, dishes) {
     if (!profile || guidePending) return;
     if (action === "pause") {
       guidePaused = true;
-      store(pauseKey, true);
       renderGuide();
       (dialog.open ? dialogClose : guideEntry).focus({ preventScroll: true });
       return;
     }
     if (action === "start" && profile.guide?.step < 5) {
       guidePaused = false;
-      store(pauseKey, false);
       renderGuide();
       return;
     }
@@ -466,7 +464,6 @@ export function mountCards(main, user, params, dishes) {
       if (!root.isConnected) return;
       if (action === "start") {
         guidePaused = false;
-        store(pauseKey, false);
         if (!tabSyncing) showPanel();
       }
       if (action === "finish") toast("玩法指引已完成");
