@@ -12,6 +12,27 @@ export function animateEntrance(element, { distance = 7, duration = 230, opacity
   );
 }
 
+// Keep interaction feedback on the affected block, never the entire page.
+const feedback = new WeakMap();
+export function animateFeedback(element, { distance = 4, duration = 180, opacity = .82 } = {}) {
+  if (!element) return;
+  feedback.get(element)?.cancel();
+  const animation = animateEntrance(element, { distance, duration, opacity });
+  if (animation) {
+    feedback.set(element, animation);
+    animation.id = "xunwei-feedback";
+  }
+  return animation;
+}
+
+reduceMotion.addEventListener?.("change", ({ matches }) => {
+  if (matches) {
+    for (const animation of document.getAnimations()) {
+      if (animation.id === "xunwei-feedback") animation.cancel();
+    }
+  }
+});
+
 export function stored(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? cache.get(key) ?? fallback;

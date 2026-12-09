@@ -2,6 +2,8 @@
 
 import argparse
 from contextlib import contextmanager
+from functools import lru_cache
+from gzip import compress as gzip_compress
 from getpass import getpass
 from hmac import compare_digest
 from http.cookies import CookieError, SimpleCookie
@@ -71,6 +73,29 @@ CREATE INDEX IF NOT EXISTS attempts_ai_started ON attempts (ai_started);
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
+
+
+# Only fixed public assets and the public catalog use compression. Authenticated,
+# conversational and otherwise private responses never take this path.
+@lru_cache(maxsize=4)
+def gzip_public_bytes(data):
+    return gzip_compress(data, compresslevel=4, mtime=0)
+
+
+def accepts_gzip(header):
+    encodings = {}
+    for item in header.lower().split(","):
+        name, *params = item.split(";")
+        quality = 1.0
+        for param in params:
+            key, _, value = param.partition("=")
+            if key.strip() == "q":
+                try:
+                    quality = float(value.strip())
+                except ValueError:
+                    quality = 0
+        encodings[name.strip()] = quality
+    return 0 < encodings.get("gzip", encodings.get("*", 0)) <= 1
 
 
 class Server(ThreadingHTTPServer):
@@ -260,8 +285,15 @@ class Handler(BaseHTTPRequestHandler):
         if str(code).startswith("5"):
             self.log_message("HTTP %s %s", self.command, code)
 
-    def respond(self, status, data, content_type, cache="no-store", cookie=None):
+    def respond(self, status, data, content_type, cache="no-store", cookie=None, *, compress_public=False):
+        compressed = compress_public and accepts_gzip(self.headers.get("Accept-Encoding", ""))
+        if compressed:
+            data = gzip_public_bytes(data)
         self.send_response(status)
+        if compress_public:
+            self.send_header("Vary", "Accept-Encoding")
+        if compressed:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", cache)
@@ -279,9 +311,9 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
                 pass
 
-    def json_response(self, value, status=200, cookie=None):
+    def json_response(self, value, status=200, cookie=None, *, compress_public=False):
         self.respond(status, json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-                     "application/json; charset=utf-8", cookie=cookie)
+                     "application/json; charset=utf-8", cookie=cookie, compress_public=compress_public)
 
     def browser_player(self):
         value = self.headers.get("X-Player", "")
@@ -594,7 +626,7 @@ class Handler(BaseHTTPRequestHandler):
                        for key, recipe in catalog["workshop"].items()}
             return self.json_response({"dishes": list(catalog["dish"].values()), "recipes": recipes, "ratings": ratings,
                                        "version": RULESET_VERSION, "explorationVersion": EXPLORATION_VERSION,
-                                       "workshopVersion": WORKSHOP_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0})
+                                       "workshopVersion": WORKSHOP_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0}, compress_public=True)
         if route == "/api/session":
             with database() as db:
                 db.execute("BEGIN")
@@ -653,7 +685,8 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestError(404, "文件不存在")
         content_type = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
         self.respond(200, path.read_bytes(), content_type, "no-cache" if path.suffix in (".html", ".css", ".js")
-                     else "public, max-age=3600")
+                     else "public, max-age=3600",
+                     compress_public=route in ("/assets/china-administrative.json", "/assets/echarts-map.js"))
 
     def do_POST(self):
         self.guarded(self.post)

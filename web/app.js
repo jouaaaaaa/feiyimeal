@@ -1,5 +1,5 @@
 import { analytics } from "./analytics.js";
-import { animateEntrance, api, esc, setAccount, store, stored, toast } from "./common.js";
+import { animateEntrance, animateFeedback, api, esc, setAccount, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
 import { browserFavorites, mountAccount, refreshAccountFavorites } from "./account.js";
 import { mountAdmin } from "./admin.js";
@@ -19,7 +19,7 @@ import { closeSharePoster, openSharePoster } from "./share.js";
 const main = document.querySelector("main");
 const pendingFavorites = new Set();
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-let pageTransition;
+let lastPageKey;
 let favorites;
 let user;
 let catalog;
@@ -154,6 +154,11 @@ function atlas(params) {
       chip.setAttribute("aria-pressed", String(active));
     }
   }
+  function motionOnResults() {
+    // Avoid animating a large grid as one layer or animating every result.
+    [...listEl.children].slice(0, 3).forEach((item, i) =>
+      animateFeedback(item, { duration: 150 + 14 * i, distance: 4, opacity: .86 }));
+  }
   function apply(updateUrl = false) {
     const q = search.value.trim().toLocaleLowerCase();
     const tokens = q.split(/\s+/).filter(Boolean);
@@ -175,6 +180,7 @@ function atlas(params) {
       '<p class="muted">试试其他关键词或清除筛选。</p>';
     more.hidden = results.length <= shown;
     if (updateUrl) {
+      motionOnResults();
       const query = new URLSearchParams();
       for (const field of [search, province, category, level]) if (field.value) query.set(field.name, field.value);
       if (relation) query.set(relation, params.get(relation));
@@ -195,10 +201,12 @@ function atlas(params) {
   }
   for (const btn of viewBtns) {
     btn.addEventListener("click", () => {
+      if (viewMode === btn.dataset.atlasView) return;
       viewMode = btn.dataset.atlasView;
       store("xunwei-atlas-view", viewMode);
       listEl.classList.toggle("is-list-view", viewMode === "list");
       for (const b of viewBtns) b.setAttribute("aria-pressed", String(b === btn));
+      motionOnResults();
     });
   }
   more.addEventListener("click", () => { shown += 48; apply(); });
@@ -286,217 +294,100 @@ function mapDescription(item) {
   </article>`;
 }
 
-function spotlightPhoto(item) {
-  if (!item || item.id === "luosifen") return '<div class="hero-panorama"></div>';
-  return `<div class="hero-dish-visual">${dishIllustration(item)}</div>`;
+// These four motifs form one still-life from the site's existing illustration sheet.
+// Tiles share one request; the large regional feature below is loaded separately.
+const homeMotifs = [
+  ["guilin", "米粉", "noodles", "01"], ["longjing", "茶", "tea", "02"],
+  ["xiaolong", "小笼", "steamer", "03"], ["mooncake", "月饼", "mooncake", "04"],
+];
+
+function motifTile([id, subject, theme, number]) {
+  const item = byId.get(id);
+  const tag = item ? "a" : "div";
+  return `<${tag} class="edition-tile edition-${theme}" ${item ? `href="#dish/${esc(item.id)}" aria-label="阅读${esc(item.name)}档案"` : ""}>
+    <span class="edition-figure" aria-hidden="true"></span>
+    <span class="edition-tile-no" aria-hidden="true">${number} / 04</span>
+    <span class="edition-caption">${esc(item?.name || subject)}${item ? icon("arrowUpRight", {size: 14}) : ""}</span>
+  </${tag}>`;
 }
 
-function landing(featured) {
+function landing() {
+  const dish = byId.get("luosifen");
   const provinces = new Set(catalog.dishes.map(item => item.province)).size;
-  const recipeCount = Object.keys(catalog.recipes).length;
-  const spotlight = featured[0];
-  return `<div class="landing wrap" id="landing-region">
-    <section class="food-hero" aria-labelledby="hero-title">
-      <div class="hero-visual" aria-hidden="true">${spotlightPhoto(spotlight)}</div>
-      <div class="hero-steam" aria-hidden="true"></div>
-      <div class="food-hero-copy">
-        <p class="food-hero-kicker">${icon("sparkles", { size: 14 })}<span>中国饮食非遗</span></p>
-        <h1 id="hero-title">一味入乡，<br>寻见中国。</h1>
-        <p>从一张地图，走进各地的风味与手艺。</p>
-        <div class="hero-metrics" aria-label="平台数据概览">
-          <a class="hero-metric-pill" href="#atlas"><strong>${catalog.dishes.length}</strong><span>项非遗档案</span></a>
-          <a class="hero-metric-pill" href="#kitchen"><strong>${recipeCount}</strong><span>道工坊菜品</span></a>
-          <a class="hero-metric-pill" href="#coverage"><strong>${provinces}</strong><span>省区收录</span></a>
-        </div>
-        <div class="actions">
-          <button class="button primary" type="button" data-explore-map><span>探索美食地图</span>${icon("arrowDown", { size: 16 })}</button>
-          <a class="button hero-secondary" href="#kitchen"><span>进入烹饪工坊</span>${icon("arrowRight", { size: 16 })}</a>
-        </div>
+  return `<div class="xw-edition" id="landing-region">
+    <section class="edition-mosaic" aria-labelledby="hero-title">
+      <div class="edition-cover">
+        <p class="edition-overline"><i aria-hidden="true"></i>寻味非遗 · 中国饮食档案</p>
+        <h1 id="hero-title">从一味，<br>识一方。</h1>
+        <p class="edition-deck">循一张地图，遇见各地的风味与手艺。</p>
+        <div class="edition-actions"><button type="button" data-explore-map class="edition-pill">探索美食地图</button>
+          <a class="edition-more" href="#atlas">浏览图谱 ${icon("chevronRight", {size: 14})}</a></div>
       </div>
-      ${spotlight ? `<div class="hero-spotlight" aria-label="焦点风味切换">
-        ${featured.length > 1 ? `<div class="hero-spotlight-controls">
-          <button type="button" class="hero-spotlight-btn" data-spotlight-step="-1" aria-label="上一道焦点风味">${icon("chevronLeft", { size: 15 })}</button>
-          <button type="button" class="hero-spotlight-btn" data-spotlight-step="1" aria-label="下一道焦点风味">${icon("chevronRight", { size: 15 })}</button>
-        </div>` : ""}
-        <a class="hero-caption" href="#dish/${esc(spotlight.id)}" data-spotlight-link>
-          <span>${esc(spotlight.province)} · ${esc(spotlight.city)}</span>
-          <strong aria-live="polite">${esc(spotlight.name)}</strong>
-          ${icon("arrowUpRight", { size: 14 })}
-        </a>
-      </div>` : ""}
+      ${homeMotifs.map(motifTile).join("")}
     </section>
-    ${featured.length ? `<section class="featured" aria-labelledby="featured-title">
-      <div class="featured-head" data-home-reveal>
-        <div>
-          <h2 id="featured-title">风味精选</h2>
-          <p class="featured-sub">精选各地代表性饮食技艺，点击卡片即可放大看图或深入非遗档案。</p>
-        </div>
-        <div class="featured-controls" aria-label="切换精选卡片">
-          <button class="icon-button" type="button" data-slide="-1" aria-label="上一张精选卡片" disabled>${icon("chevronLeft", { size: 18 })}</button>
-          <button class="icon-button" type="button" data-slide="1" aria-label="下一张精选卡片">${icon("chevronRight", { size: 18 })}</button>
-        </div>
+    ${dish ? `<section class="edition-story" aria-labelledby="edition-feature-title">
+      <div class="edition-story-copy" data-home-reveal>
+        <p class="edition-overline"><i aria-hidden="true"></i>风味特写 · ${esc(dish.province)} / ${esc(dish.city)}</p>
+        <h2 id="edition-feature-title">${esc(dish.name)}</h2>
+        <p class="edition-deck">一碗汤粉里，藏着一座城的酸、辣、鲜。</p>
+        <div class="edition-actions"><a class="edition-pill" href="#dish/${esc(dish.id)}">阅读档案</a>
+          <button class="edition-more" type="button" data-featured-map="${esc(dish.id)}">在地图中看 ${icon("chevronRight", {size: 14})}</button></div>
       </div>
-      <div class="featured-track" aria-label="精选美食档案" tabindex="0">${featured.map(item =>
-        card(item, undefined, { showLocation: true })).join("")}</div>
-      <div class="carousel-dots" role="group" aria-label="精选卡片指示器">
-        ${featured.map((item, i) => `<button type="button" class="carousel-dot" data-slide-to="${i}" aria-label="从${esc(item.name)}开始浏览" aria-pressed="${i === 0}"></button>`).join("")}
-      </div>
+      <figure class="edition-story-photo"><img src="/assets/hero.webp" width="2172" height="724"
+        loading="lazy" decoding="async" alt="柳州螺蛳粉示意图，米粉上铺着酸笋、腐竹和花生">
+        <figcaption><span>风味手记</span>柳州 · 米粉制作技艺</figcaption></figure>
     </section>` : ""}
+    <div class="edition-directory">
+      <p><strong>${catalog.dishes.length} 项</strong>风味档案 <a href="#coverage">查看收录范围（${provinces} 个省级地区）${icon("chevronRight", {size: 13})}</a></p>
+      <nav aria-label="更多体验"><a href="#fun">趣味非遗 ${icon("arrowUpRight", {size: 14})}</a><a href="#kitchen">烹饪工坊 ${icon("arrowUpRight", {size: 14})}</a></nav>
+    </div>
   </div>`;
 }
 
+// Reveal only the compact copy/panels as they enter view. No frame-by-frame
+// scrolling, transformed full-bleed image or invisible content on first paint.
 function mountHomeMotion(root) {
-  const hero = root.querySelector(".food-hero");
-  const photo = hero.querySelector(".hero-visual");
-  const events = new AbortController();
-  const animations = new Map();
-  let frame = 0;
-
-  function zoomPhoto() {
-    frame = 0;
-    if (reducedMotion.matches || document.documentElement.dataset.backgroundMotion === "off") return;
-    const { top, height } = hero.getBoundingClientRect();
-    const progress = Math.min(1, Math.max(0, -top / Math.max(1, height)));
-    photo.style.setProperty("--hero-scroll-scale", 1 + progress * .085);
-  }
-
-  window.addEventListener("scroll", () => {
-    if (!frame) frame = requestAnimationFrame(zoomPhoto);
-  }, { passive: true, signal: events.signal });
-  zoomPhoto();
-
-  const observer = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
-    let delay = 0;
-    for (const { isIntersecting, target } of entries) {
+  if (!("IntersectionObserver" in window) || !Element.prototype.animate) return;
+  const active = new Map();
+  const stop = () => { for (const animation of active.values()) animation.cancel(); active.clear(); };
+  const abort = new AbortController();
+  const observer = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
       if (!isIntersecting) continue;
       observer.unobserve(target);
-      if (reducedMotion.matches || target.contains(document.activeElement)) continue;
-      const animation = target.animate(
-        [{ opacity: .32, translate: "0 1.15rem" }, { opacity: 1, translate: "0 0" }],
-        { duration: 460, delay, fill: "backwards", easing: "cubic-bezier(.22, 1, .36, 1)" },
-      );
-      animations.set(target, animation);
-      animation.onfinish = () => animations.delete(target);
-      delay = Math.min(delay + 55, 165);
+      if (reducedMotion.matches || document.documentElement.dataset.backgroundMotion === "off" ||
+          target.contains(document.activeElement)) continue;
+      const animation = target.animate([{ opacity: .78, transform: "translateY(7px)" }, { opacity: 1, transform: "none" }],
+        { duration: 210, easing: "cubic-bezier(.2,.75,.3,1)" });
+      active.set(target, animation);
+      animation.onfinish = animation.oncancel = () => active.delete(target);
     }
-  }, { threshold: .12 }) : null;
-  for (const element of root.querySelectorAll("[data-home-reveal], .featured-track > .card")) {
-    observer?.observe(element);
-  }
-
-  function cancelAnimations() {
-    for (const animation of animations.values()) animation.cancel();
-    animations.clear();
-  }
-
+  }, { threshold: .12 });
+  root.querySelectorAll("[data-home-reveal]").forEach(el => observer.observe(el));
   root.addEventListener("focusin", event => {
-    for (const [target, animation] of animations) {
-      if (target.contains(event.target)) {
-        animation.cancel();
-        animations.delete(target);
-      }
-    }
-  }, { signal: events.signal });
-  reducedMotion.addEventListener("change", event => {
-    if (event.matches) cancelAnimations();
-  }, { signal: events.signal });
-
-  return () => {
-    events.abort();
-    observer?.disconnect();
-    cancelAnimationFrame(frame);
-    cancelAnimations();
-  };
+    for (const [target, movement] of active) if (target.contains(event.target)) movement.cancel();
+  }, { signal: abort.signal });
+  reducedMotion.addEventListener("change", stop, { signal: abort.signal });
+  return () => { observer.disconnect(); abort.abort(); stop(); };
 }
 
-function mountLanding(root, featured, mapControls) {
-  const landingRegion = root.querySelector("#landing-region");
-  let spotlightIndex = 0;
-
-  const explore = landingRegion.querySelector("[data-explore-map]");
-  const mapHeading = root.querySelector("#map-explore");
-  function scrollToMap() {
+function mountLanding(root, mapControls) {
+  const region = root.querySelector("#landing-region");
+  const map = root.querySelector("#map-explore");
+  const abort = new AbortController();
+  region.addEventListener("click", event => {
+    const trigger = event.target.closest("[data-explore-map], [data-featured-map]");
+    if (!trigger) return;
+    if (trigger.dataset.featuredMap) mapControls.showDish(trigger.dataset.featuredMap);
     mapControls.load();
-    mapHeading.focus({ preventScroll: true });
-    mapHeading.scrollIntoView({ block: "start" });
-  }
-  explore.addEventListener("click", scrollToMap);
-  landingRegion.addEventListener("click", event => {
-    const location = event.target.closest("[data-featured-map]");
-    if (!location) return;
-    mapControls.showDish(location.dataset.featuredMap);
-    scrollToMap();
-  });
-
-  const spotlightLink = landingRegion.querySelector("[data-spotlight-link]");
-  const visual = landingRegion.querySelector(".hero-visual");
-  for (const btn of landingRegion.querySelectorAll("[data-spotlight-step]")) {
-    btn.addEventListener("click", () => {
-      spotlightIndex = (spotlightIndex + Number(btn.dataset.spotlightStep) + featured.length) % featured.length;
-      const item = featured[spotlightIndex];
-      spotlightLink.href = `#dish/${item.id}`;
-      spotlightLink.querySelector("span").textContent = `${item.province} · ${item.city}`;
-      spotlightLink.querySelector("strong").textContent = item.name;
-      visual.innerHTML = spotlightPhoto(item);
-      if (!reducedMotion.matches) {
-        visual.firstElementChild.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
-      }
-    });
-  }
-
-  const track = landingRegion.querySelector(".featured-track");
-  const [previous, next] = landingRegion.querySelectorAll("[data-slide]");
-  const dots = [...landingRegion.querySelectorAll("[data-slide-to]")];
-  if (!track) return;
-
-  let slidePositions = [];
-  const activeSlide = () => slidePositions.reduce((nearest, offset, index) =>
-    Math.abs(track.scrollLeft - offset) < Math.abs(track.scrollLeft - slidePositions[nearest]) ? index : nearest, 0);
-
-  const update = () => {
-    const index = activeSlide();
-    previous.disabled = index === 0;
-    next.disabled = index >= slidePositions.length - 1;
-    dots.forEach((dot, i) => dot.setAttribute("aria-pressed", String(i === index)));
-  };
-
-  function measureSlides() {
-    const start = track.firstElementChild.offsetLeft;
-    const limit = track.scrollWidth - track.clientWidth;
-    slidePositions = Array.from(track.children, card => Math.min(limit, card.offsetLeft - start))
-      .filter((offset, index, offsets) => index === 0 || offset - offsets[index - 1] > 2);
-    for (const [index, dot] of dots.entries()) dot.hidden = index >= slidePositions.length;
-    dots[0].parentElement.hidden = slidePositions.length < 2;
-    update();
-  }
-
-  function goToSlide(index) {
-    const target = slidePositions[Math.max(0, Math.min(index, slidePositions.length - 1))];
-    track.scrollTo({ left: target });
-  }
-
-  for (const button of [previous, next]) {
-    button.addEventListener("click", () => goToSlide(activeSlide() + Number(button.dataset.slide)));
-  }
-  for (const dot of dots) {
-    dot.addEventListener("click", () => goToSlide(Number(dot.dataset.slideTo)));
-  }
-  track.addEventListener("scroll", update, { passive: true });
-  track.addEventListener("keydown", event => {
-    if (event.target !== track || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-    event.preventDefault();
-    goToSlide(activeSlide() + (event.key === "ArrowLeft" ? -1 : 1));
-  });
-  const resize = new ResizeObserver(measureSlides);
-  resize.observe(track);
-  measureSlides();
-  return () => resize.disconnect();
+    map.focus({ preventScroll: true });
+    map.scrollIntoView({ block: "start", behavior: reducedMotion.matches || document.documentElement.dataset.backgroundMotion === "off" ? "instant" : "smooth" });
+  }, { signal: abort.signal });
+  return () => abort.abort();
 }
 
 function map(id) {
-  const featured = id ? [] : ["luosifen", "mapo", "longjing", "oil-tea", "shaxian"]
-    .map(dishId => byId.get(dishId)).filter(Boolean);
-  main.innerHTML = `${id ? "" : landing(featured)}<section class="wrap map-page" id="map-explore" aria-labelledby="map-title" tabindex="-1">
+  main.innerHTML = `${id ? "" : landing()}<section class="wrap map-page" id="map-explore" aria-labelledby="map-title" tabindex="-1">
     <div class="map-heading" data-home-reveal><div>${id ? '<h1 id="map-title">中国非遗美食地图</h1>' : '<h2 id="map-title">中国非遗美食地图</h2>'}
     <p class="subtitle">点开地图上的地点，看看当地的饮食技艺。</p></div>
       <a class="text-link" href="#coverage">查看收录范围 ${icon("chevronRight", { size: 14 })}</a></div>
@@ -536,7 +427,7 @@ function map(id) {
       </aside>
     </div></section>`;
   const mapControls = mountMap(main.querySelector("#map-explore"), catalog.dishes, mapDescription, id);
-  const disposeLanding = id ? undefined : mountLanding(main, featured, mapControls);
+  const disposeLanding = id ? undefined : mountLanding(main, mapControls);
   const disposeMotion = id ? undefined : mountHomeMotion(main);
   dispose = () => {
     disposeMotion?.();
@@ -815,11 +706,16 @@ function render(navigating = false) {
   const subject = route === "dish" ? byId.get(id) :
     route === "cook" && Object.hasOwn(catalog.recipes, id) ? catalog.recipes[id] : undefined;
   analytics.visit(["dish", "cook"].includes(route) && !subject ? "other" : route, subject && id);
+  const pageKey = id ? route + "/" + id : route;
+  const changedPage = lastPageKey !== pageKey;
+  lastPageKey = pageKey;
   if (navigating) {
     main.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
-    pageTransition?.cancel();
-    pageTransition = animateEntrance(main, { distance: 9, duration: 270 });
+    if (changedPage && (route !== "map" || id)) {
+      const heading = main.querySelector(".page-head, .map-heading") ?? main.querySelector("h1");
+      animateFeedback(heading, { distance: 7, duration: 210, opacity: .72 });
+    }
   }
 }
 

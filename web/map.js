@@ -1,4 +1,4 @@
-import { esc } from "./common.js";
+import { animateFeedback, esc } from "./common.js";
 import { icon } from "./icons.js";
 import { prepareGeographicMap } from "./geographic-map.js";
 
@@ -57,11 +57,14 @@ export function mountMap(root, dishes, showCard, openingId) {
     }
   }
 
+  let shownEntry;
   function showDetails(place) {
+    if (place && entry === shownEntry && !selectedView.hidden) return false;
+    shownEntry = place ? entry : undefined;
     selectedView.hidden = !place;
     if (!place) {
       selectedView.replaceChildren();
-      return;
+      return false;
     }
     selectedView.innerHTML = `<div class="place-head">
       <div><h2>${esc(place.name)}</h2><p class="muted small">${esc(place.province)} · ${place.dishes.length} 项饮食非遗</p></div>
@@ -72,6 +75,8 @@ export function mountMap(root, dishes, showCard, openingId) {
         <strong>${esc(dish.name)}</strong><span>${esc(dish.level ?? "国家级")}</span>
       </button>`).join("")}</div>` : ""}
     <div class="place-description">${showCard(entry)}</div>`;
+    animateFeedback(selectedView.querySelector(".place-description"), { duration: 195 });
+    return true;
   }
 
   function select(place, fromMap = false) {
@@ -80,13 +85,15 @@ export function mountMap(root, dishes, showCard, openingId) {
     paintSelections();
     showDetails(place);
     if (fromMap && matchMedia("(max-width: 820px)").matches) {
-      selectedView.scrollIntoView({ block: "start" });
+      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+      selectedView.scrollIntoView({ block: "start", behavior });
     }
   }
 
+  const markerPlaces = () => visible.filter(place => Array.isArray(place.position));
+  const hasFilter = () => Boolean(province.value || level.value || search.value.trim());
   function drawMarkers() {
-    map?.replaceMarkers(visible.filter(place => Array.isArray(place.position)), select,
-      Boolean(province.value || level.value || search.value.trim()));
+    map?.replaceMarkers(markerPlaces(), select, hasFilter());
   }
 
   function matchesFilters(dish, query) {
@@ -139,12 +146,17 @@ export function mountMap(root, dishes, showCard, openingId) {
     mapRegion.setAttribute("aria-busy", "true");
     try {
       const mount = await prepareGeographicMap();
+      // Let pending scroll/input paint once before the synchronous canvas setup.
+      if (document.visibilityState === "visible") {
+        await Promise.race([new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+          new Promise(resolve => setTimeout(resolve, 100))]);
+      }
       if (!alive) return;
       canvas.hidden = false;
-      map = mount(canvas, updateZoomControls);
-      drawMarkers();
-      const place = visible.find(candidate => candidate.key === selected);
-      if (place?.position) map.focusPlace(place.position);
+      const points = markerPlaces();
+      const place = points.find(candidate => candidate.key === selected);
+      map = mount(canvas, updateZoomControls, { places: points, select,
+        center: place?.position ?? (hasFilter() && points.length === 1 ? points[0].position : undefined) });
       status.hidden = true;
       updateZoomControls();
       if (retrying) canvas.focus({ preventScroll: true });
@@ -184,8 +196,9 @@ export function mountMap(root, dishes, showCard, openingId) {
       if (place) select(place);
     } else if (option) {
       const place = visible.find(item => item.key === selected);
-      entry = place.dishes.find(dish => dish.id === option.dataset.entry);
-      showDetails(place);
+      if (!place) return;
+      entry = place.dishes.find(dish => dish.id === option.dataset.entry) ?? entry;
+      if (!showDetails(place)) return;
       for (const control of selectedView.querySelectorAll("[data-entry]")) {
         if (control.dataset.entry === entry.id) control.focus({ preventScroll: true });
       }

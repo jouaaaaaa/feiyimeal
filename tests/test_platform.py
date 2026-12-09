@@ -1,4 +1,5 @@
 import json
+from gzip import decompress
 from concurrent.futures import ThreadPoolExecutor
 from http.cookiejar import CookieJar
 from pathlib import Path
@@ -141,6 +142,24 @@ class Api(unittest.TestCase):
     def submission(self):
         return {"attempt": str(uuid4()), "dish": "luosifen", "version": 1,
                 "answers": perfect(app.RECIPES["luosifen"])}
+
+    def test_public_catalog_and_map_negotiate_gzip_without_changing_content(self):
+        for path in ("/api/catalog", "/assets/china-administrative.json", "/assets/echarts-map.js"):
+            with self.subTest(path=path):
+                with urlopen(Request(self.base + path, headers={"Accept-Encoding": "br, gzip;q=0.8"})) as response:
+                    self.assertEqual(response.headers["Content-Encoding"], "gzip")
+                    self.assertIn("Accept-Encoding", response.headers["Vary"])
+                    packed = response.read()
+                    self.assertEqual(int(response.headers["Content-Length"]), len(packed))
+                with urlopen(Request(self.base + path, headers={"Accept-Encoding": "gzip;q=0, *;q=1"})) as response:
+                    self.assertIsNone(response.headers["Content-Encoding"])
+                    self.assertIn("Accept-Encoding", response.headers["Vary"])
+                    plain = response.read()
+                self.assertEqual(decompress(packed), plain)
+                self.assertLess(len(packed), len(plain) * 0.5)
+        with urlopen(Request(self.base + "/api/session", headers={"Accept-Encoding": "gzip"})) as response:
+            self.assertIsNone(response.headers["Content-Encoding"])
+            self.assertIn("no-store", response.headers["Cache-Control"])
 
     def test_score_history_ownership_and_retries(self):
         self.assertEqual(self.request("/api/health"), {"ok": True})
