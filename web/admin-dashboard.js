@@ -2,7 +2,7 @@ import { api, esc } from "./common.js";
 import { icon } from "./icons.js";
 
 const periods = [7, 30, 90];
-const sections = { map: "美食地图", atlas: "美食图谱与档案", kitchen: "烹饪工坊", cards: "卡牌玩法",
+const sections = { home: "展示首页", map: "美食地图", atlas: "美食图谱与档案", kitchen: "烹饪工坊", cards: "卡牌玩法",
   guess: "猜菜挑战", fun: "趣味非遗首页", assistant: "小龙女对话", account: "个人主页", other: "其他页面", admin: "管理员后台" };
 const events = { dish_open: "打开美食档案", cooking_start: "开始做菜", shop_start: "开店营业",
   guess_answer: "猜菜作答", cards_draw: "抽卡操作", assistant_open: "打开小龙女对话" };

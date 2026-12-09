@@ -314,7 +314,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
       try {
         await api("/api/logout", {});
         if (!onProfile({ user: null, favorites: [] }, user.id)) return;
-        location.hash = "#map";
+        location.hash = "#home";
         toast("已退出登录");
       } catch (error) {
         if (accountStatus.isConnected) accountStatus.textContent = error.message;

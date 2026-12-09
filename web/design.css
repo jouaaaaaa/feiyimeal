@@ -1859,7 +1859,7 @@
     inset-block-end: var(--mobile-nav-offset);
     inset-inline-start: max(.7rem, env(safe-area-inset-left));
     inset-inline-end: max(.7rem, env(safe-area-inset-right));
-    max-width: 15rem;
+    max-width: 18rem;
     margin-inline: auto;
     padding: .12rem .2rem;
     border: 0;

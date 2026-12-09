@@ -26,7 +26,7 @@ let catalog;
 let byId;
 let byDish;
 let dispose;
-let route = "map";
+let route = "home";
 let navigation = 0;
 
 function useProfile(profile, previousUserId) {
@@ -311,6 +311,81 @@ function motifTile([id, subject, theme, number]) {
   </${tag}>`;
 }
 
+// Archive text, publication status and source links follow the same public snapshot
+// as the atlas. The three lightweight images are single-cell crops of dishes.webp.
+function homeStudies() {
+  const entries = [
+    ["longjing", "茶", "一片鲜叶，如何变得扁平？"],
+    ["mapo", "豆腐", "一锅麻辣，如何裹住豆腐？"],
+    ["duck", "烤鸭", "一只烤鸭，如何上桌？"],
+  ].map(([id, subject, title]) => ({ item: byId.get(id), id, subject, title })).filter(entry => entry.item);
+  if (!entries.length) return "";
+  const digits = n => String(n).padStart(2, "0");
+  return `<section class="edition-studies" aria-labelledby="study-title" data-studies>
+    <header class="edition-chapter-intro" data-home-reveal>
+      <p class="edition-overline"><i aria-hidden="true"></i>风味手记 / FIELD NOTES</p>
+      <h2 id="study-title">手艺，藏在这一步。</h2>
+      <p>沿着几份美食档案，看看熟悉的味道是怎么做出来的。</p>
+    </header>
+    <div class="edition-studies-body">
+      <div class="edition-stage" aria-hidden="true">
+        <div class="edition-stage-top"><span>寻味手记</span><span data-stage-number></span></div>
+        <div class="edition-stage-image" data-stage-image></div>
+        <div class="edition-stage-bottom"><b data-stage-name></b><span data-stage-region></span></div>
+      </div>
+      <p class="edition-mobile-index" aria-hidden="true"><span>风味手记</span><b data-study-progress></b></p>
+      <div class="edition-notes">
+        ${entries.map(({item,id,title}, i) => `<article class="edition-note" data-note data-number="${digits(i+1)} / ${digits(entries.length)}"
+          data-archive-name="${esc(item.name)}" data-region="${esc(item.province)} · ${esc(item.city)}">
+          <div class="edition-note-copy">
+            <p class="edition-note-kicker"><span>${digits(i+1)}</span>${esc(item.province)} · ${esc(item.city)}</p>
+            <h3>${esc(title)}</h3>
+            <p><strong>${esc(item.name)}。</strong>${esc(item.summary || "")}</p>
+            ${item.techniques?.length ? `<p class="edition-techniques"><b>关键工序</b> ${item.techniques.slice(0,3).map(esc).join("　/　")}</p>` : ""}
+            <a class="edition-more" href="#dish/${esc(id)}">阅读${esc(item.name)}档案 ${icon("chevronRight",{size:14})}</a>
+          </div>
+          <img class="edition-note-photo" src="/assets/home-study-${id}.webp" loading="lazy" decoding="async"
+            width="512" height="512" alt="${esc(item.name)}风味示意图">
+        </article>`).join("")}
+      </div>
+    </div>
+  </section>`;
+}
+
+function homePlay() {
+  return `<section class="edition-play" aria-labelledby="edition-play-title">
+    <header class="edition-chapter-intro" data-home-reveal>
+      <p class="edition-overline"><i aria-hidden="true"></i>趣味非遗 / PLAYBOOK</p>
+      <h2 id="edition-play-title">把风味，玩一遍。</h2>
+      <p>从认识一道菜，到亲手试一回。选一种玩法入场。</p>
+    </header>
+    <div class="edition-games">
+      <article class="edition-game edition-game-kitchen">
+        <div class="edition-game-copy"><p class="edition-game-no">01 / 工坊</p>
+          <h3>今天，你掌勺。</h3>
+          <p>跟提示练一道菜，或开店看客单、备料、出餐。</p>
+          <a href="#kitchen" class="edition-pill">进入烹饪工坊</a></div>
+        <img class="edition-kitchen-image" loading="lazy" decoding="async" src="/assets/kitchen-counter-room.webp"
+          width="1200" height="800" alt="开店营业玩法中的店铺场景"></article>
+      <article class="edition-game edition-game-guess">
+        <div class="edition-game-copy"><p class="edition-game-no">02 / 猜菜</p>
+          <h3>只看线索，认得哪一味？</h3><p>从产地和工序推断菜名。登录参加每日挑战，答对赚积分。</p>
+          <a class="edition-more" href="#guess">猜一道菜 ${icon("chevronRight",{size:14})}</a></div>
+        <span class="edition-guess-mark" aria-hidden="true">?</span></article>
+      <article class="edition-game edition-game-cards">
+        <div class="edition-game-copy"><p class="edition-game-no">03 / 卡牌</p>
+          <h3>把地方风味，收进卡册。</h3><p>收集各地的风味卡牌，挑选手中的牌组参加对战。</p>
+          <a class="edition-more" href="#cards">打开风味卡册 ${icon("chevronRight",{size:14})}</a></div>
+        <span class="edition-card-stack" aria-hidden="true"><i></i><i></i><i>味</i></span></article>
+    </div>
+    <aside class="edition-guide" aria-labelledby="edition-guide-title">
+      <div><p class="edition-game-no">随行向导 / 小龙女</p>
+        <h3 id="edition-guide-title">下一站，吃哪一味？</h3>
+        <p>问一道菜的手艺，或请小龙女按天规划寻味路线，沿回答里的档案继续探索。开启联网搜索时，还能查看有来源的店铺推荐。</p></div>
+      <button class="edition-pill" type="button" data-open-heritage-chat aria-haspopup="dialog">问问小龙女</button>
+    </aside></section>`;
+}
+
 function landing() {
   const dish = byId.get("luosifen");
   const provinces = new Set(catalog.dishes.map(item => item.province)).size;
@@ -320,7 +395,7 @@ function landing() {
         <p class="edition-overline"><i aria-hidden="true"></i>寻味非遗 · 中国饮食档案</p>
         <h1 id="hero-title">从一味，<br>识一方。</h1>
         <p class="edition-deck">循一张地图，遇见各地的风味与手艺。</p>
-        <div class="edition-actions"><button type="button" data-explore-map class="edition-pill">探索美食地图</button>
+        <div class="edition-actions"><a href="#map" class="edition-pill">探索美食地图</a>
           <a class="edition-more" href="#atlas">浏览图谱 ${icon("chevronRight", {size: 14})}</a></div>
       </div>
       ${homeMotifs.map(motifTile).join("")}
@@ -331,12 +406,14 @@ function landing() {
         <h2 id="edition-feature-title">${esc(dish.name)}</h2>
         <p class="edition-deck">一碗汤粉里，藏着一座城的酸、辣、鲜。</p>
         <div class="edition-actions"><a class="edition-pill" href="#dish/${esc(dish.id)}">阅读档案</a>
-          <button class="edition-more" type="button" data-featured-map="${esc(dish.id)}">在地图中看 ${icon("chevronRight", {size: 14})}</button></div>
+          <a class="edition-more" href="#map/${esc(dish.id)}">在地图中看 ${icon("chevronRight", {size: 14})}</a></div>
       </div>
       <figure class="edition-story-photo"><img src="/assets/hero.webp" width="2172" height="724"
         loading="lazy" decoding="async" alt="柳州螺蛳粉示意图，米粉上铺着酸笋、腐竹和花生">
         <figcaption><span>风味手记</span>柳州 · 米粉制作技艺</figcaption></figure>
     </section>` : ""}
+    ${homeStudies()}
+    ${homePlay()}
     <div class="edition-directory">
       <p><strong>${catalog.dishes.length} 项</strong>风味档案 <a href="#coverage">查看收录范围（${provinces} 个省级地区）${icon("chevronRight", {size: 13})}</a></p>
       <nav aria-label="更多体验"><a href="#fun">趣味非遗 ${icon("arrowUpRight", {size: 14})}</a><a href="#kitchen">烹饪工坊 ${icon("arrowUpRight", {size: 14})}</a></nav>
@@ -344,10 +421,75 @@ function landing() {
   </div>`;
 }
 
+// Normal page scroll drives this exhibit, not the other way around. The active
+// chapter switches at one reading line; there is no scroll handler, focus move,
+// auto-advance, or network request per frame.
+function mountStudyGallery(root) {
+  const gallery = root.querySelector("[data-studies]");
+  if (!gallery || !("IntersectionObserver" in window)) return () => {};
+  const notes = [...gallery.querySelectorAll("[data-note]")];
+  const visual = gallery.querySelector("[data-stage-image]");
+  const slot = key => gallery.querySelector(`[data-${key}]`);
+  const abort = new AbortController(), { signal } = abort;
+  const desktop = matchMedia("(min-width: 821px) and (min-height: 520px)");
+  let observer, active = -1, frame = 0, pictureMotion;
+  function show(i) {
+    if (i === active) return;
+    active = i;
+    const note = notes[i];
+    const { number, archiveName, region } = note.dataset;
+    slot("study-progress").textContent = `${number} · ${archiveName}`;
+    slot("stage-number").textContent = number;
+    slot("stage-name").textContent = archiveName;
+    slot("stage-region").textContent = region;
+    if (desktop.matches) {
+      const photo = note.querySelector("img").cloneNode();
+      photo.alt = ""; photo.removeAttribute("class");
+      pictureMotion?.cancel();
+      visual.replaceChildren(photo);
+      // The stage is the only visible desktop photo; keep the first load
+      // lazy if the gallery is still far below the viewport.
+      if (photo.animate) pictureMotion = photo.animate([{opacity:.75},{opacity:1}],{duration:190,easing:"ease-out"});
+    }
+  }
+  function choose() {
+    const line = window.innerHeight * (desktop.matches ? .51 : .55);
+    let i = notes.findIndex(n => n.getBoundingClientRect().bottom > line);
+    show(i < 0 ? notes.length-1 : i);
+  }
+  function prepare() {
+    frame = 0;
+    observer?.disconnect(); active = -1;
+    pictureMotion?.cancel(); visual.replaceChildren();
+    const enhanced = !reducedMotion.matches && document.documentElement.dataset.backgroundMotion !== "off";
+    gallery.toggleAttribute("data-guided", enhanced);
+    if (!enhanced) return;  // Static image and text for every story.
+    choose();
+    const h = window.innerHeight, line = Math.round(h*(desktop.matches ? .51 : .55));
+    observer = new IntersectionObserver(choose,{rootMargin:`-${line-1}px 0px -${Math.max(0,h-line-2)}px 0px`});
+    for (const n of notes) observer.observe(n);
+  }
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(prepare); };
+  const preference = new MutationObserver(schedule);
+  preference.observe(document.documentElement,{attributes:true,attributeFilter:["data-background-motion"]});
+  desktop.addEventListener("change",schedule,{signal});
+  reducedMotion.addEventListener("change",schedule,{signal});
+  let lastWidth = innerWidth, lastHeight = innerHeight;
+  window.addEventListener("resize",() => {
+    // Small browser-toolbar resizes on phones must not keep reinitializing the exhibit.
+    if (innerWidth === lastWidth && Math.abs(innerHeight-lastHeight)<80) return;
+    lastWidth = innerWidth; lastHeight = innerHeight; schedule();
+  },{signal});
+  prepare();
+  return () => { cancelAnimationFrame(frame); abort.abort(); observer?.disconnect();
+    preference.disconnect(); pictureMotion?.cancel(); };
+}
+
 // Reveal only the compact copy/panels as they enter view. No frame-by-frame
 // scrolling, transformed full-bleed image or invisible content on first paint.
 function mountHomeMotion(root) {
-  if (!("IntersectionObserver" in window) || !Element.prototype.animate) return;
+  const unmountGallery = mountStudyGallery(root);
+  if (!("IntersectionObserver" in window) || !Element.prototype.animate) return unmountGallery;
   const active = new Map();
   const stop = () => { for (const animation of active.values()) animation.cancel(); active.clear(); };
   const abort = new AbortController();
@@ -368,30 +510,20 @@ function mountHomeMotion(root) {
     for (const [target, movement] of active) if (target.contains(event.target)) movement.cancel();
   }, { signal: abort.signal });
   reducedMotion.addEventListener("change", stop, { signal: abort.signal });
-  return () => { observer.disconnect(); abort.abort(); stop(); };
+  return () => { unmountGallery(); observer.disconnect(); abort.abort(); stop(); };
 }
 
-function mountLanding(root, mapControls) {
-  const region = root.querySelector("#landing-region");
-  const map = root.querySelector("#map-explore");
-  const abort = new AbortController();
-  region.addEventListener("click", event => {
-    const trigger = event.target.closest("[data-explore-map], [data-featured-map]");
-    if (!trigger) return;
-    if (trigger.dataset.featuredMap) mapControls.showDish(trigger.dataset.featuredMap);
-    mapControls.load();
-    map.focus({ preventScroll: true });
-    map.scrollIntoView({ block: "start", behavior: reducedMotion.matches || document.documentElement.dataset.backgroundMotion === "off" ? "instant" : "smooth" });
-  }, { signal: abort.signal });
-  return () => abort.abort();
+function home() {
+  main.innerHTML = landing();
+  dispose = mountHomeMotion(main);
 }
 
 function map(id) {
-  main.innerHTML = `${id ? "" : landing()}<section class="wrap map-page" id="map-explore" aria-labelledby="map-title" tabindex="-1">
-    <div class="map-heading" data-home-reveal><div>${id ? '<h1 id="map-title">中国非遗美食地图</h1>' : '<h2 id="map-title">中国非遗美食地图</h2>'}
+  main.innerHTML = `<section class="wrap map-page" id="map-explore" aria-labelledby="map-title" tabindex="-1">
+    <div class="map-heading"><div><h1 id="map-title">中国非遗美食地图</h1>
     <p class="subtitle">点开地图上的地点，看看当地的饮食技艺。</p></div>
       <a class="text-link" href="#coverage">查看收录范围 ${icon("chevronRight", { size: 14 })}</a></div>
-    <div class="map-toolbar" data-home-reveal>
+    <div class="map-toolbar">
       <div class="search-field">${icon("search", { size: 16 })}<input class="input" id="map-search" type="search" aria-label="搜索地点或美食" placeholder="搜索地点、项目或食材"></div>
       <select class="input" id="map-province" aria-label="筛选省级地区"><option value="">全国地区</option></select>
       <select class="input" id="map-level" aria-label="筛选非遗级别"><option value="">全部级别</option></select>
@@ -420,20 +552,14 @@ function map(id) {
           <p class="small muted">行政区边界：阿里云 DataV.GeoAtlas</p>
         </div>
       </section>
-      <aside class="atlas-index" aria-label="地点与项目" data-home-reveal>
+      <aside class="atlas-index" aria-label="地点与项目">
         <section id="map-selected" hidden aria-label="所选地点项目"></section>
         <div class="place-index-head"><h2>地点索引</h2><p class="small muted">点位表示申报地或代表性传承地。可按非遗级别筛选。</p></div>
         <div id="map-places"></div>
       </aside>
     </div></section>`;
   const mapControls = mountMap(main.querySelector("#map-explore"), catalog.dishes, mapDescription, id);
-  const disposeLanding = id ? undefined : mountLanding(main, mapControls);
-  const disposeMotion = id ? undefined : mountHomeMotion(main);
-  dispose = () => {
-    disposeMotion?.();
-    disposeLanding?.();
-    mapControls.destroy();
-  };
+  dispose = () => mapControls.destroy();
 }
 
 function kitchen(host = main) {
@@ -673,7 +799,7 @@ function render(navigating = false) {
   dispose = undefined;
   const [path, query] = hash.split("?", 2);
   const [view, id] = path.split("/", 2);
-  route = !view || view === "home" ? "map" : view;
+  route = view || "home";
   const activeNav = ["dish", "contribute"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
     route === "coverage" ? "map" : ["login", "register", "admin"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
@@ -681,6 +807,7 @@ function render(navigating = false) {
     else element.removeAttribute("aria-current");
   }
   switch (route) {
+    case "home": home(); break;
     case "atlas": atlas(new URLSearchParams(query)); break;
     case "dish": if (byId.has(id)) detail(byId.get(id)); else notFound(); break;
     case "contribute": mountContributions(main, user, new URLSearchParams(query)); break;
@@ -702,6 +829,7 @@ function render(navigating = false) {
     case "coverage": coverage(); break;
     default: notFound();
   }
+  document.title = route === "map" ? "中国非遗美食地图 · 寻味非遗" : "寻味非遗 · 从一味，识一方";
   // Count actual page transitions, not filter changes or a re-render of the same dish.
   const subject = route === "dish" ? byId.get(id) :
     route === "cook" && Object.hasOwn(catalog.recipes, id) ? catalog.recipes[id] : undefined;
@@ -712,7 +840,7 @@ function render(navigating = false) {
   if (navigating) {
     main.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
-    if (changedPage && (route !== "map" || id)) {
+    if (changedPage && route !== "home") {
       const heading = main.querySelector(".page-head, .map-heading") ?? main.querySelector("h1");
       animateFeedback(heading, { distance: 7, duration: 210, opacity: .72 });
     }

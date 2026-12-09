@@ -90,6 +90,18 @@ test("visible semantic visits and confirmed actions emit only fixed labels", () 
   }
   assert.equal(f.events().length,8);
 });
+test("the showcase homepage and map are reported as separate sections", () => {
+  const f = fixture();
+  f.app.setUser(user);
+  f.app.visit("home");
+  f.progress(15_000);
+  f.app.visit("map");
+  f.progress(15_000);
+  assert.deepEqual(f.events(), [
+    {event:"view",section:"home"},{event:"engaged",section:"home"},
+    {event:"view",section:"map"},{event:"engaged",section:"map"},
+  ]);
+});
 test("opening the site counts without interaction, even if unfocused and hidden", () => {
   const f = fixture(); f.focus(false); f.hide(true);
   f.app.setUser(user); f.app.visit("map");

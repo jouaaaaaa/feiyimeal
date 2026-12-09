@@ -174,19 +174,6 @@ export function mountMap(root, dishes, showCard, openingId) {
     }
   }
 
-  function showDish(dishId) {
-    const dish = dishes.find(item => item.id === dishId);
-    if (!dish) return;
-    if (!matchesFilters(dish, search.value.trim().toLowerCase())) {
-      search.value = province.value = level.value = "";
-    }
-    clearTimeout(timer);
-    openingId = dishId;
-    filter();
-    const place = visible.find(candidate => candidate.key === selected);
-    if (place?.position) map?.focusPlace(place.position);
-  }
-
   function click(event) {
     const placeButton = event.target.closest("[data-place]");
     const option = event.target.closest("[data-entry]");
@@ -231,8 +218,6 @@ export function mountMap(root, dishes, showCard, openingId) {
     loadObserver.observe(root);
   } else loadMap();
   return {
-    load: loadMap,
-    showDish,
     destroy() {
       alive = false;
       clearTimeout(timer);

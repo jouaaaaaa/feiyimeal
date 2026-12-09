@@ -2167,7 +2167,7 @@ def heritage_answer(question, history, dishes, settings, database):
 # event/section totals are immediately aggregated, never tied to an account.
 ANALYTICS_EVENTS = ("view", "engaged", "dish_open", "cooking_start", "shop_start",
                     "guess_answer", "cards_draw", "assistant_open")
-ANALYTICS_SECTIONS = ("map", "atlas", "kitchen", "cards", "guess", "fun", "assistant", "account", "other", "admin")
+ANALYTICS_SECTIONS = ("home", "map", "atlas", "kitchen", "cards", "guess", "fun", "assistant", "account", "other", "admin")
 ANALYTICS_GUEST_COOKIE = "xunwei_metrics"
 ANALYTICS_GUEST_AGE = 30 * 86400
 ANALYTICS_ZONE = timezone(timedelta(hours=8))

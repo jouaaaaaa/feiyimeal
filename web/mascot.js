@@ -639,6 +639,9 @@ import { analytics } from "./analytics.js";
     sprite.addEventListener("pointercancel", () => { dragging = false; });
 
     /* ---------- 事件 ---------- */
+    D.getElementById("main")?.addEventListener("click", e => {
+      if (e.target.closest("button[data-open-heritage-chat]")) assistant.open();
+    });
     bar.addEventListener("click", (e) => {
       const name = e.target.closest("[data-act]")?.dataset.act;
       if (name === "chat") assistant.open();
