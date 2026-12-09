@@ -1,0 +1,75 @@
+/* Compact controls use the same ink / paper tokens as the rest of the exhibit.
+   Only the selected chapter and technique are collapsed on the enhanced phone UI. */
+.xw-edition .craft-studio [hidden] { display: none !important; }
+.xw-edition .craft-studio .craft-picker,
+.xw-edition .craft-studio .craft-steps { display: flex; align-items: stretch; gap: .3rem; flex-wrap: wrap; }
+.xw-edition .craft-studio button { font: inherit; cursor: pointer; color: var(--ink); box-shadow: none; }
+.xw-edition .craft-studio :is(.craft-picker,.craft-steps) button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .38rem;
+  border: 1px solid var(--line); background: var(--paper); border-radius: 999px;
+  min-height: 44px; min-width: 44px; padding: .36rem .8rem; line-height: 1.25;
+  font-weight: 650; font-size: .86rem;
+}
+.xw-edition .craft-studio :is(.craft-picker,.craft-steps) button[aria-pressed="true"] {
+  background: var(--action); color: var(--on-action); border-color: var(--action);
+}
+.xw-edition .craft-studio button:focus-visible {
+  outline: 2px solid var(--action); outline-offset: 2px;
+}
+.xw-edition .craft-picker small { font: 650 .62rem/1.1 ui-monospace,monospace; }
+.xw-edition .craft-picker-dock:not(:empty) { padding-bottom: .85rem; }
+.xw-edition .craft-studio .edition-stage [data-picker-desktop] {
+  background: var(--paper); padding: 0 0 .8rem; color: var(--ink);
+}
+.xw-edition .craft-studio .craft-photo { position: relative; margin: 0; min-width: 0; overflow: hidden; }
+.xw-edition .craft-photo figcaption { display: none; }
+.xw-edition [data-studio-mode="scroll"] .craft-photo { display: none; }
+.xw-edition .craft-process { padding: .9rem 0 .4rem; margin-top: .65rem; border-top: 1px solid var(--line); }
+.xw-edition .craft-process-title {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: .6rem; color: var(--ink); font-weight: 670; font-size: 1rem;
+}
+.xw-edition .craft-process-title span { color: var(--note); font-size: .73rem; font-weight: 520; }
+.xw-edition .craft-process .craft-steps { margin: .6rem 0; }
+.xw-edition .craft-step-card { border-inline-start: 2px solid var(--action); padding: .25rem 0 .25rem .85rem; min-height: 5.1rem; }
+.xw-edition .craft-step-card p:first-child { color: var(--ink); font-weight: 680; font-size: .88rem; }
+.xw-edition .craft-step-card p:first-child span { color: var(--note); font: 600 .65rem/1.15 ui-monospace,monospace; }
+.xw-edition .craft-step-card p:last-child { margin: .35rem 0 0; max-width: 32ch; color: var(--note); font-size: .91rem; line-height: 1.65; }
+.xw-edition .craft-sr-only { position:absolute; width:1px; height:1px; margin:-1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap; }
+.xw-edition .craft-studio[data-studio-mode="static"] .edition-note-copy { grid-area: 1 / 1; }
+.xw-edition .craft-studio[data-studio-mode="static"] .craft-photo { grid-area: 1 / 2; }
+@media (min-width: 821px) and (min-height: 520px) {
+  .xw-edition .craft-studio[data-guided] .edition-stage-image { height: clamp(9rem,41vh,27rem); }
+}
+@media (max-width: 820px), (max-height: 519px) {
+  .xw-edition .craft-studio .edition-chapter-intro { margin-bottom: 1.2rem; }
+  .xw-edition .craft-studio .craft-picker-dock {
+    position: sticky; top: var(--nav-clearance,4.3rem); z-index: 2;
+    border-bottom: 1px solid var(--line); padding: .5rem 0; background: var(--paper);
+  }
+  .xw-edition .craft-studio[data-studio-mode="single"] .edition-note {
+    display: grid; grid-template-columns: minmax(0,1fr); gap: 1.05rem; border-top: 0; padding: .6rem 0 0;
+  }
+  .xw-edition .craft-studio .craft-photo {
+    background: var(--dark-panel); touch-action: pan-y pinch-zoom; user-select: none;
+  }
+  .xw-edition .craft-photo .edition-note-photo {
+    display: block; width: 100%; height: clamp(9rem,44vw,19rem); object-fit: cover; pointer-events: none;
+  }
+  .xw-edition [data-studio-mode="single"] .craft-photo figcaption {
+    display: flex; justify-content: space-between; align-items: center; padding: .4rem .7rem; gap: .3rem;
+    background: var(--dark-panel); color: var(--dark-ink); font-size: .7rem; line-height: 1.4;
+  }
+  .xw-edition .craft-studio .edition-note-kicker { margin-bottom: .55rem; }
+  .xw-edition .craft-process { margin-top: .6rem; }
+  .xw-edition .craft-step-card { min-height: 5.7rem; }
+}
+@media (max-width: 520px) {
+  /* The floating character lives on the right. Keep tappable controls grouped
+     on the left rather than stretching the third control to the viewport edge. */
+  .xw-edition .craft-studio .craft-picker button, .xw-edition .craft-studio .craft-steps button {
+    padding-inline: .51rem; font-size: .8rem;
+  }
+}
+@media (forced-colors:active) {
+ .xw-edition .craft-studio button[aria-pressed="true"] { outline:2px solid Highlight; }
+}

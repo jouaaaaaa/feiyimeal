@@ -314,41 +314,73 @@ function motifTile([id, subject, theme, number]) {
 // Archive text, publication status and source links follow the same public snapshot
 // as the atlas. The three lightweight images are single-cell crops of dishes.webp.
 function homeStudies() {
-  const entries = [
-    ["longjing", "茶", "一片鲜叶，如何变得扁平？"],
-    ["mapo", "豆腐", "一锅麻辣，如何裹住豆腐？"],
-    ["duck", "烤鸭", "一只烤鸭，如何上桌？"],
-  ].map(([id, subject, title]) => ({ item: byId.get(id), id, subject, title })).filter(entry => entry.item);
-  if (!entries.length) return "";
-  const digits = n => String(n).padStart(2, "0");
-  return `<section class="edition-studies" aria-labelledby="study-title" data-studies>
+  // Editorial explanations mirror the source archives/workshop stages. Don't
+  // mistake the simulator timings or quantities for a real recipe.
+  const stories = [
+    ["longjing", "龙井", "一片鲜叶，如何变得扁平？", [
+      ["摊放", "鲜叶先摊开，让水分慢慢散去。此时叶片还没有龙井茶平直的模样。"],
+      ["杀青", "鲜叶入热锅，借锅温和手法一起处理；这是炒制绿茶的关键环节。"],
+      ["炒制", "在锅里反复整理、压扁，再干燥收尾，才渐渐形成龙井标志性的扁平外形。"],
+    ]],
+    ["mapo", "豆腐", "一锅麻辣，如何裹住豆腐？", [
+      ["煸炒", "豆瓣酱先在锅中煸炒，炒出香味和红色的底汁。"],
+      ["烧制", "豆腐入汁烧制。软嫩的豆腐与红亮酱汁，是这道川菜的鲜明对照。"],
+      ["勾芡", "水淀粉让汤汁变稠，酱汁便能裹住豆腐；花椒末带来麻香。"],
+    ]],
+    ["duck", "烤鸭", "一只烤鸭，如何上桌？", [
+      ["挂炉", "鸭坯整理、处理表皮后挂入烤炉。悬挂着烤，是挂炉技艺的特点。"],
+      ["烤制", "鸭坯在炉中受热上色。鸭坯处理和炉火配合，共同影响烤成后的质地。"],
+      ["片鸭", "烤成后再片制、装盘，常配面饼、葱丝一同上桌。"],
+    ]],
+  ].map(([id, short, title, steps]) => ({ item: byId.get(id), id, short, title, steps })).filter(r => r.item);
+  if (!stories.length) return "";
+  const n2 = n => String(n).padStart(2,"0");
+  return `<section class="edition-studies craft-studio" aria-labelledby="study-title" data-studies>
     <header class="edition-chapter-intro" data-home-reveal>
       <p class="edition-overline"><i aria-hidden="true"></i>风味手记 / FIELD NOTES</p>
       <h2 id="study-title">手艺，藏在这一步。</h2>
-      <p>沿着几份美食档案，看看熟悉的味道是怎么做出来的。</p>
+      <p>先选一道风味，再点开它的三道工序。</p>
     </header>
-    <div class="edition-studies-body">
-      <div class="edition-stage" aria-hidden="true">
-        <div class="edition-stage-top"><span>寻味手记</span><span data-stage-number></span></div>
-        <div class="edition-stage-image" data-stage-image></div>
-        <div class="edition-stage-bottom"><b data-stage-name></b><span data-stage-region></span></div>
+    <div class="craft-picker-dock" data-picker-top>
+      <div class="craft-picker" data-chapters role="group" aria-label="选择风味手记" hidden>
+        ${stories.map(({id, short, item}, i) => `<button type="button" data-chapter="${i}" aria-controls="craft-note-${id}"
+          aria-label="选择${esc(item.name)}" aria-pressed="${i===0}"><small>${n2(i+1)}</small>${short}</button>`).join("")}
       </div>
-      <p class="edition-mobile-index" aria-hidden="true"><span>风味手记</span><b data-study-progress></b></p>
+    </div>
+    <div class="edition-studies-body">
+      <div class="edition-stage">
+        <div data-picker-desktop></div>
+        <div class="edition-stage-top" aria-hidden="true"><span>寻味手记</span><span data-stage-number></span></div>
+        <div class="edition-stage-image" data-stage-image aria-hidden="true"></div>
+        <div class="edition-stage-bottom" aria-hidden="true"><b data-stage-name></b><span data-stage-region></span></div>
+      </div>
       <div class="edition-notes">
-        ${entries.map(({item,id,title}, i) => `<article class="edition-note" data-note data-number="${digits(i+1)} / ${digits(entries.length)}"
-          data-archive-name="${esc(item.name)}" data-region="${esc(item.province)} · ${esc(item.city)}">
+        ${stories.map(({item,id,title,steps}, i) => `<article id="craft-note-${id}" class="edition-note" data-note data-number="${n2(i+1)} / ${n2(stories.length)}"
+            data-archive-name="${esc(item.name)}" data-region="${esc(item.province)} · ${esc(item.city)}"
+            aria-labelledby="craft-title-${id}">
+          <figure class="craft-photo" data-swipe>
+            <img class="edition-note-photo" src="/assets/home-study-${id}.webp" loading="lazy" decoding="async"
+              width="512" height="512" alt="${esc(item.name)}风味示意图">
+            <figcaption aria-hidden="true"><span>${n2(i+1)} / ${n2(stories.length)}</span><span>←　左右滑图换菜　→</span></figcaption>
+          </figure>
           <div class="edition-note-copy">
-            <p class="edition-note-kicker"><span>${digits(i+1)}</span>${esc(item.province)} · ${esc(item.city)}</p>
-            <h3>${esc(title)}</h3>
+            <p class="edition-note-kicker"><span>${n2(i+1)}</span>${esc(item.province)} · ${esc(item.city)}</p>
+            <h3 id="craft-title-${id}">${esc(title)}</h3>
             <p><strong>${esc(item.name)}。</strong>${esc(item.summary || "")}</p>
-            ${item.techniques?.length ? `<p class="edition-techniques"><b>关键工序</b> ${item.techniques.slice(0,3).map(esc).join("　/　")}</p>` : ""}
+            <div class="craft-process" data-process>
+              <p class="craft-process-title">拆解工序 <span>选择一步查看</span></p>
+              <div class="craft-steps" data-steps role="group" aria-label="${esc(item.name)}的工序" hidden>
+                ${steps.map(([name],n)=>`<button type="button" data-step="${n}" aria-controls="craft-step-${id}-${n}" aria-pressed="${n===0}">${name}</button>`).join("")}
+              </div>
+              ${steps.map(([name,text],n)=>`<div class="craft-step-card" id="craft-step-${id}-${n}" data-step-card>
+                <p><span>${n2(n+1)} / ${n2(steps.length)}</span>　${name}</p><p>${text}</p></div>`).join("")}
+            </div>
             <a class="edition-more" href="#dish/${esc(id)}">阅读${esc(item.name)}档案 ${icon("chevronRight",{size:14})}</a>
           </div>
-          <img class="edition-note-photo" src="/assets/home-study-${id}.webp" loading="lazy" decoding="async"
-            width="512" height="512" alt="${esc(item.name)}风味示意图">
         </article>`).join("")}
       </div>
     </div>
+    <p class="craft-sr-only" data-study-announcement role="status" aria-live="polite" aria-atomic="true"></p>
   </section>`;
 }
 
@@ -386,6 +418,40 @@ function homePlay() {
     </aside></section>`;
 }
 
+function homeExplore() {
+  const locations = ["luosifen", "longjing", "mapo"].map(id => byId.get(id)).filter(Boolean);
+  return `<section class="edition-explore" aria-labelledby="edition-explore-title">
+    <header class="edition-chapter-intro" data-home-reveal>
+      <p class="edition-overline"><i aria-hidden="true"></i>地图与档案</p>
+      <h2 id="edition-explore-title">先找一个地方，再读一门手艺。</h2>
+      <p>地图回答「在哪里」，档案回答「怎么做、从哪里查证」。</p>
+    </header>
+    <div class="edition-explore-grid">
+      <article class="edition-index-card">
+        <p class="edition-overline"><i aria-hidden="true"></i>01  美食地图</p>
+        <h3>跟着地点找风味。</h3>
+        <p>按省份、级别、菜名或食材筛选。点进一个地点，看当地收录了哪些项目。</p>
+        ${locations.length ? `<ul class="edition-locations" aria-label="试着定位一个档案">
+          ${locations.map(item => `<li><a href="#map/${esc(item.id)}">
+            ${icon("mapPin",{size:17})}<span>${esc(item.city)}<small>${esc(item.name)}</small></span>
+            ${icon("arrowUpRight",{size:15})}</a></li>`).join("")}
+        </ul>` : ""}
+        <a class="edition-more" href="#map">打开全国地图 ${icon("chevronRight",{size:15})}</a>
+      </article>
+      <article class="edition-record-card">
+        <p class="edition-overline"><i aria-hidden="true"></i>02  美食图谱</p>
+        <h3>一份档案，不只是一张图。</h3>
+        <dl class="edition-record-lines">
+          <div><dt>看级别</dt><dd>区分国家级、省级、市级、县级及待核实信息。</dd></div>
+          <div><dt>找关联</dt><dd>从同一种食材或技法，找到不同地方的做法。</dd></div>
+          <div><dt>查原文</dt><dd>沿「相关资料」查看名录公告、项目说明及出处。</dd></div>
+        </dl>
+        <a class="edition-more" href="#atlas">进入美食图谱 ${icon("chevronRight",{size:15})}</a>
+        <a class="edition-more" href="#coverage">查看收录范围 ${icon("chevronRight",{size:15})}</a>
+      </article>
+    </div></section>`;
+}
+
 function landing() {
   const dish = byId.get("luosifen");
   const provinces = new Set(catalog.dishes.map(item => item.province)).size;
@@ -413,6 +479,7 @@ function landing() {
         <figcaption><span>风味手记</span>柳州 · 米粉制作技艺</figcaption></figure>
     </section>` : ""}
     ${homeStudies()}
+    ${homeExplore()}
     ${homePlay()}
     <div class="edition-directory">
       <p><strong>${catalog.dishes.length} 项</strong>风味档案 <a href="#coverage">查看收录范围（${provinces} 个省级地区）${icon("chevronRight", {size: 13})}</a></p>
@@ -426,63 +493,105 @@ function landing() {
 // auto-advance, or network request per frame.
 function mountStudyGallery(root) {
   const gallery = root.querySelector("[data-studies]");
-  if (!gallery || !("IntersectionObserver" in window)) return () => {};
-  const notes = [...gallery.querySelectorAll("[data-note]")];
-  const visual = gallery.querySelector("[data-stage-image]");
-  const slot = key => gallery.querySelector(`[data-${key}]`);
-  const abort = new AbortController(), { signal } = abort;
+  if (!gallery) return () => {};
+  const all = (selector, el=gallery) => [...el.querySelectorAll(selector)];
+  const one = selector => gallery.querySelector(selector);
+  const notes = all("[data-note]"), tabs = all("[data-chapter]"), picker = one("[data-chapters]");
+  const visual = one("[data-stage-image]"), announcement = one("[data-study-announcement]");
+  const slotTop = one("[data-picker-top]"), slotDesktop = one("[data-picker-desktop]");
   const desktop = matchMedia("(min-width: 821px) and (min-height: 520px)");
-  let observer, active = -1, frame = 0, pictureMotion;
-  function show(i) {
-    if (i === active) return;
+  const abort = new AbortController(), { signal } = abort;
+  let active = 0, mode = "", observer, frame = 0, pictureMotion, gesture;
+  const quiet = () => reducedMotion.matches || document.documentElement.dataset.backgroundMotion === "off";
+  function paint(i, force = false) {
+    if (!force && active === i) return;
     active = i;
-    const note = notes[i];
-    const { number, archiveName, region } = note.dataset;
-    slot("study-progress").textContent = `${number} · ${archiveName}`;
-    slot("stage-number").textContent = number;
-    slot("stage-name").textContent = archiveName;
-    slot("stage-region").textContent = region;
-    if (desktop.matches) {
+    const note = notes[i], { number, archiveName, region } = note.dataset;
+    tabs.forEach((b,j) => b.setAttribute("aria-pressed", String(i === j)));
+    notes.forEach((row,j) => row.hidden = mode === "single" && i !== j);
+    one("[data-stage-number]").textContent = number;
+    one("[data-stage-name]").textContent = archiveName;
+    one("[data-stage-region]").textContent = region;
+    if (mode === "scroll") {
       const photo = note.querySelector("img").cloneNode();
       photo.alt = ""; photo.removeAttribute("class");
-      pictureMotion?.cancel();
-      visual.replaceChildren(photo);
-      // The stage is the only visible desktop photo; keep the first load
-      // lazy if the gallery is still far below the viewport.
-      if (photo.animate) pictureMotion = photo.animate([{opacity:.75},{opacity:1}],{duration:190,easing:"ease-out"});
+      pictureMotion?.cancel(); visual.replaceChildren(photo);
+      if (!quiet() && photo.animate) pictureMotion = photo.animate([{opacity:.78},{opacity:1}],{duration:160,easing:"ease-out"});
     }
   }
-  function choose() {
-    const line = window.innerHeight * (desktop.matches ? .51 : .55);
-    let i = notes.findIndex(n => n.getBoundingClientRect().bottom > line);
-    show(i < 0 ? notes.length-1 : i);
+  function select(i, explicit = true) {
+    if (i < 0 || i >= notes.length) return;
+    // If focus was in the previously visible story, don't hide its focused element.
+    if (mode === "single" && notes[active].contains(document.activeElement)) tabs[i].focus({preventScroll:true});
+    paint(i);
+    if (mode !== "single") notes[i].scrollIntoView({block:"center",behavior:"instant"});
+    if (explicit) announcement.textContent = `当前手记：${notes[i].dataset.archiveName}。`;
   }
+  function chooseFromScroll() {
+    const line = innerHeight * .51;
+    const i = notes.findIndex(n => n.getBoundingClientRect().bottom > line);
+    paint(i < 0 ? notes.length-1 : i);
+  }
+  function setStep(host, i, announce) {
+    const controls = all("[data-step]",host), cards = all("[data-step-card]",host);
+    controls.forEach((b,j) => b.setAttribute("aria-pressed", String(i === j)));
+    cards.forEach((card,j) => card.hidden = i !== j);
+    if (announce) announcement.textContent = cards[i].textContent.trim().replace(/\s+/g," ");
+  }
+  all("[data-process]").forEach(host => { host.querySelector("[data-steps]").hidden = false; setStep(host,0,false); });
+  picker.hidden = false;
+  gallery.addEventListener("click", event => {
+    const tab = event.target.closest("[data-chapter]"), step = event.target.closest("[data-step]");
+    if (tab) select(Number(tab.dataset.chapter));
+    if (step) setStep(step.closest("[data-process]"), Number(step.dataset.step), true);
+  },{signal});
+  gallery.addEventListener("keydown", event => {
+    const btn = event.target.closest("[data-chapter],[data-step]");
+    if (!btn || !["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+    const buttons = all("button", btn.parentElement), n = buttons.indexOf(btn);
+    const k = event.key==="Home" ? 0 : event.key==="End" ? buttons.length-1 :
+      (n + (event.key==="ArrowRight" ? 1 : -1) + buttons.length) % buttons.length;
+    event.preventDefault(); buttons[k].focus({preventScroll:true}); buttons[k].click();
+  },{signal});
+  // Listen only on the picture, never on the document or controls. No move
+  // handler or preventDefault: ordinary vertical scroll/pinch stays native.
+  gallery.addEventListener("pointerdown", e => {
+    if (mode !== "single" || !e.isPrimary || e.button !== 0 || !e.target.closest("[data-swipe]")) { gesture = null; return; }
+    gesture = {id:e.pointerId,x:e.clientX,y:e.clientY};
+  },{signal,passive:true});
+  gallery.addEventListener("pointercancel", () => { gesture = null; },{signal,passive:true});
+  gallery.addEventListener("pointerup", e => {
+    const g = gesture; gesture = null;
+    if (!g || g.id !== e.pointerId || mode !== "single") return;
+    const dx = e.clientX-g.x, dy = e.clientY-g.y;
+    if (Math.abs(dx)>42 && Math.abs(dx)>Math.abs(dy)*1.45)
+      select((active + (dx < 0 ? 1 : -1) + notes.length) % notes.length);
+  },{signal,passive:true});
   function prepare() {
-    frame = 0;
-    observer?.disconnect(); active = -1;
-    pictureMotion?.cancel(); visual.replaceChildren();
-    const enhanced = !reducedMotion.matches && document.documentElement.dataset.backgroundMotion !== "off";
-    gallery.toggleAttribute("data-guided", enhanced);
-    if (!enhanced) return;  // Static image and text for every story.
-    choose();
-    const h = window.innerHeight, line = Math.round(h*(desktop.matches ? .51 : .55));
-    observer = new IntersectionObserver(choose,{rootMargin:`-${line-1}px 0px -${Math.max(0,h-line-2)}px 0px`});
-    for (const n of notes) observer.observe(n);
+    frame = 0; observer?.disconnect(); pictureMotion?.cancel(); gesture = null;
+    // Reduced motion turns off animation/pinning, not the mobile controls.
+    mode = !desktop.matches ? "single" : !quiet() && "IntersectionObserver" in window ? "scroll" : "static";
+    gallery.dataset.studioMode = mode;
+    gallery.toggleAttribute("data-guided", mode === "scroll");
+    const dock = mode === "scroll" ? slotDesktop : slotTop;
+    if (picker.parentElement !== dock) dock.append(picker);
+    visual.replaceChildren(); paint(active,true);
+    if (mode !== "scroll") return;
+    const h = innerHeight, line = Math.round(h*.51);
+    observer = new IntersectionObserver(chooseFromScroll,{rootMargin:`-${line-1}px 0px -${Math.max(0,h-line-2)}px 0px`});
+    notes.forEach(n => observer.observe(n)); chooseFromScroll();
   }
   const schedule = () => { if (!frame) frame = requestAnimationFrame(prepare); };
   const preference = new MutationObserver(schedule);
   preference.observe(document.documentElement,{attributes:true,attributeFilter:["data-background-motion"]});
-  desktop.addEventListener("change",schedule,{signal});
-  reducedMotion.addEventListener("change",schedule,{signal});
-  let lastWidth = innerWidth, lastHeight = innerHeight;
+  desktop.addEventListener("change",schedule,{signal}); reducedMotion.addEventListener("change",schedule,{signal});
+  let width = innerWidth, height = innerHeight;
   window.addEventListener("resize",() => {
-    // Small browser-toolbar resizes on phones must not keep reinitializing the exhibit.
-    if (innerWidth === lastWidth && Math.abs(innerHeight-lastHeight)<80) return;
-    lastWidth = innerWidth; lastHeight = innerHeight; schedule();
+    if (innerWidth === width && Math.abs(innerHeight-height)<80) return;
+    width = innerWidth; height = innerHeight; schedule();
   },{signal});
   prepare();
-  return () => { cancelAnimationFrame(frame); abort.abort(); observer?.disconnect();
-    preference.disconnect(); pictureMotion?.cancel(); };
+  return () => { cancelAnimationFrame(frame); abort.abort(); observer?.disconnect(); preference.disconnect(); pictureMotion?.cancel(); };
 }
 
 // Reveal only the compact copy/panels as they enter view. No frame-by-frame
