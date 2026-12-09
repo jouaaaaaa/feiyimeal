@@ -1348,6 +1348,39 @@ def _guide_places(dish):
     return aliases
 
 
+_GUIDE_DIET = re.compile(r"过敏|忌口|不能吃|不吃|不想吃|不要吃|避开|不辣|少辣|清真|素食|吃素|全素|纯素")
+_GUIDE_FOODS = (
+    ("花生", "落花生"), ("坚果", "核桃", "杏仁", "腰果", "开心果", "榛子"),
+    ("奶", "乳酪", "乳制品", "乳糖"), ("蛋", "蛋清", "蛋黄"),
+    ("虾",), ("蟹",), ("鱼",), ("海鲜", "虾", "蟹", "贝", "海鱼"),
+    ("麸质", "小麦", "面粉", "麦芽"), ("芝麻",), ("大豆", "黄豆", "豆腐", "豆浆", "豆皮"),
+    ("猪肉", "肥肠", "鸭血肥肠", "猪油", "五花肉", "猪蹄", "火腿", "肉皮冻"),
+    ("牛肉", "牛骨"), ("羊肉",), ("酒精", "白酒", "米酒", "黄酒"),
+    ("辣", "辣椒", "辣油"), ("芒果",), ("菠萝",), ("荞麦",),
+)
+
+
+def _guide_exclusions(question):
+    if not _GUIDE_DIET.search(question):
+        return set()
+    # Only explicit preference/allergy clauses are negatives. A destination
+    # next to an allergen is not itself a negative keyword.
+    clauses = re.findall(r"(?:对|忌口|不能吃|不想吃|不吃|不要吃|避开|过敏原是?)"
+                         r"([^。；;，,！？!?\n]{1,16})|([^。；;，,！？!?\n]{1,14})过敏", question)
+    negative = " ".join(left or right for left, right in clauses)
+    excluded = {word for family in _GUIDE_FOODS if any(tag in negative for tag in family) for word in family}
+    if re.search("不辣|少辣", question):
+        excluded.add("辣")
+    if re.search("素食|吃素|全素|纯素|不吃肉|不吃荤", question):
+        excluded.update(("肉", "肥肠", "鱼", "虾", "蟹", "鸡", "鸭", "鹅", "猪", "牛骨", "螺",
+                         "火腿", "海参", "蚝", "羊排", "高汤", "骨汤", "明胶"))
+    if re.search("全素|纯素", question):
+        excluded.update(("蛋", "奶", "乳", "蜂蜜"))
+    if "清真" in question:
+        excluded.update(("猪", "肥肠", "火腿", "酒"))
+    return excluded
+
+
 def _guide_records(question, history, dishes):
     previous = next((h["content"] for h in reversed(history) if h["role"] == "user"), "")
     follow = bool(previous and _GUIDE_FOLLOW.search(question))
@@ -1368,6 +1401,8 @@ def _guide_records(question, history, dishes):
     terms = _guide_pairs(_GUIDE_FILLER.sub(" ", query))
     route = bool(_GUIDE_ROUTE.search(question) or
                  (follow and _GUIDE_ROUTE.search(previous) and not re.search("怎么做|工序|做法|级别|哪年|用料|原料|传承人", question)))
+    excluded = _guide_exclusions(question)
+    recommending = route or bool(re.search("推荐|替代|哪里|安排|能吃什么|可以吃什么", question))
     scores = []
     for dish, aliases in places:
         name, province = dish["name"].lower(), dish["province"]
@@ -1381,6 +1416,10 @@ def _guide_records(question, history, dishes):
                          *archive.get("steps", []), *(p.get("name", "") for p in archive.get("people", [])),
                          registry.get("applicant", ""), registry.get("protectionUnit", "")]).lower()
         exact = name in query
+        if route and dish.get("category") == "传统工艺" and not exact:
+            continue  # e.g. fishing-rod craft is a cultural archive, not a dish to taste.
+        if (not exact or recommending) and any(food in head or food in full for food in excluded):
+            continue
         head_hits = sum(t in head for t in terms)
         body_hits = sum(t in full for t in terms)
         if not (place or exact or head_hits or body_hits >= 2):
@@ -1442,6 +1481,10 @@ def _guide_excerpt(dish, n):
 
 
 def _guide_local(question, records, route, reason):
+    dietary = bool(_GUIDE_DIET.search(question))
+    diet_note = "档案不含完整配料和交叉接触信息，不能用来判断是否适合你的饮食要求；请事先向店家核实。" if dietary else ""
+    if not records and dietary:
+        return "暂时没有能按这些饮食条件推荐的公开档案。" + diet_note
     if not records:
         return "我还没在公开档案里找到能对上这个问题的项目。" + _GUIDE_SUGGEST
     if route:
@@ -1452,9 +1495,9 @@ def _guide_local(question, records, route, reason):
         tips = [f"{province} · {city}：{'、'.join(names)}" for (province, city), names in stops.items()]
         one_day = re.search(r"一天|一日|1\s*[天日]", question)
         how = ("如果只玩一天，建议以" + next(iter(stops))[1] + "为主，其余作为备选。") if one_day else "短途可优先选同一地点的项目。"
-        diet = "如有忌口或过敏，档案不能代替向店家核实完整配料。" if re.search("过敏|忌口|不吃|清真|素食|不辣", question) else ""
-        return reason + "按档案所在地，可从这些地方风味中选一条线：\n" + "\n".join(tips) + (
-            "\n" + how + "档案所在地不是具体门店；交通、营业和开放情况请在出发前确认。" + diet)
+        intro = "以下仅是文化参观线索，不是可放心食用的菜单：" if dietary else "按档案所在地，可从这些地方风味中选一条线："
+        return reason + intro + "\n" + "\n".join(tips) + (
+            "\n" + how + "档案所在地不是具体门店；交通、营业和开放情况请在出发前确认。" + diet_note)
     aspects = (("用料|食材|配料|原料|过敏|素食", "用料"), ("做法|制作|工序|怎么做|步骤", "工序"),
                ("传承人|代表人物", "传承人"), ("历史|风俗|文化|来历", "风俗"),
                ("几级|级别|认定|名录", "级别"), ("批次|哪年", "批次"), ("保护单位", "保护单位"))
@@ -1466,8 +1509,7 @@ def _guide_local(question, records, route, reason):
         else:
             note = (r.get("简介") or r.get("技艺") or r.get("项目名称") or "")[:155]
         lines.append(f'{r["名称"]}[{r["编号"]}]（{r["省区"]}·{r["地点"]}，{r["级别"]}）：{note}')
-    caution = "\n档案用料不等于完整配方，也不能保证不含过敏原。" if re.search("过敏|忌口", question) else ""
-    return reason + "\n".join(lines) + caution
+    return reason + "\n".join(lines) + ("\n" + diet_note if dietary else "")
 
 
 _GUIDE_SYSTEM = """你是「寻味非遗」的美食向导小龙女，用自然、清楚的中文回答当前问题。
@@ -1475,7 +1517,8 @@ _GUIDE_SYSTEM = """你是「寻味非遗」的美食向导小龙女，用自然�
 历史用于理解追问，不是事实来源。每项档案事实旁用 [编号] 标出本次档案。没记载的坦白说不知道，不编填。
 区分名录、关联示例、报道、投稿与待核实；不能把相关菜认定为独立名录项目。
 规划行程时按用户目的地、天数和口味给可选顺序，并解释取舍。地点只是档案归属，不是开放场馆或门店。
-不猜实时车次、距离、价格、门票或营业信息；不要保证食物不含过敏原。用户条件不够可问一个具体问题。
+不猜实时车次、距离、价格、门票或营业信息。尊重用户的忌口，不推荐与已知用料冲突的项目；过敏时仅给文化线索，
+不能把档案没写某种配料当作没有过敏原；建议向店家核实。用户条件不够可问一个具体问题。
 不要索要联系方式/密钥。无浏览、预订、执行或修改资料的能力；不生成外部链接。用简短纯文本。"""
 
 _GUIDE_DNS_SLOTS = BoundedSemaphore(3)
@@ -1580,6 +1623,22 @@ def _guide_provider(settings, question, history, records):
 
 
 def heritage_answer(question, history, dishes, settings, database):
+    # Archives describe traditions, not all ingredients or cross-contact in a
+    # particular serving. For allergy questions don't rank dishes as safe or
+    # hand that judgment to the model.
+    context = " ".join([question, *(h["content"] for h in history if h["role"] == "user")])
+    if re.search(r"过敏|过敏原|过敏体质|不耐受|allerg|intoleran", context, re.I):
+        named = ([] if _GUIDE_ROUTE.search(question) else
+                 [d for d in dishes.values() if len(d.get("name", "")) > 1 and d["name"] in question][:3])
+        rows, sources = [], []
+        for n, d in enumerate(named, 1):
+            row = _guide_excerpt(d, n)
+            rows.append(f'{row["名称"]}[{n}]：档案用料：{row.get("用料") or "未完整记载"}。')
+            sources.append({"id": d["id"], "name": row["名称"], "province": row["省区"],
+                            "city": row["地点"], "level": row["级别"], "verification": row["依据"]})
+        note = ("涉及食物过敏或不耐受，非遗档案不是完整配料表，我不能据此推荐可以安全食用的菜。"
+                "请直接向商家核对完整配料、调味料和共用器具造成的交叉接触；不能确认时不要尝试。")
+        return {"mode": "archive", "sources": sources, "answer": note + ("\n" + "\n".join(rows) if rows else "")}
     matches, route = _guide_records(question, history, dishes)
     excerpts = [_guide_excerpt(d, i + 1) for i, d in enumerate(matches)]
     sources = [{"id": d["id"], "name": r["名称"], "province": r["省区"], "city": r["地点"],

@@ -41,6 +41,19 @@ class ArchiveGuide(unittest.TestCase):
         self.assertEqual(guide._guide_records("第二个怎么做", history, FAKE_DB), ([TEA], False))
         self.assertEqual(guide._guide_records("那海宁呢？", history, FAKE_DB)[0], [BUN])
 
+    def test_dietary_route_does_not_promote_known_conflicts_or_guarantee_safety(self):
+        nut = dish("nut", "桃花酥", "杭州市", ingredients=["花生油", "面粉"])
+        pork = dish("pork", "老街肥肠粉", "杭州市", ingredients=[])
+        menus = {d["id"]: d for d in (nut, pork, TEA)}
+        answer = guide.heritage_answer("我只吃素，在杭州怎么安排一天行程？", [], menus, dict(CONFIG, enabled=False), None)
+        self.assertNotIn("pork", [s["id"] for s in answer["sources"]])
+        self.assertIn("tea", [s["id"] for s in answer["sources"]])
+        self.assertIn("交叉接触", answer["answer"])
+        self.assertIn("文化参观线索", answer["answer"])
+        direct = guide.heritage_answer("桃花酥用料有哪些？我对花生过敏。", [], menus, CONFIG, None)
+        self.assertIn("花生油", direct["answer"])
+        self.assertIn("交叉接触", direct["answer"])
+
     def test_shapes_limits_and_privacy(self):
         for body in ({}, {"message": " "}, {"message": "a" * 1001},
                      {"message": "q", "history": [{}]}, {"message": "q", "history": ["x"] * 7},
@@ -68,6 +81,20 @@ class ArchiveGuide(unittest.TestCase):
             self.assertNotIn("县级", result["answer"])
             self.assertIn("相关示例", guide._guide_excerpt({**TEA, "related": True}, 1)["级别"])
             self.assertIn("正式名录", guide._guide_excerpt({**TEA, "verified": "报道"}, 1)["级别"])
+
+    def test_allergy_never_sent_to_model_or_used_to_recommend_food(self):
+        provider = Mock(side_effect=AssertionError("allergy is archive-only"))
+        with patch.object(guide, "_guide_provider", provider):
+            route = guide.heritage_answer("花生过敏，安排杭州一日游路线", [], FAKE_DB, CONFIG, None)
+            self.assertEqual(route["mode"], "archive")
+            self.assertEqual(route["sources"], [])
+            self.assertIn("共用器具", route["answer"])
+            history = [{"role": "user", "content": "我有食物过敏"}]
+            facts = guide.heritage_answer("山泉茶糕用什么料？", history, FAKE_DB, CONFIG, None)
+            self.assertEqual([s["id"] for s in facts["sources"]], ["tea"])
+            self.assertIn("茶叶、糯米", facts["answer"])
+            self.assertIn("不能据此推荐", facts["answer"])
+        provider.assert_not_called()
 
     def test_daily_rollover_and_source_limit(self):
         with sqlite3.connect(":memory:") as db:
