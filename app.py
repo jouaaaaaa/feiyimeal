@@ -278,6 +278,11 @@ def commentary(player, attempt):
         AI_SLOTS.release()
 
 
+# Narrow allowlist for the home cinema so native Safari media can request bytes
+# without opening a general-purpose video or file serving route.
+HOME_VIDEOS = frozenset({"/assets/home-cinema-wide.mp4", "/assets/home-cinema-tall.mp4"})
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "Xunwei"
 
@@ -285,7 +290,7 @@ class Handler(BaseHTTPRequestHandler):
         if str(code).startswith("5"):
             self.log_message("HTTP %s %s", self.command, code)
 
-    def respond(self, status, data, content_type, cache="no-store", cookie=None, *, compress_public=False):
+    def respond(self, status, data, content_type, cache="no-store", cookie=None, *, compress_public=False, response_headers=()):
         compressed = compress_public and accepts_gzip(self.headers.get("Accept-Encoding", ""))
         if compressed:
             data = gzip_public_bytes(data)
@@ -294,6 +299,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Vary", "Accept-Encoding")
         if compressed:
             self.send_header("Content-Encoding", "gzip")
+        for name, value in response_headers:
+            self.send_header(name, value)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", cache)
@@ -310,6 +317,27 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(data)
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
                 pass
+
+    def home_video(self, path):
+        data = path.read_bytes()
+        total = len(data)
+        headers = [("Accept-Ranges", "bytes")]
+        cache = "public, max-age=3600"
+        requested = self.headers.get("Range", "")
+        match = re.fullmatch(r"bytes=([0-9]{0,12})-([0-9]{0,12})", requested.strip())
+        if self.command == "GET" and match and any(match.groups()) and not self.headers.get("If-Range"):
+            left, right = match.groups()
+            if left:
+                start = int(left)
+                end = min(int(right), total - 1) if right else total - 1
+            else:
+                start, end = max(0, total - int(right)), total - 1
+            if 0 <= start <= end < total:
+                headers.append(("Content-Range", f"bytes {start}-{end}/{total}"))
+                return self.respond(206, data[start:end + 1], "video/mp4", cache, response_headers=headers)
+            headers.append(("Content-Range", f"bytes */{total}"))
+            return self.respond(416, b"", "video/mp4", response_headers=headers)
+        return self.respond(200, data, "video/mp4", cache, response_headers=headers)
 
     def json_response(self, value, status=200, cookie=None, *, compress_public=False):
         self.respond(status, json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
@@ -675,7 +703,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(result)
         if route == "/":
             path = WEB / "index.html"
-        elif route in ("/assets/OFL-noto.txt", "/assets/logo.svg") or re.fullmatch(
+        elif route in HOME_VIDEOS or route in ("/assets/OFL-noto.txt", "/assets/logo.svg") or re.fullmatch(
             r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route
         ) or re.fullmatch(r"/assets/kitchen-2d/(?:(?:tools|ingredients)-[1-3]|dishes-[1-5])\.webp", route):
             path = WEB / route.lstrip("/")
@@ -683,6 +711,8 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestError(404, "页面不存在")
         if not path.is_file() or not path.resolve().is_relative_to(WEB):
             raise RequestError(404, "文件不存在")
+        if route in HOME_VIDEOS:
+            return self.home_video(path)
         content_type = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
         self.respond(200, path.read_bytes(), content_type, "no-cache" if path.suffix in (".html", ".css", ".js")
                      else "public, max-age=3600",

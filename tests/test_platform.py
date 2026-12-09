@@ -143,6 +143,30 @@ class Api(unittest.TestCase):
         return {"attempt": str(uuid4()), "dish": "luosifen", "version": 1,
                 "answers": perfect(app.RECIPES["luosifen"])}
 
+    def test_home_video_serves_only_public_assets_with_single_byte_ranges(self):
+        path = self.base + "/assets/home-cinema-tall.mp4"
+        with urlopen(Request(path, method="HEAD", headers={"Range": "bytes=0-1"})) as reply:
+            self.assertEqual(reply.status, 200)
+            total = int(reply.headers["Content-Length"])
+            self.assertGreater(total, 2)
+            self.assertEqual(reply.headers["Accept-Ranges"], "bytes")
+            self.assertEqual(reply.read(), b"")
+        with urlopen(Request(path, headers={"Range": "bytes=0-7"})) as reply:
+            self.assertEqual(reply.status, 206)
+            self.assertEqual(reply.headers["Content-Range"], f"bytes 0-7/{total}")
+            self.assertEqual(reply.headers["Content-Type"], "video/mp4")
+            self.assertEqual(reply.read()[4:], b"ftyp")
+        with urlopen(Request(path, headers={"Range": "bytes=-6"})) as reply:
+            self.assertEqual(reply.status, 206)
+            self.assertEqual(reply.headers["Content-Range"], f"bytes {total-6}-{total-1}/{total}")
+            self.assertEqual(len(reply.read()), 6)
+        with self.assertRaises(HTTPError) as error:
+            urlopen(Request(path, headers={"Range": f"bytes={total}-"}))
+        with error.exception as reply:
+            self.assertEqual(reply.code, 416)
+            self.assertEqual(reply.headers["Content-Range"], f"bytes */{total}")
+        self.status(404, "/assets/not-a-home-video.mp4")
+
     def test_public_catalog_and_map_negotiate_gzip_without_changing_content(self):
         for path in ("/api/catalog", "/assets/china-administrative.json", "/assets/echarts-map.js"):
             with self.subTest(path=path):

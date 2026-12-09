@@ -1,0 +1,56 @@
+.xwc-hero{--white:#fff8ef;--soft:#eee1d5;--gutter:clamp(1.25rem,5vw,5.25rem);color:var(--white);font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+.xwc-hero a:focus-visible,.xwc-hero button:focus-visible{outline:2px solid #ffdfac;outline-offset:5px}
+.xwc-hero{isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100vh - 4.15rem);min-height:calc(100svh - 4.15rem);padding:clamp(.95rem,3vh,1.7rem) var(--gutter) clamp(2rem,6vh,4.65rem)}
+.xwc-media,.xwc-media picture,.xwc-media img,.xwc-media video{position:absolute;inset:0;width:100%;height:100%}
+.xwc-media{z-index:-1;overflow:hidden;background:#271c15}
+.xwc-media img,.xwc-media video{display:block;object-fit:cover;object-position:54% 50%}
+.xwc-media video{opacity:0;pointer-events:none}
+.xwc-media[data-playing] video{opacity:1}
+.xwc-glass{background:rgba(21,15,11,.43);border:1px solid rgba(255,244,229,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 0 #fff1 inset}
+.xwc-hero-bottom{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.55fr);align-items:end;gap:1.8rem;margin-top:4rem}
+.xwc-intro{max-width:38rem}
+.xwc-label{font-size:.82rem;font-weight:600;letter-spacing:.18em;color:#ffe0b9;margin:0 0 1.1rem;display:flex;align-items:center;gap:.6rem}
+.xwc-label::before{content:"";width:1.5rem;height:1px;background:currentColor;flex:none}
+#new-hero-title{font-size:clamp(3.4rem,6.25vw,6.55rem);line-height:1.07;letter-spacing:-.062em;margin:0;font-weight:610;text-shadow:0 1px 16px #170d084d}
+#new-hero-title span{display:block}
+.xwc-description{font-size:clamp(1rem,1.43vw,1.28rem);color:var(--soft);line-height:1.65;margin:1.12rem 0 1.48rem;max-width:22em;text-shadow:0 1px 6px #190f0a}
+.xwc-actions{display:flex;flex-wrap:wrap;gap:.65rem}
+.xwc-hero .xwc-actions a{min-height:47px;display:inline-flex;align-items:center;justify-content:center;padding:.64rem 1.13rem;border-radius:8px;font-weight:600;font-size:.96rem}
+.xwc-primary{background:#fff8ee;color:#261b15}
+.xwc-secondary:hover{background:#fff4e7;color:#24180f}
+.xwc-caption-area{justify-self:end;display:flex;align-items:end;gap:.55rem;min-width:0}
+.xwc-caption{display:grid;gap:.28rem;min-width:11rem;padding:.75rem 1rem;border-radius:12px}
+.xwc-caption:hover{background:#20160ec9}
+.xwc-caption-eyebrow{font-size:.75rem;color:#eee0d0;letter-spacing:.10em}
+.xwc-caption strong{font-size:1.15rem;font-weight:550}
+.xwc-pause{display:grid;place-items:center;color:inherit;cursor:pointer;border-radius:10px;width:44px;height:44px}
+.xwc-pause .stop,.xwc-pause[data-playing] .play{display:none}
+.xwc-pause[data-playing] .stop{display:block}
+@media(max-width:760px){
+ .xwc-hero-bottom{display:flex;flex-direction:column;align-items:flex-start;gap:1.25rem}
+ .xwc-caption-area{width:100%;justify-content:space-between;align-items:center}
+ .xwc-caption{padding:.43rem .7rem;min-width:unset;display:flex;gap:.52rem;align-items:center;flex-wrap:wrap}
+ .xwc-caption strong{font-size:.86rem}
+ .xwc-caption-eyebrow{font-size:.68rem;letter-spacing:.06em}
+ #new-hero-title{font-size:clamp(2.65rem,10.8vw,4.6rem)}
+ .xwc-hero{padding-bottom:max(5.15rem,calc(var(--mobile-nav-clearance,4rem) + .85rem))}
+ .xwc-description{margin:.72rem 0 1rem}
+ .xwc-label{margin-bottom:.7rem}
+}
+@media(max-aspect-ratio: 1/1){ .xwc-media img,.xwc-media video{object-position:center 37%} }
+@media(max-height:600px) and (min-width:761px){.xwc-hero{padding-bottom:1.55rem}.xwc-hero-bottom{margin-top:1.85rem}#new-hero-title{font-size:clamp(2.5rem,5vw,4.2rem)}}
+@media(prefers-reduced-transparency:reduce){.xwc-glass{background:#271c15;backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-reduced-motion:no-preference){
+  .xwc-intro #new-hero-title span{animation:arrive .48s cubic-bezier(.2,.7,.3,1) both}
+  .xwc-intro #new-hero-title span+span{animation-delay:.1s}
+  .xwc-intro .xwc-description,.xwc-intro .xwc-actions{animation:arrive .42s .16s ease-out both}
+  @keyframes arrive{from{opacity:.74;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+}
+
+.xwc-hero .xwc-actions a,.xwc-hero .xwc-caption{text-decoration:none}
+.xwc-hero .xwc-primary{color:#261b15}
+.xwc-hero .xwc-secondary,.xwc-hero .xwc-caption{color:var(--white)}
+.xwc-hero .xwc-secondary:hover{color:#24180f}
+.xwc-hero .xwc-label{margin-top:0}
+.xwc-hero .xwc-description{max-width:26em}

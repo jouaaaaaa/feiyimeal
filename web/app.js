@@ -1,3 +1,4 @@
+import { cinemaMarkup, mountCinema } from "./home-cinema.js";
 import { analytics } from "./analytics.js";
 import { animateEntrance, animateFeedback, api, esc, setAccount, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
@@ -294,23 +295,6 @@ function mapDescription(item) {
   </article>`;
 }
 
-// These four motifs form one still-life from the site's existing illustration sheet.
-// Tiles share one request; the large regional feature below is loaded separately.
-const homeMotifs = [
-  ["guilin", "米粉", "noodles", "01"], ["longjing", "茶", "tea", "02"],
-  ["xiaolong", "小笼", "steamer", "03"], ["mooncake", "月饼", "mooncake", "04"],
-];
-
-function motifTile([id, subject, theme, number]) {
-  const item = byId.get(id);
-  const tag = item ? "a" : "div";
-  return `<${tag} class="edition-tile edition-${theme}" ${item ? `href="#dish/${esc(item.id)}" aria-label="阅读${esc(item.name)}档案"` : ""}>
-    <span class="edition-figure" aria-hidden="true"></span>
-    <span class="edition-tile-no" aria-hidden="true">${number} / 04</span>
-    <span class="edition-caption">${esc(item?.name || subject)}${item ? icon("arrowUpRight", {size: 14}) : ""}</span>
-  </${tag}>`;
-}
-
 // Archive text, publication status and source links follow the same public snapshot
 // as the atlas. The three lightweight images are single-cell crops of dishes.webp.
 function homeStudies() {
@@ -456,16 +440,7 @@ function landing() {
   const dish = byId.get("luosifen");
   const provinces = new Set(catalog.dishes.map(item => item.province)).size;
   return `<div class="xw-edition" id="landing-region">
-    <section class="edition-mosaic" aria-labelledby="hero-title">
-      <div class="edition-cover">
-        <p class="edition-overline"><i aria-hidden="true"></i>寻味非遗 · 中国饮食档案</p>
-        <h1 id="hero-title">从一味，<br>识一方。</h1>
-        <p class="edition-deck">循一张地图，遇见各地的风味与手艺。</p>
-        <div class="edition-actions"><a href="#map" class="edition-pill">探索美食地图</a>
-          <a class="edition-more" href="#atlas">浏览图谱 ${icon("chevronRight", {size: 14})}</a></div>
-      </div>
-      ${homeMotifs.map(motifTile).join("")}
-    </section>
+    ${cinemaMarkup(Boolean(dish))}
     ${dish ? `<section class="edition-story" aria-labelledby="edition-feature-title">
       <div class="edition-story-copy" data-home-reveal>
         <p class="edition-overline"><i aria-hidden="true"></i>风味特写 · ${esc(dish.province)} / ${esc(dish.city)}</p>
@@ -624,7 +599,9 @@ function mountHomeMotion(root) {
 
 function home() {
   main.innerHTML = landing();
-  dispose = mountHomeMotion(main);
+  const stopCinema = mountCinema(main);
+  const stopHomeMotion = mountHomeMotion(main);
+  dispose = () => { stopCinema(); stopHomeMotion?.(); };
 }
 
 function map(id) {
