@@ -1,12 +1,15 @@
 // The approved VEX-inspired first screen, using our own food artwork and
 // real internal routes. It owns only its own controls and media lifecycle.
+const tallQuery = "(max-aspect-ratio: 1/1)";
+const cinemaSrc = (portrait, format) => `/assets/home-cinema-${portrait ? "tall" : "wide"}-v2.${format}`;
+
 export function cinemaMarkup(hasFeaturedDish) {
   const caption = `<span class="xwc-caption-eyebrow">本期风味　广西柳州</span><strong>柳州螺蛳粉</strong>`;
   return `<section class="xwc-hero" aria-labelledby="new-hero-title">
     <div class="xwc-media" aria-hidden="true">
       <picture>
-        <source media="(max-aspect-ratio: 1/1)" srcset="/assets/home-cinema-tall.webp">
-        <img src="/assets/home-cinema-wide.webp" width="1440" height="810" fetchpriority="high" alt="">
+        <source media="${tallQuery}" srcset="${cinemaSrc(true, "webp")}">
+        <img src="${cinemaSrc(false, "webp")}" width="1440" height="810" fetchpriority="high" alt="">
       </picture>
       <video muted playsinline loop preload="none" disablepictureinpicture></video>
     </div>
@@ -38,7 +41,7 @@ export function mountCinema(root) {
   const video = media.querySelector("video"), poster = media.querySelector("img");
   const control = root.querySelector(".xwc-pause");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const tall = matchMedia("(max-aspect-ratio: 1/1)");
+  const tall = matchMedia(tallQuery);
   const abort = new AbortController(), options = { signal: abort.signal };
   const supportsObserver = "IntersectionObserver" in window;
   const auto = () => !still.matches && !navigator.connection?.saveData &&
@@ -59,7 +62,7 @@ export function mountCinema(root) {
       video.pause();
       return;
     }
-    const next = tall.matches ? "/assets/home-cinema-tall.mp4" : "/assets/home-cinema-wide.mp4";
+    const next = cinemaSrc(tall.matches, "mp4");
     if (source !== next) {
       media.removeAttribute("data-playing");
       video.src = source = next;
@@ -81,7 +84,12 @@ export function mountCinema(root) {
   }
 
   video.muted = true;
-  video.addEventListener("playing", () => media.setAttribute("data-playing", ""), options);
+  video.addEventListener("playing", () => {
+    // Ignore a stale playing event after rotation or an immediate route change.
+    if (requested && source === cinemaSrc(tall.matches, "mp4") && visible && !document.hidden) {
+      media.setAttribute("data-playing", "");
+    }
+  }, options);
   video.addEventListener("error", () => {
     source = undefined;
     requested = false;
@@ -92,7 +100,17 @@ export function mountCinema(root) {
   poster.addEventListener("error", () => update(), options);
   control.addEventListener("click", () => { requested = !requested; update(true); }, options);
   still.addEventListener?.("change", resetPreference, options);
-  tall.addEventListener?.("change", () => update(), options);
+  tall.addEventListener?.("change", () => {
+    // Even when paused, never leave a frozen widescreen movie over the new
+    // portrait poster (or vice versa). Drop the old decoder without fetching
+    // the other movie unless playback is currently requested.
+    pending++;
+    media.removeAttribute("data-playing");
+    video.pause();
+    if (video.hasAttribute("src")) { video.removeAttribute("src"); video.load(); }
+    source = undefined;
+    update();
+  }, options);
   document.addEventListener("visibilitychange", () => update(), options);
   const preference = new MutationObserver(resetPreference);
   preference.observe(document.documentElement, { attributes: true, attributeFilter: ["data-background-motion"] });

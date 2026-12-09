@@ -280,7 +280,11 @@ def commentary(player, attempt):
 
 # Narrow allowlist for the home cinema so native Safari media can request bytes
 # without opening a general-purpose video or file serving route.
-HOME_VIDEOS = frozenset({"/assets/home-cinema-wide.mp4", "/assets/home-cinema-tall.mp4"})
+# Keep the previous public revision readable by already-open pages during rollout.
+HOME_VIDEOS = frozenset({
+    "/assets/home-cinema-wide-v2.mp4", "/assets/home-cinema-tall-v2.mp4",
+    "/assets/home-cinema-wide.mp4", "/assets/home-cinema-tall.mp4",
+})
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -703,7 +707,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(result)
         if route == "/":
             path = WEB / "index.html"
-        elif route in HOME_VIDEOS or route in ("/assets/OFL-noto.txt", "/assets/logo.svg") or re.fullmatch(
+        elif route in HOME_VIDEOS or route in (
+            "/assets/OFL-noto.txt", "/assets/logo.svg", "/assets/home-detail-longjing.gif", "/assets/home-detail-duck.gif",
+        ) or re.fullmatch(
             r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route
         ) or re.fullmatch(r"/assets/kitchen-2d/(?:(?:tools|ingredients)-[1-3]|dishes-[1-5])\.webp", route):
             path = WEB / route.lstrip("/")

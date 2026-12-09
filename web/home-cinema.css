@@ -3,8 +3,11 @@
 .xwc-hero a:focus-visible,.xwc-hero button:focus-visible{outline:2px solid #ffdfac;outline-offset:5px}
 .xwc-hero{isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100vh - 4.15rem);min-height:calc(100svh - 4.15rem);padding:clamp(.95rem,3vh,1.7rem) var(--gutter) clamp(2rem,6vh,4.65rem)}
 .xwc-media,.xwc-media picture,.xwc-media img,.xwc-media video{position:absolute;inset:0;width:100%;height:100%}
-.xwc-media{z-index:-1;overflow:hidden;background:#271c15}
-.xwc-media img,.xwc-media video{display:block;object-fit:cover;object-position:54% 50%}
+.xwc-media{z-index:-1;overflow:hidden;background:#160e0a;container:cinema-frame / size}
+/* Posters and movies use the same frame and optical anchor. The landscape
+   master places the entire bowl on the right, the portrait master above the
+   copy. No non-uniform image scaling, animated filters or texture warping. */
+.xwc-media img,.xwc-media video{display:block;object-fit:cover;object-position:86% 54%}
 .xwc-media video{opacity:0;pointer-events:none}
 .xwc-media[data-playing] video{opacity:1}
 .xwc-glass{background:rgba(21,15,11,.43);border:1px solid rgba(255,244,229,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 0 #fff1 inset}
@@ -38,7 +41,18 @@
  .xwc-description{margin:.72rem 0 1rem}
  .xwc-label{margin-bottom:.7rem}
 }
-@media(max-aspect-ratio: 1/1){ .xwc-media img,.xwc-media video{object-position:center 37%} }
+@media(max-aspect-ratio: 1/1){
+ .xwc-media img,.xwc-media video{object-position:43% 22%}
+}
+/* At extremes, limit the cropped frame instead of enlarging the food until
+   its rim spills out of view; the remainder is deliberate dark copy space.
+   Container sizing tracks the actual hero, including the nav and stacked UI. */
+@container cinema-frame (min-aspect-ratio: 13/5){
+ .xwc-media img,.xwc-media video{inset-inline-start:auto;inset-inline-end:0;width:260cqh}
+}
+@container cinema-frame (max-aspect-ratio: 51/100){
+ .xwc-media img,.xwc-media video{height:196cqw;inset-block-end:auto}
+}
 @media(max-height:600px) and (min-width:761px){.xwc-hero{padding-bottom:1.55rem}.xwc-hero-bottom{margin-top:1.85rem}#new-hero-title{font-size:clamp(2.5rem,5vw,4.2rem)}}
 @media(prefers-reduced-transparency:reduce){.xwc-glass{background:#271c15;backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-motion:no-preference){
@@ -54,3 +68,13 @@
 .xwc-hero .xwc-secondary:hover{color:#24180f}
 .xwc-hero .xwc-label{margin-top:0}
 .xwc-hero .xwc-description{max-width:26em}
+
+/* Keep the original floating guide without letting it cover playback or links. */
+@media(min-width: 761px) {
+  .xwc-caption-area { margin-inline-end: clamp(9rem,14vw,13rem); }
+}
+@media(max-width: 760px) {
+  .xwc-caption-area { width: auto; justify-content: flex-start; }
+  .xwc-hero .xwc-actions a { padding-inline: .72rem; font-size: .9rem; }
+  .xwc-hero .xwc-description { max-width: 16em; }
+}

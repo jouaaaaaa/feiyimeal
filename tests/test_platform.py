@@ -144,7 +144,12 @@ class Api(unittest.TestCase):
                 "answers": perfect(app.RECIPES["luosifen"])}
 
     def test_home_video_serves_only_public_assets_with_single_byte_ranges(self):
-        path = self.base + "/assets/home-cinema-tall.mp4"
+        for orientation in ("wide", "tall"):
+            video = self.base + f"/assets/home-cinema-{orientation}-v2.mp4"
+            with urlopen(Request(video, headers={"Range": "bytes=0-7"})) as response:
+                self.assertEqual(response.status, 206)
+                self.assertEqual(response.read()[4:], b"ftyp")
+        path = self.base + "/assets/home-cinema-tall-v2.mp4"
         with urlopen(Request(path, method="HEAD", headers={"Range": "bytes=0-1"})) as reply:
             self.assertEqual(reply.status, 200)
             total = int(reply.headers["Content-Length"])

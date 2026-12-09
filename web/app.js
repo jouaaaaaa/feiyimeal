@@ -1,3 +1,4 @@
+import { homeDetailsMarkup, mountHomeDetails } from "./home-details.js";
 import { cinemaMarkup, mountCinema } from "./home-cinema.js";
 import { analytics } from "./analytics.js";
 import { animateEntrance, animateFeedback, api, esc, setAccount, store, stored, toast } from "./common.js";
@@ -449,11 +450,12 @@ function landing() {
         <div class="edition-actions"><a class="edition-pill" href="#dish/${esc(dish.id)}">阅读档案</a>
           <a class="edition-more" href="#map/${esc(dish.id)}">在地图中看 ${icon("chevronRight", {size: 14})}</a></div>
       </div>
-      <figure class="edition-story-photo"><img src="/assets/hero.webp" width="2172" height="724"
-        loading="lazy" decoding="async" alt="柳州螺蛳粉示意图，米粉上铺着酸笋、腐竹和花生">
+      <figure class="edition-story-photo"><img src="/assets/home-detail-luosifen.webp" width="720" height="480"
+        loading="lazy" decoding="async" alt="柳州螺蛳粉示意图，筷子挑起汤粉中的米粉">
         <figcaption><span>风味手记</span>柳州 · 米粉制作技艺</figcaption></figure>
     </section>` : ""}
     ${homeStudies()}
+    ${homeDetailsMarkup(byId)}
     ${homeExplore()}
     ${homePlay()}
     <div class="edition-directory">
@@ -601,7 +603,8 @@ function home() {
   main.innerHTML = landing();
   const stopCinema = mountCinema(main);
   const stopHomeMotion = mountHomeMotion(main);
-  dispose = () => { stopCinema(); stopHomeMotion?.(); };
+  const stopDetails = mountHomeDetails(main);
+  dispose = () => { stopCinema(); stopHomeMotion?.(); stopDetails(); };
 }
 
 function map(id) {
