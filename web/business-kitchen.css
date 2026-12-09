@@ -57,3 +57,10 @@
   .biz-kitchen[data-state="ready"] .biz-finished { animation: biz-plate .28s ease-out both; }
   @keyframes biz-plate { from { opacity: .55; transform: translateY(.4rem); } }
 }
+
+/* The two techniques replace the old single action; no extra screen or gesture. */
+.biz-techniques { display: flex; min-width: 0; flex-wrap: wrap; gap: .35rem; }
+.biz-shell .biz-technique { min-height: 44px; border-color: #a4754d; background: #fbedd5; color: #543523; }
+.biz-shell .biz-technique:hover:not(:disabled) { background: #efd2a5; }
+.biz-technique-clue { margin: .25rem 0 0; font-size: .8rem; color: #5c3a24; line-height: 1.4; }
+.biz-streak { color: #1f3720; background: #dcebc8; border-radius: .3rem; padding-inline: .35rem; }
