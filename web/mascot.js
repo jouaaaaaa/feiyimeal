@@ -158,7 +158,7 @@ import { analytics } from "./analytics.js";
     input.placeholder = "输入目的地、菜名或你的问题…";
     const send = button("xw-chat-send", "发送");
     send.type = "submit";
-    const note = node("p", "xw-chat-note", "启用 AI 时，提问会发送给站点配置的 AI 服务。请勿输入密码、联系方式等敏感信息。行程建议不含实时交通或营业信息。");
+    const note = node("p", "xw-chat-note", "启用 AI 时，提问会发送给配置的服务；路线等问题可能联网检索。请勿输入密码或联系方式。交通与营业以当地公告为准。");
     note.id = "xw-chat-notice";
     row.append(input, send);
     composer.append(row, note);
@@ -201,6 +201,28 @@ import { analytics } from "./analytics.js";
       if (list.childElementCount) turn.append(node("div", "xw-chat-sources-title", "查阅相关档案"), list);
     }
 
+    function addWebSources(turn, items) {
+      if (!Array.isArray(items)) return false;
+      const list = node("ul", "xw-chat-sources xw-chat-web-sources"), seen = new Set();
+      for (const [index, item] of items.slice(0, 8).entries()) {
+        if (typeof item?.url !== "string" || typeof item?.title !== "string" || !item.title.trim()) continue;
+        let url;
+        try { url = new URL(item.url); } catch { continue; }
+        if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || seen.has(url.href)) continue;
+        seen.add(url.href);
+        const li = node("li", "");
+        const link = node("a", "", `网${index + 1} · ${item.title.slice(0, 170)}`);
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        li.append(link, node("small", "", url.hostname));
+        list.append(li);
+      }
+      if (!list.childElementCount) return false;
+      turn.append(node("div", "xw-chat-sources-title", "联网来源"), list);
+      return true;
+    }
+
     async function ask(message, retry = false) {
       if (pending || !message) return;
       if (lastRetry) { lastRetry.remove(); lastRetry = null; }
@@ -234,6 +256,10 @@ import { analytics } from "./analytics.js";
         const turn = addTurn("assistant", data.answer);
         if (data.mode === "archive") turn.querySelector(".xw-chat-by").textContent = "小龙女 · 仅检索站内档案";
         addSources(turn, data.sources);
+        if (addWebSources(turn, data.webSources)) {
+          turn.querySelector(".xw-chat-by").textContent = Array.isArray(data.sources) && data.sources.length
+            ? "小龙女 · 站内档案与联网来源" : "小龙女 · 联网来源";
+        }
         latest = turn;
         history = [...history, {role: "user", content: message},
           {role: "assistant", content: Array.from(data.answer).slice(0, 1600).join("")}].slice(-6);

@@ -1,0 +1,60 @@
+"""Service-level integration of current catalog, DeepSeek selection and fallbacks (no network)."""
+from contextlib import contextmanager
+import sqlite3
+import unittest
+from unittest.mock import patch
+
+import app
+import community as guide
+
+REQUEST = "我想从柳州出发，在广西用两天尝几种非遗美食。可以按天规划路线，并列出对应档案吗？"
+MODEL = {"enabled": True, "endpoint": "https://api.deepseek.com/chat/completions",
+         "model": "deepseek-flash", "apiKey": "dummy-tests-only", "dailyLimit": 8, "webEnabled": True}
+WEB = {"title": "机构的公开公告", "url": "https://example.com/public-notice"}
+
+
+class HybridGuide(unittest.TestCase):
+    @contextmanager
+    def budget(self):
+        with sqlite3.connect(":memory:") as db:
+            db.executescript(guide.SCHEMA)
+            yield db
+
+    def test_original_route_keeps_deepseek_and_distinct_provenance(self):
+        def provider(settings, question, history, records):
+            self.assertTrue(settings["webEnabled"])
+            self.assertEqual(question, REQUEST)
+            self.assertEqual(settings["catalogContext"]["scopeLabel"], "广西")
+            self.assertGreater(settings["catalogContext"]["scopeTotal"], 200)
+            self.assertEqual(len(settings["catalogContext"]["days"]), 2)
+            self.assertGreater(len(records), 2)
+            return {"answer": "第1天参考[1]。第2天参考[3]；出发前可先查公开公告〔网1〕。",
+                    "webSources": [WEB]}
+        with patch.object(guide, "_guide_provider", side_effect=provider) as call:
+            result = guide.heritage_answer(REQUEST, [], app.BY_ID, MODEL, self.budget)
+            call.assert_called_once()
+        self.assertEqual(result["mode"], "ai")
+        self.assertEqual(result["webSources"], [WEB])
+        self.assertIn("不是完整名录", result["answer"])
+        self.assertTrue(all(row["province"] == "广西" for row in result["sources"]))
+
+    def test_no_verified_web_results_uses_public_archive_fallback(self):
+        with patch.object(guide, "_guide_provider", return_value={"answer": "不应直接可信的回答[1]", "webSources": []}):
+            result = guide.heritage_answer(REQUEST, [], app.BY_ID, MODEL, self.budget)
+        self.assertEqual(result["mode"], "archive")
+        self.assertNotIn("webSources", result)
+        self.assertIn("未取得可核对", result["answer"])
+        self.assertNotIn("不应直接可信", result["answer"])
+
+    def test_archive_question_and_unsupported_models_do_not_use_search(self):
+        calls = []
+        def provider(settings, question, history, records):
+            calls.append(settings["webEnabled"])
+            return "根据站内档案，[1]记载了相关饮食技艺。"
+        with patch.object(guide, "_guide_provider", side_effect=provider):
+            local = guide.heritage_answer("柳州螺蛳粉怎么制作？", [], app.BY_ID, MODEL, self.budget)
+            unsupported = guide.heritage_answer(REQUEST, [], app.BY_ID, {**MODEL, "model": "deepseek-chat"}, self.budget)
+        self.assertEqual(calls, [False, False])
+        self.assertEqual(local["mode"], "ai")
+        self.assertEqual(unsupported["mode"], "ai")
+        self.assertNotIn("webSources", unsupported)

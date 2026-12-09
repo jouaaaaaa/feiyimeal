@@ -135,6 +135,7 @@ def initialize():
                          community.CARD_SCHEMA + community.KITCHEN_SCHEMA + community.GUESS_SCHEMA +
                          community.ANALYTICS_SCHEMA)
         db.execute("BEGIN IMMEDIATE")
+        admin_catalog.migrate_assistant_settings(db)
         community.maintain_analytics(db)
         community.migrate_accounts(db)
         community.migrate_kitchen_sales(db)

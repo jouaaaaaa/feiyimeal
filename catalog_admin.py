@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+import community
 from community import PAGE_SIZE, RequestError, now_text
 
 
@@ -19,7 +20,8 @@ CREATE TABLE IF NOT EXISTS catalog_entries (
 );
 CREATE TABLE IF NOT EXISTS mascot_assistant_settings (
     id INTEGER PRIMARY KEY CHECK(id = 1), enabled INTEGER NOT NULL CHECK(enabled IN (0, 1)),
-    endpoint TEXT NOT NULL, model TEXT NOT NULL, api_key TEXT NOT NULL, daily_limit INTEGER NOT NULL
+    endpoint TEXT NOT NULL, model TEXT NOT NULL, api_key TEXT NOT NULL, daily_limit INTEGER NOT NULL,
+    web_enabled INTEGER NOT NULL DEFAULT 0 CHECK(web_enabled IN (0, 1))
 );
 """
 ENTRY_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -30,16 +32,25 @@ TOOLS = set("""basket board bowl breadoven breadstamp claypot closedoven copperp
 ACTIONS = set("put cut mix pour simmer boil press bake flip wrap knead dry filter brush roll steam fry grind pound shake pull".split())
 
 
+def migrate_assistant_settings(db):
+    # Called under BEGIN IMMEDIATE. Keep every prior key, model and explicit budget, even the old default of 80.
+    if "web_enabled" not in {row[1] for row in db.execute("PRAGMA table_info(mascot_assistant_settings)")}:
+        db.execute("ALTER TABLE mascot_assistant_settings ADD COLUMN "
+                   "web_enabled INTEGER NOT NULL DEFAULT 0 CHECK(web_enabled IN (0, 1))")
+
+
 def assistant_settings(db, *, include_key=False):
     """Read the mascot provider only; the separate cooking-score provider is unaffected."""
-    row = db.execute("SELECT enabled, endpoint, model, api_key, daily_limit "
+    row = db.execute("SELECT enabled, endpoint, model, api_key, daily_limit, web_enabled "
                      "FROM mascot_assistant_settings WHERE id=1").fetchone()
-    enabled, endpoint, model, key, limit = row or (0, "", "", "", 80)
-    settings = {"enabled": bool(enabled), "endpoint": endpoint, "model": model, "dailyLimit": limit}
+    enabled, endpoint, model, key, limit, web = row or (0, "", "", "", 500, 0)
+    settings = {"enabled": bool(enabled), "endpoint": endpoint, "model": model,
+                "dailyLimit": limit, "webEnabled": bool(web)}
     if include_key:
         settings["apiKey"] = key
     else:
         settings["hasApiKey"] = bool(key)
+        settings["dailyUsed"] = community.guide_daily_usage(db)
     return settings
 
 
@@ -82,11 +93,12 @@ def save_assistant_settings(db, data):
     enabled = data.get("enabled", old["enabled"])
     limit = data.get("dailyLimit", old["dailyLimit"])
     clear = data.get("clearApiKey", False)
+    web = data.get("webEnabled", old["webEnabled"] if enabled else False)
     endpoint = data.get("endpoint", old["endpoint"])
     model = data.get("model", old["model"])
     key = data.get("apiKey", "")
-    if not isinstance(enabled, bool) or not isinstance(clear, bool):
-        raise RequestError(400, "外部模型和清除密钥选项须为开关值")
+    if not isinstance(enabled, bool) or not isinstance(clear, bool) or not isinstance(web, bool):
+        raise RequestError(400, "外部模型、联网搜索和清除密钥选项须为开关值")
     if type(limit) is not int or not 1 <= limit <= 10000:
         raise RequestError(400, "全站每日请求上限须为 1–10000 的整数")
     if endpoint != "":
@@ -105,11 +117,15 @@ def save_assistant_settings(db, data):
         raise RequestError(400, "保存密钥时须填写对应的 API 地址")
     if enabled and not (endpoint and model and key):
         raise RequestError(400, "启用外部模型前，请先填写完整地址、模型标识和 API Key")
-    db.execute("""INSERT INTO mascot_assistant_settings (id,enabled,endpoint,model,api_key,daily_limit)
-                  VALUES (1,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+    if web and not enabled:
+        raise RequestError(400, "要使用联网搜索，请先启用外部模型")
+    if web and not community._guide_native_web_supported({"endpoint": endpoint, "model": model}):
+        raise RequestError(400, "联网搜索须使用 DeepSeek 官方 Chat Completions 地址及 deepseek-flash 模型")
+    db.execute("""INSERT INTO mascot_assistant_settings (id,enabled,endpoint,model,api_key,daily_limit,web_enabled)
+                  VALUES (1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
                   enabled=excluded.enabled, endpoint=excluded.endpoint, model=excluded.model,
-                  api_key=excluded.api_key, daily_limit=excluded.daily_limit""",
-               (int(enabled), endpoint, model, key, limit))
+                  api_key=excluded.api_key, daily_limit=excluded.daily_limit, web_enabled=excluded.web_enabled""",
+               (int(enabled), endpoint, model, key, limit, int(web)))
     return assistant_settings(db)
 
 
