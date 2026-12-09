@@ -1,0 +1,48 @@
+/* Product-style homepage opening: sparse copy above the food, never over it. */
+.xw-edition .showcase-lead {
+  background: #f5f4f2; color: #25211f;
+  padding: clamp(2.9rem,6.5vw,6.5rem) max(1rem,env(safe-area-inset-left)) clamp(1.65rem,3.4vw,3.2rem);
+  text-align: center; overflow: clip;
+}
+.xw-edition .showcase-lead-copy { margin-inline: auto; max-width: 52rem; }
+.xw-edition .showcase-eyebrow {
+  color: #8a3b28; font-weight: 660; font-size: .9rem; letter-spacing: .18em;
+}
+.xw-edition #showcase-title {
+  font-size: clamp(2.55rem,6.25vw,5.85rem); line-height: 1.09; letter-spacing: -.066em;
+  font-weight: 720; margin: .5rem 0 0; text-wrap: balance;
+}
+.xw-edition .showcase-intro {
+  margin: .82rem auto 1.45rem; color: #61564d;
+  font-size: clamp(1rem,1.54vw,1.32rem); text-wrap: balance;
+}
+.xw-edition .showcase-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .65rem; }
+.xw-edition .showcase-pill {
+  display: inline-flex; justify-content: center; align-items: center; min-height: 46px;
+  padding: .6rem 1.18rem; border: 1px solid transparent; border-radius: 999px;
+  font-weight: 640; text-decoration: none; line-height: 1.25;
+}
+.xw-edition .showcase-primary { background: #963f29; color: #fffaf5; }
+.xw-edition .showcase-primary:hover { background: #7f3221; }
+.xw-edition .showcase-outline { border-color: #963f29; color: #8d3825; }
+.xw-edition .showcase-outline:hover { background: #f0e2d9; }
+.xw-edition .showcase-food { display: grid; place-items: center; margin: clamp(.55rem,1.6vw,1.4rem) auto 0; }
+.xw-edition .showcase-food img {
+  width: min(100%,clamp(24rem,60vw,52rem));
+  height: auto; max-height: 29rem; aspect-ratio: 3 / 2; object-fit: contain;
+}
+.xw-edition .showcase-food figcaption { font-size: .83rem; color: #61564d; margin-top: .12rem; }
+.xw-edition .showcase-food figcaption a { color: inherit; text-decoration: none; padding: .6rem .55rem; display: inline-block; }
+.xw-edition .showcase-food figcaption a:hover { text-decoration: underline; text-underline-offset: .2em; }
+:root[data-theme="dark"] .xw-edition .showcase-lead { background: #262321; color: #fff7f0; }
+:root[data-theme="dark"] .xw-edition .showcase-lead :is(.showcase-intro,.showcase-food figcaption) { color: #d5c8be; }
+:root[data-theme="dark"] .xw-edition .showcase-eyebrow { color: #fabfa6; }
+:root[data-theme="dark"] .xw-edition .showcase-primary { background: #f3b599; color: #291a15; }
+:root[data-theme="dark"] .xw-edition .showcase-primary:hover { background: #ffd0b8; }
+:root[data-theme="dark"] .xw-edition .showcase-outline { border-color: #e8b099; color: #ffd0b8; }
+:root[data-theme="dark"] .xw-edition .showcase-outline:hover { background: #44352f; }
+@media(max-width:600px) {
+  .xw-edition .showcase-lead { padding-top: clamp(2.3rem,9vw,3.65rem); }
+  .xw-edition .showcase-food { margin-top: .18rem; }
+  .xw-edition .showcase-pill { padding-inline: .89rem; }
+}

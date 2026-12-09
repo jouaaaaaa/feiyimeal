@@ -1,5 +1,4 @@
 import { homeDetailsMarkup, mountHomeDetails } from "./home-details.js";
-import { cinemaMarkup, mountCinema } from "./home-cinema.js";
 import { analytics } from "./analytics.js";
 import { animateEntrance, animateFeedback, api, esc, setAccount, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
@@ -437,11 +436,30 @@ function homeExplore() {
     </div></section>`;
 }
 
+function homeLead(hasFeatured) {
+  return `<section class="showcase-lead" aria-labelledby="showcase-title">
+    <div class="showcase-lead-copy">
+      <p class="showcase-eyebrow">寻味非遗</p>
+      <h1 id="showcase-title">从一味，识一方。</h1>
+      <p class="showcase-intro">看见中国地方风味，也看见做出这些味道的手艺。</p>
+      <div class="showcase-actions">
+        <a class="showcase-pill showcase-primary" href="#map">探索美食地图</a>
+        <a class="showcase-pill showcase-outline" href="#atlas">浏览非遗档案</a>
+      </div>
+    </div>
+    <figure class="showcase-food">
+      <img src="/assets/home-showcase-luosifen.webp" width="1200" height="800" fetchpriority="high"
+        decoding="async" alt="白瓷碗里的柳州螺蛳粉，配有腐竹、酸笋和花生，风味示意图">
+      <figcaption>${hasFeatured ? '<a href="#dish/luosifen">本期风味：柳州螺蛳粉</a>' : '本期风味：柳州螺蛳粉'}</figcaption>
+    </figure>
+  </section>`;
+}
+
 function landing() {
   const dish = byId.get("luosifen");
   const provinces = new Set(catalog.dishes.map(item => item.province)).size;
   return `<div class="xw-edition" id="landing-region">
-    ${cinemaMarkup(Boolean(dish))}
+    ${homeLead(Boolean(dish))}
     ${dish ? `<section class="edition-story" aria-labelledby="edition-feature-title">
       <div class="edition-story-copy" data-home-reveal>
         <p class="edition-overline"><i aria-hidden="true"></i>风味特写 · ${esc(dish.province)} / ${esc(dish.city)}</p>
@@ -601,10 +619,9 @@ function mountHomeMotion(root) {
 
 function home() {
   main.innerHTML = landing();
-  const stopCinema = mountCinema(main);
   const stopHomeMotion = mountHomeMotion(main);
   const stopDetails = mountHomeDetails(main);
-  dispose = () => { stopCinema(); stopHomeMotion?.(); stopDetails(); };
+  dispose = () => { stopHomeMotion?.(); stopDetails(); };
 }
 
 function map(id) {

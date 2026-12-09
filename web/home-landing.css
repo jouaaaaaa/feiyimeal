@@ -1,9 +1,9 @@
-/* Carry the warm tabletop of the opening shot into the original homepage sections. */
+/* One quiet palette for the editorial homepage. The food carries the color. */
 .xw-edition {
-  --paper: #f8f5f0; --ink: #292523; --cover: #302824;
-  --rule: #fff; --note: #64584e; --line: #ded6cd;
-  --light-accent: #f0d5b6; --action: #805044; --on-action: #fffbf7;
-  --dark-ink: #fcf6ef; --dark-panel: #38302b;
+  --paper: #f5f4f2; --ink: #25211f; --cover: #302824;
+  --rule: #fffefd; --note: #655a53; --line: #dfd8d3;
+  --light-accent: #f1d8c0; --action: #98442c; --on-action: #fffbf7;
+  --dark-ink: #fcf6ef; --dark-panel: #312a26;
   font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   color: var(--ink); background: var(--rule);
 }
@@ -70,15 +70,16 @@
   border-radius: 3px; background: var(--tile-paper); font-size: .81rem; font-weight: 680;
 }
 .xw-edition .edition-story {
-  display: grid; grid-template-columns: 1fr 1.15fr; margin-top: .65rem;
-  background: var(--paper); min-height: clamp(18rem,30vw,32.5rem);
+  display: grid; grid-template-columns: 1fr 1.12fr; gap: clamp(1rem,3vw,2.5rem);
+  margin: 0 auto; width: min(100% - 2.5rem,74rem); padding: clamp(2.8rem,6vw,6rem) 0;
+  background: var(--rule); align-items: center;
 }
 .xw-edition .edition-story-copy {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-  padding: clamp(2rem,4.8vw,5rem) 1rem clamp(2rem,4.8vw,5rem) max(1.5rem,calc((100vw - 72rem) / 2));
+  padding: clamp(1rem,3.6vw,3.5rem) 0;
 }
 .xw-edition .edition-story-copy .edition-overline { color: var(--note); }
-.xw-edition .edition-story-photo { position: relative; min-height: 0; overflow: hidden; background: #38281d; }
+.xw-edition .edition-story-photo { position: relative; aspect-ratio: 3 / 2; min-height: 0; overflow: hidden; border-radius: 1.4rem; background: #38281d; }
 .xw-edition .edition-story-photo img { position: absolute; width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .xw-edition .edition-story-photo figcaption {
   position: absolute; right: 1rem; bottom: .95rem; display: flex; align-items: center; gap: .65rem;
@@ -123,7 +124,7 @@
   .xw-edition .edition-tile-no { font-size: .58rem; top: .45rem; }
   .xw-edition .edition-caption { bottom: .4rem; left: .45rem; font-size: .69rem; gap: .2rem; }
   .xw-edition .edition-story { grid-template-columns: 1fr; }
-  .xw-edition .edition-story-copy { align-items: center; text-align: center; padding: 2.1rem 1rem 1.65rem; }
+  .xw-edition .edition-story-copy { align-items: flex-start; text-align: left; padding: .15rem 0 .35rem; }
   .xw-edition .edition-story-photo { min-height: clamp(10rem,43vw,20rem); }
   .xw-edition .edition-directory { justify-content: center; padding: .55rem .8rem; text-align: center; }
   .xw-edition .edition-directory a { margin-left: .25rem; }
@@ -155,9 +156,9 @@
    archive stories take its place. Without scripting or with reduced motion,
    every chapter is an ordinary article with its own image. */
 .xw-edition .edition-studies, .xw-edition .edition-play {
-  margin-block-start: .65rem; padding: clamp(2.75rem,6vw,6rem) max(1.3rem,calc((100% - 74rem) / 2));
+  padding: clamp(2.75rem,6vw,6rem) max(1.3rem,calc((100% - 74rem) / 2));
 }
-.xw-edition .edition-studies { background: var(--paper); color: var(--ink); }
+.xw-edition .edition-studies { background: var(--rule); color: var(--ink); }
 .xw-edition .edition-chapter-intro { margin: 0 0 clamp(1.6rem,3vw,3rem); max-width: 54rem; }
 .xw-edition .edition-chapter-intro .edition-overline { color: var(--note); }
 .xw-edition .edition-chapter-intro > p:last-child {
@@ -207,10 +208,10 @@
   .xw-edition [data-guided] .edition-note { display: flex; min-height: clamp(19rem,54vh,35rem); }
   .xw-edition [data-guided] .edition-note-photo { display: none; }
 }
-.xw-edition .edition-play { background: var(--paper); color: var(--ink); }
+.xw-edition .edition-play { background: var(--rule); color: var(--ink); }
 .xw-edition .edition-play .edition-overline { color: var(--note); }
 .xw-edition .edition-games { display: grid; grid-template-columns: 1.13fr 1fr; gap: .72rem; }
-.xw-edition .edition-game { position: relative; overflow: hidden; min-width: 0; }
+.xw-edition .edition-game { position: relative; overflow: hidden; min-width: 0; border-radius: 1.3rem; }
 .xw-edition .edition-game-copy { position: relative; z-index: 1; padding: clamp(1.4rem,2.5vw,3rem); }
 .xw-edition .edition-game-copy .edition-game-no { margin-bottom: .8rem; }
 .xw-edition .edition-game h3 { max-width: 14ch; font-size: clamp(1.55rem,2.3vw,2.6rem); }
@@ -300,7 +301,7 @@
 }
 .xw-edition .edition-detail-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(.7rem,2vw,1.6rem); }
 .xw-edition .edition-detail {
-  min-width: 0; margin: 0; background: var(--rule); border: 1px solid var(--line);
+  min-width: 0; margin: 0; border-radius: 1.3rem; overflow: hidden; background: var(--rule); border: 1px solid var(--line);
 }
 .xw-edition .edition-detail-visual { aspect-ratio: 4 / 3; background: var(--dark-panel); }
 .xw-edition .edition-detail-visual img { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: contain; }

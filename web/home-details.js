@@ -1,8 +1,8 @@
 // Lightweight, opt-in picture loops. A still image remains available for
 // reduced-motion users and GIF bytes are never part of the homepage startup.
 const images = [
-  { id: "longjing", title: "龙井茶叶与炒锅", region: "浙江 · 杭州", note: "炒锅和扁平茶叶，带你近看龙井的手艺。" },
-  { id: "duck", title: "挂炉烤鸭上桌", region: "北京 · 西城", note: "片鸭、薄饼与葱丝，是这份档案里的上桌线索。" },
+  { id: "longjing", title: "龙井茶叶与炒锅", region: "浙江 · 杭州", note: "从炒锅里的鲜叶，到成茶的扁平模样。" },
+  { id: "duck", title: "挂炉烤鸭上桌", region: "北京 · 西城", note: "从挂炉到片鸭，再看一张薄饼如何把风味带上桌。" },
 ];
 
 export function homeDetailsMarkup(byId) {
@@ -10,9 +10,9 @@ export function homeDetailsMarkup(byId) {
   if (!visible.length) return "";
   return `<section class="edition-details" aria-labelledby="edition-details-title">
     <header class="edition-chapter-intro">
-      <p class="edition-overline"><i aria-hidden="true"></i>风味近照</p>
-      <h2 id="edition-details-title">再看近一点。</h2>
-      <p>两张新配图，点按可看短循环动图。图像为风味示意，不是实拍工艺记录。</p>
+      <p class="edition-overline"><i aria-hidden="true"></i>风味图解</p>
+      <h2 id="edition-details-title">三幕看懂一味。</h2>
+      <p>点播放，按三幕看部位和工艺线索。画面为示意图解，不是实拍录像。</p>
     </header>
     <div class="edition-detail-grid">${visible.map(image => `<figure class="edition-detail" data-detail-loop>
         <div class="edition-detail-visual">
