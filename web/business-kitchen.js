@@ -1,3 +1,4 @@
+import { analytics } from "./analytics.js";
 import { announceCardActivity, api, esc } from "./common.js";
 import { loginLink } from "./account.js";
 import { foodSprite, recipeDishSprite, toolSprite } from "./kitchen-sprites.js";
@@ -114,6 +115,7 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title } = {}
         const fresh = await api("/api/kitchen/start", {dish: dishId});
         if (signal.aborted) return;
         shift = fresh;
+        analytics.action("shop_start", user);
         deadline = performance.now() + fresh.remaining * 1000;
       } else {
         const order = practiceTicket(recipe);

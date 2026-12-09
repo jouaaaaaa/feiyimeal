@@ -1,3 +1,4 @@
+import { analytics } from "./analytics.js";
 import { animateEntrance, api, esc, setAccount, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
 import { browserFavorites, mountAccount, refreshAccountFavorites } from "./account.js";
@@ -32,6 +33,7 @@ function useProfile(profile, previousUserId) {
   if (previousUserId !== undefined && user?.id !== previousUserId) return false;
   user = profile.user;
   setAccount(user);
+  analytics.setUser(user);
   favorites = new Set(user ? profile.favorites : browserFavorites());
   return true;
 }
@@ -711,6 +713,7 @@ function cook(item, recipe, id) {
         mounted = mode === "business" ?
           mount(stage, id, recipe, { title, user }) :
           mount(stage, id, recipe, mode, { title, user });
+        if (mode !== "business") analytics.action("cooking_start", user);
         animateEntrance(stage, { distance: 8, duration: 260 });
       }
     } catch {
@@ -808,6 +811,10 @@ function render(navigating = false) {
     case "coverage": coverage(); break;
     default: notFound();
   }
+  // Count actual page transitions, not filter changes or a re-render of the same dish.
+  const subject = route === "dish" ? byId.get(id) :
+    route === "cook" && Object.hasOwn(catalog.recipes, id) ? catalog.recipes[id] : undefined;
+  analytics.visit(["dish", "cook"].includes(route) && !subject ? "other" : route, subject && id);
   if (navigating) {
     main.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });

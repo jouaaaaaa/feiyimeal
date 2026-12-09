@@ -1,10 +1,17 @@
 import { api, displayDate, esc, pagination, toast } from "./common.js";
 import { loginLink } from "./account.js";
 import { mountArchiveModeration } from "./archive-editor.js";
+import { mountDashboard } from "./admin-dashboard.js";
+import { icon } from "./icons.js";
 import { confirmAction } from "./ui-dialog.js";
 import { methods, stationNames } from "./workshop-tools.js";
 
-const tabs = { dish: "美食图谱", submissions: "档案审核", workshop: "烹饪工坊", users: "用户", reviews: "评分与评论", assistant: "小龙女 · AI 设置" };
+const tabs = { overview: "数据总览", dish: "美食图谱", submissions: "档案审核", workshop: "烹饪工坊", users: "用户", reviews: "评分与评论", assistant: "小龙女 · AI 设置" };
+const menuGroups = [
+  ["运营分析", [["overview", "grid"]]],
+  ["内容管理", [["dish", "book"], ["submissions", "shieldCheck"], ["workshop", "flame"]]],
+  ["社区与设置", [["users", "user"], ["reviews", "star"], ["assistant", "sparkles"]]],
+];
 const levels = ["国家级", "省级", "市级", "县级", "相关示例"];
 const catalogEndpoint = "/api/admin/catalog";
 const options = (values, current) => values.map(([value, label]) =>
@@ -352,7 +359,7 @@ function mountModeration(root, tab, refreshPublic) {
 async function mountAssistantSettings(root) {
   const endpoint = "/api/admin/assistant-settings";
   root.innerHTML = `<section class="panel admin-ai" aria-labelledby="admin-ai-title">
-    <h2 id="admin-ai-title">小龙女 · AI 设置</h2>
+    <h2 id="admin-ai-title">对话模型配置</h2>
     <p class="muted">小龙女默认从全站已公开的美食档案中找答案。启用外部模型后，还能结合相关档案，为访客解答技艺问题、推荐美食路线。</p>
     <div data-ai-form></div><p class="form-message small" role="status">正在读取设置…</p>
   </section>`;
@@ -448,7 +455,7 @@ async function mountAssistantSettings(root) {
 
 export function mountAdmin(main, user, params, refreshPublic) {
   const selected = params.get("tab");
-  const tab = Object.hasOwn(tabs, selected) ? selected : "dish";
+  const tab = Object.hasOwn(tabs, selected) ? selected : "overview";
   if (user?.role !== "admin") {
     main.innerHTML = `<div class="wrap page"><div class="page-head"><h1>管理员后台</h1></div>
       <p class="panel">请使用管理员账号进入。${user ? "" : `<a class="text-link" href="${esc(loginLink("#admin"))}">登录</a>`}</p></div>`;
@@ -456,11 +463,21 @@ export function mountAdmin(main, user, params, refreshPublic) {
   }
   const editingCatalog = tab === "dish" || tab === "workshop";
   const placeholder = tab === "users" ? "搜索用户名" : tab === "reviews" ? "搜索用户名、条目标识或评论" : "搜索名称、地区或条目标识";
-  main.innerHTML = `<div class="wrap page admin-page">
-    <div class="page-head"><h1>管理员后台</h1></div>
-    <nav class="actions admin-tabs" aria-label="后台菜单">${Object.entries(tabs).map(([key, title]) =>
-      `<a class="button ${key === tab ? "primary" : ""}" href="#admin?tab=${key}" ${key === tab ? 'aria-current="page"' : ""}>${title}</a>`).join("")}</nav>
-    <div data-admin-content>${["submissions", "assistant"].includes(tab) ? "" : `<section class="panel admin-section">
+  main.innerHTML = `<div class="admin-page ops-shell">
+    <aside class="ops-rail" aria-label="后台导航">
+      <div class="ops-rail-brand"><span class="ops-seal" aria-hidden="true"><img src="/assets/logo.svg" alt=""></span>
+        <div><small>寻味非遗</small><strong>管理工作台</strong></div>
+        <button class="ops-menu-toggle" type="button" aria-expanded="false" aria-controls="ops-nav">菜单 ${icon("chevronDown", {size:14})}</button>
+      </div>
+      <nav id="ops-nav" class="ops-nav admin-tabs" aria-label="后台菜单">${menuGroups.map(([group, links]) =>
+        `<div class="ops-nav-group"><p>${group}</p>${links.map(([key, glyph]) =>
+          `<a href="${key === "overview" ? "#admin" : `#admin?tab=${key}`}" ${key === tab ? 'aria-current="page"' : ""}>
+            ${icon(glyph, {size:17})}<span>${tabs[key]}</span></a>`).join("")}</div>`).join("")}</nav>
+      <div class="ops-rail-note">${icon("shieldCheck", {size:15})} 管理员工作区</div>
+    </aside>
+    <div class="ops-main"><header class="ops-head"><div><p class="ops-kicker">运营工作台 <span aria-hidden="true">/</span> ${tab === "overview" ? "数据分析" : "后台管理"}</p>
+        <h1>${tabs[tab]}</h1></div>${tab === "overview" ? '<div data-period-control></div>' : ""}</header>
+    <div data-admin-content>${["overview", "submissions", "assistant"].includes(tab) ? "" : `<section class="panel admin-section">
       <div class="admin-toolbar">
         ${editingCatalog ? `<input class="input" type="search" aria-label="${placeholder}" placeholder="${placeholder}">
           <button class="button primary" type="button" data-admin-add disabled>新增${tab === "dish" ? "档案" : "关卡"}</button>` :
@@ -470,8 +487,14 @@ export function mountAdmin(main, user, params, refreshPublic) {
       <p class="small form-message" data-admin-status role="status"></p>
       <div data-admin-editor class="admin-editor" hidden></div>
       <div data-admin-list></div>
-    </section>`}</div>
+    </section>`}</div></div>
   </div>`;
+  const menu = main.querySelector(".ops-menu-toggle");
+  menu.addEventListener("click", () => menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true")));
+  if (tab === "overview") {
+    mountDashboard(main.querySelector("[data-admin-content]"), main.querySelector("[data-period-control]"));
+    return;
+  }
   if (tab === "assistant") {
     mountAssistantSettings(main.querySelector("[data-admin-content]"));
     return;

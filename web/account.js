@@ -235,6 +235,10 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         </div>
         <div id="account-history" role="status"><p class="small muted">正在加载练习记录…</p></div>
       </section>
+      ${user?.role === "user" ? `<details class="panel account-usage-note">
+        <summary>使用统计说明</summary>
+        <p class="small muted">为了解哪些功能好用，站内统计登录后的页面分区、常用操作次数和前台互动时长，不采集聊天、搜索或表单内容。使用记录保留最近 90 天，管理员只看汇总。启用浏览器的全局隐私控制（GPC）或「请勿跟踪」后，本浏览器不会上报使用数据。</p>
+      </details>` : ""}
       <p class="small form-message" data-account-status role="status"></p>
       ${user ? `<dialog id="password-dialog" class="action-dialog" aria-labelledby="change-password-title" aria-describedby="change-password-note">
         <h2 id="change-password-title">修改密码</h2>

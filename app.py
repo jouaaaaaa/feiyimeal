@@ -77,6 +77,22 @@ class Server(ThreadingHTTPServer):
     # Cap concurrent work, including clients that send a slow request.
     slots = BoundedSemaphore(32)
 
+    def service_actions(self):
+        # Expire old daily data even when there are no visits. Never hold up
+        # the accept loop on a busy SQLite writer; retry on the next minute.
+        now = int(time.time())
+        if now >= getattr(self, "_analytics_sweep_at", 0):
+            self._analytics_sweep_at = now + 60
+            try:
+                with database() as db:
+                    db.execute("PRAGMA busy_timeout=20")
+                    db.execute("BEGIN IMMEDIATE")
+                    community.maintain_analytics(db)
+            except sqlite3.OperationalError:
+                return
+            # Next midnight in the reporting zone (UTC+08:00).
+            self._analytics_sweep_at = now + (86400 - (now + 8 * 3600) % 86400)
+
     def get_request(self):
         connection, address = super().get_request()
         connection.settimeout(12)
@@ -116,8 +132,10 @@ def initialize():
     with database() as db:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + admin_catalog.CONTRIBUTION_SCHEMA +
-                         community.CARD_SCHEMA + community.KITCHEN_SCHEMA + community.GUESS_SCHEMA)
+                         community.CARD_SCHEMA + community.KITCHEN_SCHEMA + community.GUESS_SCHEMA +
+                         community.ANALYTICS_SCHEMA)
         db.execute("BEGIN IMMEDIATE")
+        community.maintain_analytics(db)
         community.migrate_accounts(db)
         community.migrate_kitchen_sales(db)
         community.return_card_listings(db)
@@ -639,6 +657,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def post(self):
         route = urlsplit(self.path).path
+        if route == "/api/analytics":
+            body = self.body(384)
+            with database() as db:
+                user = self.user(db, required=True)
+                if user["role"] != "user":
+                    raise RequestError(403, "不统计管理员活动")
+                if self.headers.get("DNT") != "1" and self.headers.get("Sec-GPC") != "1":
+                    db.execute("BEGIN IMMEDIATE")
+                    community.record_analytics(db, user["id"], body)
+            return self.json_response({"ok": True})
         if route == "/api/heritage-assistant":
             question, history = community.assistant_input(self.body(65536))
             with database() as db:
@@ -745,6 +773,11 @@ class Handler(BaseHTTPRequestHandler):
         self.json_response({"result": result, "comment": fallback(dish, result)})
 
     def admin_get(self, db, route, query):
+        if route == "/api/admin/analytics":
+            days = query.get("days", ["7"])
+            if len(days) != 1 or days[0] not in {"7", "30", "90"}:
+                raise RequestError(400, "统计区间仅支持 7、30 或 90 天")
+            return community.analytics_report(db, int(days[0]))
         if route == "/api/admin/assistant-settings":
             return admin_catalog.assistant_settings(db)
         if route == "/api/admin/archive-submissions":

@@ -1,3 +1,4 @@
+import { analytics } from "./analytics.js";
 import { loginLink } from "./account.js";
 import { animateEntrance, announceCardActivity, api, displayDate, esc, openCardActivityChannel, toast, uuid } from "./common.js";
 import { dishIllustration, dishShareArtwork } from "./dish-images.js";
@@ -706,6 +707,7 @@ export function mountCards(main, user, params, dishes) {
     try {
       const result = await writeProfile("draw", { count, pack: kind, maxPoints: Number(opener.dataset.drawBudget) });
       if (!root.isConnected) return;
+      analytics.action("cards_draw", user);
       if (!motion.matches) {
         await dialogContent.querySelector(".taste-pack").animate([
           { transform: "rotate(-7deg) scale(.96)" }, { transform: "rotate(3deg) scale(1.1)", opacity: 0 },

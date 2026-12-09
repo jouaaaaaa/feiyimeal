@@ -1,3 +1,4 @@
+import { analytics } from "./analytics.js";
 import { announceCardActivity, api, esc, store, stored } from "./common.js";
 import { dishIllustration } from "./dish-images.js";
 import { trailDay } from "./card-trail-rules.js";
@@ -126,7 +127,10 @@ export function mountGuess(panel, user, dishes) {
     if (practice) {
       practice.act(action, choice);
       view = practice.view();
-      if (action === "answer") reveal = q.id;
+      if (action === "answer" && view.results.some(row => row.id === q.id)) {
+        reveal = q.id;
+        analytics.action("guess_answer", user);
+      }
       store(localKey, practice.run);
       store(revealKey, reveal);
       return render(action === "answer" ? "[data-guess-result]" : "[data-guess-hint-text]");
@@ -136,6 +140,7 @@ export function mountGuess(panel, user, dishes) {
       const data = await api("/api/guess", {action, question:q.id, ...(action === "answer" ? {choice} : {})});
       if (signal.aborted) return;
       setServer(data, action === "answer" ? q.id : null);
+      if (action === "answer" && data.results.some(row => row.id === q.id)) analytics.action("guess_answer", user);
       if (data.results.some(row=>row.id === q.id && row.points > 0)) announceCardActivity(user.id);
     } catch (cause) {
       if (signal.aborted) return;

@@ -1,3 +1,4 @@
+import { analytics } from "./analytics.js";
 /* ==========================================================================
    寻味非遗 · 吉祥物「小龙女」交互模块（新增文件，不改动站点原有代码）
    - 双形态：软萌小龙女 <-> 云游仙子（变身闪光 + 交叉淡化）
@@ -294,6 +295,7 @@
       dialog.style.setProperty("--xw-keyboard", Math.max(0, W.innerHeight - v.height - v.offsetTop) + "px");
     }
     dialog.addEventListener("close", () => {
+      analytics.assistant(false);
       trigger.setAttribute("aria-expanded", "false");
       W.visualViewport?.removeEventListener("resize", sizeToViewport);
       W.visualViewport?.removeEventListener("scroll", sizeToViewport);
@@ -312,6 +314,7 @@
         close.autofocus = W.matchMedia("(pointer: coarse)").matches;
         input.autofocus = !close.autofocus;
         dialog.showModal();
+        analytics.assistant(true);
         if (unread) { reveal(unread); unread = null; }
       },
       isOpen: () => dialog.open,
