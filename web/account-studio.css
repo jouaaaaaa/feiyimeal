@@ -1,0 +1,179 @@
+/* The field guide: warm paper and the same clay accent as the homepage. */
+.fieldguide {
+  --fg-ink:#292420; --fg-muted:#665b54; --fg-accent:#923e2b; --fg-on:#fffaf6;
+  --fg-paper:#f5f3ef; --fg-card:#fffdfb; --fg-tint:#f5eae0; --fg-line:#ddd5cb;
+  --fg-field:#faf8f5; --fg-pressed:#7b3020; --fg-rule:#dbc0ac;
+  color:var(--fg-ink);
+}
+:root[data-theme="dark"] .fieldguide {
+  --fg-ink:#fff6ee; --fg-muted:#d2c4ba; --fg-accent:#f3b599; --fg-on:#2a1a13;
+  --fg-paper:#211f1e; --fg-card:#2a2725; --fg-tint:#43342c; --fg-line:#4d433c;
+  --fg-field:#322e2b; --fg-pressed:#ffd4bd; --fg-rule:#665043;
+}
+.fieldguide .folio-overline,.fieldguide .folio-kicker,.fieldguide .folio-mast {
+  color:var(--fg-accent); font-weight:650; font-size:.77rem; letter-spacing:.15em;
+}
+.fieldguide .folio-pill,.fieldguide .folio-link,.fieldguide .folio-switch a {
+  display:inline-flex; align-items:center; justify-content:center; gap:.48em; min-height:44px;
+}
+.fieldguide .folio-pill {
+  border:0; border-radius:999px; padding:.68em 1.33em; background:var(--fg-accent); color:var(--fg-on);
+  font:650 .94rem/1.3 var(--sans); text-decoration:none;
+}
+.fieldguide .folio-pill:hover:not(:disabled) { background:var(--fg-pressed); }
+.fieldguide .folio-link,.fieldguide .folio-switch a { color:var(--fg-accent); font-weight:600; }
+.fieldguide :is(.folio-link,.folio-switch a):hover { text-decoration:underline; text-underline-offset:.22em; }
+
+/* The two cuts of the original mascot sit outside the interactive column. */
+.folio-auth {
+  display:grid; place-items:center; min-height:calc(100svh - 9rem);
+  padding:clamp(1rem,4.3vw,4.25rem) clamp(.8rem,4vw,3rem);
+  background:var(--fg-paper);
+}
+.folio-sheet {
+  position:relative; isolation:isolate; overflow:hidden; width:min(100%,64rem);
+  padding:1.15rem clamp(1rem,3.2vw,2.8rem) 1.3rem;
+  border:1px solid var(--fg-line); border-radius:clamp(18px,3.1vw,34px);
+  background:var(--fg-card);
+}
+.folio-mast { display:flex; align-items:center; justify-content:space-between; padding:.1rem .15rem .9rem; border-bottom:1px solid var(--fg-line); }
+.folio-mast [lang="en"],.folio-overline [lang="en"] {
+  font:600 .64rem/1.4 ui-monospace,monospace; letter-spacing:.16em; color:var(--fg-muted);
+}
+.folio-auth-head { position:relative; z-index:1; text-align:center; padding:clamp(2rem,3.4vw,3.25rem) 0 1.65rem; }
+.fieldguide .folio-auth-head h1,.fieldguide .folio-cover h1 {
+  margin:.35rem 0 .52rem; color:var(--fg-ink); letter-spacing:-.065em;
+  font-size:clamp(2.4rem,4.8vw,4.2rem); line-height:1.14; font-weight:730;
+}
+.folio-auth-head > p:last-child { color:var(--fg-muted); font-size:clamp(.92rem,1.5vw,1.05rem); }
+.folio-credentials { position:relative; z-index:1; margin:0 auto; width:min(100%,21rem); gap:1.03rem; }
+:root .folio-credentials label { gap:.4rem; font-size:.89rem; color:var(--fg-ink); }
+:root .folio-credentials .input {
+  min-width:0; width:100%; min-height:3.05rem; border:1px solid var(--fg-line); border-radius:13px;
+  background:var(--fg-field); color:var(--fg-ink); box-shadow:none; font-size:1rem; padding:.65em .83em;
+}
+:root .folio-credentials .input:focus { border-color:var(--fg-accent); outline:2px solid var(--fg-accent); outline-offset:1px; }
+:root .folio-credentials .password-field input { padding-inline-end:6.25rem; }
+:root .folio-credentials .password-toggle { color:var(--fg-muted); min-height:2.7rem; right:.28rem; bottom:.15rem; }
+:root .folio-credentials .password-toggle:hover { color:var(--fg-accent); background:var(--fg-tint); }
+.folio-auth .folio-hint { color:var(--fg-muted); font-size:.77rem; line-height:1.5; margin:.3rem 0 0; }
+.folio-auth .folio-submit { width:100%; min-height:3rem; margin-top:.28rem; }
+.folio-switch { display:flex; align-items:center; justify-content:center; margin:-.45rem 0 0; color:var(--fg-muted); font-size:.86rem; }
+.folio-switch a { padding-inline:.2rem; }
+.folio-imprint { display:flex; align-items:center; justify-content:center; gap:.65rem; margin:2rem auto .1rem; color:var(--fg-muted); font-size:.72rem; letter-spacing:.16em; }
+.folio-imprint i { background:var(--fg-rule); width:1.3rem; height:1px; }
+.folio-auth-art { position:absolute; z-index:0; inset:0; pointer-events:none; }
+.folio-peek {
+  position:absolute; bottom:-1.75rem; width:clamp(8rem,23%,15.3rem); aspect-ratio:1.13;
+  background:no-repeat center 4% / 118% auto; transform-origin:center bottom;
+}
+.folio-chibi { left:0; background-image:url("/assets/mascot-life-welcome.png"); }
+.folio-fairy { right:0; background-image:url("/assets/mascot-life-fairy.png"); }
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-background-motion="on"] .folio-chibi { background-image:url("/assets/mascot-life-welcome.gif"); }
+  :root[data-background-motion="on"] .folio-fairy { transition:transform .26s cubic-bezier(.22,.7,.2,1); }
+}
+/* Focus only. No listener ever sees typed characters, and there is only one paint layer per character. */
+:root .folio-sheet:has(.password-field:focus-within) .folio-chibi { background-image:url("/assets/mascot-life-shy.png"); }
+.folio-sheet:has(.password-field:focus-within) .folio-fairy { transform:translateY(13%) rotate(7deg); }
+
+/* Personal notebook, spread one: identity on the left, a full, unstretched portrait on the right. */
+:root .fieldguide.account-home {
+  width:min(65rem,calc(100% - clamp(1.6rem,6vw,5rem))); gap:1rem;
+  padding-top:clamp(1.25rem,4vw,3rem);
+}
+.folio-cover {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(10rem,.49fr); align-items:center;
+  gap:1.1rem; overflow:hidden; position:relative; isolation:isolate; border:1px solid var(--fg-line);
+  border-radius:clamp(20px,3vw,32px); padding:clamp(1.4rem,4.5vw,4.4rem); background:var(--fg-card);
+}
+.folio-cover-copy { min-width:0; }
+.folio-overline,.folio-byline,.folio-cover-links { display:flex; align-items:center; flex-wrap:wrap; }
+.folio-overline { gap:.58rem; }
+.folio-overline i { display:inline-block; height:1px; width:1.6rem; background:currentColor; }
+.fieldguide .folio-cover h1 { margin:.8rem 0 .7rem; font-size:clamp(2.2rem,5.5vw,4.25rem); overflow-wrap:anywhere; }
+.folio-byline { gap:.4rem; font-size:.78rem; font-weight:600; color:var(--fg-muted); }
+.fieldguide .folio-byline .account-avatar {
+  width:1.65rem; height:1.65rem; border-radius:50%; background:var(--fg-tint); color:var(--fg-accent);
+  font-size:.82rem; line-height:1; box-shadow:none;
+}
+.folio-byline .account-avatar svg { width:1rem; height:1rem; }
+.folio-cover-intro { max-width:29em; color:var(--fg-muted); font-size:.95rem; line-height:1.67; margin:.95rem 0 0; }
+.folio-cover-links { gap:.35rem 1.05rem; margin:1.12rem 0 0; font-size:.88rem; }
+.folio-portrait { display:grid; place-items:center; position:relative; isolation:isolate; min-width:0; width:100%; aspect-ratio:1; }
+.folio-portrait img { width:92%; height:92%; grid-area:1/1; object-fit:contain; position:relative; }
+.folio-orbit {
+  position:absolute; width:92%; aspect-ratio:1; background:var(--fg-paper); border:1px solid var(--fg-line);
+  border-radius:50%; z-index:-1;
+}
+.folio-orbit::before { content:""; position:absolute; inset:5%; border:1px dashed var(--fg-rule); border-radius:50%; }
+.folio-portrait > span {
+  grid-area:1/1; align-self:end; z-index:1; padding:.23rem .72rem; border-radius:999px; border:1px solid var(--fg-line);
+  background:var(--fg-card); color:var(--fg-muted); font-size:.69rem; font-weight:600; letter-spacing:.06em;
+}
+.folio-portrait > span i { font-style:normal; color:var(--fg-accent); }
+.fieldguide .folio-stats {
+  grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:minmax(0,1fr); gap:0;
+  padding:1.05rem 0; border:1px solid var(--fg-line); border-radius:20px; background:var(--fg-card);
+}
+.fieldguide .account-stat-card { gap:.22rem; align-content:start; padding:.1rem clamp(.8rem,3.6vw,2.9rem); }
+.fieldguide .account-stat-card + .account-stat-card { border-left:1px solid var(--fg-line); }
+.fieldguide .account-stat-card strong { color:var(--fg-ink); font-weight:650; font-size:clamp(1.55rem,3.1vw,2.35rem); }
+.fieldguide .account-stat-label { color:var(--fg-muted); font-size:.82rem; }
+.fieldguide .account-stat-label .hig-icon { color:var(--fg-accent); }
+.folio-shelf { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:.65rem; margin:1.35rem 0 .12rem; }
+.fieldguide .folio-shelf h2 { font-size:clamp(1.6rem,3.5vw,2.35rem); margin-top:.16rem; letter-spacing:-.045em; }
+:root .fieldguide .account-tablist {
+  background:var(--fg-card); border:1px solid var(--fg-line); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+:root .fieldguide .account-tab[aria-pressed="true"] { background:var(--fg-tint); color:var(--fg-accent); box-shadow:none; }
+.fieldguide .account-tab { min-height:44px; }
+:root .fieldguide > .account-section,.fieldguide .account-import-banner {
+  background:var(--fg-card); color:var(--fg-ink); border:1px solid var(--fg-line); box-shadow:none; border-radius:20px;
+}
+:root .fieldguide > .account-section { gap:.7rem; }
+:root .fieldguide > .account-section[hidden] { display:none; }
+:root .fieldguide .account-section-head { align-items:center; }
+.fieldguide .account-section .text-link { color:var(--fg-accent); }
+.fieldguide .account-section .account-empty { color:var(--fg-muted); font-size:.91rem; padding:.6rem 0; border-top:1px solid var(--fg-line); }
+.fieldguide .folio-settings,.fieldguide .account-usage-note {
+  padding:.25rem 0; margin:0; background:transparent; border:0; box-shadow:none; border-radius:0; color:var(--fg-muted);
+}
+.fieldguide .folio-settings summary,.fieldguide .account-usage-note summary {
+  width:fit-content; min-height:44px; padding:.58rem .18rem; cursor:pointer; font-size:.88rem; font-weight:600;
+}
+.folio-settings summary { display:flex; align-items:center; gap:.42rem; }
+.folio-settings summary::-webkit-details-marker { display:none; }
+.folio-settings[open] summary svg:last-child { transform:rotate(180deg); }
+.folio-settings-actions { display:flex; flex-wrap:wrap; gap:.45rem; padding:.35rem 0; }
+@media(max-width:680px) {
+  .folio-auth { min-height:auto; padding-block:1.25rem clamp(2rem,6vw,3.3rem); }
+  .folio-sheet { padding-inline:clamp(.95rem,4vw,1.8rem); }
+  .folio-mast { padding-bottom:.65rem; }
+  .folio-auth-head { padding:1.45rem 13vw 1.5rem; }
+  .fieldguide .folio-auth-head h1 { font-size:clamp(1.78rem,7.6vw,2.8rem); }
+  .folio-auth-art { inset:4.15rem 0 auto; height:4.75rem; }
+  .folio-peek { bottom:0; width:clamp(3.35rem,16.5vw,6.1rem); aspect-ratio:1; background-size:150% auto; background-position:center 8%; mask-image:linear-gradient(#000 78%,transparent); }
+  .folio-chibi { left:.2rem; }
+  .folio-fairy { right:.2rem; }
+  .folio-imprint { margin-top:1rem; }
+  .folio-cover { grid-template-columns:minmax(0,1fr) minmax(5.1rem,25%); align-items:start; gap:.6rem; }
+  .folio-portrait { align-self:center; }
+  .folio-portrait > span { font-size:.57rem; padding:.18rem .34rem; text-align:center; }
+  .folio-cover-links { gap:.3rem .75rem; }
+  .fieldguide .account-tab { padding-inline:.68rem; }
+  .fieldguide .account-stat-label { font-size:.72rem; gap:.22rem; }
+  .fieldguide .account-stat-label svg { width:.85rem; height:.85rem; }
+}
+@media(max-width:430px) {
+  .folio-overline [lang="en"] { display:none; }
+  .folio-cover { padding:1.15rem; align-items:start; }
+  .folio-cover-intro { font-size:.86rem; }
+  .folio-portrait { align-self:start; margin-top:.7rem; }
+  .folio-portrait > span { position:absolute; top:100%; white-space:nowrap; }
+}
+@media(max-width:350px) {
+  .folio-portrait > span { display:none; }
+  .fieldguide .account-stat-label svg { display:none; }
+  .fieldguide .account-tab { padding-inline:.48rem; }
+}

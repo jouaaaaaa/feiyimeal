@@ -399,6 +399,8 @@ function homePlay() {
         <h3 id="edition-guide-title">下一站，吃哪一味？</h3>
         <p>问一道菜的手艺，或请小龙女按天规划寻味路线，沿回答里的档案继续探索。开启联网搜索时，还能查看有来源的店铺推荐。</p></div>
       <button class="edition-pill" type="button" data-open-heritage-chat aria-haspopup="dialog">问问小龙女</button>
+      <img class="edition-guide-portrait" src="/assets/mascot-life-fairy.png" width="420" height="420"
+        loading="lazy" decoding="async" alt="">
     </aside></section>`;
 }
 

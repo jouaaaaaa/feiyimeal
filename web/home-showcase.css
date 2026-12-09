@@ -46,3 +46,12 @@
   .xw-edition .showcase-food { margin-top: .18rem; }
   .xw-edition .showcase-pill { padding-inline: .89rem; }
 }
+
+/* The homepage introduces its original guide without loading an animated file. */
+.xw-edition .edition-guide .edition-guide-portrait {
+  inline-size: clamp(6rem, 13vw, 10rem); block-size: auto; aspect-ratio: 1;
+  object-fit: contain; margin-inline-start: auto; flex: 0 0 auto;
+}
+@media(max-width: 720px) {
+  .xw-edition .edition-guide .edition-guide-portrait { display: none; }
+}

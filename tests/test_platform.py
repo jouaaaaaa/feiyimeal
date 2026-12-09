@@ -143,6 +143,12 @@ class Api(unittest.TestCase):
         return {"attempt": str(uuid4()), "dish": "luosifen", "version": 1,
                 "answers": perfect(app.RECIPES["luosifen"])}
 
+    def test_mascot_animation_asset_is_gif_and_unrelated_gifs_stay_private(self):
+        with urlopen(self.base + "/assets/mascot-life-welcome.gif") as reply:
+            self.assertEqual(reply.headers["Content-Type"], "image/gif")
+            self.assertIn(reply.read(6), (b"GIF87a", b"GIF89a"))
+        self.status(404, "/assets/random.gif")
+
     def test_home_video_serves_only_public_assets_with_single_byte_ranges(self):
         for orientation in ("wide", "tall"):
             video = self.base + f"/assets/home-cinema-{orientation}-v2.mp4"

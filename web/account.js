@@ -1,4 +1,4 @@
-import { animateEntrance, api, displayDate, esc, forget, pagination, store, stored, toast } from "./common.js";
+import { animateEntrance, api, displayDate, esc, forget, pagination, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
 import { confirmAction } from "./ui-dialog.js";
 
@@ -13,7 +13,7 @@ export function browserFavorites() {
 
 function favoriteCards(dishes, card) {
   return dishes.length ? `<div class="grid">${dishes.map(item => card(item)).join("")}</div>` :
-    '<p class="muted account-empty">还没有收藏档案。<a class="text-link" href="#atlas">前往美食图谱浏览</a></p>';
+    '<p class="muted account-empty">手记里还没有档案。遇到喜欢的味道，点一下那颗心就能留在这里。</p>';
 }
 
 export function refreshAccountFavorites(root, dishes, card) {
@@ -147,43 +147,32 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
     const name = user?.nickname || user?.username;
     const initial = name ? esc(Array.from(name)[0].toUpperCase()) : icon("user", { size: 26 });
 
-    main.innerHTML = `<div class="wrap page account-home">
-      <section class="panel account-hero">
-        <div class="account-identity">
-          <div class="account-avatar" aria-hidden="true">${initial}</div>
-          <div>
-            ${user ? `<div class="meta">
-              <span class="tag">${user.role === "admin" ? "平台管理员" : "非遗寻味人"}</span>
-            </div>` : ""}
-            <h1 data-account-name>${name ? esc(name) : "我的主页"}</h1>
-            <p class="subtitle">${user ? "管理你的饮食非遗收藏、评分评论与烹饪工坊成绩。" :
-              "游客收藏和练习记录保存在当前浏览器，登录后可导入账号。"}</p>
+    main.innerHTML = `<div class="wrap page account-home fieldguide">
+      <section class="folio-cover" aria-labelledby="folio-title">
+        <div class="folio-cover-copy">
+          <p class="folio-overline"><i aria-hidden="true"></i> 寻味手记 <span lang="en">FIELD NOTES</span></p>
+          <h1 id="folio-title" data-account-name>${name ? esc(name) : "我的寻味手记"}</h1>
+          <div class="folio-byline"><span class="account-avatar" aria-hidden="true">${initial}</span>
+            <span>${user ? (user.role === "admin" ? "平台管理员" : "非遗寻味人") : "游客手记 · 保存在本机"}</span></div>
+          <p class="folio-cover-intro">${user ? "把收藏的风味、写下的评价和练过的手艺，都收进这本手记。" :
+            "在这里翻看你的收藏与练习。登录后，可以把本机记录带进账号。"}</p>
+          <div class="folio-cover-links">${user ? `<a class="folio-pill" href="#cards?tab=collection&owned=1">${icon("grid", { size: 16 })}我的卡牌</a>
+            <a class="folio-link" href="#contribute">我的档案投稿 ${icon("arrowRight", { size: 15 })}</a>` :
+            `<a class="folio-pill" data-account-sign-in href="#login">登录 / 注册 ${icon("arrowRight", { size: 16 })}</a>
+            <a class="folio-link" href="#cards?tab=collection&owned=1">我的卡牌 ${icon("chevronRight", { size: 15 })}</a>`}
           </div>
         </div>
-        <div class="actions account-hero-actions">
-          <a class="button" href="#cards?tab=collection&owned=1">我的卡牌</a>
-          ${user ? '<a class="button" href="#contribute">我的档案投稿</a>' : ""}
-          ${user?.role === "admin" ? `<a class="button tinted" href="#admin">${icon("shieldCheck", { size: 16 })}管理员后台</a>` : ""}
-          ${user ? `<button class="button" type="button" data-change-nickname aria-haspopup="dialog">修改昵称</button>
-          <button class="button" type="button" data-change-password aria-haspopup="dialog">修改密码</button>
-          <button class="button" type="button" data-logout>退出登录</button>` :
-          '<a class="button primary" data-account-sign-in href="#login">登录 / 注册</a>'}
+        <div class="folio-portrait" aria-hidden="true">
+          <i class="folio-orbit"></i>
+          <img src="/assets/mascot-life-fairy.png" alt="" width="240" height="240" decoding="async">
+          <span>小龙女 <i>／</i> 云游仙子</span>
         </div>
       </section>
 
-      <div class="account-stats" aria-label="个人数据概览">
-        <div class="panel account-stat-card">
-          <span class="account-stat-label">${icon("heart", { size: 16 })}收藏档案</span>
-          <strong data-stat-favs>${savedDishes.length}</strong>
-        </div>
-        ${user ? `<div class="panel account-stat-card">
-          <span class="account-stat-label">${icon("star", { size: 16 })}评分与评论</span>
-          <strong data-stat-reviews>—</strong>
-        </div>` : ""}
-        <div class="panel account-stat-card">
-          <span class="account-stat-label">${icon("flame", { size: 16 })}烹饪练习</span>
-          <strong data-stat-history>—</strong>
-        </div>
+      <div class="account-stats folio-stats" aria-label="个人数据概览">
+        <div class="account-stat-card"><span class="account-stat-label">${icon("heart", { size: 16 })}收藏档案</span><strong data-stat-favs>${savedDishes.length}</strong></div>
+        ${user ? `<div class="account-stat-card"><span class="account-stat-label">${icon("star", { size: 16 })}评分与评论</span><strong data-stat-reviews>—</strong></div>` : ""}
+        <div class="account-stat-card"><span class="account-stat-label">${icon("flame", { size: 16 })}烹饪练习</span><strong data-stat-history>—</strong></div>
       </div>
 
       ${canImport ? `<section class="panel account-import-banner">
@@ -195,7 +184,8 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <button class="button primary" type="button" data-import-browser>一键导入账号</button>
       </section>` : ""}
 
-      <div class="account-tabs-wrap">
+      <div class="folio-shelf"><div><p class="folio-kicker">我的足迹</p><h2>翻开手记</h2></div>
+        <div class="account-tabs-wrap">
         <div class="account-tablist" role="group" aria-label="个人主页内容切换">
           <button type="button" class="account-tab" aria-pressed="true" data-account-tab="all">全部</button>
           <button type="button" class="account-tab" aria-pressed="false" data-account-tab="favorites">收藏 (${savedDishes.length})</button>
@@ -204,11 +194,11 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         </div>
       </div>
 
+      </div>
       <section class="panel account-section" data-section="favorites" aria-labelledby="account-fav-title">
         <div class="account-section-head">
           <div>
             <h2 id="account-fav-title">收藏的非遗档案</h2>
-            <p class="small muted">点击心形可快速移出收藏，或直接进入档案与 3D 厨房。</p>
           </div>
           <a class="text-link" href="#atlas">探索更多档案 ${icon("chevronRight", { size: 14 })}</a>
         </div>
@@ -219,7 +209,6 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <div class="account-section-head">
           <div>
             <h2 id="account-rev-title">我的评分与评论</h2>
-            <p class="small muted">你在美食图谱和烹饪工坊发表过的评价会同步汇总在这里。</p>
           </div>
         </div>
         <div id="account-reviews" role="status"><p class="small muted">正在加载我的评分与评论…</p></div>
@@ -229,12 +218,20 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <div class="account-section-head">
           <div>
             <h2 id="account-his-title">烹饪工坊练习记录</h2>
-            <p class="small muted">涵盖「自由探索」评分与历史练习成绩。</p>
           </div>
           <a class="text-link" href="#kitchen">去厨房练习 ${icon("chevronRight", { size: 14 })}</a>
         </div>
         <div id="account-history" role="status"><p class="small muted">正在加载练习记录…</p></div>
       </section>
+      ${user ? `<details class="folio-settings">
+        <summary>${icon("sliders", { size: 17 })} 账号设置 ${icon("chevronDown", { size: 14 })}</summary>
+        <div class="folio-settings-actions">
+          <button class="button" type="button" data-change-nickname aria-haspopup="dialog">修改昵称</button>
+          <button class="button" type="button" data-change-password aria-haspopup="dialog">修改密码</button>
+          ${user.role === "admin" ? `<a class="button" href="#admin">${icon("shieldCheck", { size: 16 })}管理员后台</a>` : ""}
+          <button class="button" type="button" data-logout>退出登录</button>
+        </div>
+      </details>` : ""}
       <details class="panel account-usage-note">
         <summary>使用统计说明</summary>
         <p class="small muted">为了解哪些功能好用，站内统计游客和登录用户的页面分区、常用操作次数和页面打开时长（包括后台仍可上报的标签页），不采集聊天、搜索或表单内容。游客用本站 30 天匿名 Cookie 去重，使用记录保留最近 90 天，管理员只看汇总。启用浏览器的全局隐私控制（GPC）或「请勿跟踪」后，本浏览器不会上报使用数据。</p>
@@ -355,7 +352,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         statReviews.textContent = String(rows.length);
         reviewsTabBtn.textContent = `评价 (${rows.length})`;
         if (!rows.length) {
-          reviewsHost.innerHTML = '<p class="muted account-empty">还没有发表过评分或评论。可在美食图谱或烹饪工坊写下体验。</p>';
+          reviewsHost.innerHTML = '<p class="muted account-empty">还没有评价。下次读档案或进厨房时，可以记下一点自己的感受。</p>';
           return;
         }
         reviewsHost.innerHTML = `<ul class="account-review-list">${rows.map(row => {
@@ -429,7 +426,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
             : `<span>${esc(row.name)}</span>`}
           <span class="history-score"><strong>${row.total} 分</strong>${row.mode === "exploration" ? ' <span class="tag">自由探索</span>' : ""}</span>
           <time datetime="${esc(row.time)}">${esc(displayDate(row.time))}</time>
-        </li>`).join("")}</ul>${pagination(data)}` : '<p class="muted account-empty">还没有练习记录。<a class="text-link" href="#kitchen">前往烹饪工坊一试身手</a></p>';
+        </li>`).join("")}</ul>${pagination(data)}` : '<p class="muted account-empty">你的第一道菜还没开火。完成一次厨房练习，成绩就会出现在这里。</p>';
       } catch (error) {
         if (historyHost.isConnected) {
           statHistory.textContent = "—";
@@ -458,25 +455,33 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|trail|battle|market|rank)(?:&card=[A-Za-z0-9_-]+(?:%3[Aa]|:)[BAS])?(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
   const safeReturn = accountReturn.test(destination) || cardsReturn.test(destination) ? destination : "#account";
   const alternate = registering ? loginLink(safeReturn) : `#register?return=${encodeURIComponent(safeReturn)}`;
-  main.innerHTML = `<div class="wrap page account-page">
-    <div class="page-head"><h1>${title}</h1><p class="subtitle">收藏、评分评论与练习记录随账号同步。</p></div>
-    <section class="panel account-panel">
-      <form class="site-form">
-        <label>用户名<input class="input" name="username" autocomplete="username" required maxlength="32"
-          ${registering ? 'minlength="3" pattern="[A-Za-z0-9_]{3,32}"' : ""}></label>
-        ${registering ? '<p class="small muted">用户名使用 3–32 位英文字母、数字或下划线。</p>' : ""}
-        <div class="password-field">
+  main.innerHTML = `<div class="account-page fieldguide folio-auth">
+    <section class="folio-sheet" aria-labelledby="folio-auth-title">
+      <div class="folio-mast"><span>寻味非遗</span><span lang="en">FIELD NOTES</span></div>
+      <header class="folio-auth-head">
+        <p class="folio-kicker">${registering ? "注册账号" : "账号登录"}</p>
+        <h1 id="folio-auth-title">${registering ? "初次见面。" : "欢迎回来。"}</h1>
+        <p>${registering ? "开一本自己的寻味手记。" : "接着写你的寻味手记。"}</p>
+      </header>
+      <div class="folio-auth-art" aria-hidden="true">
+        <span class="folio-peek folio-chibi"></span><span class="folio-peek folio-fairy"></span>
+      </div>
+      <form class="site-form folio-credentials">
+        <div><label>用户名<input class="input" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32"
+          ${registering ? 'minlength="3" pattern="[A-Za-z0-9_]{3,32}" aria-describedby="username-hint"' : ""}></label>
+          ${registering ? '<p class="folio-hint" id="username-hint">3–32 位英文字母、数字或下划线。</p>' : ""}
+        </div>
+        <div><div class="password-field">
           <label>密码<input class="input" id="account-password" type="password" name="password" autocomplete="${registering ? "new-password" : "current-password"}"
             required maxlength="128" ${registering ? 'minlength="10" aria-describedby="password-hint"' : ""}></label>
-          <button class="password-toggle" type="button" aria-controls="account-password">${icon("eye", { size: 15 })}<span>显示密码</span></button>
+          <button class="password-toggle" type="button" aria-controls="account-password">${icon("eye", { size: 17 })}<span>显示密码</span></button>
         </div>
-        ${registering ? '<p class="small muted" id="password-hint">密码至少 10 个字符。</p>' : ""}
-        <div class="actions">
-          <button class="button primary" type="submit">${title}</button>
-          <a class="text-link" href="${esc(alternate)}">${registering ? "已有账号？去登录" : "没有账号？去注册"}</a>
-        </div>
-        <p class="small form-message" role="status"></p>
+        ${registering ? '<p class="folio-hint" id="password-hint">10–128 个字符。</p>' : ""}</div>
+        <p class="small form-message" role="status" aria-live="polite"></p>
+        <button class="folio-pill folio-submit" type="submit">${title} ${icon("arrowRight", { size: 17 })}</button>
+        <p class="folio-switch">${registering ? "已有账号？" : "还没有账号？"}<a href="${esc(alternate)}">${registering ? "去登录" : "创建账号"}</a></p>
       </form>
+      <div class="folio-imprint" aria-hidden="true"><i></i> 从一味，识一方 <i></i></div>
     </section>
   </div>`;
   const form = main.querySelector("form");

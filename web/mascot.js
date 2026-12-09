@@ -1,7 +1,7 @@
 import { analytics } from "./analytics.js";
 /* ==========================================================================
-   寻味非遗 · 吉祥物「小龙女」交互模块（新增文件，不改动站点原有代码）
-   - 双形态：软萌小龙女 <-> 云游仙子（变身闪光 + 交叉淡化）
+   寻味非遗 · 吉祥物「小龙女」交互模块
+   - 双形态：软萌小龙女 <-> 云游仙子（离屏解码、单立绘切换）
    - 待机：呼吸浮动、随机眨眼、偶尔自己玩
    - 动作：打招呼 / 请吃点心（蒸笼冒热气）/ 开心跳 / 戳一戳
    - 支持：深浅主题、减少动态效果、移动端（避开底部导航）、可拖拽、可收起
@@ -16,6 +16,7 @@ import { analytics } from "./analytics.js";
     chibi: {
       name: "软萌小龙女",
       src: "/assets/mascot-chibi.webp",
+      portrait: "/assets/mascot-life-welcome.png",
       steam: { left: "27%", top: "43%" }, // 蒸笼口（热气起点）
       eyes: {
         skin: "#fddcd4",
@@ -28,6 +29,7 @@ import { analytics } from "./analytics.js";
     fairy: {
       name: "云游仙子",
       src: "/assets/mascot-fairy.webp",
+      portrait: "/assets/mascot-life-fairy.png",
       steam: { left: "29%", top: "38%" },
       eyes: {
         skin: "#fdeeea",
@@ -64,19 +66,38 @@ import { analytics } from "./analytics.js";
     hop: ["看我的弹跳~", "龙跃云津！"],
     morphFairy: ["变身！云游仙子，登场~", "仙气模式，启动✦"],
     morphChibi: ["变回软萌形态啦~", "小小只的我也很能干的！"],
-    idle: [
-      "趣味非遗里能玩烹饪工坊哦~",
-      "风味卡牌：选三张，来对战！",
-      "收藏喜欢的档案，到我的主页看~",
-      "非遗美食，是时间留下的味道。",
-    ],
   };
 
   const STORE_KEY = "xw-mascot";
-  const MORPH_MS = 640;
+  // A first-time visitor meets the local guide for each chapter. A hand-picked
+  // form always wins, including choices saved by older versions of the site.
+  const CHAPTERS = {
+    home: ["chibi", "先看今天的风味，再去地图里找它的家乡。"],
+    map: ["fairy", "想从哪座城出发？点地图上的味道，咱们一起串条路线。"],
+    atlas: ["fairy", "按地区或技艺翻一翻，喜欢的档案可以收藏。"],
+    dish: ["fairy", "先看看它从哪里来，再翻翻手艺人是怎么做的。"],
+    contribute: ["fairy", "发现家乡的味道了？把线索和出处一起记下来吧。"],
+    coverage: ["fairy", "这里可以核对各地档案的收录范围。"],
+    fun: ["chibi", "猜菜、下厨还是翻卡册？今天换你掌勺。"],
+    kitchen: ["chibi", "想试一道新菜，还是开张迎客？我在灶边等你。"],
+    cook: ["chibi", "先认一认这道菜的食材和用具，再动手。"],
+    guess: ["chibi", "先看地名，再看食材。我先不剧透！"],
+    cards: ["chibi", "看看卡面上是哪道菜，再选三张搭个队。"],
+    account: ["fairy", "翻翻自己的收藏，下一趟寻味也许就从这里开始。"],
+    login: ["chibi", "欢迎回来。登录后就能继续翻自己的寻味手记。"],
+    register: ["chibi", "很高兴认识你！给自己的寻味手记起个名字吧。"],
+  };
+  function chapter() {
+    const view = W.location.hash.slice(1).split(/[/?]/, 1)[0];
+    if (view === "saved") return "account";
+    if (view === "cards" && new URLSearchParams(W.location.hash.split("?")[1]).get("tab") === "trail") return "guess";
+    return Object.hasOwn(CHAPTERS, view) || view === "admin" ? view : "home";
+  }
+  const chapterLine = () => CHAPTERS[chapter()]?.[1] || pick(LINES.greet);
 
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const reducedMotion = W.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+  const motionQuery = W.matchMedia("(prefers-reduced-motion: reduce)");
+  const motionAllowed = () => !motionQuery.matches && D.documentElement.dataset.backgroundMotion !== "off";
   const hash = D.location.hash || "";
 
   /* ---------- 注入样式（动态 link 是异步的，等它就绪再渲染） ---------- */
@@ -364,7 +385,8 @@ import { analytics } from "./analytics.js";
       open() {
         if (dialog.open) return;
         const current = FORMS[getForm()];
-        portrait.src = current.src;
+        // Account artwork is requested only when the reader opens the guide.
+        portrait.src = current.portrait;
         sizeToViewport();
         W.visualViewport?.addEventListener("resize", sizeToViewport);
         W.visualViewport?.addEventListener("scroll", sizeToViewport);
@@ -382,10 +404,13 @@ import { analytics } from "./analytics.js";
 
   function start() {
     /* ---------- 状态 ---------- */
-    let state = { form: "chibi", min: false, pos: null };
+    const state = { form: CHAPTERS[chapter()]?.[0] || "chibi", autoForm: true, min: false, pos: null };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-      if (saved.form === "fairy" || saved.form === "chibi") state.form = saved.form;
+      if ((saved.form === "fairy" || saved.form === "chibi") && saved.autoForm !== true) {
+        state.form = saved.form;
+        state.autoForm = false;
+      }
       if (saved.min === true) state.min = true;
       if (saved.pos && Number.isFinite(saved.pos.x) && Number.isFinite(saved.pos.y)) state.pos = saved.pos;
     } catch { /* 忽略损坏的本地存储 */ }
@@ -405,7 +430,6 @@ import { analytics } from "./analytics.js";
       const def = FORMS[key];
       const wrap = el("div", "xw-form");
       wrap.dataset.form = key;
-      if (key !== state.form) wrap.hidden = true;
 
       const img = el("img", "xw-img", wrap);
       img.src = def.src;
@@ -430,7 +454,6 @@ import { analytics } from "./analytics.js";
     }
 
     const root = el("div", "xw-mascot");
-    if (state.min) root.classList.add("is-min");
     root.setAttribute("role", "region");
     root.setAttribute("aria-label", "寻味非遗吉祥物小龙女");
 
@@ -441,10 +464,12 @@ import { analytics } from "./analytics.js";
 
     const forms = el("div", "xw-forms", sprite);
     const floatBox = el("div", "xw-float", forms);
-    const formEls = { chibi: buildForm("chibi"), fairy: buildForm("fairy") };
-    floatBox.append(formEls.chibi, formEls.fairy);
-
-    el("div", "xw-flash", floatBox).setAttribute("aria-hidden", "true");
+    // The stage owns exactly ONE character. Never mount a loading or fading
+    // second character: with slow images or rapid taps that can reveal both.
+    const halo = el("span", "xw-halo", floatBox);
+    halo.setAttribute("aria-hidden", "true");
+    const bodySlot = el("div", "xw-body", floatBox);
+    bodySlot.append(buildForm(state.form));
     el("div", "xw-shadow", stage).setAttribute("aria-hidden", "true");
 
     const bubble = el("div", "xw-bubble", stage);
@@ -462,8 +487,8 @@ import { analytics } from "./analytics.js";
     };
     const chatButton = mkBtn("chat", "问小龙女", "查非遗档案，规划美食路线");
     const assistant = createAssistant(chatButton, () => state.form);
-    mkBtn("transform", "变身", "在两种形态间切换");
-    mkBtn("greet", "打招呼", "挥手问好");
+    const transformButton = mkBtn("transform", "变身", "在两种形态间切换");
+    const greetButton = mkBtn("greet", "打招呼", "挥手问好");
     mkBtn("treat", "请吃点心", "捧出蒸笼点心");
     mkBtn("min", "收起", "收起吉祥物");
 
@@ -472,19 +497,22 @@ import { analytics } from "./analytics.js";
     minBtn.setAttribute("aria-label", "展开吉祥物");
     minBtn.title = "点我展开~";
     const minImg = el("img", "", minBtn);
-    minImg.src = FORMS.chibi.src;
+    minImg.src = FORMS[state.form].src;
     minImg.alt = "";
 
     D.body.appendChild(root);
 
     /* ---------- 逻辑 ---------- */
     let busy = false;
+    let expandedHere = false, activeChapter = chapter();
+    let wanted = state.form, generation = 0;
+    const prepared = new Map();
     let bubbleTimer = 0;
     let blinkTimer = 0;
     let idleTimer = 0;
 
     function say(text, ms = 2800) {
-      if (assistant.isOpen()) return;
+      if (assistant.isOpen() || root.classList.contains("is-min") || chapter() === "admin") return;
       bubble.textContent = text;
       bubble.classList.add("is-show");
       clearTimeout(bubbleTimer);
@@ -492,7 +520,7 @@ import { analytics } from "./analytics.js";
     }
 
     function act(cls, dur) {
-      if (busy) return;
+      if (busy || !motionAllowed()) return;
       busy = true;
       sprite.classList.add(cls);
       setTimeout(() => {
@@ -502,13 +530,14 @@ import { analytics } from "./analytics.js";
     }
 
     function blink() {
+      if (!canIdle()) return;
       sprite.classList.add("is-blink");
       setTimeout(() => sprite.classList.remove("is-blink"), 170);
     }
 
     function scheduleBlink() {
       clearTimeout(blinkTimer);
-      if (reducedMotion || D.hidden) return;
+      if (!canIdle()) return;
       blinkTimer = setTimeout(() => {
         blink();
         if (Math.random() < 0.22) setTimeout(blink, 300); // 偶尔连眨两下
@@ -517,7 +546,7 @@ import { analytics } from "./analytics.js";
     }
 
     function sparkles(count = 9) {
-      if (reducedMotion) return;
+      if (!motionAllowed()) return;
       for (let i = 0; i < count; i++) {
         const s = el("span", "xw-spark", floatBox);
         s.textContent = pick(["✦", "✧", "⋆", "❋"]);
@@ -530,37 +559,78 @@ import { analytics } from "./analytics.js";
       }
     }
 
+    function reflectForm() {
+      const name = FORMS[state.form].name;
+      const nextName = FORMS[state.form === "chibi" ? "fairy" : "chibi"].name;
+      sprite.setAttribute("aria-label", `戳一戳${name}`);
+      minBtn.setAttribute("aria-label", `展开吉祥物：${name}`);
+      transformButton.title = `切换为${nextName}`;
+      if (minImg.getAttribute("src") !== FORMS[state.form].src) minImg.src = FORMS[state.form].src;
+    }
+
+    function prepareForm(key) {
+      if (!prepared.has(key)) {
+        const wrap = buildForm(key);
+        const image = wrap.querySelector("img");
+        const ready = image.decode ? image.decode() : new Promise((resolve, reject) => {
+          if (image.complete) return image.naturalWidth ? resolve() : reject();
+          image.onload = resolve;
+          image.onerror = reject;
+        });
+        prepared.set(key, ready.then(() => wrap).catch(error => {
+          prepared.delete(key); // A temporary asset failure must be retryable.
+          throw error;
+        }));
+      }
+      return prepared.get(key);
+    }
+
+    let movement, glow;
+    function stopMorphEffect() { movement?.cancel(); glow?.cancel(); }
+    function animateArrival() {
+      stopMorphEffect();
+      if (!motionAllowed() || !bodySlot.animate || root.classList.contains("is-min")) return;
+      // Never fade or squash the actual drawing. The small lift and expanding
+      // ring are decoration, not the source of truth for the selected form.
+      movement = bodySlot.animate([
+        {transform: "translateY(2px) scale(.97)"}, {transform: "translateY(-3px) scale(1.015)", offset: .46},
+        {transform: "none"},
+      ], {duration: 360, easing: "ease-out"});
+      glow = halo.animate([
+        {opacity: 0, transform: "scale(.78)"}, {opacity: .7, offset: .25}, {opacity: 0, transform: "scale(1.1)"},
+      ], {duration: 420, easing: "ease-out"});
+    }
+
+    async function switchForm(key, announce = false) {
+      const request = ++generation;
+      wanted = key;
+      if (key === state.form && !bodySlot.querySelector(".xw-form.is-unavailable")) return;
+      try {
+        const ready = await prepareForm(key);
+        if (generation !== request) return;
+        bodySlot.replaceChildren(ready); // One synchronous paint transaction.
+        state.form = key;
+        save();
+        reflectForm();
+        animateArrival();
+        if (announce) say(pick(key === "fairy" ? LINES.morphFairy : LINES.morphChibi));
+      } catch {
+        if (generation !== request) return;
+        wanted = state.form;
+        if (announce) say("这套装扮还没准备好，再试一次吧。");
+      }
+    }
+
     function transform() {
-      if (busy) return;
-      busy = true;
-      const oldKey = state.form;
-      const newKey = oldKey === "chibi" ? "fairy" : "chibi";
-      const oldEl = formEls[oldKey];
-      const newEl = formEls[newKey];
-
-      sprite.classList.add("is-morphing");
-      oldEl.classList.add("is-out");
-      newEl.hidden = false;
-      newEl.classList.add("is-in");
-
-      setTimeout(() => {
-        oldEl.hidden = true;
-        sprite.classList.remove("is-morphing");
-        oldEl.classList.remove("is-out");
-        newEl.classList.remove("is-in");
-        busy = false;
-      }, MORPH_MS);
-
-      state.form = newKey;
+      state.autoForm = false;
       save();
-      sparkles(13);
-      say(pick(newKey === "fairy" ? LINES.morphFairy : LINES.morphChibi));
+      switchForm(wanted === "chibi" ? "fairy" : "chibi", true);
     }
 
     function greet() {
       act("is-waving", 1750);
-      say(pick(LINES.greet));
-      sparkles(5);
+      say(chapterLine());
+      sparkles(4);
     }
 
     function treat() {
@@ -582,18 +652,40 @@ import { analytics } from "./analytics.js";
       say(pick(LINES.poke));
     }
 
+    function canIdle() {
+      return motionAllowed() && !D.hidden && activeChapter !== "admin" && !root.classList.contains("is-min");
+    }
     function scheduleIdle() {
       clearTimeout(idleTimer);
-      if (reducedMotion) return;
+      if (!canIdle()) return;
       idleTimer = setTimeout(() => {
-        if (!D.hidden && !busy && !assistant.isOpen()) {
-          const roll = Math.random();
-          if (roll < 0.4) blink();
-          else if (roll < 0.7) greet();
-          else say(pick(LINES.idle));
-        }
+        // Idle motion is silent. A page change must not announce unsolicited
+        // dialogue to screen readers or cover the content with a speech bubble.
+        if (canIdle() && !busy && !assistant.isOpen()) act("is-waving", 1750);
         scheduleIdle();
-      }, 9000 + Math.random() * 9000);
+      }, 17000 + Math.random() * 9000);
+    }
+    function syncMotion() {
+      if (!canIdle()) stopMorphEffect();
+      scheduleBlink(); scheduleIdle();
+    }
+    function compact() {
+      const accountScene = ["login", "register", "account"].includes(activeChapter);
+      root.classList.toggle("is-min", state.min || (accountScene && !expandedHere));
+    }
+    function syncChapter() {
+      const next = chapter();
+      if (next !== activeChapter) {
+        expandedHere = false;
+        clearTimeout(bubbleTimer);
+        bubble.classList.remove("is-show");
+      }
+      activeChapter = next;
+      compact();
+      greetButton.title = CHAPTERS[activeChapter]?.[1] || "挥手问好";
+      if (state.autoForm && CHAPTERS[activeChapter] && !hash.includes("xw-fairy")) switchForm(CHAPTERS[activeChapter][0]);
+      syncMotion();
+      if (state.pos) place(state.pos.x, state.pos.y);
     }
 
     /* ---------- 拖拽（顺带区分“戳一戳”） ---------- */
@@ -648,12 +740,16 @@ import { analytics } from "./analytics.js";
       else if (name === "transform") transform();
       else if (name === "greet") greet();
       else if (name === "treat") treat();
-      else if (name === "min") { state.min = true; save(); root.classList.add("is-min"); }
+      else if (name === "min") {
+        state.min = true; save(); compact(); syncMotion();
+        minBtn.focus({preventScroll: true});
+      }
     });
 
     minBtn.addEventListener("click", () => {
-      state.min = false; save();
-      root.classList.remove("is-min");
+      state.min = false; expandedHere = true; save(); compact(); syncMotion();
+      if (state.pos) place(state.pos.x, state.pos.y);
+      sprite.focus({preventScroll: true});
       greet();
     });
 
@@ -661,20 +757,21 @@ import { analytics } from "./analytics.js";
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); poke(); }
     });
 
-    D.addEventListener("visibilitychange", () => {
-      if (D.hidden) { clearTimeout(blinkTimer); clearTimeout(idleTimer); }
-      else { scheduleBlink(); scheduleIdle(); }
-    });
-
+    D.addEventListener("visibilitychange", syncMotion);
+    motionQuery.addEventListener("change", syncMotion);
+    new MutationObserver(syncMotion).observe(D.documentElement, {attributes: true, attributeFilter: ["data-background-motion"]});
+    W.addEventListener("hashchange", syncChapter);
     W.addEventListener("resize", () => { if (state.pos) place(state.pos.x, state.pos.y); });
 
-    /* ---------- 立绘加载失败则安静退出 ---------- */
-    for (const img of root.querySelectorAll(".xw-img, .xw-min img")) {
-      img.addEventListener("error", () => {
-        console.warn("[mascot] 立绘加载失败：", img.src);
-        root.remove();
-      }, { once: true });
+    // Even a failed first image leaves a compact, usable guide and chat. A
+    // failure while switching never affects the already painted character.
+    function initialFailure() {
+      const current = bodySlot.firstElementChild;
+      if (!current || current !== initial) return;
+      current.classList.add("is-unavailable");
+      switchForm(state.form === "chibi" ? "fairy" : "chibi");
     }
+    const initial = bodySlot.firstElementChild, firstImage = initial.querySelector("img");
 
     /* ---------- 调试钩子 ---------- */
     if (hash.includes("xw-dark")) D.documentElement.dataset.theme = "dark";
@@ -686,11 +783,10 @@ import { analytics } from "./analytics.js";
     if (hash.includes("xw-morph")) setTimeout(transform, 60);
 
     /* ---------- 启动 ---------- */
-    scheduleBlink();
-    scheduleIdle();
-    if (!reducedMotion && !hash.includes("xw-still")) {
-      setTimeout(() => say("我是寻味非遗的小龙女，戳戳我试试~", 3600), 900);
-    }
+    reflectForm();
+    syncChapter();
+    if (firstImage.complete && !firstImage.naturalWidth) initialFailure();
+    else firstImage.addEventListener("error", initialFailure, {once: true});
   }
 
   /* ---------- 样式就绪后渲染（防止无样式闪烁） ---------- */

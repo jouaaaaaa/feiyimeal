@@ -1,5 +1,5 @@
 /* ==========================================================================
-   寻味非遗 · 吉祥物「小龙女」组件样式（新增文件，不改动站点原有代码）
+   寻味非遗 · 吉祥物「小龙女」组件样式
    全部样式使用 xw- 前缀，配色取自 design.css 的主题变量，自动适配深浅色。
    ========================================================================== */
 
@@ -45,33 +45,32 @@
 
 .xw-forms {
   position: relative;
-  display: grid;
-  align-items: start;
+  /* Both silhouettes share one footprint, also before the image decodes. */
+  aspect-ratio: 720 / 902;
   filter: drop-shadow(0 10px 14px rgba(60, 30, 20, 0.18));
 }
 
-.xw-form { grid-area: 1 / 1; position: relative; }
-
-.xw-form[hidden] { display: none; }
+.xw-body {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  transform-origin: 50% 90%;
+}
+.xw-form { position: relative; width: 100%; }
+.xw-form.is-unavailable { place-self: center; }
+.xw-form.is-unavailable > * { display: none; }
+.xw-form.is-unavailable::after {
+  content: "小龙女"; display: grid; place-items: center; border-radius: 50%;
+  width: 4rem; height: 4rem; margin: auto; font: 600 .95rem/1 var(--serif, serif);
+  color: var(--rust, #9a422f); background: var(--rust-soft, #fff2e9);
+}
 
 .xw-img {
   display: block;
   width: 100%;
   height: auto;
   pointer-events: none;
-}
-
-/* 形态切换：旧形态缩没 + 新形态长出来（keyframes，display 切换也能生效） */
-.xw-morphing .xw-form.is-out .xw-img { animation: xw-morph-out 0.6s ease forwards; }
-.xw-morphing .xw-form.is-in .xw-img { animation: xw-morph-in 0.6s ease both; }
-
-@keyframes xw-morph-out {
-  to { opacity: 0; transform: scale(0.72) rotate(-6deg); filter: blur(6px); }
-}
-
-@keyframes xw-morph-in {
-  from { opacity: 0; transform: scale(0.6) rotate(5deg); filter: blur(6px); }
-  to { opacity: 1; transform: none; filter: none; }
 }
 
 /* 底部落地阴影（随浮动缩放，营造呼吸感） */
@@ -84,7 +83,7 @@
 }
 
 /* ---- 待机浮动（放在内层，动作动画放在外层，互不打架） ---- */
-.xw-float { animation: xw-float 4.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.xw-float { position: absolute; inset: 0; animation: xw-float 4.4s ease-in-out infinite; transform-origin: 50% 100%; }
 
 @keyframes xw-float {
   0%, 100% { transform: translateY(0) rotate(0.4deg); }
@@ -156,23 +155,14 @@
   100% { transform: translateY(0) scale(1, 1); }
 }
 
-/* ---- 变身闪光 ---- */
-.xw-flash {
+/* ---- 变身：暖色光环从角色身后展开，不遮挡或复制立绘 ---- */
+.xw-halo {
   position: absolute;
-  inset: -12%;
+  inset: 11% -2% 3%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 244, 214, 0.95) 0%, rgba(255, 244, 214, 0.42) 38%, transparent 68%);
+  background: radial-gradient(ellipse, transparent 50%, rgba(246, 194, 121, .5) 62%, transparent 72%);
   opacity: 0;
-  transform: scale(0.4);
   pointer-events: none;
-}
-
-.is-morphing .xw-flash { animation: xw-flash 0.7s ease-out 1; }
-
-@keyframes xw-flash {
-  0%   { opacity: 0; transform: scale(0.35); }
-  35%  { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.35); }
 }
 
 /* ---- 星星粒子（JS 动态生成） ---- */
@@ -320,15 +310,14 @@
   .xw-bar button { padding: 5px 8px; font-size: 11.5px; }
 }
 
-/* ---- 减少动态效果：停用浮动/热气/动作动画 ---- */
+/* Match both OS motion preference and the site's own appearance control live. */
+:root[data-background-motion="off"] .xw-mascot :is(.xw-float, .xw-lid, .xw-spark, .xw-steam i) {
+  animation: none !important;
+}
+:root[data-background-motion="off"] .xw-mascot * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .xw-float { animation: none !important; }
-  .is-waving .xw-float,
-  .is-treat .xw-float,
-  .is-hop .xw-float { animation: none !important; }
-  .xw-steam i { animation: none !important; opacity: 0 !important; }
-  .xw-spark { animation: none !important; }
-  .xw-img { transition: opacity 0.2s ease; }
+  .xw-mascot :is(.xw-float, .xw-lid, .xw-spark, .xw-steam i) { animation: none !important; }
+  .xw-mascot * { transition: none !important; }
 }
 
 /* ---- 小龙女 · 寻味手记（独立于可拖动立绘，不随其移动出屏幕） ---- */
