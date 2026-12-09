@@ -3,6 +3,7 @@
 import base64
 import binascii
 from hashlib import sha256
+from ipaddress import ip_address
 import json
 from pathlib import Path
 import re
@@ -16,6 +17,10 @@ CREATE TABLE IF NOT EXISTS catalog_entries (
     kind TEXT NOT NULL CHECK(kind IN ('dish','workshop')), id TEXT NOT NULL,
     data TEXT, hidden INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(kind, id)
 );
+CREATE TABLE IF NOT EXISTS mascot_assistant_settings (
+    id INTEGER PRIMARY KEY CHECK(id = 1), enabled INTEGER NOT NULL CHECK(enabled IN (0, 1)),
+    endpoint TEXT NOT NULL, model TEXT NOT NULL, api_key TEXT NOT NULL, daily_limit INTEGER NOT NULL
+);
 """
 ENTRY_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 LEVELS = ("国家级", "省级", "市级", "县级", "相关示例")
@@ -23,6 +28,89 @@ TOOLS = set("""basket board bowl breadoven breadstamp claypot closedoven copperp
     hangoven ironTea jar leaf loaf mill mixbowl mold mortar noodleKnife noodlePress oven plate rack
     rolling saucepot scissors skillet soyPress steamer stockpot strainer tart teaPan tin tray wok""".split())
 ACTIONS = set("put cut mix pour simmer boil press bake flip wrap knead dry filter brush roll steam fry grind pound shake pull".split())
+
+
+def assistant_settings(db, *, include_key=False):
+    """Read the mascot provider only; the separate cooking-score provider is unaffected."""
+    row = db.execute("SELECT enabled, endpoint, model, api_key, daily_limit "
+                     "FROM mascot_assistant_settings WHERE id=1").fetchone()
+    enabled, endpoint, model, key, limit = row or (0, "", "", "", 80)
+    settings = {"enabled": bool(enabled), "endpoint": endpoint, "model": model, "dailyLimit": limit}
+    if include_key:
+        settings["apiKey"] = key
+    else:
+        settings["hasApiKey"] = bool(key)
+    return settings
+
+
+def assistant_endpoint(value):
+    """Validate the address without network access. Recheck DNS at connection time."""
+    message = "请填写公网 HTTPS Chat Completions 完整地址，不要包含账号、查询参数或片段"
+    if (not isinstance(value, str) or not 1 <= len(value) <= 1024 or
+            any(not 33 <= ord(c) <= 126 or c in "\\?#" for c in value)):
+        raise RequestError(400, message)
+    try:
+        parts = urlsplit(value)
+        host, port = parts.hostname, parts.port
+    except ValueError:
+        raise RequestError(400, message) from None
+    if (parts.scheme != "https" or parts.username is not None or not host or
+            port == 0 or parts.netloc.endswith(":") or not parts.path.endswith("/chat/completions")):
+        raise RequestError(400, message)
+    if (not re.fullmatch(r"(?:\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.-]+)(?::[0-9]+)?", parts.netloc) or
+            "%" in host or host.endswith(".")):
+        raise RequestError(400, message)
+    try:
+        ip = ip_address(host)
+    except ValueError:
+        labels = host.split(".")
+        if (len(labels) < 2 or len(host) > 253 or
+                any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label) for label in labels) or
+                all(re.fullmatch(r"(?:[0-9]+|0x[0-9a-f]+)", label) for label in labels) or
+                host.endswith((".localhost", ".local", ".localdomain", ".internal", ".lan", ".home", ".home.arpa"))):
+            raise RequestError(400, message) from None
+    else:
+        if not ip.is_global or ip.is_multicast or ip.is_reserved or getattr(ip, "ipv4_mapped", None):
+            raise RequestError(400, message)
+    return value
+
+
+def save_assistant_settings(db, data):
+    old = assistant_settings(db, include_key=True)
+    if not data or set(data) - (set(old) | {"clearApiKey"}):
+        raise RequestError(400, "设置字段无效")
+    enabled = data.get("enabled", old["enabled"])
+    limit = data.get("dailyLimit", old["dailyLimit"])
+    clear = data.get("clearApiKey", False)
+    endpoint = data.get("endpoint", old["endpoint"])
+    model = data.get("model", old["model"])
+    key = data.get("apiKey", "")
+    if not isinstance(enabled, bool) or not isinstance(clear, bool):
+        raise RequestError(400, "外部模型和清除密钥选项须为开关值")
+    if type(limit) is not int or not 1 <= limit <= 10000:
+        raise RequestError(400, "全站每日请求上限须为 1–10000 的整数")
+    if endpoint != "":
+        endpoint = assistant_endpoint(endpoint)
+    if not isinstance(model, str) or len(model) > 200 or (model and not model.isprintable()):
+        raise RequestError(400, "请填写服务商提供的模型标识，最多 200 个字符")
+    model = model.strip()
+    if not isinstance(key, str) or len(key) > 4096 or any(not 33 <= ord(c) <= 126 for c in key):
+        raise RequestError(400, "API Key 格式无效，请重新输入")
+    if clear and key:
+        raise RequestError(400, "请只选择替换或清除密钥其中一种操作")
+    if not clear and not key and old["apiKey"] and endpoint != old["endpoint"]:
+        raise RequestError(400, "API 地址变更后须重新填写密钥，或明确清除原密钥")
+    key = "" if clear else key or old["apiKey"]
+    if key and not endpoint:
+        raise RequestError(400, "保存密钥时须填写对应的 API 地址")
+    if enabled and not (endpoint and model and key):
+        raise RequestError(400, "启用外部模型前，请先填写完整地址、模型标识和 API Key")
+    db.execute("""INSERT INTO mascot_assistant_settings (id,enabled,endpoint,model,api_key,daily_limit)
+                  VALUES (1,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+                  enabled=excluded.enabled, endpoint=excluded.endpoint, model=excluded.model,
+                  api_key=excluded.api_key, daily_limit=excluded.daily_limit""",
+               (int(enabled), endpoint, model, key, limit))
+    return assistant_settings(db)
 
 
 def snapshot(db, dishes, workshops, public=False):

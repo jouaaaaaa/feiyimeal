@@ -639,6 +639,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def post(self):
         route = urlsplit(self.path).path
+        if route == "/api/heritage-assistant":
+            question, history = community.assistant_input(self.body(65536))
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                # No account/session, chat content, or plaintext IP goes into the model budget.
+                community.assistant_throttle(db, self.auth_source())
+                dishes = catalog_snapshot(db, public=True)["dish"]
+                settings = admin_catalog.assistant_settings(db, include_key=True)
+            return self.json_response(community.heritage_answer(question, history, dishes, settings, database))
         if route in ("/api/register", "/api/login"):
             return self.authenticate(route)
         if route == "/api/change-password":
@@ -736,6 +745,8 @@ class Handler(BaseHTTPRequestHandler):
         self.json_response({"result": result, "comment": fallback(dish, result)})
 
     def admin_get(self, db, route, query):
+        if route == "/api/admin/assistant-settings":
+            return admin_catalog.assistant_settings(db)
         if route == "/api/admin/archive-submissions":
             return admin_catalog.list_contributions(db, page_number(query), status=query.get("status", ["pending"])[0])
         prefix = "/api/admin/archive-submissions/"
@@ -783,6 +794,8 @@ class Handler(BaseHTTPRequestHandler):
         return community.page_result(rows, page)
 
     def admin_post(self, db, route, body, user):
+        if route == "/api/admin/assistant-settings":
+            return admin_catalog.save_assistant_settings(db, body)
         prefix = "/api/admin/archive-submissions/"
         if route.startswith(prefix) and admin_catalog.CONTRIBUTION_ID.fullmatch(key := route[len(prefix):]):
             return admin_catalog.review_contribution(db, key, user["id"], body, catalog_snapshot(db, public=True)["dish"],

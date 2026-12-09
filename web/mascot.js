@@ -88,6 +88,236 @@
     return link;
   }
 
+  /* ---------- 小龙女寻味手记：同源 API，记录仅留在当前页面 ---------- */
+  function createAssistant(trigger, getForm) {
+    const node = (tag, cls, text) => {
+      const n = D.createElement(tag);
+      if (cls) n.className = cls;
+      if (text) n.textContent = text;
+      return n;
+    };
+    const button = (cls, label) => {
+      const b = node("button", cls, label);
+      b.type = "button";
+      return b;
+    };
+
+    const dialog = node("dialog", "xw-chat");
+    dialog.id = "xw-assistant";
+    dialog.setAttribute("aria-labelledby", "xw-assistant-title");
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.setAttribute("aria-controls", dialog.id);
+    trigger.setAttribute("aria-expanded", "false");
+
+    const header = node("header", "xw-chat-head");
+    const portrait = node("img", "xw-chat-face");
+    portrait.alt = "";
+    const heading = node("div", "xw-chat-heading");
+    const title = node("h2", "", "小龙女");
+    title.id = "xw-assistant-title";
+    heading.append(node("small", "", "寻味手记 · 非遗美食向导"), title);
+    const clear = button("xw-chat-clear", "清空对话");
+    clear.hidden = true;
+    const close = button("xw-chat-close", "×");
+    close.setAttribute("aria-label", "关闭对话");
+    header.append(portrait, heading, clear, close);
+
+    const scroll = node("div", "xw-chat-scroll");
+    const intro = node("section", "xw-chat-intro");
+    intro.append(node("h3", "", "今天想去哪里寻味？"),
+      node("p", "", "告诉我你从哪儿出发、有几天时间，或者说一道你想了解的美食。我会从站内非遗档案里帮你找线索。"));
+    const prompts = node("div", "xw-chat-prompts");
+    for (const [kind, label, question] of [
+      ["规划路线", "从柳州出发，逛吃两天", "我想从柳州出发，在广西用两天尝几种非遗美食。可以按天规划路线，并列出对应档案吗？"],
+      ["了解技艺", "螺蛳粉的酸香从哪来？", "柳州螺蛳粉的酸香来自什么？请结合档案讲讲它的制作技艺。"],
+    ]) {
+      const prompt = button("xw-chat-prompt", "");
+      prompt.append(node("small", "", kind), node("span", "", label));
+      prompt.addEventListener("click", () => { input.value = question; updateSend(); input.focus(); });
+      prompts.append(prompt);
+    }
+    intro.append(prompts);
+    const log = node("div", "xw-chat-log");
+    log.setAttribute("role", "log");
+    log.setAttribute("aria-label", "对话记录");
+    log.setAttribute("aria-live", "polite");
+    log.setAttribute("aria-relevant", "additions");
+    scroll.tabIndex = 0;
+    scroll.setAttribute("role", "region");
+    scroll.setAttribute("aria-label", "寻味对话内容");
+    scroll.append(intro, log);
+
+    const composer = node("form", "xw-chat-compose");
+    const row = node("div", "xw-chat-row");
+    const input = node("textarea", "xw-chat-input");
+    input.rows = 2;
+    input.maxLength = 1000;
+    input.setAttribute("aria-label", "向小龙女提问");
+    input.setAttribute("aria-describedby", "xw-chat-notice");
+    input.placeholder = "输入目的地、菜名或你的问题…";
+    const send = button("xw-chat-send", "发送");
+    send.type = "submit";
+    const note = node("p", "xw-chat-note", "启用 AI 时，提问会发送给站点配置的 AI 服务。请勿输入密码、联系方式等敏感信息。行程建议不含实时交通或营业信息。");
+    note.id = "xw-chat-notice";
+    row.append(input, send);
+    composer.append(row, note);
+    dialog.append(header, scroll, composer);
+    D.body.append(dialog);
+
+    let history = [];
+    let pending = null;
+    let lastRetry = null;
+    let unread = null;
+    function updateSend() { send.disabled = Boolean(pending) || !input.value.trim(); }
+    function scrollEnd() { scroll.scrollTop = scroll.scrollHeight; }
+    function reveal(n) {
+      if (dialog.open) scroll.scrollTop += n.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 8;
+      else unread = n;
+    }
+    function addTurn(role, text) {
+      const turn = node("div", "xw-chat-turn " + (role === "user" ? "xw-chat-user" : "xw-chat-guide"));
+      turn.append(node("small", "xw-chat-by", role === "user" ? "你" : "小龙女"),
+        node("p", "xw-chat-text", text));
+      log.append(turn);
+      return turn;
+    }
+    function addSources(turn, items) {
+      if (!Array.isArray(items)) return;
+      const list = node("ul", "xw-chat-sources"), seen = new Set();
+      for (const item of items) {
+        // Only local, published archive slugs are linkable; provider text is never HTML.
+        if (typeof item?.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$/.test(item.id) || seen.has(item.id) || typeof item.name !== "string" || !item.name.trim()) continue;
+        seen.add(item.id);
+        const link = node("a", "", item.name);
+        link.href = "#dish/" + encodeURIComponent(item.id);
+        link.addEventListener("click", () => dialog.close());
+        const meta = [...new Set([item.province, item.city, item.level].filter(v => typeof v === "string" && v.trim()))];
+        const li = node("li");
+        li.append(link);
+        if (meta.length) li.append(node("small", "", meta.join(" · ")));
+        list.append(li);
+      }
+      if (list.childElementCount) turn.append(node("div", "xw-chat-sources-title", "查阅相关档案"), list);
+    }
+
+    async function ask(message, retry = false) {
+      if (pending || !message) return;
+      if (lastRetry) { lastRetry.remove(); lastRetry = null; }
+      intro.hidden = true;
+      clear.hidden = false;
+      if (!retry) {
+        addTurn("user", message);
+        input.value = "";
+      }
+      const waiting = node("p", "xw-chat-wait", "小龙女正在翻阅档案…");
+      log.append(waiting);
+      const controller = new AbortController();
+      pending = controller;
+      updateSend();
+      scrollEnd();
+      const timeout = setTimeout(() => controller.abort(), 60000);
+      let latest = null;
+      try {
+        const response = await fetch("/api/heritage-assistant", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message, history }), signal: controller.signal,
+          cache: "no-store", redirect: "error",
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(typeof data?.error === "string" && data.error.trim() ? data.error :
+            response.status === 429 ? "提问有点频繁，请稍后再试。" : "服务暂时不可用，请稍后再试。");
+        }
+        if (typeof data?.answer !== "string" || !data.answer.trim()) throw new Error("暂未收到回答，请再试一次。");
+        if (pending !== controller) return;
+        const turn = addTurn("assistant", data.answer);
+        if (data.mode === "archive") turn.querySelector(".xw-chat-by").textContent = "小龙女 · 仅检索站内档案";
+        addSources(turn, data.sources);
+        latest = turn;
+        history = [...history, {role: "user", content: message},
+          {role: "assistant", content: Array.from(data.answer).slice(0, 1600).join("")}].slice(-6);
+      } catch (error) {
+        if (pending !== controller) return;
+        const reason = controller.signal.aborted ? "这次等待较久，没有收到回答。" :
+          error instanceof TypeError ? "暂时连不上小龙女，请检查网络后重试。" : error.message;
+        const failed = node("div", "xw-chat-failed");
+        const again = button("xw-chat-retry", "重新发送");
+        again.addEventListener("click", () => ask(message, true));
+        failed.append(node("span", "", reason), again);
+        log.append(failed);
+        lastRetry = failed;
+        latest = failed;
+      } finally {
+        // Follow new answers from their start, not the end of a long itinerary.
+        // Don't take someone away from earlier messages they scrolled up to read.
+        const follow = !dialog.open || waiting.getBoundingClientRect().top <= scroll.getBoundingClientRect().bottom + 50;
+        clearTimeout(timeout);
+        waiting.remove();
+        if (pending === controller) {
+          pending = null;
+          updateSend();
+          if (follow && latest) reveal(latest);
+        }
+      }
+    }
+
+    input.addEventListener("input", updateSend);
+    input.addEventListener("keydown", e => {
+      // 中文输入法的确认键不能触发送出。
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && !W.matchMedia("(pointer: coarse)").matches) {
+        e.preventDefault();
+        if (!send.disabled) composer.requestSubmit();
+      }
+    });
+    composer.addEventListener("submit", e => { e.preventDefault(); ask(input.value.trim()); });
+    close.addEventListener("click", () => dialog.close());
+    clear.addEventListener("click", () => {
+      const old = pending;
+      pending = null;
+      old?.abort();
+      history = [];
+      lastRetry = null;
+      unread = null;
+      log.replaceChildren();
+      input.value = "";
+      intro.hidden = false;
+      clear.hidden = true;
+      updateSend();
+      input.focus();
+    });
+
+    // 在软键盘挤占一半屏幕时，仍让输入框和发送键留在可见区域。
+    function sizeToViewport() {
+      const v = W.visualViewport;
+      if (!v) return;
+      dialog.style.setProperty("--xw-view-height", v.height + "px");
+      dialog.style.setProperty("--xw-keyboard", Math.max(0, W.innerHeight - v.height - v.offsetTop) + "px");
+    }
+    dialog.addEventListener("close", () => {
+      trigger.setAttribute("aria-expanded", "false");
+      W.visualViewport?.removeEventListener("resize", sizeToViewport);
+      W.visualViewport?.removeEventListener("scroll", sizeToViewport);
+    });
+    updateSend();
+    return {
+      open() {
+        if (dialog.open) return;
+        const current = FORMS[getForm()];
+        portrait.src = current.src;
+        sizeToViewport();
+        W.visualViewport?.addEventListener("resize", sizeToViewport);
+        W.visualViewport?.addEventListener("scroll", sizeToViewport);
+        trigger.setAttribute("aria-expanded", "true");
+        // Don't automatically open a soft keyboard over the welcome panel.
+        close.autofocus = W.matchMedia("(pointer: coarse)").matches;
+        input.autofocus = !close.autofocus;
+        dialog.showModal();
+        if (unread) { reveal(unread); unread = null; }
+      },
+      isOpen: () => dialog.open,
+    };
+  }
+
   function start() {
     /* ---------- 状态 ---------- */
     let state = { form: "chibi", min: false, pos: null };
@@ -168,6 +398,8 @@
       b.title = title;
       return b;
     };
+    const chatButton = mkBtn("chat", "问小龙女", "查非遗档案，规划美食路线");
+    const assistant = createAssistant(chatButton, () => state.form);
     mkBtn("transform", "变身", "在两种形态间切换");
     mkBtn("greet", "打招呼", "挥手问好");
     mkBtn("treat", "请吃点心", "捧出蒸笼点心");
@@ -190,6 +422,7 @@
     let idleTimer = 0;
 
     function say(text, ms = 2800) {
+      if (assistant.isOpen()) return;
       bubble.textContent = text;
       bubble.classList.add("is-show");
       clearTimeout(bubbleTimer);
@@ -291,7 +524,7 @@
       clearTimeout(idleTimer);
       if (reducedMotion) return;
       idleTimer = setTimeout(() => {
-        if (!D.hidden && !busy) {
+        if (!D.hidden && !busy && !assistant.isOpen()) {
           const roll = Math.random();
           if (roll < 0.4) blink();
           else if (roll < 0.7) greet();
@@ -346,7 +579,8 @@
     /* ---------- 事件 ---------- */
     bar.addEventListener("click", (e) => {
       const name = e.target.closest("[data-act]")?.dataset.act;
-      if (name === "transform") transform();
+      if (name === "chat") assistant.open();
+      else if (name === "transform") transform();
       else if (name === "greet") greet();
       else if (name === "treat") treat();
       else if (name === "min") { state.min = true; save(); root.classList.add("is-min"); }

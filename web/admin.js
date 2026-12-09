@@ -4,7 +4,7 @@ import { mountArchiveModeration } from "./archive-editor.js";
 import { confirmAction } from "./ui-dialog.js";
 import { methods, stationNames } from "./workshop-tools.js";
 
-const tabs = { dish: "美食图谱", submissions: "档案审核", workshop: "烹饪工坊", users: "用户", reviews: "评分与评论" };
+const tabs = { dish: "美食图谱", submissions: "档案审核", workshop: "烹饪工坊", users: "用户", reviews: "评分与评论", assistant: "小龙女 · AI 设置" };
 const levels = ["国家级", "省级", "市级", "县级", "相关示例"];
 const catalogEndpoint = "/api/admin/catalog";
 const options = (values, current) => values.map(([value, label]) =>
@@ -349,6 +349,103 @@ function mountModeration(root, tab, refreshPublic) {
   load();
 }
 
+async function mountAssistantSettings(root) {
+  const endpoint = "/api/admin/assistant-settings";
+  root.innerHTML = `<section class="panel admin-ai" aria-labelledby="admin-ai-title">
+    <h2 id="admin-ai-title">小龙女 · AI 设置</h2>
+    <p class="muted">小龙女默认从全站已公开的美食档案中找答案。启用外部模型后，还能结合相关档案，为访客解答技艺问题、推荐美食路线。</p>
+    <div data-ai-form></div><p class="form-message small" role="status">正在读取设置…</p>
+  </section>`;
+  const slot = root.querySelector("[data-ai-form]");
+  const status = root.querySelector("[role=status]");
+  let saved;
+  try {
+    saved = await api(endpoint);
+  } catch (error) {
+    if (root.isConnected) {
+      status.textContent = error.message;
+      slot.innerHTML = '<button type="button" class="button">重新读取</button>';
+      slot.firstElementChild.onclick = () => mountAssistantSettings(root);
+    }
+    return;
+  }
+  if (!root.isConnected) return;
+  status.textContent = "";
+  slot.innerHTML = `<form class="site-form" autocomplete="off">
+    <label>答复方式<select class="input" name="mode">${options([
+      ["archive", "仅查站内档案（不调用 API）"], ["model", "使用站内档案和外部模型"],
+    ], saved.enabled ? "model" : "archive")}</select></label>
+    <label>API 完整地址<input class="input" name="endpoint" type="url" maxlength="1024"
+      placeholder="https://api.example.com/v1/chat/completions" value="${esc(saved.endpoint)}"
+      dir="ltr" spellcheck="false" autocapitalize="none" aria-describedby="ai-endpoint-help"></label>
+    <p class="small muted" id="ai-endpoint-help">填写服务商的公网 HTTPS Chat Completions 地址，不能只填域名或 /v1，不支持带查询参数的地址。</p>
+    <div class="admin-fields">
+      <label>模型标识<input class="input" name="model" maxlength="200" value="${esc(saved.model)}"
+        dir="ltr" spellcheck="false" autocapitalize="none" placeholder="填写服务商提供的模型 ID"></label>
+      <label>全站每日请求上限<input class="input" type="number" name="dailyLimit" value="${esc(saved.dailyLimit)}"
+        required min="1" max="10000" step="1" inputmode="numeric" aria-describedby="ai-limit-help"></label>
+    </div>
+    <p class="small muted" id="ai-limit-help">游客与登录用户共享此额度，按北京时间每天零点重置。关闭外部模型或达到上限后，仍可查站内档案。</p>
+    <label>API Key<input class="input" type="password" name="apiKey" autocomplete="new-password"
+      dir="ltr" autocapitalize="none" spellcheck="false" maxlength="4096" aria-describedby="ai-key-help"></label>
+    <p class="small muted" id="ai-key-help"></p>
+    <label class="check-label" data-clear-wrap><input type="checkbox" name="clearApiKey"> 保存时清除原密钥，并关闭外部模型</label>
+    <details class="admin-rules"><summary>哪些内容会发给服务商？</summary>
+      <p class="small muted">选择外部模型后，服务商会收到对话所需的文字和检索到的公开档案摘录，不传图片。保存设置本身不发起试调用，也不更改用户积分。</p>
+    </details>
+    <div class="actions"><button class="button primary" type="submit">保存设置</button></div>
+  </form>`;
+  const form = slot.querySelector("form");
+  const { mode, apiKey, clearApiKey } = form.elements;
+  const clearWrap = form.querySelector("[data-clear-wrap]");
+  const keyHelp = form.querySelector("#ai-key-help");
+  const submit = form.querySelector("button[type=submit]");
+  function updateFields() {
+    const clear = clearApiKey.checked;
+    if (clear) {
+      mode.value = "archive";
+      apiKey.value = "";
+    }
+    mode.disabled = apiKey.disabled = clear;
+    clearWrap.hidden = !saved.hasApiKey;
+    form.elements.endpoint.required = form.elements.model.required = mode.value === "model";
+    apiKey.required = mode.value === "model" && !saved.hasApiKey;
+    apiKey.placeholder = saved.hasApiKey ? "留空保留原密钥" : "仅在服务器端保存";
+    keyHelp.textContent = saved.hasApiKey
+      ? "已有密钥，不会回显。留空保留，填写即可替换；更换 API 地址时请重新填写。"
+      : "尚未保存密钥。建议使用专用的限额密钥，并妥善保护服务器数据库及备份。";
+  }
+  mode.addEventListener("change", updateFields);
+  clearApiKey.addEventListener("change", updateFields);
+  updateFields();
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const fields = form.elements;
+    const payload = { enabled: mode.value === "model", endpoint: fields.endpoint.value.trim(),
+      model: fields.model.value.trim(), dailyLimit: fields.dailyLimit.valueAsNumber,
+      apiKey: apiKey.value, clearApiKey: clearApiKey.checked };
+    submit.disabled = true;
+    status.textContent = "正在保存…";
+    try {
+      saved = await api(endpoint, payload);
+      if (!root.isConnected) return;
+      form.elements.endpoint.value = saved.endpoint;
+      form.elements.model.value = saved.model;
+      form.elements.dailyLimit.value = saved.dailyLimit;
+      mode.value = saved.enabled ? "model" : "archive";
+      apiKey.value = "";
+      clearApiKey.checked = false;
+      updateFields();
+      status.textContent = saved.enabled ? "已保存。新的提问将使用外部模型。" : "已保存。小龙女仅查站内档案。";
+    } catch (error) {
+      if (root.isConnected) status.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
 export function mountAdmin(main, user, params, refreshPublic) {
   const selected = params.get("tab");
   const tab = Object.hasOwn(tabs, selected) ? selected : "dish";
@@ -363,7 +460,7 @@ export function mountAdmin(main, user, params, refreshPublic) {
     <div class="page-head"><h1>管理员后台</h1></div>
     <nav class="actions admin-tabs" aria-label="后台菜单">${Object.entries(tabs).map(([key, title]) =>
       `<a class="button ${key === tab ? "primary" : ""}" href="#admin?tab=${key}" ${key === tab ? 'aria-current="page"' : ""}>${title}</a>`).join("")}</nav>
-    <div data-admin-content>${tab === "submissions" ? "" : `<section class="panel admin-section">
+    <div data-admin-content>${["submissions", "assistant"].includes(tab) ? "" : `<section class="panel admin-section">
       <div class="admin-toolbar">
         ${editingCatalog ? `<input class="input" type="search" aria-label="${placeholder}" placeholder="${placeholder}">
           <button class="button primary" type="button" data-admin-add disabled>新增${tab === "dish" ? "档案" : "关卡"}</button>` :
@@ -375,6 +472,10 @@ export function mountAdmin(main, user, params, refreshPublic) {
       <div data-admin-list></div>
     </section>`}</div>
   </div>`;
+  if (tab === "assistant") {
+    mountAssistantSettings(main.querySelector("[data-admin-content]"));
+    return;
+  }
   if (tab === "submissions") {
     mountArchiveModeration(main.querySelector("[data-admin-content]"), params, refreshPublic);
     return;

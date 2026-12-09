@@ -69,6 +69,10 @@ h1,h2,h3 { font-family: var(--serif); line-height: 1.23; }
 .review-meta time { margin-left: auto; }
 .pagination { margin-top: 14px; }
 .admin-tabs { margin-bottom: 16px; }
+.admin-ai { max-width: 54rem; }
+.admin-ai .site-form { margin-block: 1.25rem .75rem; }
+.admin-ai .site-form > .small { margin: -.4rem 0 0; }
+.admin-ai .check-label[hidden] { display: none; }
 .admin-toolbar, .admin-search { display: flex; align-items: center; gap: 8px; }
 .admin-toolbar { flex-wrap: wrap; margin-bottom: 12px; }
 .admin-toolbar > input, .admin-search { width: min(100%, 400px); }
