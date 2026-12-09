@@ -29,20 +29,30 @@ class HybridGuide(unittest.TestCase):
             self.assertEqual(len(settings["catalogContext"]["days"]), 2)
             self.assertGreater(len(records), 2)
             return {"answer": "第1天参考[1]。第2天参考[3]；出发前可先查公开公告〔网1〕。",
-                    "webSources": [WEB]}
+                    "webSources": [WEB], "shops": [
+                        {"day":1,"area":"广西 · 柳州市","name":"模拟示例米粉店","note":"尝石螺汤底","sourceIndex":1}]}
         with patch.object(guide, "_guide_provider", side_effect=provider) as call:
             result = guide.heritage_answer(REQUEST, [], app.BY_ID, MODEL, self.budget)
             call.assert_called_once()
         self.assertEqual(result["mode"], "ai")
         self.assertEqual(result["webSources"], [WEB])
+        self.assertEqual(result["shops"][0]["sourceIndex"], 1)
         self.assertIn("不是完整名录", result["answer"])
         self.assertTrue(all(row["province"] == "广西" for row in result["sources"]))
+
+    def test_shop_followup_reuses_previous_itinerary(self):
+        history = [{"role":"user", "content":REQUEST}]
+        _, route, meta = guide._guide_retrieval("推荐几个代表性的店铺", history, app.BY_ID)
+        self.assertTrue(route)
+        self.assertEqual(meta["scopeLabel"], "广西")
+        self.assertEqual(len(meta["days"]), 2)
 
     def test_no_verified_web_results_uses_public_archive_fallback(self):
         with patch.object(guide, "_guide_provider", return_value={"answer": "不应直接可信的回答[1]", "webSources": []}):
             result = guide.heritage_answer(REQUEST, [], app.BY_ID, MODEL, self.budget)
         self.assertEqual(result["mode"], "archive")
         self.assertNotIn("webSources", result)
+        self.assertEqual(result["shopsStatus"], "unverified")
         self.assertIn("未取得可核对", result["answer"])
         self.assertNotIn("不应直接可信", result["answer"])
 

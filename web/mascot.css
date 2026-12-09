@@ -461,3 +461,11 @@
   .xw-chat[open] { animation: xw-chat-arrive .2s var(--spring, ease-out); }
   @keyframes xw-chat-arrive { from { opacity: .3; transform: translateY(7px); } }
 }
+
+.xw-chat-shops { padding: 0; margin: .3rem 0 .4rem; list-style: none; display: grid; gap: .4rem; }
+.xw-chat-shop { min-width: 0; padding: .52rem .65rem; border: 1px solid var(--line); border-radius: .58rem; background: var(--panel-control); }
+.xw-chat-shop small, .xw-chat-store-note { display: block; color: var(--muted); font-size: .75rem; }
+.xw-chat-shop strong { display: block; margin: .12rem 0; }
+.xw-chat-shop p { margin: .12rem 0 .24rem; font-size: .84rem; line-height: 1.42; }
+.xw-chat-shop a { color: var(--rust); text-decoration: underline; text-underline-offset: .15em; font-size: .81rem; }
+.xw-chat-store-note { margin: .4rem .18rem .65rem; }

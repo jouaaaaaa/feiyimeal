@@ -86,6 +86,41 @@ class DeepSeekWeb(unittest.TestCase):
         self.assertEqual(answer, {"answer": "🚆车次见官方公告。资料按[1]。", "webSources": []})
         self.assertEqual(self.link.request.call_count, 1)
 
+    def test_route_shops_require_same_line_citation_and_named_local_evidence(self):
+        local = "https://wlt.gxzf.gov.cn/food/liuzhou"
+        away = "https://www.guilin.gov.cn/food"
+        anchor = "柳州美食[1]。"
+        good = "【店铺】1 | 示例石螺米粉店 | 尝石螺汤底"
+        wrong_place = "【店铺】1 | 示例老城米粉店 | 尝卤菜"
+        missing_name = "【店铺】1 | 没有出处米粉店 | 尝腐竹"
+        missing_citation = "【店铺】1 | 无引用米粉店 | 试试酸笋"
+        text = "\n".join([anchor, good, wrong_place, missing_name, missing_citation])
+        def cite(line, url):
+            start = text.index(line)
+            return annotation(url, start, start+len(line))
+        evidence = tool([(local, "柳州风味介绍"), (away, "桂林老字号")])
+        rows = evidence["calls"][0]["sources"]
+        rows[0]["snippet"] = "柳州市的示例石螺米粉店常见于地方美食介绍；另有无引用米粉店。"
+        rows[1]["snippet"] = "桂林市的示例老城米粉店。"
+        answer, body = self.run_provider(completion({
+            "content":text,
+            "annotations":[cite(good, local), cite(wrong_place, away), cite(missing_name, local)],
+            "server_tool_calls":[evidence]}),
+            config=dict(SETTINGS, catalogContext={"days":[{"day":1,"area":"广西 · 柳州市"}]}))
+        self.assertIn("【店铺】", body["messages"][0]["content"])
+        self.assertEqual(answer["answer"], anchor)
+        self.assertEqual(answer["shops"], [{"day":1,"area":"广西 · 柳州市","name":"示例石螺米粉店",
+            "note":"尝石螺汤底", "sourceIndex":1}])
+        self.assertNotIn("snippet", str(answer))
+
+    def test_route_shops_without_native_response_are_not_recommended(self):
+        meta = {"days":[{"day":1,"area":"广西 · 柳州市"}]}
+        config = dict(SETTINGS, webEnabled=False, catalogContext=meta)
+        raw = "路线看[1]。\n【店铺】1 | 不应出现米粉店 | 未经核实"
+        answer, body = self.run_provider(completion({"content":raw}), config)
+        self.assertIn("未联网；不要推荐具体店铺", body["messages"][0]["content"])
+        self.assertEqual(answer,"路线看[1]。")
+
     def test_bad_external_urls_discarded(self):
         for url in ("javascript:alert(1)", "//example.com/x", "https://user@host.example.com/x",
                     "http://127.0.0.1/x", "https://0x7f000001/", "http://server.local/x",

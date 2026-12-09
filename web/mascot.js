@@ -201,14 +201,46 @@ import { analytics } from "./analytics.js";
       if (list.childElementCount) turn.append(node("div", "xw-chat-sources-title", "查阅相关档案"), list);
     }
 
+    function sourceUrl(item) {
+      if (typeof item?.url !== "string") return null;
+      try {
+        const url = new URL(item.url);
+        return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password ? url : null;
+      } catch { return null; }
+    }
+
+    function addShops(turn, shops, sources, status) {
+      const group = node("ul", "xw-chat-shops");
+      if (Array.isArray(shops) && Array.isArray(sources)) for (const shop of shops.slice(0, 8)) {
+        if (!Number.isInteger(shop?.day) || shop.day < 1 || !Number.isInteger(shop.sourceIndex) ||
+            typeof shop.name !== "string" || typeof shop.area !== "string" || typeof shop.note !== "string") continue;
+        const proof = sources[shop.sourceIndex - 1], url = sourceUrl(proof);
+        if (!url) continue;
+        const li = node("li", "xw-chat-shop");
+        const link = node("a", "", "核对店铺来源");
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.setAttribute("aria-label", `核对${shop.name}的来源`);
+        li.append(node("small", "", `第${shop.day}天 · ${shop.area}`),
+          node("strong", "", shop.name), node("p", "", shop.note), link);
+        group.append(li);
+      }
+      if (group.childElementCount) {
+        turn.append(node("div", "xw-chat-sources-title", "代表性店铺"), group,
+          node("small", "xw-chat-store-note", "店铺仅供寻味参考，不代表非遗认定。出发前请核实分店、地址和营业时间。"));
+      } else if (status === "unverified") {
+        turn.append(node("p", "xw-chat-store-note", "本次没有核实到合适的店铺，先看路线和档案。"));
+      }
+    }
+
     function addWebSources(turn, items) {
       if (!Array.isArray(items)) return false;
       const list = node("ul", "xw-chat-sources xw-chat-web-sources"), seen = new Set();
       for (const [index, item] of items.slice(0, 8).entries()) {
         if (typeof item?.url !== "string" || typeof item?.title !== "string" || !item.title.trim()) continue;
-        let url;
-        try { url = new URL(item.url); } catch { continue; }
-        if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || seen.has(url.href)) continue;
+        const url = sourceUrl(item);
+        if (!url || seen.has(url.href)) continue;
         seen.add(url.href);
         const li = node("li", "");
         const link = node("a", "", `网${index + 1} · ${item.title.slice(0, 170)}`);
@@ -255,6 +287,7 @@ import { analytics } from "./analytics.js";
         if (pending !== controller) return;
         const turn = addTurn("assistant", data.answer);
         if (data.mode === "archive") turn.querySelector(".xw-chat-by").textContent = "小龙女 · 仅检索站内档案";
+        addShops(turn, data.shops, data.webSources, data.shopsStatus);
         addSources(turn, data.sources);
         if (addWebSources(turn, data.webSources)) {
           turn.querySelector(".xw-chat-by").textContent = Array.isArray(data.sources) && data.sources.length
