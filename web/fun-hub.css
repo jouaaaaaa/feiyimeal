@@ -262,3 +262,37 @@
   .fun-game, .fun-game-arrow, .fun-art-card { transition: none; }
   .fun-game-link:hover .fun-game-arrow { translate: 0; }
 }
+
+/* Third game uses a plated illustration and a route motif, not card art. */
+.fun-art-guess {
+  --art-ring: #835b292e;
+  --art-halo: #fff2ce65;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(.55rem, 2vw, 1.2rem);
+  color: #714522;
+  background: radial-gradient(ellipse at 52% 38%, #fff0cf, #d7ad70);
+}
+[data-theme="dark"] .fun-art-guess {
+  --art-ring: #f3d89c38;
+  --art-halo: #fee4a016;
+  color: #f3dab3;
+  background: radial-gradient(ellipse at 52% 38%, #745236, #45301f);
+}
+.fun-guess-plate {
+  display: grid;
+  width: min(45%, 10.25rem);
+  aspect-ratio: 1;
+  padding: .4rem;
+  border-radius: 50%;
+  background: #fff9e8;
+  box-shadow: 0 .75rem 1rem #4e301749;
+}
+.fun-guess-plate .dish-art { overflow: hidden; border-radius: 50%; aspect-ratio: 1; }
+.fun-guess-stop { display: grid; justify-items: center; gap: .18rem; font-weight: 750; }
+@media (min-width: 1000px) { .fun-games { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 761px) and (max-width: 999px) {
+  .fun-game[data-game="cards"] { grid-column: 1 / -1; }
+}
+@media (max-width: 370px) { .fun-tabs { flex-wrap: wrap; column-gap: .5rem; row-gap: 0; } }

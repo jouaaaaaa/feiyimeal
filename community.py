@@ -1124,3 +1124,133 @@ def kitchen_leaderboard(db):
         (int(monday.timestamp()), now, KITCHEN_ORDERS_PER_SHIFT),
     )
     return {"seconds": KITCHEN_SHIFT_SECONDS, "rows": [dict(row) for row in rows]}
+
+
+# One scored three-stop route per account and Beijing day. Only the latest day's
+# state is retained; credited points remain in the existing, shared card wallet.
+GUESS_LEVELS = ("省级", "市级", "县级")
+GUESS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS guess_rounds (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    day TEXT NOT NULL, questions TEXT NOT NULL
+);
+"""
+
+
+def _guess_eligible(dish):
+    return (dish.get("level") in (*GUESS_LEVELS, "国家级") and dish.get("verified") != "待核实"
+            and all(dish.get(key) for key in ("id", "name", "city", "province")))
+
+
+def _guess_techniques(dish):
+    return [tag for tag in dish.get("techniques", []) if tag and tag not in ("制作", "技艺", "习俗")]
+
+
+def _guess_new_question(pool, level, used):
+    rng = secrets.SystemRandom()
+    items = list(pool)
+    rng.shuffle(items)
+    provinces = {}
+    for item in items:
+        if item["level"] == level:
+            provinces.setdefault(item["province"], []).append(item)
+    # Pick the province first so a large batch from a single province doesn't
+    # dominate. Prefer concrete culinary clues and alternatives of the same kind.
+    places = list(provinces)
+    rng.shuffle(places)
+    for place in sorted(places, key=lambda province: province in used):
+        for target in sorted(provinces[place], key=lambda d: not (d.get("ingredients") or _guess_techniques(d))):
+            choices = [target]
+            distractors = sorted(items, key=lambda d: d.get("category") != target.get("category"))
+            for other in distractors:
+                if any(d["province"] == other["province"] or d["name"] == other["name"] for d in choices):
+                    continue
+                choices.append(other)
+                if len(choices) == 3:
+                    rng.shuffle(choices)
+                    return {"id": secrets.token_urlsafe(18), "answer": target["id"],
+                            "choices": [d["id"] for d in choices], "hinted": False}
+    raise RequestError(503, "此级别暂没有足够的公开档案组成题目")
+
+
+def _guess_valid(q, level, dishes):
+    cards = [dishes.get(key, {}) for key in q["choices"]]
+    return (all(_guess_eligible(d) for d in cards)
+            and dishes[q["answer"]]["level"] == level
+            and len({d["province"] for d in cards}) == len({d["name"] for d in cards}) == 3)
+
+
+def _guess_view(db, user_id, day, questions, dishes):
+    current, results = None, []
+    for index, q in enumerate(questions):
+        target = dishes.get(q["answer"], {})
+        if "choice" in q:
+            results.append({"id": q["id"], "index": index, "correct": q["choice"] == q["answer"],
+                            "answer": q["answer"], "name": target.get("name", "已下架档案"),
+                            "choice": q["choice"], "points": q["points"], "hinted": q["hinted"]})
+        else:
+            # Do not send the answer key or future questions to the browser.
+            name = target["name"]
+            hint = None if not q["hinted"] else {"text": (
+                f"菜名以「{name[0]}」开头，共 {len(name)} 个字。" if len(name) > 1 else "菜名只有一个字。")}
+            current = {"id": q["id"], "index": index, "level": target["level"],
+                       "province": target["province"], "city": target["city"], "category": target.get("category", ""),
+                       "ingredients": target.get("ingredients", [])[:3], "techniques": _guess_techniques(target)[:3],
+                       "choices": [{"id": key, "name": dishes[key]["name"]} for key in q["choices"]], "hint": hint}
+            break
+    return {"day": day, "total": len(questions), "earned": sum(r["points"] for r in results),
+            "balance": _card_points(db, user_id), "current": current, "results": results}
+
+
+def guess_game(db, user_id, dishes, body=None):
+    """Caller holds one BEGIN IMMEDIATE through round creation, grading and wallet settlement."""
+    day = _card_day()
+    row = db.execute("SELECT day, questions FROM guess_rounds WHERE user_id=?", (user_id,)).fetchone()
+    if body is not None:
+        action, token = body.get("action"), body.get("question")
+        if action not in ("hint", "answer") or not isinstance(token, str) or not token or len(token) > 100:
+            raise RequestError(400, "无效的猜菜操作")
+        if action == "answer" and not isinstance(body.get("choice"), str):
+            raise RequestError(400, "请选择一道候选菜品")
+        if not row or day != row["day"]:
+            raise RequestError(409, "题目已更新，请重新打开今日挑战")
+    fresh = not row or day != row["day"]
+    questions = [None] * len(GUESS_LEVELS) if fresh else json.loads(row["questions"])
+    changed = fresh
+    used, pool = set(), None
+    for index, q in enumerate(questions):
+        # Catalog moderation can hide or reclassify a dish in the middle of a
+        # round. Replace only affected pending questions, never earned rewards.
+        if q is None or ("choice" not in q and not _guess_valid(q, GUESS_LEVELS[index], dishes)):
+            if pool is None:
+                pool = [d for d in dishes.values() if _guess_eligible(d)]
+            q = questions[index] = _guess_new_question(pool, GUESS_LEVELS[index], used)
+            changed = True
+        used.add(dishes.get(q["answer"], {}).get("province"))
+    if body is not None:
+        q = next((question for question in questions if question["id"] == token), None)
+        pending = next((question for question in questions if "choice" not in question), None)
+        if q is None or (q is not pending and "choice" not in q):
+            raise RequestError(409, "题目已更新，请刷新后继续")
+        if "choice" in q:
+            # An exact retry (possibly after a lost response) returns the latest
+            # state, but cannot change the first answer or credit a second time.
+            if not ((action == "answer" and q["choice"] == body["choice"]) or (action == "hint" and q["hinted"])):
+                raise RequestError(409, "本题已作答，不能更改")
+        elif action == "hint":
+            changed |= not q["hinted"]
+            q["hinted"] = True
+        else:
+            choice = body["choice"]
+            if choice not in q["choices"]:
+                raise RequestError(400, "这不是本题的候选菜品")
+            q["choice"] = choice
+            q["points"] = (5 if q["hinted"] else 10) if q["answer"] == choice else 0
+            if q["points"]:
+                _change_card_points(db, user_id, q["points"])
+            changed = True
+    if changed:
+        db.execute("""INSERT INTO guess_rounds(user_id, day, questions) VALUES (?, ?, ?)
+                      ON CONFLICT(user_id) DO UPDATE SET day=excluded.day, questions=excluded.questions""",
+                   (user_id, day, json.dumps(questions, ensure_ascii=False, separators=(",", ":"))))
+    return _guess_view(db, user_id, day, questions, dishes)

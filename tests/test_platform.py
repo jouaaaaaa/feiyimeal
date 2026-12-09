@@ -357,6 +357,96 @@ class Api(unittest.TestCase):
         self.request("/api/nickname", {"nickname": ""}, client=client)
         self.assertEqual(self.request(archive)["rows"][0]["username"], "flavor_fan")
 
+    def test_daily_guess_wallet_hints_retries_and_midnight(self):
+        path, client = "/api/guess", self.client()
+        self.status(401, path)
+        self.status(401, path, {"action": "answer", "question": "test", "choice": "test"})
+        member = self.member("guess_collector", client)
+        def state(): return self.request(path, client=client)
+        def action(q, act, **other):
+            return self.request(path, {"action": act, "question": q["id"], **other}, client=client)
+        def solve(q):
+            return next(x["id"] for x in q["choices"] if app.BY_ID[x["id"]]["province"] == q["province"])
+        def points(): return self.request("/api/cards/profile", client=client)["profile"]["points"]
+
+        with patch.object(app.community, "_card_day", return_value="2026-12-09"):
+            before = points()
+            first = state()
+            self.assertEqual((first["day"], first["total"], first["earned"], first["balance"], first["results"]),
+                             ("2026-12-09", 3, 0, before, []))
+            q = first["current"]
+            self.assertEqual(state(), first)
+            self.assertEqual((q["index"], q["level"], q["hint"]), (0, "省级", None))
+            self.assertNotIn("answer", q)
+            self.assertNotIn("questions", first)
+            self.assertTrue(all(set(c) == {"id", "name"} for c in q["choices"]))
+            correct, wrong = solve(q), next(c["id"] for c in q["choices"] if c["id"] != solve(q))
+            self.status(400, path, {"action":"answer", "question":q["id"], "choice":"not-a-choice"}, client=client)
+            other = self.client()
+            self.member("guess_other", other)
+            self.request(path, client=other)
+            self.status(409, path, {"action":"answer", "question":q["id"], "choice": correct}, client=other)
+            with ThreadPoolExecutor(max_workers=4) as executor:
+                answers = list(executor.map(lambda _: action(q, "answer", choice=correct), range(4)))
+            self.assertTrue(all(r == answers[0] for r in answers))
+            self.assertEqual((answers[0]["earned"], points()), (10, before+10))
+            self.status(409, path, {"action":"answer", "question":q["id"], "choice":wrong}, client=client)
+            self.status(409, path, {"action":"hint", "question":q["id"]}, client=client)
+            self.assertEqual(state()["results"][0]["choice"], correct)
+            q2 = state()["current"]
+            self.assertEqual(q2["level"], "市级")
+            with_hint = action(q2, "hint")
+            self.assertEqual(set(with_hint["current"]["hint"]), {"text"})
+            self.assertEqual(action(q2, "hint"), with_hint)
+            self.assertEqual(with_hint["earned"], 10)
+            second = action(q2, "answer", choice=solve(q2), points=100, hinted=False)
+            self.assertEqual((second["results"][1]["points"], second["results"][1]["hinted"], second["earned"]),
+                             (5, True, 15))
+            q3 = second["current"]
+            self.assertEqual(q3["level"], "县级")
+            bad = next(c["id"] for c in q3["choices"] if c["id"] != solve(q3))
+            end = action(q3, "answer", choice=bad)
+            self.assertEqual((end["current"], end["earned"], end["balance"], points()), (None, 15, before+15, before+15))
+            self.assertFalse(end["results"][2]["correct"])
+            self.assertEqual(action(q3, "answer", choice=bad), end)
+            self.assertEqual(state(), end)
+        # Beijing date controls refresh; old tokens cannot earn against the new round.
+        with patch.object(app.community, "_card_day", return_value="2026-12-10"):
+            self.status(409, path, {"action":"answer", "question":q["id"], "choice":correct}, client=client)
+            fresh = state()
+            self.assertNotEqual(q["id"], fresh["current"]["id"])
+            self.assertEqual((fresh["day"], fresh["earned"], fresh["balance"]), ("2026-12-10", 0, before+15))
+            for _ in range(3):
+                cur = fresh["current"]
+                fresh = action(cur, "answer", choice=solve(cur))
+            self.assertIsNone(fresh["current"])
+            self.assertEqual((fresh["earned"], points()), (30, before+45))
+            self.assertIsInstance(member["id"], int)
+
+    def test_guess_pool_legacy_pending_and_moderated_question(self):
+        client = self.client()
+        self.member("guess_archive", client)
+        pool = {f"d-{i}": {"id": f"d-{i}", "name": f"菜{i}", "province": f"省{i}", "city":"城",
+                          "level": level, "source": "https://example.org/record"} for i,level in enumerate(
+                              ["省级","市级","县级","省级","国家级"])}
+        pool["d-3"]["verified"] = "待核实"
+        with patch.object(app, "BY_ID", pool):
+            q = self.request("/api/guess", client=client)["current"]
+            self.assertEqual(q["province"], "省0")
+            self.assertTrue(all(c["id"] != "d-3" for c in q["choices"]))
+            # Change verification between showing a question and awarding; don't count that question.
+            pool["d-0"]["verified"] = "待核实"
+            pool["d-3"]["verified"] = "公告"
+            self.status(409, "/api/guess", {"action":"answer", "question":q["id"], "choice":"d-0"}, client=client)
+            snapshot = self.request("/api/guess", client=client)
+            for target in ["d-3","d-1","d-2"]:
+                cur = snapshot["current"]
+                self.assertTrue(all(c["id"] != "d-0" for c in cur["choices"]))
+                self.assertEqual(len({pool[c["id"]]["province"] for c in cur["choices"]}),3)
+                self.assertEqual(len({c["name"] for c in cur["choices"]}),3)
+                snapshot = self.request("/api/guess", {"action":"answer", "question":cur["id"], "choice":target}, client=client)
+            self.assertEqual(snapshot["earned"], 30)
+
     def test_kitchen_sales_credit_card_wallet_and_rank_finished_shifts(self):
         cook, other = self.client(), self.client()
         self.member("counter_cook", cook)

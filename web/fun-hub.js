@@ -6,11 +6,12 @@ import { foodSprite, toolSprite } from "./kitchen-sprites.js";
 export const funTabs = [
   ["overview", "玩法总览", "#fun"],
   ["kitchen", "烹饪工坊", "#kitchen"],
+  ["guess", "猜菜品", "#guess"],
   ["cards", "风味卡牌", "#cards"],
 ];
 
 const loop = [
-  ["下厨", "在烹饪工坊练手，开店营业赚寻味积分", "flame"],
+  ["赚积分", "开店营业或猜对非遗美食，赚寻味积分", "sparkles"],
   ["抽卡", "用积分或抽卡次数开包，收集非遗卡牌", "sparkles"],
   ["装配", "挑三张卡牌组成出战卡组", "grid"],
   ["对战", "匹配实力接近的对手，赢积分上排行", "compare"],
@@ -32,12 +33,20 @@ function cardArt(dishes) {
     `<span class="fun-art-card"><span class="fun-art-card-face">${dishIllustration(dish)}</span></span>`).join("")}</div>`;
 }
 
+function guessArt(dish) {
+  return `<div class="fun-art fun-art-guess" aria-hidden="true">
+    <span class="fun-guess-stop">${icon("mapPin", {size: 23})}<small>省</small></span>
+    <span class="fun-guess-plate">${dish ? dishIllustration(dish) : toolSprite("plate")}</span>
+    <span class="fun-guess-stop">${icon("search", {size: 23})}<small>猜</small></span>
+  </div>`;
+}
+
 export function funShell(tab) {
   return `<div class="fun-page">
     <div class="wrap">
       ${tab === "overview" ? `<header class="fun-hero">
         <h1>趣味非遗</h1>
-        <p>下厨学手艺，集卡寻风味。</p>
+        <p>下厨学手艺，猜菜、集卡寻风味。</p>
         <button class="button fun-hero-share" type="button" data-share-play="overview">${icon("share", { size: 16 })} 分享玩法</button>
       </header>` : ""}
       <nav class="fun-tabs" aria-label="玩法导航">${funTabs.map(([id, label, href]) =>
@@ -63,6 +72,7 @@ export function funOverview(byId) {
   return `<div class="wrap page fun-overview">
     <div class="fun-games">
       ${game("kitchen", "烹饪工坊", "自由备料下厨，也可以跟着提示学做菜。开店给顾客出餐，赚取寻味积分。", kitchenArt(), "#kitchen")}
+      ${game("guess", "猜菜品", "看地点、食材和技法，从三个选项里认出非遗美食。登录答对可赚积分。", guessArt(picks[0]), "#guess")}
       ${game("cards", "风味卡牌", "抽取各地美食卡牌，搭配卡组迎战对手。重复卡可以出售换取积分。", cardArt(picks), "#cards")}
     </div>
     <section class="fun-loop" aria-labelledby="fun-loop-title">

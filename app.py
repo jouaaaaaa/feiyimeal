@@ -116,7 +116,7 @@ def initialize():
     with database() as db:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + admin_catalog.CONTRIBUTION_SCHEMA +
-                         community.CARD_SCHEMA + community.KITCHEN_SCHEMA)
+                         community.CARD_SCHEMA + community.KITCHEN_SCHEMA + community.GUESS_SCHEMA)
         db.execute("BEGIN IMMEDIATE")
         community.migrate_accounts(db)
         community.migrate_kitchen_sales(db)
@@ -549,6 +549,14 @@ class Handler(BaseHTTPRequestHandler):
                     raise RequestError(404, "找不到这份档案")
         return self.json_response(result)
 
+    def guess(self, writing=False):
+        body = self.body() if writing else None
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE")
+            user = self.user(db, required=True)
+            result = community.guess_game(db, user["id"], catalog_snapshot(db, public=True)["dish"], body)
+        return self.json_response(result)
+
     def get(self):
         request = urlsplit(self.path)
         route, query = request.path, parse_qs(request.query)
@@ -571,6 +579,8 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("BEGIN")
                 result = community.profile(db, self.user(db, check_expected=False))
             return self.json_response(result)
+        if route == "/api/guess":
+            return self.guess()
         if route == "/api/cards":
             return self.cards("")
         if route == "/api/kitchen/leaderboard":
@@ -645,6 +655,8 @@ class Handler(BaseHTTPRequestHandler):
                 dishes = catalog_snapshot(db)["dish"]
                 result = admin_catalog.save_contribution(db, proposal[1], user["id"], body, public, dishes, ARCHIVE_PROVINCES)
             return self.json_response(result)
+        if route == "/api/guess":
+            return self.guess(writing=True)
         card_action = re.fullmatch(r"/api/cards/(draw|battle|deck|share|accept-share|daily|sell|guide)", route)
         if card_action:
             return self.cards(card_action[1], writing=True)

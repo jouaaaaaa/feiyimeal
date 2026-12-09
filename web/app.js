@@ -12,6 +12,7 @@ import { mountReviews, ratingText, reviewPanel, reviewShortcut } from "./reviews
 import { mountMap } from "./map.js";
 import { mountCards } from "./cards.js";
 import { funOverview, funShell } from "./fun-hub.js";
+import { mountGuess } from "./guess.js";
 import { closeSharePoster, openSharePoster } from "./share.js";
 
 const main = document.querySelector("main");
@@ -570,13 +571,13 @@ function kitchen(host = main) {
   filter();
 }
 
-// 趣味非遗 gathers the two playable modes behind one entry. #kitchen and #cards
-// keep working as deep links and simply render their tab inside the same shell.
+// 趣味非遗 keeps its games in separate routes inside the same shell.
 function fun(tab, params) {
   main.innerHTML = funShell(tab);
   const panel = main.querySelector("[data-fun-panel]");
   if (tab === "kitchen") kitchen(panel);
   else if (tab === "cards") dispose = mountCards(panel, user, params, byId);
+  else if (tab === "guess") dispose = mountGuess(panel, user, byId);
   else panel.innerHTML = funOverview(byId);
 }
 
@@ -767,6 +768,11 @@ function render(navigating = false) {
     hash = "account?tab=favorites";
     history.replaceState(null, "", `#${hash}`);
   }
+  const [legacyView, legacyQuery] = hash.split("?", 2);
+  if (legacyView === "cards" && new URLSearchParams(legacyQuery).get("tab") === "trail") {
+    hash = "guess";
+    history.replaceState(history.state, "", "#guess");
+  }
   closeDishImage();
   closeSharePoster();
   dispose?.();
@@ -774,7 +780,7 @@ function render(navigating = false) {
   const [path, query] = hash.split("?", 2);
   const [view, id] = path.split("/", 2);
   route = !view || view === "home" ? "map" : view;
-  const activeNav = ["dish", "contribute"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "fun"].includes(route) ? "fun" :
+  const activeNav = ["dish", "contribute"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
     route === "coverage" ? "map" : ["login", "register", "admin"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
     if (element.dataset.nav === activeNav) element.setAttribute("aria-current", "page");
@@ -788,6 +794,7 @@ function render(navigating = false) {
     case "fun": fun("overview", new URLSearchParams(query)); break;
     case "kitchen": fun("kitchen", new URLSearchParams(query)); break;
     case "cards": fun("cards", new URLSearchParams(query)); break;
+    case "guess": fun("guess", new URLSearchParams(query)); break;
     case "cook": {
       const recipe = Object.hasOwn(catalog.recipes, id) && catalog.recipes[id];
       const item = recipe && byId.get(recipe.dishId ?? id);
@@ -895,8 +902,9 @@ function sharePage(button) {
     return;
   }
   const play = {
-    overview: { title: "趣味非遗", target: "fun", meta: "烹饪工坊 · 风味卡牌", summary: "动手做一道非遗美食，或收集风味卡牌，搭配卡组来一场对战。", dishes: ["mapo", "luosifen", "longjing"] },
+    overview: { title: "趣味非遗", target: "fun", meta: "烹饪工坊 · 猜菜品 · 风味卡牌", summary: "动手做非遗美食，看线索猜菜，或收集风味卡牌来一场对战。", dishes: ["mapo", "luosifen", "longjing"] },
     kitchen: { title: "烹饪工坊", target: "kitchen", meta: "自由下厨 · 开店营业", summary: "自主备料、烹饪和装盘，把菜端给顾客，赚取寻味积分。", dishes: ["mapo", "shaxian"] },
+    guess: { title: "猜菜品", target: "guess", meta: "省、市、县三站 · 看线索猜美食", summary: "从地方、食材和技法认出一道非遗美食。每日三题，登录答对可赚寻味积分。", dishes: ["luosifen", "mapo", "longjing"] },
     cards: { title: "风味卡牌", target: "cards", meta: "抽卡 · 装配 · PK", summary: "收集各地非遗美食卡牌，选三张出战，匹配实力接近的对手。", dishes: ["luosifen", "mapo", "longjing"] },
   }[sharePlay];
   if (play) openSharePoster({ ...play, kind: "趣味非遗 · 玩法", invite: Boolean(user && sharePlay === "cards"),
@@ -921,7 +929,7 @@ async function navigate() {
   if (view === "dish" && (!byId.has(item) || ["contribute", "admin"].includes(route))) {
     try { await refreshCatalog(); } catch { /* Existing cached archives remain available. */ }
   }
-  if (user && ["account", "saved", "login", "register", "admin", "cards", "fun", "contribute"].includes(view)) {
+  if (user && ["account", "saved", "login", "register", "admin", "cards", "guess", "fun", "contribute"].includes(view)) {
     try {
       const profile = await api("/api/session");
       if (step === navigation) useProfile(profile);
