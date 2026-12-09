@@ -49,7 +49,7 @@ export function collectionNote(data) {
   };
   if (!data.summary.totalSeconds) return {
     heading: "已收到浏览或操作，还没有计时记录",
-    text: "前台打开站点并点击或滚动后，累计满一个 15 秒的可见互动时段才会上报时长。",
+    text: "页面打开即开始计时，无需点击或滚动；约 15 秒收到第一笔时长。",
   };
   return {heading: "已收到使用数据", text:`最近收到：${data.lastCollectedDay}（北京时间）。`};
 }
@@ -59,7 +59,7 @@ function collectionPanel(data) {
   if (!note) return "";
   return `<div class="ops-collection" role="status">
     <strong>${esc(note.heading)}</strong><p>${esc(note.text)}</p>
-    ${data.summary.totalSeconds ? "" : "<p>自测：在另一个浏览器以游客身份打开一份档案 → 保持前台点击或滚动至少 15 秒 → 返回这里刷新。</p>"}
+    ${data.summary.totalSeconds ? "" : "<p>自测：在另一个浏览器以游客身份打开一份档案 → 保持页面打开约 20 秒（不用操作） → 返回这里刷新。</p>"}
   </div>`;
 }
 
@@ -70,7 +70,7 @@ function cards(data) {
     ${metric("blue", pulse, "活跃访客", num.format(activeUsers), "位", data.audience
       ? `游客 ${num.format(data.audience.guests)} · 普通账号 ${num.format(data.audience.users)} · 管理员 ${num.format(data.audience.admins)}`
       : "所选周期内去重")}
-    ${metric("amber", clock, "总使用时长", ...duration(totalSeconds), "只计前台互动时间")}
+    ${metric("amber", clock, "总使用时长", ...duration(totalSeconds), "页面打开即计时")}
     ${metric("violet", icon("compass", {size:20}), "人均使用时长", ...duration(averageSeconds), "按本期活跃访客计算")}
     </dl>`;
 }
@@ -110,7 +110,7 @@ function plot(data, mode) {
     `<span style="left:${i/last*100}%">${smallDate(trend[i].day)}</span>`).join("");
   const dots = points.map(({color, values}) => values.length === 1 ?
     `<i aria-hidden="true" class="ops-single ops-series-${color}" style="left:${x(values[0].i)/10}%;top:${y(values[0].v)}%"></i>` : "").join("");
-  return `<div class="ops-plot-top"><span>${time ? "前台互动时长" : "用户数"}（${unit}）</span><div class="ops-legend">
+  return `<div class="ops-plot-top"><span>${time ? "页面停留时长" : "用户数"}（${unit}）</span><div class="ops-legend">
     ${lines.map(([, label, color]) => `<span><i class="ops-key-${color}"></i>${label}</span>`).join("")}</div></div>
     ${time && !inRange.length ? '<p class="ops-empty">这个周期还没有采集使用时长。</p>' : `<div class="ops-plot-grid">
     <div class="ops-y" aria-hidden="true">${ticksY}</div>
@@ -158,7 +158,7 @@ function definitions(firstDay) {
   return `<details class="ops-definitions"><summary>${icon("shieldCheck", {size:16})} 统计口径</summary>
     <ul><li>注册来自现有普通账号的创建记录，含启用埋点前已注册的账号。新增与趋势按北京时间自然日统计，包含今天。</li>
     <li>${firstDay ? `行为数据从 ${firstDay} 起采集，此前的活跃与时长不补算。` : "尚无行为采集记录，历史活跃与时长不补算。"}游客与管理员从新口径上线起计入。</li>
-    <li>活跃访客按登录账号或匿名游客浏览器去重，不逐日相加。同一人先以游客使用再登录，可能在两类中各计一次。使用时长只计前台互动，人均 = 总使用时长 ÷ 本期活跃访客数。</li>
+    <li>活跃访客按登录账号或匿名游客浏览器去重，不逐日相加。同一人先以游客使用再登录，可能在两类中各计一次。只要页面保持打开且浏览器能够上报就计时，后台标签页也算；浏览器休眠、关闭或暂停上报期间不补算。人均 = 总使用时长 ÷ 本期活跃访客数。</li>
     <li>重复浏览可增加访问次数；时长心跳仅用于计时，不混入关键操作排行。</li></ul></details>`;
 }
 

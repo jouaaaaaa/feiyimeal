@@ -191,6 +191,12 @@ class AnalyticsHttp(unittest.TestCase):
         self.assertEqual(r["summary"]["activeUsers"], 1)
         self.assertEqual(r["summary"]["registered"], 1)
 
+    def test_public_health_can_confirm_analytics_version_without_creating_activity(self):
+        self.assertEqual(self.req("/api/health"), (200, {"ok": True}))
+        self.assertEqual(self.req("/api/health?diagnostics=analytics"),
+                         (200, {"ok": True, "analyticsTiming": "open-page-v1"}))
+        self.assertEqual(self.req("/api/admin/analytics", self.admin)[1]["summary"]["activeUsers"], 0)
+
     def test_three_audiences_cookie_dedup_and_registered_count(self):
         path = "/api/analytics"
         view = {"event":"view","section":"atlas"}

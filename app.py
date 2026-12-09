@@ -581,7 +581,10 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/health":
             with database() as db:
                 db.execute("SELECT 1 FROM attempts LIMIT 1").fetchone()
-            return self.json_response({"ok": True})
+            health = {"ok": True}
+            if query.get("diagnostics") == ["analytics"]:
+                health["analyticsTiming"] = "open-page-v1"
+            return self.json_response(health)
         if route == "/api/catalog":
             with database() as db:
                 db.execute("BEGIN")
