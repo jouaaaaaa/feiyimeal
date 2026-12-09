@@ -167,3 +167,8 @@
 
 /* The public mascot stays available outside the workbench and never covers its data. */
 body:has(#main .ops-shell) > .xw-mascot { display: none; }
+
+.ops-period-wrap { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; }
+.ops-period-wrap .ops-refresh { min-height:2.15rem; padding:.28rem .65rem; font-size:.81rem; }
+.ops-collection { margin-block:.85rem; padding:.65rem .85rem; border:1px solid var(--line); border-radius:.65rem; font-size:.86rem; }
+.ops-collection p { margin:.24rem 0 0; color:var(--muted); }

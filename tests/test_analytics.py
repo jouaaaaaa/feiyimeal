@@ -43,6 +43,7 @@ class Analytics(unittest.TestCase):
     def test_true_registrations_even_without_telemetry_and_no_fake_history(self):
         r = self.report()
         self.assertEqual(r["firstDay"], self.today.isoformat())
+        self.assertIsNone(r["lastCollectedDay"])
         self.assertEqual(r["summary"], dict(registered=3, newUsers=2, activeUsers=0, totalSeconds=0, averageSeconds=0))
         self.assertEqual(len(r["trend"]), 7)
         self.assertEqual(r["trend"][0], dict(day="2026-04-26", newUsers=1, activeUsers=0, seconds=0))
@@ -72,6 +73,18 @@ class Analytics(unittest.TestCase):
         self.assertEqual(sections["kitchen"]["seconds"], 45)
         self.assertEqual({i["id"]:i["count"] for i in r["events"]}["engaged"], 4)
         self.assertNotIn("secret-member", json.dumps(r))
+
+    def test_latest_collection_date_distinguishes_empty_period_and_future_rows(self):
+        self.hit(self.one, "view", "atlas")
+        report = self.report(today=self.today + timedelta(days=8))
+        self.assertEqual(report["summary"]["activeUsers"], 0)
+        self.assertEqual(report["lastCollectedDay"], self.today.isoformat())
+        current = self.report()
+        self.assertEqual(current["summary"]["activeUsers"], 1)
+        self.assertEqual(current["summary"]["totalSeconds"], 0)
+        self.assertEqual(current["lastCollectedDay"], self.today.isoformat())
+        self.assertIsNone(self.report(today=self.today + timedelta(days=90))["lastCollectedDay"])
+        self.assertIsNone(self.report(today=self.today - timedelta(days=1))["lastCollectedDay"])
 
     def test_only_two_enum_keys_no_per_user_action_history(self):
         for extra in ("seconds", "day", "user_id", "ip", "url", "question", "dish"):
@@ -173,7 +186,7 @@ class AnalyticsHttp(unittest.TestCase):
         code, r = self.req(report + "?days=30", self.admin)
         self.assertEqual(code, 200)
         self.assertNotIn("private", json.dumps(r))
-        self.assertEqual(set(r), {"days", "firstDay", "summary", "trend", "events", "sections"})
+        self.assertEqual(set(r), {"days", "firstDay", "lastCollectedDay", "summary", "trend", "events", "sections"})
         self.assertEqual(r["days"], 30)
         self.assertEqual(r["summary"]["activeUsers"], 1)
         self.assertEqual(r["summary"]["registered"], 1)

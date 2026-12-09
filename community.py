@@ -2274,8 +2274,13 @@ def analytics_report(db, days, today=None):
             trend[day]["seconds"] += n * ANALYTICS_INTERVAL
     total = events["engaged"] * ANALYTICS_INTERVAL
     meta = db.execute("SELECT first_day FROM analytics_meta WHERE id=1").fetchone()
+    # The enablement date is not evidence of a received event. Report only coarse
+    # dates from the persisted aggregate; no account identifiers or navigation logs.
+    latest = db.execute("""SELECT max(day) FROM analytics_totals
+                           WHERE day BETWEEN ? AND ? AND n > 0""",
+                        ((today - timedelta(days=ANALYTICS_RETENTION - 1)).isoformat(), today.isoformat())).fetchone()[0]
     return {
-        "days": days, "firstDay": meta[0] if meta else None,
+        "days": days, "firstDay": meta[0] if meta else None, "lastCollectedDay": latest,
         "summary": {"registered": registered, "newUsers": sum(item["newUsers"] for item in trend.values()),
                     "activeUsers": active, "totalSeconds": total,
                     "averageSeconds": (total * 2 + active) // (active * 2) if active else 0},

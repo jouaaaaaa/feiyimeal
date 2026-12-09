@@ -15,6 +15,7 @@ export function validReport(r, days) {
   return periods.includes(days) && r?.days === days &&
     numeric(r.summary, ["registered", "newUsers", "activeUsers", "totalSeconds", "averageSeconds"]) &&
     (r.firstDay === null || validDate(r.firstDay)) &&
+    (r.lastCollectedDay == null || validDate(r.lastCollectedDay)) &&
     Array.isArray(r.trend) && r.trend.length === days &&
     r.trend.every((v, i) => validDate(v?.day) && (!i || v.day > r.trend[i-1].day) &&
       numeric(v, ["newUsers", "activeUsers", "seconds"])) &&
@@ -33,6 +34,32 @@ const pulse = specialGlyph('<path d="M2.5 12h4l3.3-7.5 4.3 15 3-7.5h4.4"/>');
 function metric(color, glyph, label, value, unit, note) {
   return `<div class="ops-metric ops-${color}"><dt><span class="ops-icon-tile">${glyph}</span>${label}</dt>
     <dd><strong>${value}</strong> <span>${unit}</span></dd><dd class="ops-metric-note">${note}</dd></div>`;
+}
+
+export function collectionNote(data) {
+  if (!Object.hasOwn(data, "lastCollectedDay")) return null;
+  if (!data.lastCollectedDay) return {
+    heading: "尚未收到普通账号的使用数据",
+    text: "埋点已启用。游客、管理员及开启 GPC 或「请勿跟踪」的浏览器不计入；注册人数不等于活跃人数。",
+  };
+  if (!data.summary.activeUsers) return {
+    heading: "所选周期内没有使用数据",
+    text: `最近收到数据的日期：${data.lastCollectedDay}（北京时间）。试着扩大时间范围。`,
+  };
+  if (!data.summary.totalSeconds) return {
+    heading: "已收到浏览或操作，还没有计时记录",
+    text: "普通账号前台打开站点并点击或滚动后，累计满一个 15 秒的可见互动时段才会上报时长。",
+  };
+  return {heading: "已收到使用数据", text:`最近收到：${data.lastCollectedDay}（北京时间）。`};
+}
+
+function collectionPanel(data) {
+  const note = collectionNote(data);
+  if (!note) return "";
+  return `<div class="ops-collection" role="status">
+    <strong>${esc(note.heading)}</strong><p>${esc(note.text)}</p>
+    ${data.summary.totalSeconds ? "" : "<p>自测：在另一个浏览器用已有普通账号登录 → 打开一份档案 → 保持前台点击或滚动至少 15 秒 → 返回这里刷新。</p>"}
+  </div>`;
 }
 
 function cards(data) {
@@ -134,8 +161,9 @@ function definitions(firstDay) {
 
 export function mountDashboard(root, picker) {
   let days = 7, mode = "users", generation = 0, current;
-  picker.innerHTML = `<div class="ops-periods" role="group" aria-label="统计周期">${periods.map(n =>
-    `<button type="button" data-days="${n}" aria-pressed="${n === days}">近 ${n} 天</button>`).join("")}</div>`;
+  picker.innerHTML = `<div class="ops-period-wrap"><div class="ops-periods" role="group" aria-label="统计周期">${periods.map(n =>
+    `<button type="button" data-days="${n}" aria-pressed="${n === days}">近 ${n} 天</button>`).join("")}</div>
+    <button type="button" class="button ops-refresh" data-refresh>刷新数据</button></div>`;
   function drawPlot() {
     const host = root.querySelector("[data-plot]");
     host.innerHTML = plot(current, mode);
@@ -169,7 +197,7 @@ export function mountDashboard(root, picker) {
       if (!validReport(data, days)) throw new Error("服务返回的数据不完整。");
       current = data;
       root.innerHTML = `<p class="ops-scope">${data.trend[0].day} 至 ${data.trend.at(-1).day} <span>北京时间 · 普通注册用户</span></p>
-        ${cards(data)}<section class="ops-box ops-trend"><header class="ops-box-head"><div><p class="ops-eyebrow">逐日观察</p><h2>使用趋势</h2></div>
+        ${cards(data)}${collectionPanel(data)}<section class="ops-box ops-trend"><header class="ops-box-head"><div><p class="ops-eyebrow">逐日观察</p><h2>使用趋势</h2></div>
         <div class="ops-modes" role="group" aria-label="趋势指标">${[["users", "用户数"], ["time", "使用时长"]].map(([k,l]) =>
           `<button type="button" data-mode="${k}" aria-pressed="${k === mode}">${l}</button>`).join("")}</div></header>
         <div data-plot></div>${table(data)}</section>${rankings(data)}${definitions(data.firstDay)}`;
@@ -184,6 +212,7 @@ export function mountDashboard(root, picker) {
     }
   }
   picker.addEventListener("click", e => {
+    if (e.target.closest("[data-refresh]")) { load(); return; }
     const button = e.target.closest("[data-days]");
     if (button && Number(button.dataset.days) !== days) { days = Number(button.dataset.days); load(); }
   });
