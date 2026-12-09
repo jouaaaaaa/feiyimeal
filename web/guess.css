@@ -36,3 +36,5 @@
   .guess-choice { min-height:2.85rem; }
   .guess-reveal { align-items:flex-start; gap:.75rem; }
 }
+
+.guess-login a { display:inline-flex; align-items:center; min-height:2.75rem; }

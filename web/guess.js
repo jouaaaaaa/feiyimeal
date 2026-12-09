@@ -55,7 +55,7 @@ export function mountGuess(panel, user, dishes) {
 
   function focused(selector) { if (selector) panel.querySelector(selector)?.focus({preventScroll:true}); }
   function rules() {
-    if (practice) return user ? "自由练习不计积分，不占用每日挑战次数。" : `游客可以无限练习，不计积分。${signIn}。`;
+    if (practice) return user ? "自由练习不计积分，不占用每日挑战次数。" : "游客可以无限练习，不计积分。";
     return "每天三题（北京时间）；独立答对得 10 分，看提示后答对得 5 分，答错不扣分。";
   }
 
@@ -96,7 +96,7 @@ export function mountGuess(panel, user, dishes) {
           ${dishes.has(r.answer) ? `<a href="${archive(r.answer)}" class="text-link">${esc(r.name)}</a>` : esc(r.name)}
           <small>${practice ? "练习" : `+${score(r.points)} 分`}</small></li>`).join("")}</ol>
         <button type="button" class="button primary" data-guess-practice>${practice ? "再练一轮" : "继续自由练习（不计积分）"}</button>
-        ${!user ? signIn : practice ? '<button type="button" class="text-link" data-guess-daily>返回积分挑战</button>' : ""}</div>`;
+        ${user && practice ? '<button type="button" class="text-link" data-guess-daily>返回积分挑战</button>' : ""}</div>`;
   }
 
   function render(focus) {
@@ -109,7 +109,8 @@ export function mountGuess(panel, user, dishes) {
       ${!view ? `<button type="button" class="text-link" data-guess-practice>先去练习</button> ${loginNeeded ? signIn : ""}` : ""}</div>` : "";
     panel.innerHTML = `<div class="wrap page guess-page"><header class="guess-header"><div>
        <p class="guess-eyebrow">风味巡游 · 趣味非遗</p><h1>猜菜品</h1>
-       <p class="muted">循着地名、食材和技法，猜出这份非遗美食档案。</p></div>
+       <p class="muted">循着地名、食材和技法，猜出这份非遗美食档案。</p>
+       ${!user ? `<div class="guess-login">${signIn}</div>` : ""}</div>
        <div class="guess-badge">${practice ? (user ? "自由练习" : "游客练习") : "每日积分挑战"}
          ${!practice && view ? `<strong>今日 +${score(view.earned)} 分</strong>` : ""}</div></header>
        <section class="panel guess-sheet" aria-label="猜菜品挑战" aria-busy="${busy}">${body}${err}</section>
