@@ -547,7 +547,7 @@ function kitchen(host = main) {
     const rank = ([, recipe]) => recipe.station === "prep" ? 3 : recipe.dishId ? 1 : 2;
     return rank(a) - rank(b);
   });
-  host.innerHTML = page("烹饪工坊", `${entries.length} 道菜，点一下学一道工序。不用称量，也不用拖拽。`,
+  host.innerHTML = page("烹饪工坊", `${entries.length} 道菜的操作演练，可跟着学，也可自由探索。`,
     `<div class="kitchen-discovery">
        <label class="kitchen-search">搜索关卡<span class="search-field">${icon("search", { size: 16 })}<input class="input" type="search" placeholder="菜名、项目或地区"></span></label>
        <button class="button" type="button" data-share-play="kitchen">${icon("share", { size: 16 })} 分享烹饪工坊</button>
@@ -582,7 +582,7 @@ function fun(tab, params) {
 
 function cook(item, recipe, id) {
   const title = recipe.label ?? item.name;
-  const modeBadge = { free: "开放工作台", guided: "点按演练", business: "90 秒挑战" };
+  const modeBadge = { free: "开放工作台", guided: "步骤引导", business: "90 秒挑战" };
   main.innerHTML = `<div class="wrap page game">
     <a href="#kitchen" class="text-link back">${icon("chevronLeft", { size: 15 })} 返回烹饪工坊</a>
     <header class="cook-overview">
@@ -597,25 +597,30 @@ function cook(item, recipe, id) {
       </div>
       ${dishMedia(item, id, recipe.label ?? item.name)}
     </header>
-    <div class="cook-quick-entry">
-      <button class="button primary kitchen-mode" type="button" data-mode="guided" aria-pressed="false">
-        ${icon("flame", { size: 18 })} 开始做菜
+    <div class="kitchen-modes" aria-label="选择练习模式">
+      <button class="button kitchen-mode" type="button" data-mode="free" aria-pressed="false">
+        <div class="kitchen-mode-head">
+          <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}自由下厨</strong>
+          <span class="kitchen-mode-badge">开放工作台</span>
+        </div>
+        <span>在同一张台面备料、烹饪和装盘，把成品拖给顾客。</span>
       </button>
-      <p class="small muted">按提示点一下就能完成当前工序。不用称量、拖拽或计时。</p>
+      <button class="button kitchen-mode" type="button" data-mode="guided" aria-pressed="false">
+        <div class="kitchen-mode-head">
+          <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("compass", { size: 18 })}跟着学</strong>
+          <span class="kitchen-mode-badge">步骤引导</span>
+        </div>
+        <span>跟着配料、用具和手势提示逐步练习</span>
+      </button>
+      <button class="button kitchen-mode" type="button" data-mode="business" aria-pressed="false">
+        <div class="kitchen-mode-head">
+          <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}开店营业</strong>
+          <span class="kitchen-mode-badge">${modeBadge.business}</span>
+        </div>
+        <span>看客单，点选食材和技法，一键出餐。可赚取积分、挑战本周营业榜。</span>
+      </button>
     </div>
-    <details class="cook-challenges">
-      <summary>进阶玩法</summary>
-      <div class="kitchen-modes" aria-label="选择进阶玩法">
-        <button class="button kitchen-mode" type="button" data-mode="free" aria-pressed="false">
-          <div class="kitchen-mode-head"><strong>自由下厨</strong><span class="kitchen-mode-badge">${modeBadge.free}</span></div>
-          <span>自己备料、烹饪、出餐，查看练习评分。</span>
-        </button>
-        <button class="button kitchen-mode" type="button" data-mode="business" aria-pressed="false">
-          <div class="kitchen-mode-head"><strong>开店营业</strong><span class="kitchen-mode-badge">${modeBadge.business}</span></div>
-          <span>按订单出餐，赚取寻味积分，挑战本周营业榜。</span>
-        </button>
-      </div>
-    </details>
+    <p class="scope-note">选择模式后进入横屏厨房。实做时间请参考菜谱。</p>
     <dialog class="cook-player" aria-labelledby="cook-player-title">
       <div class="cook-player-shell">
         <div class="cook-player-surface">
@@ -648,7 +653,7 @@ function cook(item, recipe, id) {
     try {
       await shell.requestFullscreen({ navigationUI: "hide" });
       if (!player.open) leaveFullscreen();
-      else if (selected !== "guided" && navigator.maxTouchPoints > 0) await orientation?.lock?.("landscape");
+      else if (navigator.maxTouchPoints > 0) await orientation?.lock?.("landscape");
     } catch {
       // The dialog also provides a viewport-sized landscape layout.
     }
@@ -677,8 +682,7 @@ function cook(item, recipe, id) {
     selected = undefined;
     for (const button of selectors) {
       button.setAttribute("aria-pressed", "false");
-      const badge = button.querySelector(".kitchen-mode-badge");
-      if (badge) badge.textContent = modeBadge[button.dataset.mode];
+      button.querySelector(".kitchen-mode-badge").textContent = modeBadge[button.dataset.mode];
     }
   }, { signal: eventScope.signal });
   player.classList.toggle("cook-touch", navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches);
@@ -695,14 +699,17 @@ function cook(item, recipe, id) {
       const badge = button.querySelector(".kitchen-mode-badge");
       if (badge) badge.textContent = pressed ? "进行中" : modeBadge[button.dataset.mode];
     }
-    player.classList.toggle("cook-quick-player", mode === "guided");
     if (!player.open) player.showModal();
-    if (mode !== "guided") enterFullscreen();
+    enterFullscreen();
     stage.innerHTML = '<p role="status">正在打开厨房…</p>';
     try {
-      const { mountKitchen } = await import("./kitchen.js");
+      const mount = mode === "business" ?
+        (await import("./business-kitchen.js")).mountBusinessKitchen :
+        (await import("./kitchen.js")).mountKitchen;
       if (active && player.open && current === generation) {
-        mounted = mountKitchen(stage, id, recipe, mode, { title, user });
+        mounted = mode === "business" ?
+          mount(stage, id, recipe, { title, user }) :
+          mount(stage, id, recipe, mode, { title, user });
         animateEntrance(stage, { distance: 8, duration: 260 });
       }
     } catch {

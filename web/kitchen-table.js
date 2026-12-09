@@ -8,7 +8,7 @@ const motions = {
 };
 const movement = matchMedia("(prefers-reduced-motion: reduce)");
 
-export function createKitchenTable(view, input, { transfer = false, sell = false, canDeliver = () => true, staticView = false } = {}) {
+export function createKitchenTable(view, input, { transfer = false, sell = false, canDeliver = () => true } = {}) {
   const stage = view.closest(".game-stage");
   const surface = stage.closest(".cook-player-surface") ?? stage;
   const events = new AbortController();
@@ -120,12 +120,6 @@ export function createKitchenTable(view, input, { transfer = false, sell = false
     view.classList.toggle("cook-drop-ready", Boolean(target?.closest(".cook-board, .cook-pass")));
   }
 
-  if (staticView) {
-    board.tabIndex = -1;
-    board.setAttribute("aria-hidden", "true");
-    return renderer();
-  }
-
   stage.addEventListener("pointerdown", event => {
     if (!event.isPrimary || event.button !== 0) return;
     suppressed = undefined;
@@ -200,16 +194,12 @@ export function createKitchenTable(view, input, { transfer = false, sell = false
     if (!movement.matches) top.animate([{ transform: "scale(.96)" }, { transform: "none" }], 160);
   }
 
-  return renderer();
-
-  function renderer() {
-    return {
-      configure, setFood, addPortion, setSample, perform, select, refreshTargets,
-      dispose() {
-        clearDrag();
-        effect?.cancel();
-        events.abort();
-      },
-    };
-  }
+  return {
+    configure, setFood, addPortion, setSample, perform, select, refreshTargets,
+    dispose() {
+      clearDrag();
+      effect?.cancel();
+      events.abort();
+    },
+  };
 }
