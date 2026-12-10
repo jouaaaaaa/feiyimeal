@@ -133,18 +133,6 @@
 }
 .hall-program .fun-game-copy h3 {font-family:var(--sans);font-size:1rem;}
 @media(max-width:760px) {
-  :root body:is([data-museum-view="home"],[data-museum-view="account"],[data-museum-view="fun"]) .site-header {
-    position:relative;min-height:0;border:0;height:0;
-  }
-  :root body:is([data-museum-view="home"],[data-museum-view="account"],[data-museum-view="fun"]) .site-header .header-row {
-    min-height:0;height:0;padding:0;
-  }
-  :root body:is([data-museum-view="home"],[data-museum-view="account"],[data-museum-view="fun"]) .site-header .brand,
-  :root body:is([data-museum-view="home"],[data-museum-view="account"],[data-museum-view="fun"]) .site-header #quick-theme-toggle {display:none;}
-  :root body:is([data-museum-view="home"],[data-museum-view="account"],[data-museum-view="fun"]) .header-actions {
-    position:absolute;inset:max(5px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) auto auto;
-  }
-  :root body[data-museum-view="fun"] .header-actions {inset-inline-end:max(52px,calc(env(safe-area-inset-right) + 44px));}
   :root .xw-edition .mist-cover-inner {
     width:calc(100% - 1.75rem);height:clamp(9.1rem,45vw,13rem);
     min-height:0;padding:1rem 0 0;

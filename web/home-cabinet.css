@@ -1,7 +1,7 @@
 /* The home-only exhibit takes its proportions from the supplied furniture screens. */
 .expo-home.cab-home{
   --cab-ink:#342820;--cab-muted:#6a5b50;--cab-paper:#f7f2e8;--cab-soft:#eee4d3;--cab-line:#d8c7af;
-  --cab-wood:#50402e;--cab-brass:#bb9863;--cab-serif:"Noto Serif SC","Songti SC","SimSun",serif;
+  --cab-wood:#50402e;--cab-brass:#bb9863;--cab-serif:var(--serif);
   color:var(--cab-ink);max-width:69rem;padding-top:clamp(.8rem,2.3vw,1.85rem);
 }
 :root[data-theme=dark] .cab-home{

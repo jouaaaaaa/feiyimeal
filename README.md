@@ -147,4 +147,4 @@ python3 -m unittest discover -s tests -v
 
 行政区地图方案参考[阿里云开发者社区示例](https://developer.aliyun.com/article/1547089)，边界数据来自 [DataV.GeoAtlas](https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json)，随应用部署。渲染依赖 Apache ECharts 5.6.0，参见[许可](docs/LICENSE-echarts.txt)与[第三方声明](docs/NOTICE-echarts.txt)。
 
-随应用分发的 Noto Sans SC 与 Noto Serif SC 字体子集遵循 [SIL Open Font License 1.1](web/assets/OFL-noto.txt)。
+网页正文与控件采用 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)，品牌与展示标题采用 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)。两个 WOFF2 子集均由本站提供，可免费商用，并随应用分发 [SIL Open Font License 1.1 和版权声明](web/assets/OFL-noto.txt)。子集未覆盖的字形由浏览器使用通用字体回退；不额外分发或请求系统字体。

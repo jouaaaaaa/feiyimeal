@@ -1,4 +1,4 @@
-.xwc-hero{--white:#fff8ef;--soft:#eee1d5;--gutter:clamp(1.25rem,5vw,5.25rem);color:var(--white);font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased}
+.xwc-hero{--white:#fff8ef;--soft:#eee1d5;--gutter:clamp(1.25rem,5vw,5.25rem);color:var(--white);font-family:var(--sans);-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
 .xwc-hero a:focus-visible,.xwc-hero button:focus-visible{outline:2px solid #ffdfac;outline-offset:5px}
 .xwc-hero{isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100vh - 4.15rem);min-height:calc(100svh - 4.15rem);padding:clamp(.95rem,3vh,1.7rem) var(--gutter) clamp(2rem,6vh,4.65rem)}

@@ -4,7 +4,7 @@
   --rule: #fffefd; --note: #655a53; --line: #dfd8d3;
   --light-accent: #f1d8c0; --action: #98442c; --on-action: #fffbf7;
   --dark-ink: #fcf6ef; --dark-panel: #312a26;
-  font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--sans);
   color: var(--ink); background: var(--rule);
 }
 .xw-edition :where(h1,h2,p,figure) { margin: 0; }
@@ -170,7 +170,7 @@
 }
 .xw-edition .edition-note-copy { max-width: 31rem; }
 .xw-edition .edition-note h3, .xw-edition .edition-game h3 {
-  margin: 0; font: 680 clamp(1.65rem,2.85vw,3.2rem)/1.22 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  margin: 0; font: 680 clamp(1.65rem,2.85vw,3.2rem)/1.22 var(--sans);
   color: inherit; letter-spacing: -.045em; text-wrap: balance;
 }
 .xw-edition .edition-note-kicker, .xw-edition .edition-game-no {
@@ -223,13 +223,13 @@
 .xw-edition .edition-play :is(.edition-game-guess,.edition-game-cards) a:focus-visible { outline-color: currentColor; }
 .xw-edition .edition-game-guess .edition-game-copy, .xw-edition .edition-game-cards .edition-game-copy { max-width: 79%; }
 .xw-edition .edition-guess-mark {
-  position: absolute; right: -3%; top: 12%; font: 720 clamp(6rem,13vw,12rem)/1 Georgia,serif; color: #b99582;
+  position: absolute; right: -3%; top: 12%; font: 720 clamp(6rem,13vw,12rem)/1 var(--serif); color: #b99582;
   transform: rotate(12deg); user-select: none;
 }
 .xw-edition .edition-card-stack { position: absolute; right: -4%; bottom: -8%; width: 26%; aspect-ratio: .68; transform: rotate(12deg); }
 .xw-edition .edition-card-stack i {
   position: absolute; inset: 0; display: grid; place-content: center; border-radius: .48rem;
-  background: #a47b6a; border: 1px solid #795a51; color: #fff3da; font: 650 clamp(1.7rem,3vw,3rem)/1.1 serif;
+  background: #a47b6a; border: 1px solid #795a51; color: #fff3da; font: 650 clamp(1.7rem,3vw,3rem)/1.1 var(--serif);
 }
 .xw-edition .edition-card-stack i:first-child { transform: rotate(-23deg); background: #c9b3a0; }
 .xw-edition .edition-card-stack i:nth-child(2) { transform: rotate(-10deg); background: #dab393; }

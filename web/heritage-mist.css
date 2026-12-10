@@ -2,7 +2,7 @@
 :root {
   --mist-paper:#f3eee4; --mist-white:#f9f6ef; --mist-rule:#d9d0c1;
   --mist-ink:#29251f; --mist-muted:#655b4f; --mist-action:#4e3e30;
-  --mist-serif:"STSong","Songti SC","Noto Serif Seal","Noto Serif CJK SC","SimSun",serif;
+  --mist-serif:var(--serif);
   --bg:var(--mist-paper); --panel:var(--mist-white); --panel-elevated:#faf7f0;
   --panel-control:#f6f1e8; --bg-sunken:#eae3d6; --field:#eee7db; --field-hover:#e7decd;
   --ink:var(--mist-ink); --muted:var(--mist-muted); --tertiary:#6f6253;

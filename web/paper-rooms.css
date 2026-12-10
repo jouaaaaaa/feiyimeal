@@ -5,7 +5,7 @@
   --rooms-on-wood:#fff5e7;--rooms-brown-hover:#4a3625;--rooms-rad:.75rem;--rooms-button:.46rem;
   /* Tighten display type only; preserve the spacing of labels and body copy. */
   --display-tracking:-.02em;--hero-tracking:-.035em;
-  --rooms-serif:"Noto Serif SC","Songti SC","SimSun",serif;
+  --rooms-serif:var(--serif);
 }
 :root[data-theme=dark]{
   --rooms-back:#201a16;--rooms-paper:#302820;--rooms-card:#302820;--rooms-tint:#3d3328;

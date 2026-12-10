@@ -5,7 +5,7 @@ const liveOrigin = "https://savorheritage.top";
 const logo = "/assets/logo.svg?v=3";
 const ink = "#221c19";
 const paper = "#fbf5ea";
-const fonts = '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
+const fonts = '"Noto Sans SC", sans-serif';
 const grades = {
   B: { ink: "#236353", wash: "#ddece2" },
   A: { ink: "#404b85", wash: "#e4e7f8" },
