@@ -860,7 +860,7 @@ function cook(item, recipe, id) {
           <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}开店营业</strong>
           <span class="kitchen-mode-badge">${modeBadge.business}</span>
         </div>
-        <span>看客单，点选食材和技法，一键出餐。可赚取积分、挑战本周营业榜。</span>
+        <span>接客单、选食材入锅、按食谱烹饪装盘卖给客人，简单上手赚积分。</span>
       </button>
     </div>
     <p class="scope-note">选择模式后进入横屏厨房。实做时间请参考菜谱。</p>

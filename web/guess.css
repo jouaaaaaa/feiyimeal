@@ -14,6 +14,18 @@
 .guess-choice:hover:not(:disabled), .guess-choice:focus-visible { background:var(--rust-soft); border-color:var(--rust); }
 .guess-choice > span { flex:none; color:var(--rust-dark); font-size:.77rem; }
 .guess-hint-button, .guess-hint { margin-block-start:.9rem; }
+button.text-link.guess-hint-button,
+.guess-page button.text-link,
+.cab-guess button.text-link {
+  border: 0;
+  background: transparent;
+  padding: .35rem .1rem;
+  min-height: 2.75rem;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
 .guess-hint { border-inline-start:3px solid var(--rust); padding:.6rem .8rem; background:var(--rust-soft); }
 .guess-rules { margin-block-start:.9rem; color:var(--muted); font-size:.86rem; }
 .guess-reveal { display:flex; align-items:center; gap:1.15rem; margin-block:1rem 1.25rem; }

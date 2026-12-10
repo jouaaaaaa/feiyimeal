@@ -1,20 +1,28 @@
 /* Visitor palette: neutral paper and ink; reserve vermilion for commitment
    and current context. Food, map data, card rarity and feedback keep their own colors. */
 :root {
-  --focus-page:#f4f1eb;
-  --focus-sheet:#fffdf9;
-  --focus-wash:#f5f0e7;
-  --focus-control:#ebe5db;
-  --focus-line:#d9d0c3;
-  --focus-edge:#948475;
-  --focus-ink:#28231f;
-  --focus-note:#60534a;
-  --focus-seal:#8f382b;
-  --focus-seal-hover:#742b21;
-  --focus-on-seal:#fffaf5;
-  --focus-seal-wash:#f4e3de;
-  --focus-seal-ink:#793126;
-  --focus-ring:#745321;
+  --focus-page:#f3eee4;
+  --focus-sheet:#fffdf8;
+  --focus-wash:#f1e9da;
+  --focus-control:#e9dfd0;
+  --focus-line:#dfd4c2;
+  --focus-edge:#b2a089;
+  --focus-ink:#2c231b;
+  --focus-note:#6b5d4f;
+  --focus-seal:#9a3b2e;
+  --focus-seal-hover:#7d2e23;
+  --focus-on-seal:#fffaf4;
+  --focus-seal-wash:#ece2d0;
+  --focus-seal-ink:#4c3827;
+  --focus-ring:#8b6a3e;
+
+  --heritage-wood:#5b4633;
+  --heritage-wood-hover:#453425;
+  --heritage-wood-bar:linear-gradient(90deg,#6c533c 0%,#58422f 50%,#6c533c 100%);
+  --heritage-brass:#c5a673;
+  --heritage-tile:#efe6d4;
+  --heritage-shadow:0 6px 24px rgba(58, 41, 23, 0.055);
+  --heritage-shadow-lg:0 12px 34px rgba(54, 38, 20, 0.09);
 
   --rooms-back:var(--focus-page);
   --rooms-paper:var(--focus-wash);
@@ -23,43 +31,89 @@
   --rooms-line:var(--focus-line);
   --rooms-text:var(--focus-ink);
   --rooms-muted:var(--focus-note);
-  --rooms-wood:var(--focus-ink);
-  --rooms-on-wood:#fffaf5;
-  --rooms-brown-hover:#433934;
+  --rooms-wood:var(--heritage-wood);
+  --rooms-on-wood:#fff8ec;
+  --rooms-brown-hover:var(--heritage-wood-hover);
 }
 :root[data-theme=dark] {
-  --focus-page:#1b1918;
-  --focus-sheet:#282422;
-  --focus-wash:#27211e;
-  --focus-control:#38312d;
-  --focus-line:#554a44;
-  --focus-edge:#917c70;
-  --focus-ink:#f4ebe3;
-  --focus-note:#c7b8ae;
-  --focus-seal:#ef9e8c;
-  --focus-seal-hover:#ffb6a5;
-  --focus-on-seal:#331b17;
-  --focus-seal-wash:#472d27;
-  --focus-seal-ink:#ffc0b0;
-  --focus-ring:#e3b986;
+  --focus-page:#191614;
+  --focus-sheet:#25211d;
+  --focus-wash:#2c2621;
+  --focus-control:#383029;
+  --focus-line:#4c4138;
+  --focus-edge:#8c7a67;
+  --focus-ink:#f5ece0;
+  --focus-note:#c7b8a6;
+  --focus-seal:#e89683;
+  --focus-seal-hover:#f5b09f;
+  --focus-on-seal:#2f1914;
+  --focus-seal-wash:#3f342b;
+  --focus-seal-ink:#f3dec2;
+  --focus-ring:#d8b37b;
 
-  --rooms-wood:#e8dbd0;
-  --rooms-on-wood:#2d2420;
-  --rooms-brown-hover:#fff5ed;
+  --heritage-wood:#c6a374;
+  --heritage-wood-hover:#d9ba8e;
+  --heritage-wood-bar:linear-gradient(90deg,#4c3a2b 0%,#3c2d21 50%,#4c3a2b 100%);
+  --heritage-brass:#c9ac7a;
+  --heritage-tile:#342c24;
+  --heritage-shadow:0 8px 28px rgba(0, 0, 0, 0.28);
+  --heritage-shadow-lg:0 14px 36px rgba(0, 0, 0, 0.38);
+
+  --rooms-wood:#d6b88e;
+  --rooms-on-wood:#241b14;
+  --rooms-brown-hover:#e8cfa9;
 }
 :root body[data-museum-view=home] {background:var(--focus-page);}
 :root[data-theme=dark] body[data-museum-view=home] {background:var(--focus-page);}
 :root body[data-museum-view]:not([data-museum-view=admin]) :is(.site-header,.footer) {
   --focus:var(--focus-ring);
-  background-color:var(--focus-sheet);
+  background-color:color-mix(in srgb, var(--focus-sheet) 94%, var(--focus-wash));
+  border-color:var(--focus-line);
 }
 :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav {
-  background-color:var(--focus-sheet);
+  background-color:transparent;
 }
 :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a[aria-current=page] {
-  background-color:var(--focus-seal-wash);
-  color:var(--focus-seal-ink);
-  box-shadow:inset 0 -2px 0 var(--focus-seal);
+  position:relative;
+  background-color:transparent;
+  color:var(--focus-ink);
+  box-shadow:none;
+  font-weight:750;
+}
+:root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a[aria-current=page]::after {
+  content:"";
+  position:absolute;
+  inset:auto 22% 4px;
+  height:2.5px;
+  border-radius:999px;
+  background:var(--heritage-wood);
+}
+@media (max-width: 62rem) {
+  :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav {
+    background-color:var(--focus-sheet);
+    border-top:1px solid var(--focus-line);
+    box-shadow:0 -4px 18px rgba(48, 34, 18, 0.06);
+  }
+  :root[data-theme=dark] body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav {
+    box-shadow:0 -6px 22px rgba(0, 0, 0, 0.36);
+  }
+  :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a {
+    color:color-mix(in srgb, var(--focus-note) 78%, transparent);
+    border-radius:.5rem;
+  }
+  :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a[aria-current=page] {
+    color:var(--focus-ink);
+    background-color:transparent;
+    box-shadow:none;
+  }
+  :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a[aria-current=page]::after {
+    inset:2px 36% auto;
+    height:2.5px;
+    background:var(--heritage-wood);
+  }
+  :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a[aria-current=page] .nav-icon {
+    stroke-width:2.15;
+  }
 }
 :root body[data-museum-view]:not([data-museum-view=admin]) #main {
   --focus:var(--focus-ring);
@@ -112,7 +166,7 @@
   color:var(--focus-note);
 }
 :root #main :is(.map-page .museum-map-switch button,.museum-atlas .atlas-quick-chips button,
-  .museum-atlas .view-switcher button,.museum-play .ref-program-tabs button,.account-home .account-tab)[aria-pressed=true],
+  .museum-atlas .view-switcher button,.museum-play .ref-program-tabs button)[aria-pressed=true],
 :root #main :is(.fun-page .fun-tabs a,.taste-page > .taste-tabs a)[aria-current=page] {
   background:var(--focus-seal-wash);color:var(--focus-seal-ink);
   border-color:var(--focus-seal-wash);box-shadow:inset 0 -2px 0 var(--focus-seal);font-weight:750;
@@ -185,4 +239,482 @@
   border-color: var(--focus-seal);
   background: var(--focus-seal-wash);
   color: var(--focus-seal-ink);
+}
+
+/* ==========================================================================
+   Heritage Exhibition Aesthetic — Inspired by Antique Parchment, Ink Mountains,
+   Octagonal Brass Showcase Frames & Walnut Scroll Bulletins
+   ========================================================================== */
+
+/* Soft ambient paper elevation across public surfaces */
+:root #main :is(.cab-intro,.cab-stage,.cab-guess,.daily-fortune,.cab-quick-rail,
+  .museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header,
+  .atlas-map,.atlas-index,.map-toolbar,.museum-atlas-filters,.kitchen-discovery,.guess-sheet,.panel,.card) {
+  box-shadow: var(--heritage-shadow);
+}
+:root #main .cab-guess .guess-sheet { box-shadow: none; }
+
+/* ---------- 1. Home Hero & Floating Frosted Search ---------- */
+:root #main > .cab-home .cab-intro {
+  background: linear-gradient(112deg, #ede5d4 0%, #f6f0e3 54%, #e9dec9 100%);
+  border-color: color-mix(in srgb, var(--heritage-brass) 34%, var(--focus-line));
+}
+:root[data-theme=dark] #main > .cab-home .cab-intro {
+  background: linear-gradient(112deg, #27211c 0%, #2d2620 55%, #241e19 100%);
+  border-color: var(--focus-line);
+}
+:root #main .cab-intro .cab-search {
+  border-radius: 999px;
+  padding: .2rem .24rem .2rem .9rem;
+  background: color-mix(in srgb, var(--focus-sheet) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--heritage-brass) 45%, var(--focus-line));
+  box-shadow: 0 4px 16px rgba(56, 40, 22, 0.06);
+}
+:root #main .cab-intro .cab-search button {
+  border-radius: 999px;
+  padding-inline: 1.15rem;
+  background: var(--heritage-wood);
+  color: var(--rooms-on-wood);
+}
+:root #main .cab-intro .cab-search button:hover {
+  background: var(--heritage-wood-hover);
+}
+
+/* ---------- 2. Quick Rail: Antique Parchment Squircle Icon Tiles ---------- */
+:root #main .cab-home .cab-quick-rail .expo-quick i {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: .68rem;
+  background: var(--heritage-tile);
+  color: var(--heritage-wood);
+  border: 1px solid color-mix(in srgb, var(--heritage-brass) 32%, transparent);
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+:root #main .cab-home .cab-quick-rail .expo-quick:hover i {
+  background: var(--heritage-wood);
+  color: var(--rooms-on-wood);
+}
+
+/* Mobile & Tablet: seamless atmospheric hero + borderless icon strip + curved mist stage */
+@media (max-width: 1079px) {
+  :root #main > .cab-home .cab-quick-rail {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    padding: .2rem .1rem .35rem;
+    margin-block: .45rem .35rem;
+    gap: .25rem;
+  }
+  :root #main > .cab-home .cab-quick-rail .expo-quick {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: .32rem;
+    padding: .35rem .15rem;
+    min-height: 4.1rem;
+    border-radius: .65rem;
+  }
+  :root #main > .cab-home .cab-quick-rail .expo-quick + .expo-quick {
+    border-inline-start: 0;
+  }
+  :root #main > .cab-home .cab-quick-rail .expo-quick small {
+    display: none;
+  }
+  :root #main > .cab-home .cab-quick-rail .expo-quick strong {
+    font-size: .76rem;
+    font-weight: 640;
+    color: var(--focus-ink);
+  }
+  :root #main > .cab-home .cab-quick-rail .expo-quick i {
+    width: 2.55rem;
+    height: 2.55rem;
+    border-radius: .75rem;
+  }
+  :root #main > .cab-home .cab-stage {
+    border-radius: 1.5rem 1.5rem 1rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--heritage-brass) 30%, var(--focus-line));
+    padding-top: .85rem;
+    padding-bottom: 1.15rem;
+  }
+}
+@media (max-width: 760px) {
+  :root #main > .cab-home {
+    padding-top: 0;
+  }
+  :root #main > .cab-home .cab-intro {
+    margin-inline: calc(-1 * max(.5rem, env(safe-area-inset-left)));
+    border-radius: 0 0 1.25rem 1.25rem;
+    border-inline: 0;
+    border-top: 0;
+    padding: 1rem 1rem 1.15rem;
+    box-shadow: none;
+  }
+}
+
+/* ---------- 3. Exhibit Stage: Misty Mountains, Octagonal Brass Frame & Museum Nameplate ---------- */
+:root #main .cab-home .cab-stage {
+  background: linear-gradient(180deg, var(--focus-sheet) 0%, color-mix(in srgb, var(--focus-sheet) 90%, var(--focus-wash)) 100%);
+}
+:root #main .cab-home .cab-stage::before {
+  opacity: .56;
+  background-position: center 62%;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.65) 26%, rgba(0,0,0,.9) 82%, rgba(0,0,0,.35) 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.65) 26%, rgba(0,0,0,.9) 82%, rgba(0,0,0,.35) 100%);
+}
+:root[data-theme=dark] #main .cab-home .cab-stage::before { opacity: .16; }
+
+:root #main .cab-home .cab-card {
+  --cut: .75rem;
+  aspect-ratio: 3.35 / 4.2;
+  background: #2e2219;
+  transform: scale(.85);
+  opacity: .7;
+  filter: saturate(.88);
+  transition: transform .28s cubic-bezier(.22,.7,.2,1), opacity .22s ease, filter .22s ease;
+}
+:root #main .cab-home .cab-card[aria-pressed=true] {
+  transform: scale(1);
+  opacity: 1;
+  filter: none;
+  box-shadow: 0 14px 32px rgba(38, 25, 14, 0.28);
+}
+:root #main .cab-home .cab-card::before {
+  inset: .32rem;
+  border: 1.5px solid var(--heritage-brass);
+  box-shadow: inset 0 0 0 3px rgba(34, 24, 16, 0.42);
+}
+:root #main .cab-home .cab-card::after {
+  background: linear-gradient(180deg, transparent 50%, rgba(28, 19, 12, 0.35) 74%, rgba(24, 16, 10, 0.72) 100%);
+}
+:root #main .cab-home .cab-card-plaque {
+  inset: auto .72rem .72rem;
+  padding: .46rem .68rem;
+  border-radius: .34rem;
+  background: rgba(34, 24, 17, 0.74);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(212, 182, 128, 0.38);
+  text-align: center;
+}
+:root #main .cab-home .cab-card-plaque small {
+  color: #e6d0a6;
+  font-size: clamp(.68rem, 1.15vw, .8rem);
+  letter-spacing: .06em;
+  padding-bottom: .16rem;
+}
+:root #main .cab-home .cab-card-plaque strong {
+  color: #fff8ec;
+  font-size: clamp(.98rem, 2.1vw, 1.42rem);
+  letter-spacing: .04em;
+  line-height: 1.24;
+}
+
+/* Signature walnut oval pill CTA ("查看更多" style) */
+:root #main .cab-home .cab-actions [data-cab-archive],
+:root #main .cab-home .cab-home-main .cab-actions [data-cab-archive] {
+  border-radius: 999px;
+  padding: .44rem 1.45rem;
+  background: var(--heritage-wood);
+  border-color: var(--heritage-wood);
+  color: var(--rooms-on-wood);
+  box-shadow: 0 6px 16px rgba(64, 46, 28, 0.18);
+  letter-spacing: .04em;
+}
+:root #main .cab-home .cab-actions [data-cab-archive]:hover,
+:root #main .cab-home .cab-home-main .cab-actions [data-cab-archive]:hover {
+  background: var(--heritage-wood-hover);
+  border-color: var(--heritage-wood-hover);
+}
+:root #main .cab-home .cab-arrow {
+  background: color-mix(in srgb, var(--focus-sheet) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border-color: color-mix(in srgb, var(--heritage-brass) 48%, var(--focus-line));
+  box-shadow: 0 4px 12px rgba(48, 34, 18, 0.12);
+}
+
+/* ---------- 4. Personal Journal (#account): Ink Mountain Cover + Curved Sheet + 5 Squircle Icons ---------- */
+:root #main .ref-journal .folio-cover {
+  border-radius: 1.15rem;
+  border-color: color-mix(in srgb, var(--heritage-brass) 32%, var(--focus-line));
+  background:
+    linear-gradient(180deg, rgba(244, 237, 224, 0.2) 0%, rgba(244, 237, 224, 0.52) 68%, rgba(243, 238, 228, 0.94) 100%),
+    url("/assets/reference-ink-mountains.webp") center 48% / cover no-repeat;
+  padding: clamp(1.5rem, 3.6vw, 2.5rem) 1.25rem clamp(2.1rem, 4.5vw, 3rem);
+  box-shadow: var(--heritage-shadow);
+}
+:root[data-theme=dark] #main .ref-journal .folio-cover {
+  background:
+    linear-gradient(180deg, rgba(34, 28, 24, 0.55) 0%, rgba(34, 28, 24, 0.85) 100%),
+    url("/assets/reference-ink-mountains.webp") center 48% / cover no-repeat;
+}
+:root #main .ref-journal .account-avatar {
+  width: 4.25rem;
+  height: 4.25rem;
+  border: 3px solid var(--focus-sheet);
+  box-shadow: 0 6px 18px rgba(56, 40, 22, 0.14);
+  background: var(--heritage-tile);
+  color: var(--heritage-wood);
+}
+:root #main .ref-journal .folio-cover-links .folio-pill {
+  border-radius: 999px;
+  padding-inline: 1.25rem;
+  background: var(--heritage-wood);
+  color: var(--rooms-on-wood);
+  border: 1px solid var(--heritage-wood);
+}
+:root #main .ref-journal .folio-cover-links .folio-pill:hover {
+  background: var(--heritage-wood-hover);
+}
+:root #main .ref-journal .folio-cover-links .ledger-open {
+  border-radius: 999px;
+  padding-inline: 1rem;
+  background: color-mix(in srgb, var(--focus-sheet) 90%, transparent);
+  border-color: color-mix(in srgb, var(--heritage-brass) 45%, var(--focus-line));
+}
+
+/* Pull the metric strip smoothly into the curved xuan-paper sheet over the mountain mist */
+:root #main .ref-journal .expo-profile-strip {
+  position: relative;
+  z-index: 2;
+  margin-block: -1.35rem 1rem;
+  padding: .45rem 0;
+  gap: 0;
+  background: var(--focus-sheet);
+  border: 1px solid var(--focus-line);
+  border-radius: 1.25rem;
+  box-shadow: var(--heritage-shadow);
+  overflow: hidden;
+}
+:root #main .ref-journal .expo-profile-strip > * {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-height: 4.4rem;
+  padding: .55rem .4rem;
+  box-shadow: none;
+}
+:root #main .ref-journal .expo-profile-strip > * + * {
+  border-inline-start: 1px solid var(--focus-line);
+}
+:root #main .ref-journal .expo-profile-strip > *:hover {
+  background: color-mix(in srgb, var(--heritage-tile) 55%, transparent);
+}
+:root #main .ref-journal .expo-profile-strip svg {
+  color: var(--heritage-wood);
+}
+
+/* Reference Screen 7 signature: 5 warm-parchment squircle icon tiles */
+:root #main .ref-journal .museum-profile-menu {
+  background: var(--focus-sheet);
+  border: 1px solid var(--focus-line);
+  border-radius: 1.15rem;
+  padding: .65rem .5rem;
+  margin-block-end: 1.15rem;
+  box-shadow: var(--heritage-shadow);
+}
+:root #main .ref-journal .account-tablist {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .25rem;
+  background: transparent;
+  padding: 0;
+  overflow: visible;
+}
+:root #main .ref-journal .account-tab {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .36rem;
+  min-height: 4.5rem;
+  padding: .35rem .2rem;
+  border: 0;
+  border-radius: .75rem;
+  background: transparent;
+  color: var(--focus-note);
+  font-size: .78rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+:root #main .ref-journal .account-tab svg {
+  box-sizing: content-box;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: .56rem;
+  border-radius: .72rem;
+  background: var(--heritage-tile);
+  color: var(--heritage-wood);
+  border: 1px solid color-mix(in srgb, var(--heritage-brass) 30%, transparent);
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+:root #main .ref-journal .account-tab:hover svg {
+  background: var(--focus-control);
+}
+:root #main .ref-journal .account-tab[aria-pressed=true] {
+  background: transparent;
+  color: var(--focus-ink);
+  box-shadow: none;
+  font-weight: 740;
+}
+:root #main .ref-journal .account-tab[aria-pressed=true] svg {
+  background: var(--heritage-wood);
+  color: var(--rooms-on-wood);
+  border-color: var(--heritage-wood);
+  box-shadow: 0 4px 12px rgba(68, 48, 28, 0.22);
+}
+:root #main .ref-journal .ref-record {
+  border-radius: .72rem;
+  border-color: var(--focus-line);
+  background: var(--focus-sheet);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+:root #main .ref-journal .ref-record:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--heritage-shadow-lg);
+}
+@media (max-width: 760px) {
+  :root #main .ref-journal .folio-cover {
+    margin-inline: calc(-1 * max(.5rem, env(safe-area-inset-left)));
+    border-radius: 0;
+    border-inline: 0;
+    border-top: 0;
+    padding: 1.35rem 1rem 2.35rem;
+  }
+  :root #main .ref-journal .account-tab {
+    font-size: .7rem;
+    min-height: 4.2rem;
+  }
+  :root #main .ref-journal .account-tab svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    padding: .48rem;
+  }
+}
+
+/* ---------- 5. Fun Hub (#fun): Walnut Scroll Bulletin Headers & Framed Program Cards ---------- */
+:root #main .museum-play .expo-play-lead {
+  background: linear-gradient(110deg, #eee5d3 0%, #f8f3e8 60%, #ece2ce 100%);
+  border-color: color-mix(in srgb, var(--heritage-brass) 35%, var(--focus-line));
+}
+:root[data-theme=dark] #main .museum-play .expo-play-lead {
+  background: linear-gradient(110deg, #27211c 0%, #2d2620 60%, #241e19 100%);
+  border-color: var(--focus-line);
+}
+
+/* Reference Screen 8 signature: Deep walnut wood scroll header + warm parchment bulletin body */
+:root #main .museum-play :is(.fun-shortcuts, .fun-loop) {
+  padding: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f3ead8 0%, #f8f2e6 100%);
+  border: 1px solid color-mix(in srgb, var(--heritage-brass) 52%, var(--focus-line));
+  border-block-end: 4px double color-mix(in srgb, var(--heritage-brass) 65%, var(--focus-edge));
+  border-radius: .75rem;
+  box-shadow: var(--heritage-shadow);
+}
+:root[data-theme=dark] #main .museum-play :is(.fun-shortcuts, .fun-loop) {
+  background: linear-gradient(180deg, #2b241e 0%, #25201b 100%);
+  border-color: var(--focus-line);
+}
+:root #main .museum-play :is(.fun-shortcuts, .fun-loop) > h2 {
+  background: var(--heritage-wood-bar);
+  color: #fff6e6;
+  text-align: center;
+  padding: .56rem 1rem;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: .18em;
+}
+:root #main .museum-play .fun-shortcut-list,
+:root #main .museum-play .fun-loop-steps {
+  margin: 0;
+  padding: .85rem .9rem .95rem;
+}
+:root #main .museum-play .fun-shortcut,
+:root #main .museum-play .fun-loop-steps li {
+  background: color-mix(in srgb, var(--focus-sheet) 88%, transparent);
+  border-color: color-mix(in srgb, var(--heritage-brass) 32%, var(--focus-line));
+  border-radius: .55rem;
+}
+:root #main .museum-play .fun-loop-icon {
+  background: var(--heritage-tile);
+  color: var(--heritage-wood);
+}
+
+/* Reference Screen 8 signature: soft beige pill active tab + framed rounded thumbnail cards + walnut pill CTAs */
+:root #main .museum-play .ref-program-tabs {
+  background: transparent;
+  padding: .1rem 0 .6rem;
+  border-radius: 0;
+  border-block-end: 1px solid var(--focus-line);
+}
+:root #main .museum-play .ref-program-tabs button {
+  border-radius: 999px;
+  padding: .3rem .95rem;
+}
+:root #main .museum-play .ref-program-tabs button[aria-pressed=true] {
+  background: var(--focus-seal-wash);
+  color: var(--focus-ink);
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--heritage-brass) 45%, var(--focus-line));
+}
+:root #main .museum-play .hall-program-board .hall-program {
+  background: var(--focus-sheet);
+  border: 1px solid var(--focus-line);
+  border-radius: .9rem;
+  box-shadow: var(--heritage-shadow);
+  padding: .62rem;
+  gap: .25rem;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+:root #main .museum-play .hall-program-board .hall-program:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--heritage-shadow-lg);
+}
+:root #main .museum-play .hall-program > :first-child {
+  border-radius: .6rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--heritage-brass) 24%, var(--focus-line));
+}
+:root #main .museum-play .hall-program-actions .button.primary {
+  border-radius: 999px;
+  padding: .42rem 1.15rem;
+  background: var(--heritage-wood);
+  border-color: var(--heritage-wood);
+  color: var(--rooms-on-wood);
+}
+:root #main .museum-play .hall-program-actions .button.primary:hover {
+  background: var(--heritage-wood-hover);
+  border-color: var(--heritage-wood-hover);
+}
+:root #main .museum-play .hall-program-actions .button:not(.primary) {
+  border-radius: 999px;
+  min-width: 40px;
+  border-color: var(--focus-line);
+}
+
+/* ---------- 6. Unified Calm Antique Selection Accent on Chips & Subtabs ---------- */
+:root #main :is(.map-page .museum-map-switch button,.museum-atlas .atlas-quick-chips button,
+  .museum-atlas .view-switcher button)[aria-pressed=true],
+:root #main :is(.fun-page .fun-tabs a,.taste-page > .taste-tabs a)[aria-current=page] {
+  background: var(--focus-seal-wash);
+  color: var(--focus-ink);
+  border-color: color-mix(in srgb, var(--heritage-brass) 50%, var(--focus-line));
+  box-shadow: inset 0 -2px 0 var(--heritage-wood);
+  font-weight: 740;
+}
+:root #main .map-page :is(.atlas-place,.place-entry)[aria-pressed=true] {
+  background: var(--focus-seal-wash);
+  color: var(--focus-ink);
+  box-shadow: inset 3px 0 0 var(--heritage-wood);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root #main .cab-home .cab-card,
+  :root #main .ref-journal .ref-record,
+  :root #main .museum-play .hall-program-board .hall-program { transition: none; transform: none; }
 }
