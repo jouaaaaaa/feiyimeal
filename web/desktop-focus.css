@@ -172,3 +172,135 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Homepage desktop polish. Touch layouts deliberately keep the old flow. */
+@media (min-width: 1080px) and (hover: hover) and (pointer: fine) {
+  :root #main .cab-home {
+    --home-column-gap: clamp(1.5rem, 2.45vw, 2.35rem);
+    --exhibit-inset: clamp(1.15rem, 2.15vw, 1.9rem);
+    --exhibit-header: #312622;
+    --exhibit-title: #fff5e8;
+    --exhibit-copy: #e5cfbc;
+    --exhibit-cta: #a43f30;
+    --exhibit-cta-hover: #be5140;
+    --exhibit-cta-line: #df8c76;
+    grid-template-columns: clamp(15.75rem, 20vw, 18.5rem) minmax(0, 1fr);
+    grid-template-areas: "intro intro" "rail cabinet" "sign cabinet" ". quiz";
+    column-gap: var(--home-column-gap);
+    row-gap: 1.5rem;
+  }
+  :root[data-theme=dark] #main .cab-home {
+    --exhibit-header: #3b2a25;
+    --exhibit-cta: #f3a893;
+    --exhibit-cta-hover: #ffc0ad;
+    --exhibit-cta-line: #f3a893;
+  }
+  :root #main .cab-home .cab-intro {
+    min-height: clamp(13.25rem, 18.5vw, 16.5rem);
+    padding-block: 1.5rem;
+  }
+  :root #main .cab-home .cab-quick-rail {
+    position: static;
+    padding: 1.15rem;
+    gap: .2rem;
+  }
+  :root #main .cab-home .cab-quick-rail .desktop-rail-label {
+    padding: .05rem .55rem .6rem;
+    margin: 0 0 .28rem;
+    border-bottom: 1px solid var(--focus-line);
+  }
+  :root #main .cab-home .cab-quick-rail .expo-quick {
+    min-height: 2.95rem;
+    gap: .75rem;
+    padding: .27rem .5rem;
+  }
+  :root #main .cab-home .cab-quick-rail .expo-quick small { margin-top: .1rem; }
+
+  /* One utility stack. No cloned form or alternate draw logic. */
+  :root #main .cab-home > .daily-fortune {
+    min-width: 0;
+    padding: 1.15rem;
+    margin: 0;
+    border-radius: .75rem;
+    border-block-start: 3px solid var(--focus-seal);
+    background: var(--focus-sheet);
+  }
+  :root #main .cab-home > .daily-fortune .fortune-label { gap: .65rem; }
+  :root #main .cab-home > .daily-fortune .fortune-label h2 { font-size: 1.32rem; line-height: 1.28; }
+  :root #main .cab-home > .daily-fortune .fortune-label p { display: none; }
+  :root #main .cab-home > .daily-fortune .fortune-seal { display: none; }
+  :root #main .cab-home > .daily-fortune .fortune-preface { margin-block-start: .65rem; }
+  :root #main .cab-home > .daily-fortune .fortune-actions { margin-block-start: .8rem; gap: .4rem; }
+  :root #main .cab-home > .daily-fortune .fortune-actions > * { flex: 1 1 auto; justify-content: center; }
+  :root #main .cab-home > .daily-fortune .fortune-result:not([hidden]) {
+    grid-template-columns: minmax(0,1fr);
+    text-align: start;
+    padding: .7rem;
+    gap: .55rem;
+  }
+  :root #main .cab-home > .daily-fortune .fortune-result-head {
+    border-inline: 0;
+    border-block-end: 1px dashed var(--ledger-line);
+    text-align: start;
+    padding: 0 0 .45rem;
+  }
+
+  /* Cabinet title, utilities and CTA share a baseline and one dark header. */
+  :root #main .cab-home .cab-stage { padding: 0 0 1rem; }
+  :root #main .cab-home .cab-stage-head {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: stretch;
+    min-height: 6.15rem;
+    gap: 1.1rem;
+    padding: 1rem calc(var(--exhibit-inset) + 8.5rem) 1rem var(--exhibit-inset);
+    background: var(--exhibit-header);
+    border-block-end: 1px solid var(--exhibit-header);
+    text-align: start;
+  }
+  :root #main .cab-home .cab-stage-head:has(.cab-batch-button) {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.1rem;
+  }
+  :root #main .cab-home .cab-stage-head > div { margin: 0; min-width: 0; }
+  :root #main .cab-home .cab-stage-head h2 { color: var(--exhibit-title); line-height: 1.2; }
+  :root #main .cab-home .cab-stage-head p { color: var(--exhibit-copy); margin: .36rem 0 0; }
+  :root #main .cab-home .cab-stage-head .cab-batch-button {
+    color: var(--exhibit-title);
+    border: 1px solid color-mix(in srgb, var(--exhibit-copy) 45%, var(--exhibit-header));
+    background: transparent;
+    padding-inline: .65rem;
+    min-height: 44px;
+  }
+  :root #main .cab-home .cab-stage-head .cab-batch-button:hover { color: #fff; background: #5a4238; }
+  :root #main .cab-home .cab-stage :is(.cab-batch-button,.cab-actions a):focus-visible {
+    outline: 2px solid var(--exhibit-title);
+    outline-offset: 3px;
+  }
+  :root #main .cab-home .cab-stage .cab-actions {
+    z-index: 1;
+    justify-content: end;
+    padding-inline-end: var(--exhibit-inset);
+  }
+  :root #main .cab-home .cab-stage .cab-actions a {
+    color: var(--focus-on-seal);
+    background: var(--exhibit-cta);
+    border-color: var(--exhibit-cta-line);
+    padding-inline: .9rem;
+    white-space: nowrap;
+  }
+  :root #main .cab-home .cab-stage .cab-actions a:hover { background: var(--exhibit-cta-hover); }
+  :root #main .cab-home .cab-stage .cab-stage-track {
+    width: calc(100% - 2 * var(--exhibit-inset));
+    margin: 1.05rem var(--exhibit-inset) .3rem;
+  }
+  :root #main .cab-home .cab-shelf { --cab-gap: clamp(.7rem, 1.55vw, 1.15rem); }
+  :root #main .cab-home .cab-stage-caption > div:first-child {
+    padding: .3rem var(--exhibit-inset) 0;
+    margin-inline: var(--exhibit-inset);
+    border-block-start: 1px solid var(--focus-line);
+  }
+  :root #main .cab-home .cab-stage-caption p { margin-block: .28rem .1rem; }
+  :root #main .cab-home .cab-guess { padding: var(--exhibit-inset); }
+}
