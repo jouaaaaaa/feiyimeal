@@ -360,7 +360,7 @@ async function mountAssistantSettings(root) {
   const endpoint = "/api/admin/assistant-settings";
   root.innerHTML = `<section class="panel admin-ai" aria-labelledby="admin-ai-title">
     <h2 id="admin-ai-title">对话模型配置</h2>
-    <p class="muted">小龙女默认从全站已公开的美食档案中找答案。启用外部模型后，还能结合相关档案，为访客解答技艺问题、推荐美食路线。</p>
+    <p class="muted">配置 DeepSeek 官方 API 后，文字提问默认先搜索网页，再结合公开档案作答；无需另开联网。</p>
     <div data-ai-form></div><p class="form-message small" role="status">正在读取设置…</p>
   </section>`;
   const slot = root.querySelector("[data-ai-form]");
@@ -379,18 +379,14 @@ async function mountAssistantSettings(root) {
   if (!root.isConnected) return;
   status.textContent = "";
   slot.innerHTML = `<form class="site-form" autocomplete="off">
-    <label>答复方式<select class="input" name="mode">${options([
-      ["archive", "仅查站内档案（不调用 API）"], ["model", "外部模型 + 站内档案"],
-      ["web", "DeepSeek + 站内档案 + 按需联网搜索"],
-    ], saved.enabled ? (saved.webEnabled ? "web" : "model") : "archive")}</select></label>
-    <div data-web-config hidden>
-      <p class="small muted">联网模式使用同一个 DeepSeek Key。路线、店铺、品牌等问题会提供 DeepSeek 搜索工具；是否实际调用由 DeepSeek 决定。普通档案问答不会额外联网。</p>
+    <div>
+      <p class="small muted">每轮最多发起一次 DeepSeek 网页搜索，与对话模型使用同一个 Key。按官方计费，有结果的搜索每千次 0.75 美元，另计模型用量。</p>
       <button class="button" type="button" data-deepseek-preset>填入 DeepSeek 官方地址和模型</button>
     </div>
     <label>API 完整地址<input class="input" name="endpoint" type="url" maxlength="1024"
-      placeholder="https://api.example.com/v1/chat/completions" value="${esc(saved.endpoint)}"
+      placeholder="https://api.deepseek.com/chat/completions" value="${esc(saved.endpoint)}"
       dir="ltr" spellcheck="false" autocapitalize="none" aria-describedby="ai-endpoint-help"></label>
-    <p class="small muted" id="ai-endpoint-help">填写服务商的公网 HTTPS Chat Completions 地址，不能只填域名或 /v1，不支持带查询参数的地址。</p>
+    <p class="small muted" id="ai-endpoint-help">联网搜索使用 DeepSeek 官方 Chat Completions 地址。已有第三方配置不会自动替换。</p>
     <div class="admin-fields">
       <label>模型标识<input class="input" name="model" maxlength="200" value="${esc(saved.model)}"
         dir="ltr" spellcheck="false" autocapitalize="none" placeholder="填写服务商提供的模型 ID"></label>
@@ -408,16 +404,15 @@ async function mountAssistantSettings(root) {
     <p class="small muted" id="ai-key-help"></p>
     <label class="check-label" data-clear-wrap><input type="checkbox" name="clearApiKey"> 保存时清除原密钥，并关闭外部模型</label>
     <details class="admin-rules"><summary>哪些内容会发给服务商？</summary>
-      <p class="small muted">选择外部模型后，服务商会收到对话所需的文字和检索到的公开档案摘录，不传图片。选择联网模式后，DeepSeek 还可据此搜索公开网页。保存设置本身不发起试调用，也不更改用户积分。</p>
+      <p class="small muted">文字问答会把搜索关键词发送给 DeepSeek，再用问题、公开档案摘录和搜索摘要生成回答。请勿输入密码或个人联系方式。保存设置不会发起搜索或模型请求。</p>
     </details>
     <div class="actions"><button class="button primary" type="submit">保存设置</button></div>
   </form>`;
   const form = slot.querySelector("form");
-  const { mode, apiKey, clearApiKey } = form.elements;
+  const { apiKey, clearApiKey } = form.elements;
   const clearWrap = form.querySelector("[data-clear-wrap]");
   const keyHelp = form.querySelector("#ai-key-help");
   const submit = form.querySelector("button[type=submit]");
-  const webConfig = form.querySelector("[data-web-config]");
   const usage = form.querySelector("[data-usage]");
   for (const button of form.querySelectorAll("[data-limit]")) {
     button.onclick = () => { form.elements.dailyLimit.value = button.dataset.limit; };
@@ -436,23 +431,20 @@ async function mountAssistantSettings(root) {
   };
   function updateFields() {
     const clear = clearApiKey.checked;
-    if (clear) {
-      mode.value = "archive";
-      apiKey.value = "";
-    }
-    mode.disabled = apiKey.disabled = clear;
+    if (clear) apiKey.value = "";
+    apiKey.disabled = clear;
     clearWrap.hidden = !saved.hasApiKey;
-    webConfig.hidden = mode.value !== "web";
     usage.textContent = `今日已用 ${saved.dailyUsed} / ${saved.dailyLimit} 次`;
-    form.elements.endpoint.required = form.elements.model.required = mode.value !== "archive";
+    form.elements.endpoint.required = form.elements.model.required = !clear && (saved.hasApiKey || Boolean(apiKey.value));
     const changed = form.elements.endpoint.value.trim() !== saved.endpoint && saved.hasApiKey;
-    apiKey.required = !clear && (changed || (mode.value !== "archive" && !saved.hasApiKey));
+    apiKey.required = !clear && (changed || (!saved.hasApiKey && Boolean(form.elements.endpoint.value.trim() || form.elements.model.value.trim())));
     apiKey.placeholder = saved.hasApiKey ? "留空保留原密钥" : "仅在服务器端保存";
     keyHelp.textContent = changed && !clear ? "地址已更改。为避免把原密钥发给其他服务，请填写此地址的密钥，或选择清除原密钥。" : saved.hasApiKey
       ? "已有密钥，不会回显。留空保留，填写即可替换；更换 API 地址时请重新填写。"
       : "尚未保存密钥。建议使用专用的限额密钥，并妥善保护服务器数据库及备份。";
   }
-  mode.addEventListener("change", updateFields);
+  apiKey.addEventListener("input", updateFields);
+  form.elements.model.addEventListener("input", updateFields);
   form.elements.endpoint.addEventListener("input", updateFields);
   clearApiKey.addEventListener("change", updateFields);
   updateFields();
@@ -460,7 +452,7 @@ async function mountAssistantSettings(root) {
     event.preventDefault();
     if (submit.disabled) return;
     const fields = form.elements;
-    const payload = { enabled: mode.value !== "archive", webEnabled: mode.value === "web", endpoint: fields.endpoint.value.trim(),
+    const payload = { enabled: !clearApiKey.checked && (saved.hasApiKey || Boolean(apiKey.value)), webEnabled: false, endpoint: fields.endpoint.value.trim(),
       model: fields.model.value.trim(), dailyLimit: fields.dailyLimit.valueAsNumber,
       apiKey: apiKey.value, clearApiKey: clearApiKey.checked };
     submit.disabled = true;
@@ -471,12 +463,11 @@ async function mountAssistantSettings(root) {
       form.elements.endpoint.value = saved.endpoint;
       form.elements.model.value = saved.model;
       form.elements.dailyLimit.value = saved.dailyLimit;
-      mode.value = saved.enabled ? (saved.webEnabled ? "web" : "model") : "archive";
       apiKey.value = "";
       clearApiKey.checked = false;
       updateFields();
-      status.textContent = saved.webEnabled ? "已保存。小龙女可结合站内档案，按需使用 DeepSeek 联网搜索。"
-        : saved.enabled ? "已保存。新的提问将使用外部模型，不联网搜索。" : "已保存。小龙女仅查站内档案。";
+      status.textContent = saved.enabled ? "已保存。DeepSeek 官方配置会对每条文字提问先联网搜索。"
+        : "已保存。未配置 API 时，仅查站内档案。";
     } catch (error) {
       if (root.isConnected) status.textContent = error.message;
     } finally {

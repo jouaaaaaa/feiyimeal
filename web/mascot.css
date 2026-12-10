@@ -482,3 +482,21 @@
   background:var(--panel-control); color:var(--ink);
 }
 .xw-chat .xw-chat-file-btn svg { display:block; }
+
+/* Lightweight structured replies keep the site's color and text scale. */
+.xw-chat-guide { width: 100%; }
+.xw-chat-answer { white-space: normal; }
+.xw-chat-answer > :is(h3, h4, p, ul, ol) { margin: 0; }
+.xw-chat-answer > * + :is(h3, h4, p, ul, ol) { margin-block-start: .6em; }
+.xw-chat-answer > :is(h3, h4):not(:first-child) { margin-block-start: 1em; }
+.xw-chat-answer h3, .xw-chat-answer h4 { font: 700 1.06em/1.45 var(--sans, system-ui); }
+.xw-chat-answer h4 { font-size: 1em; }
+.xw-chat-answer :is(ul, ol) { padding-inline-start: 1.35em; list-style-position: outside; }
+.xw-chat-answer ul { list-style-type: disc; }
+.xw-chat-answer ol { list-style-type: decimal; }
+.xw-chat-answer li + li { margin-block-start: .28em; }
+.xw-chat-answer strong { font-weight: 700; color: var(--ink); }
+.xw-chat-answer .xw-chat-cite {
+  padding: .04em .22em; color: var(--rust); font-size: .84em;
+  font-weight: 650; white-space: nowrap; text-decoration: underline; text-underline-offset: .18em;
+}

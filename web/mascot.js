@@ -8,6 +8,70 @@ import { analytics } from "./analytics.js";
    调试钩子：URL 加 #xw-blink / #xw-fairy / #xw-wave / #xw-treat / #xw-hop / #xw-dark / #xw-say
    ========================================================================== */
 
+// The guide's small Markdown subset. Model text is always a text node, never HTML.
+function appendGuideAnswer(parent, text, cite) {
+  const doc = parent.ownerDocument;
+  const inline = (element, value) => {
+    const tokens = /\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|\[([1-9]\d{0,2})\]|〔网([1-9]\d{0,2})〕/g;
+    let cursor = 0;
+    for (const match of value.matchAll(tokens)) {
+      if (cursor < match.index) element.append(value.slice(cursor, match.index));
+      const [literal, bold, italic, archive, web] = match;
+      if (bold || italic) {
+        const tag = doc.createElement(bold ? "strong" : "em");
+        inline(tag, bold || italic);
+        element.append(tag);
+      } else {
+        element.append(cite(Boolean(web), Number(archive || web), literal) || literal);
+      }
+      cursor = match.index + literal.length;
+    }
+    if (cursor < value.length) element.append(value.slice(cursor));
+  };
+
+  let paragraph, list, listKind;
+  for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
+    const line = raw.trim();
+    if (!line) {
+      paragraph = list = listKind = null;
+      continue;
+    }
+    const heading = /^(#{1,6})[ \t]+(.+)$/.exec(line);
+    if (heading) {
+      paragraph = list = listKind = null;
+      // The dialog already has its own title. Don't produce duplicate h1s.
+      const title = doc.createElement(heading[1].length < 3 ? "h3" : "h4");
+      inline(title, heading[2].replace(/[ \t]+#+$/, ""));
+      parent.append(title);
+      continue;
+    }
+    const item = /^(?:([-+*•])|([1-9]\d{0,2})[.)、])[ \t]+(.+)$/.exec(line);
+    if (item) {
+      paragraph = null;
+      const kind = item[2] ? "ol" : "ul";
+      if (kind !== listKind) {
+        listKind = kind;
+        list = doc.createElement(kind);
+        if (item[2]) list.start = Number(item[2]);
+        parent.append(list);
+      }
+      const li = doc.createElement("li");
+      if (item[2]) li.value = Number(item[2]);
+      inline(li, item[3]);
+      list.append(li);
+      continue;
+    }
+    list = listKind = null;
+    if (!paragraph) {
+      paragraph = doc.createElement("p");
+      parent.append(paragraph);
+    } else {
+      paragraph.append(doc.createElement("br"));
+    }
+    inline(paragraph, line);
+  }
+}
+
 (() => {
   const W = window, D = document;
 
@@ -179,9 +243,8 @@ import { analytics } from "./analytics.js";
     input.placeholder = "输入目的地、菜名或你的问题…";
     const send = button("xw-chat-send", "发送");
     send.type = "submit";
-    const note = node("p", "xw-chat-note", "启用 AI 时，提问会发送给配置的服务；路线等问题可能联网检索。请勿输入密码或联系方式。交通与营业以当地公告为准。");
+    const note = node("p", "xw-chat-note", "配置 DeepSeek 后，文字提问默认先联网搜索。请勿发送联系方式或隐私资料。菜品照片确认发送后才交给 DeepSeek 识别，请勿选含人脸或证件的照片。");
     note.id = "xw-chat-notice";
-    note.textContent = "路线店铺可点来源核对，营业以门店为准。菜品照先在本机压缩，确认发送后交给 DeepSeek；请勿选含人脸、证件或私人资料的照片。";
     const tools = node("div", "xw-chat-attach");
     const addPhoto = button("xw-chat-file-btn", "");
     addPhoto.setAttribute("aria-label", "上传菜品照片");
@@ -306,19 +369,50 @@ import { analytics } from "./analytics.js";
       if (dialog.open) scroll.scrollTop += n.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 8;
       else unread = n;
     }
-    function addTurn(role, text) {
+    function addTurn(role, text, archiveSources, webSources) {
       const turn = node("div", "xw-chat-turn " + (role === "user" ? "xw-chat-user" : "xw-chat-guide"));
-      turn.append(node("small", "xw-chat-by", role === "user" ? "你" : "小龙女"),
-        node("p", "xw-chat-text", text));
+      turn.append(node("small", "xw-chat-by", role === "user" ? "你" : "小龙女"));
+      if (role === "assistant") {
+        const message = node("div", "xw-chat-text xw-chat-answer");
+        appendGuideAnswer(message, text, (external, index, label) =>
+          citationLink(external, index, label, external ? webSources : archiveSources));
+        turn.append(message);
+      } else {
+        turn.append(node("p", "xw-chat-text", text));
+      }
       log.append(turn);
       return turn;
     }
+    function archiveItem(item) {
+      return typeof item?.id === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$/.test(item.id) &&
+        typeof item.name === "string" && item.name.trim();
+    }
+
+    function citationLink(external, index, label, sources) {
+      if (!Array.isArray(sources) || index < 1 || index > (external ? 8 : sources.length)) return null;
+      const item = sources[index - 1];
+      const url = external ? sourceUrl(item) : null;
+      if (external ? !url || typeof item.title !== "string" || !item.title.trim() : !archiveItem(item)) return null;
+      const link = node("a", "xw-chat-cite", label);
+      if (external) {
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.setAttribute("aria-label", `网页来源 ${index}：${item.title.slice(0, 170)}`);
+      } else {
+        link.href = "#dish/" + encodeURIComponent(item.id);
+        link.addEventListener("click", () => dialog.close());
+        link.setAttribute("aria-label", `档案 ${index}：${item.name}`);
+      }
+      return link;
+    }
+
     function addSources(turn, items) {
       if (!Array.isArray(items)) return;
       const list = node("ul", "xw-chat-sources"), seen = new Set();
       for (const item of items) {
         // Only local, published archive slugs are linkable; provider text is never HTML.
-        if (typeof item?.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$/.test(item.id) || seen.has(item.id) || typeof item.name !== "string" || !item.name.trim()) continue;
+        if (!archiveItem(item) || seen.has(item.id)) continue;
         seen.add(item.id);
         const link = node("a", "", item.name);
         link.href = "#dish/" + encodeURIComponent(item.id);
@@ -400,7 +494,7 @@ import { analytics } from "./analytics.js";
         addTurn("user", photo ? "已选择菜品照片" + (message ? "\n" + message : "") : message);
         input.value = "";
       }
-      const waiting = node("p", "xw-chat-wait", photo ? "小龙女正在辨认菜品，查找相关档案…" : "小龙女正在翻阅档案…");
+      const waiting = node("p", "xw-chat-wait", photo ? "小龙女正在辨认菜品，查找相关档案…" : "小龙女正在查找资料和档案…");
       log.append(waiting);
       const controller = new AbortController();
       pending = controller;
@@ -424,14 +518,15 @@ import { analytics } from "./analytics.js";
         }
         if (typeof data?.answer !== "string" || !data.answer.trim()) throw new Error("暂未收到回答，请再试一次。");
         if (pending !== controller) return;
-        const turn = addTurn("assistant", data.answer);
+        const turn = addTurn("assistant", data.answer, data.sources, data.webSources);
         if (data.mode === "vision") {
           turn.querySelector(".xw-chat-by").textContent = "小龙女 · 图片识别与档案比对";
           releasePhoto();
         }
         if (data.mode === "archive") turn.querySelector(".xw-chat-by").textContent = "小龙女 · 仅检索站内档案";
         const searchNotes = new Map([
-          ["disabled", "未联网：后台没有开启 DeepSeek 联网搜索。"],
+          ["disabled", "未联网：后台未配置 DeepSeek，以下为站内档案。"],
+          ["unconfigured", "未联网：后台未配置 DeepSeek，以下为站内档案。"],
           ["unsupported", "未联网：当前 API 地址或模型不支持 DeepSeek 联网搜索。"],
           ["privacy", "未联网：为保护隐私，这轮没有搜索。请去掉个人信息后重试。"],
           ["not_called", "未联网：已提供搜索工具，但 DeepSeek 这轮没有调用。"],
