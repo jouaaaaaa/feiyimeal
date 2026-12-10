@@ -130,6 +130,43 @@ function localFortune(draw) {
   return {day,fortune:today ? {index:today.index,grade:signs[today.index][0],points:signs[today.index][1]} : null};
 }
 
+// Keep the existing mobile DOM order. On a fine-pointer desktop the same
+// controls move into two independent stacks; a long fortune can't resize
+// the cabinet-to-quiz spacing.
+function mountDesktopHomeColumns(main, fortune) {
+  const home = main.querySelector(".cab-home");
+  const shortcuts = home?.querySelector(".cab-quick-rail");
+  const cabinet = home?.querySelector(".cab-stage");
+  const quiz = home?.querySelector(".cab-guess");
+  if (!shortcuts || !cabinet || !quiz || fortune.parentElement !== home) return () => {};
+  const desktop = window.matchMedia("(min-width: 1080px) and (hover: hover) and (pointer: fine)");
+  let sidebar, content;
+  function align() {
+    if (!home.isConnected || desktop.matches === Boolean(sidebar)) return;
+    const active = document.activeElement;
+    if (desktop.matches) {
+      sidebar = document.createElement("aside");
+      sidebar.className = "cab-home-sidebar";
+      sidebar.setAttribute("aria-label", "寻味快捷入口与每日风味签");
+      content = document.createElement("div");
+      content.className = "cab-home-main";
+      home.append(sidebar, content);
+      sidebar.append(shortcuts, fortune);
+      content.append(cabinet, quiz);
+    } else {
+      home.append(shortcuts, cabinet, fortune, quiz);
+      sidebar.remove();
+      content.remove();
+      sidebar = content = undefined;
+    }
+    if (active?.isConnected && home.contains(active) && document.activeElement !== active)
+      active.focus({preventScroll:true});
+  }
+  desktop.addEventListener("change", align);
+  align();
+  return () => desktop.removeEventListener("change", align);
+}
+
 function mountFortune(main,user) {
   if(main.querySelector(".daily-fortune")) return ()=>{};
   const node=document.createElement("section");
@@ -143,6 +180,7 @@ function mountFortune(main,user) {
     <p class="fortune-note">按北京时间每日更新。签文仅供娱乐。</p>`;
   const anchor=main.querySelector(".cab-stage");
   if(anchor) anchor.after(node); else (main.firstElementChild ?? main).append(node);
+  const detachColumns = mountDesktopHomeColumns(main, node);
   const row=node.querySelector(".fortune-actions");
   row.append(bookButton());
   const button=node.querySelector("[data-fortune-draw]");
@@ -198,5 +236,5 @@ function mountFortune(main,user) {
   const clock=setInterval(refresh,30000);
   setDate(beijingDay());
   synchronize();
-  return ()=>{sequence++;clearInterval(clock);window.removeEventListener("focus",refresh);window.removeEventListener("storage",onStorage);document.removeEventListener("visibilitychange",refresh);};
+  return ()=>{detachColumns();sequence++;clearInterval(clock);window.removeEventListener("focus",refresh);window.removeEventListener("storage",onStorage);document.removeEventListener("visibilitychange",refresh);};
 }
