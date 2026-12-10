@@ -83,8 +83,16 @@ class DeepSeekWeb(unittest.TestCase):
                    annotation(SECOND, 0, 9999), annotation(SECOND, True, 3), None, {"type": "bad"}],
                    "server_tool_calls": [tool([(PAGE, "未成功")], "failed"), tool([(SECOND, "未引用")])]}
         answer, _ = self.run_provider(completion(message))
-        self.assertEqual(answer, {"answer": "🚆车次见官方公告。资料按[1]。", "webSources": []})
+        self.assertEqual(answer, {"answer": "🚆车次见官方公告。资料按[1]。", "webSources": [], "webStatus": "no_sources"})
         self.assertEqual(self.link.request.call_count, 1)
+
+    def test_distinguishes_skipped_search_from_failed_search(self):
+        for calls, status in (([], "not_called"), ([tool([], "failed")], "search_failed"),
+                              ([tool([])], "no_sources")):
+            answer, body = self.run_provider(completion({"content": "参考档案[1]。", "server_tool_calls": calls}),
+                                             q="柳州螺蛳粉有哪些代表性品牌？")
+            self.assertEqual(answer["webStatus"], status)
+            self.assertIn("先调用网页搜索核对地点和名称", body["messages"][0]["content"])
 
     def test_route_shops_require_same_line_citation_and_named_local_evidence(self):
         local = "https://wlt.gxzf.gov.cn/food/liuzhou"
@@ -141,7 +149,7 @@ class DeepSeekWeb(unittest.TestCase):
         self.assertNotIn("tools", body)
         for private in ("小蓝花", "visitor@", "13812345678"):
             self.assertNotIn(private, str(body))
-        self.assertIsInstance(answer, str)
+        self.assertEqual(answer["webStatus"], "privacy")
 
     def test_error_truncation_and_secret_disclosure_not_treated_as_web_answer(self):
         for body in ({"error": {"message": "rate limited"}},

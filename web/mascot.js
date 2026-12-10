@@ -349,7 +349,7 @@ import { analytics } from "./analytics.js";
         const proof = Array.isArray(candidates) && candidates[shop.sourceIndex - 1], url = sourceUrl(proof);
         if (!url) continue;
         const li = node("li", "xw-chat-shop");
-        const link = node("a", "", "核对店铺来源");
+        const link = node("a", "", shop.sourceKind === "landmark" ? "已有公开来源（非本次搜索）" : "核对联网来源");
         link.href = url.href;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
@@ -430,6 +430,17 @@ import { analytics } from "./analytics.js";
           releasePhoto();
         }
         if (data.mode === "archive") turn.querySelector(".xw-chat-by").textContent = "小龙女 · 仅检索站内档案";
+        const searchNotes = new Map([
+          ["disabled", "未联网：后台没有开启 DeepSeek 联网搜索。"],
+          ["unsupported", "未联网：当前 API 地址或模型不支持 DeepSeek 联网搜索。"],
+          ["privacy", "未联网：为保护隐私，这轮没有搜索。请去掉个人信息后重试。"],
+          ["not_called", "未联网：已提供搜索工具，但 DeepSeek 这轮没有调用。"],
+          ["no_sources", "已搜索，但 DeepSeek 没有返回可核对的网页引用。"],
+          ["search_failed", "本轮未能取得 DeepSeek 联网结果，可能是请求失败或超时。"],
+          ["no_verified_answer", "本轮联网回答未通过来源校验，以下改用站内档案。"],
+        ]);
+        const searchNote = searchNotes.get(data.webStatus);
+        if (searchNote) turn.querySelector(".xw-chat-by").after(node("p", "xw-chat-store-note", searchNote));
         addShops(turn, data.shops, data.webSources, data.shopsStatus, data.shopsMissingDays, data.landmarkSources);
         addSources(turn, data.sources);
         if (addWebSources(turn, data.webSources, data.mode === "archive") && data.mode !== "archive") {

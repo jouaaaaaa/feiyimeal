@@ -384,7 +384,7 @@ async function mountAssistantSettings(root) {
       ["web", "DeepSeek + 站内档案 + 按需联网搜索"],
     ], saved.enabled ? (saved.webEnabled ? "web" : "model") : "archive")}</select></label>
     <div data-web-config hidden>
-      <p class="small muted">联网模式使用同一个 DeepSeek Key。模型按需要检索网页，补充公开档案以外的信息；搜索可能产生额外费用。</p>
+      <p class="small muted">联网模式使用同一个 DeepSeek Key。路线、店铺、品牌等问题会提供 DeepSeek 搜索工具；是否实际调用由 DeepSeek 决定。普通档案问答不会额外联网。</p>
       <button class="button" type="button" data-deepseek-preset>填入 DeepSeek 官方地址和模型</button>
     </div>
     <label>API 完整地址<input class="input" name="endpoint" type="url" maxlength="1024"

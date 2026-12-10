@@ -42,7 +42,7 @@ class HybridGuide(unittest.TestCase):
 
     def test_shop_followup_reuses_previous_itinerary(self):
         history = [{"role":"user", "content":REQUEST}]
-        _, route, meta = guide._guide_retrieval("推荐几个代表性的店铺", history, app.BY_ID)
+        _, route, meta = guide._guide_retrieval("能列几个代表性品牌吗？", history, app.BY_ID)
         self.assertTrue(route)
         self.assertEqual(meta["scopeLabel"], "广西")
         self.assertEqual(len(meta["days"]), 2)
@@ -71,3 +71,14 @@ class HybridGuide(unittest.TestCase):
         self.assertEqual(local["mode"], "ai")
         self.assertEqual(unsupported["mode"], "ai")
         self.assertNotIn("webSources", unsupported)
+        self.assertEqual(unsupported["webStatus"], "unsupported")
+        self.assertNotIn("webStatus", local)
+        with patch.object(guide, "_guide_provider", return_value="参考[1]。") as provider:
+            disabled = guide.heritage_answer(REQUEST, [], app.BY_ID, {**MODEL, "webEnabled": False}, self.budget)
+        self.assertFalse(provider.call_args.args[0]["webEnabled"])
+        self.assertEqual(disabled["webStatus"], "disabled")
+        self.assertTrue(disabled["shops"])
+
+    def test_store_question_with_archive_but_without_route_uses_search(self):
+        self.assertTrue(guide._guide_should_search("柳州螺蛳粉有哪些代表性品牌？", False, True))
+        self.assertFalse(guide._guide_should_search("柳州螺蛳粉怎么做？", False, True))
