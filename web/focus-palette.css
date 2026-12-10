@@ -1,0 +1,188 @@
+/* Visitor palette: neutral paper and ink; reserve vermilion for commitment
+   and current context. Food, map data, card rarity and feedback keep their own colors. */
+:root {
+  --focus-page:#f4f1eb;
+  --focus-sheet:#fffdf9;
+  --focus-wash:#f5f0e7;
+  --focus-control:#ebe5db;
+  --focus-line:#d9d0c3;
+  --focus-edge:#948475;
+  --focus-ink:#28231f;
+  --focus-note:#60534a;
+  --focus-seal:#8f382b;
+  --focus-seal-hover:#742b21;
+  --focus-on-seal:#fffaf5;
+  --focus-seal-wash:#f4e3de;
+  --focus-seal-ink:#793126;
+  --focus-ring:#745321;
+
+  --rooms-back:var(--focus-page);
+  --rooms-paper:var(--focus-wash);
+  --rooms-card:var(--focus-sheet);
+  --rooms-tint:var(--focus-control);
+  --rooms-line:var(--focus-line);
+  --rooms-text:var(--focus-ink);
+  --rooms-muted:var(--focus-note);
+  --rooms-wood:var(--focus-ink);
+  --rooms-on-wood:#fffaf5;
+  --rooms-brown-hover:#433934;
+}
+:root[data-theme=dark] {
+  --focus-page:#1b1918;
+  --focus-sheet:#282422;
+  --focus-wash:#27211e;
+  --focus-control:#38312d;
+  --focus-line:#554a44;
+  --focus-edge:#917c70;
+  --focus-ink:#f4ebe3;
+  --focus-note:#c7b8ae;
+  --focus-seal:#ef9e8c;
+  --focus-seal-hover:#ffb6a5;
+  --focus-on-seal:#331b17;
+  --focus-seal-wash:#472d27;
+  --focus-seal-ink:#ffc0b0;
+  --focus-ring:#e3b986;
+
+  --rooms-wood:#e8dbd0;
+  --rooms-on-wood:#2d2420;
+  --rooms-brown-hover:#fff5ed;
+}
+:root body[data-museum-view=home] {background:var(--focus-page);}
+:root[data-theme=dark] body[data-museum-view=home] {background:var(--focus-page);}
+:root body[data-museum-view]:not([data-museum-view=admin]) :is(.site-header,.footer) {
+  --focus:var(--focus-ring);
+  background-color:var(--focus-sheet);
+}
+:root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav {
+  background-color:var(--focus-sheet);
+}
+:root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a[aria-current=page] {
+  background-color:var(--focus-seal-wash);
+  color:var(--focus-seal-ink);
+  box-shadow:inset 0 -2px 0 var(--focus-seal);
+}
+:root body[data-museum-view]:not([data-museum-view=admin]) #main {
+  --focus:var(--focus-ring);
+}
+
+/* The exhibit is the homepage destination. Keep search obvious, but don't
+   give the utility, arrows and every shortcut a competing accent fill. */
+:root .expo-home.cab-home,
+:root[data-theme=dark] .expo-home.cab-home {
+  --cab-paper:var(--focus-sheet);
+  --cab-soft:var(--focus-control);
+  --cab-line:var(--focus-line);
+  --cab-ink:var(--focus-ink);
+  --cab-muted:var(--focus-note);
+  --cab-wood:var(--rooms-wood);
+  --cab-action:var(--rooms-wood);
+  --cab-action-text:var(--rooms-on-wood);
+  --cab-panel:var(--focus-sheet);
+}
+:root #main > .cab-home .cab-intro {background-color:var(--focus-wash);}
+:root #main .cab-intro .cab-search {background:var(--focus-sheet);border-color:var(--focus-edge);}
+:root #main .cab-intro .cab-search button {
+  background:var(--rooms-wood);color:var(--rooms-on-wood);
+}
+:root #main .cab-intro .cab-search button:hover {background:var(--rooms-brown-hover);filter:none;}
+:root #main .cab-home .cab-kicker {color:var(--focus-note);}
+:root #main .cab-home .cab-intro-copy h1 span {background:var(--focus-seal);color:var(--focus-on-seal);}
+:root #main .cab-home .cab-quick-rail .expo-quick i {background:transparent;color:var(--focus-note);}
+:root #main .cab-home .cab-stage::before {opacity:.32;}
+:root[data-theme=dark] #main .cab-home .cab-stage::before {opacity:.12;}
+:root #main .cab-home .cab-card:not([aria-pressed=true])::before {border-color:#d3bf9d;opacity:.5;}
+:root #main .cab-home .cab-stage-caption [data-cab-level] {color:var(--focus-note);}
+:root #main .cab-home .cab-actions [data-cab-archive] {
+  background:var(--focus-seal);border-color:var(--focus-seal);color:var(--focus-on-seal);
+}
+:root #main .cab-home .cab-actions [data-cab-archive]:hover {
+  background:var(--focus-seal-hover);border-color:var(--focus-seal-hover);filter:none;
+}
+:root #main .cab-home .cab-arrow {border-color:var(--focus-edge);}
+:root #main .cab-home .cab-arrow:hover {background:var(--focus-control);}
+
+/* Filters and subnavigation should be quiet until selected. Selection has a
+   text/shape cue as well as its tint; confirmation controls use a solid seal. */
+:root #main :is(.map-toolbar,.museum-atlas-filters) :is(.input:not([type=search]),.search-field,select) {
+  background:var(--focus-sheet);color:var(--focus-ink);border-color:var(--focus-edge);
+}
+:root #main .map-toolbar .search-field input[type=search] {color:var(--focus-ink);background:transparent;}
+:root #main .museum-atlas-filters .museum-filter-count {color:var(--focus-note);}
+:root #main :is(.atlas-quick-chips,.museum-map-switch,.view-switcher,.ref-program-tabs) button[aria-pressed=false] {
+  color:var(--focus-note);
+}
+:root #main :is(.map-page .museum-map-switch button,.museum-atlas .atlas-quick-chips button,
+  .museum-atlas .view-switcher button,.museum-play .ref-program-tabs button,.account-home .account-tab)[aria-pressed=true],
+:root #main :is(.fun-page .fun-tabs a,.taste-page > .taste-tabs a)[aria-current=page] {
+  background:var(--focus-seal-wash);color:var(--focus-seal-ink);
+  border-color:var(--focus-seal-wash);box-shadow:inset 0 -2px 0 var(--focus-seal);font-weight:750;
+}
+:root #main .map-page :is(.atlas-place,.place-entry)[aria-pressed=true] {
+  background:var(--focus-seal-wash);color:var(--focus-seal-ink);
+  box-shadow:inset 3px 0 0 var(--focus-seal);
+}
+:root #main .account-home .account-tablist {background:var(--focus-wash);}
+:root #main :is(.dish-detail-page .museum-dish-note,.museum-play .fun-shortcuts,.museum-play .fun-loop) .button:not(.primary) {
+  background:var(--focus-sheet);color:var(--focus-ink);border-color:var(--focus-line);
+}
+:root #main .dish-detail-page .museum-dish-note a[href^="#map/"],
+:root #main .dish-detail-page .museum-dish-note [data-favorite][aria-pressed=true] {
+  background:var(--focus-seal-wash);color:var(--focus-seal-ink);border-color:var(--focus-seal);
+}
+:root #main .dish-detail-page .museum-dish-note [data-favorite][aria-pressed=true] {font-weight:750;}
+:root #main .museum-play .hall-program-actions .button.primary {
+  background:var(--focus-sheet);color:var(--focus-ink);border-color:var(--focus-edge);
+}
+:root #main .museum-play .hall-program-actions .button.primary:hover,
+:root #main .dish-detail-page .museum-dish-note .button:not(.primary):hover {
+  background:var(--focus-control);border-color:var(--focus-edge);
+}
+
+/* Give one main action the seal treatment in each task. Rarity-specific gold,
+   purple and blue, pack openings, and correct/wrong feedback are untouched. */
+:root #main :is(.cab-home .guess-sheet,.guess-page .guess-sheet) :is([data-guess-next],[data-guess-practice]).button.primary,
+:root #main :is(.ref-journal,.folio-auth) :is([data-account-sign-in],.folio-submit).folio-pill,
+:root #main .taste-page :is(.taste-draw-actions .button.primary,[data-reveal].primary,[data-start-battle].primary),
+:root #xw-assistant .xw-chat-send {
+  background:var(--focus-seal);color:var(--focus-on-seal);border-color:var(--focus-seal);
+}
+:root #main :is(.cab-home .guess-sheet,.guess-page .guess-sheet) :is([data-guess-next],[data-guess-practice]).button.primary:enabled:hover,
+:root #main :is(.ref-journal,.folio-auth) :is([data-account-sign-in],.folio-submit).folio-pill:hover,
+:root #main .taste-page :is(.taste-draw-actions .button.primary,[data-reveal].primary,[data-start-battle].primary):not(:disabled):hover,
+:root #xw-assistant .xw-chat-send:not(:disabled):hover {
+  background:var(--focus-seal-hover);border-color:var(--focus-seal-hover);
+}
+:root #main .taste-page :is(.taste-sign,.taste-economy-offer) .button.primary,
+:root #main .taste-page .taste-heading [data-card-sign-in].button.primary {
+  background:var(--focus-sheet);color:var(--focus-ink);border-color:var(--focus-edge);
+}
+:root #main .taste-page :is(.taste-sign,.taste-economy-offer) .button.primary:not(:disabled):hover,
+:root #main .taste-page .taste-heading [data-card-sign-in].button.primary:hover {
+  background:var(--focus-control);color:var(--focus-ink);border-color:var(--focus-edge);
+}
+:root #main .taste-page .taste-draw {
+  background:radial-gradient(ellipse at 80% 57%,var(--focus-wash),transparent 64%),var(--focus-sheet);
+}
+:root #main :is(.cab-home .guess-sheet,.guess-page .guess-sheet) .guess-choice:not(:disabled):hover {
+  background:var(--focus-control);color:var(--focus-ink);border-color:var(--focus-edge);
+}
+
+
+/* The optional daily ritual shouldn't compete with the exhibition CTA. */
+:root #main .cab-home .daily-fortune {
+  --ledger-light: var(--focus-sheet);
+  --ledger-paper: var(--focus-wash);
+  --ledger-ink: var(--focus-ink);
+  --ledger-accent: var(--focus-seal-ink);
+  --ledger-line: var(--focus-line);
+}
+:root #main .cab-home .daily-fortune .fortune-actions > .button {
+  border-color: var(--focus-edge);
+  background: var(--focus-sheet);
+  color: var(--focus-ink);
+}
+:root #main .cab-home .daily-fortune .fortune-actions > .button:hover {
+  border-color: var(--focus-seal);
+  background: var(--focus-seal-wash);
+  color: var(--focus-seal-ink);
+}

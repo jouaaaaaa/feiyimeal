@@ -963,9 +963,11 @@ function appendGuideAnswer(parent, text, cite) {
       scheduleBlink(); scheduleIdle();
     }
     const smallScreen = W.matchMedia("(max-width: 720px)");
+    const wideWorkspace = W.matchMedia("(min-width: 1080px)");
     function compact() {
       const compactScene = ["login", "register", "account"].includes(activeChapter) ||
-        (activeChapter === "home" && smallScreen.matches);
+        (activeChapter === "home" && smallScreen.matches) ||
+        (wideWorkspace.matches && ["home", "map", "atlas", "fun"].includes(activeChapter));
       root.classList.toggle("is-min", state.min || (compactScene && !expandedHere));
     }
     function syncChapter() {
@@ -1079,6 +1081,7 @@ function appendGuideAnswer(parent, text, cite) {
     D.addEventListener("visibilitychange", syncMotion);
     motionQuery.addEventListener("change", syncMotion);
     smallScreen.addEventListener("change", () => { compact(); syncMotion(); });
+    wideWorkspace.addEventListener("change", () => { compact(); syncMotion(); });
     new MutationObserver(syncMotion).observe(D.documentElement, {attributes: true, attributeFilter: ["data-background-motion"]});
     W.addEventListener("hashchange", syncChapter);
     W.addEventListener("resize", () => { if (state.pos) place(state.pos.x, state.pos.y); });

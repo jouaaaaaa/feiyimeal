@@ -1,0 +1,174 @@
+/* Desktop workspaces share margins and a narrow utility column.
+   Mobile keeps the original document order and bottom navigation. */
+.desktop-rail-label { display: none; }
+
+@media (min-width:1080px) {
+  :root {
+    --workspace-wide: min(86rem, calc(100% - clamp(3rem, 6vw, 7rem)));
+    --workspace-gap: clamp(1.1rem, 2vw, 1.8rem);
+    --workspace-rail: clamp(14rem, 20vw, 17rem);
+  }
+
+  :root #main :is(.cab-home, .museum-atlas, .map-page, .museum-play) {
+    width: var(--workspace-wide);
+    max-width: none;
+  }
+  :root #main .desktop-rail-label {
+    display: block;
+    margin: 0;
+    font: 720 1.13rem/1.35 var(--mist-serif, serif);
+  }
+
+  /* Home: the exhibition leads. The five destinations become a quiet left rail. */
+  :root #main .cab-home {
+    display: grid;
+    grid-template-columns: var(--workspace-rail) minmax(0, 1fr);
+    grid-template-areas: "intro intro" "rail cabinet" "rail sign" ". quiz";
+    gap: var(--workspace-gap);
+    align-items: start;
+  }
+  :root #main .cab-home .cab-intro {
+    grid-area: intro;
+    min-height: clamp(14rem, 20vw, 17rem);
+    align-content: center;
+    padding-inline: clamp(2rem, 4vw, 4rem);
+    border-radius: .8rem;
+  }
+  :root #main .cab-home .cab-illustration {
+    inset-inline-start: 46%;
+  }
+  :root #main .cab-home .cab-illustration img {
+    object-fit: contain;
+    object-position: 80% 100%;
+  }
+  :root #main .cab-home .cab-quick-rail {
+    grid-area: rail;
+    position: sticky;
+    top: var(--nav-clearance);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .18rem;
+    margin: 0;
+    padding: .9rem;
+    border-radius: .75rem;
+    overflow: visible;
+  }
+  :root #main .cab-home .cab-quick-rail .desktop-rail-label { padding: .28rem .55rem .42rem; }
+  :root #main .cab-home .cab-quick-rail .expo-quick {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .7rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 3.5rem;
+    padding: .45rem .55rem;
+    text-align: start;
+    border: 1px solid transparent;
+    border-radius: .44rem;
+  }
+  :root #main .cab-home .cab-quick-rail .expo-quick :is(strong,small) { display: block; }
+  :root #main .cab-home .cab-quick-rail .expo-quick i { flex: none; }
+  :root #main .cab-home .cab-stage {
+    grid-area: cabinet;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas: "stage-head stage-cta" "shelf shelf" "caption caption";
+    align-items: center;
+    margin: 0;
+    border-radius: .8rem;
+  }
+  :root #main .cab-home .cab-stage-head {
+    grid-area: stage-head;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .7rem;
+    text-align: start;
+  }
+  :root #main .cab-home .cab-stage-head .cab-batch-button { position: static; flex: none; }
+  :root #main .cab-home .cab-stage-track { grid-area: shelf; max-width: none; min-width: 0; width: 100%; }
+  :root #main .cab-home .cab-stage-caption { display: contents; }
+  :root #main .cab-home .cab-stage-caption > div:first-child {
+    grid-area: caption;
+    text-align: center;
+    padding: .4rem 1rem 0;
+    min-height: 0;
+  }
+  :root #main .cab-home .cab-stage .cab-actions {
+    grid-area: stage-cta;
+    padding-inline-end: var(--rr-panel);
+  }
+  :root #main .cab-home .cab-shelf { --cab-card-w: clamp(13rem, 37%, 20.5rem); }
+  :root #main .cab-home > .daily-fortune { grid-area: sign; margin: 0; }
+  :root #main .cab-home .cab-guess { grid-area: quiz; width: 100%; max-width: none; margin: 0; }
+
+  /* Atlas: keep the filter column available while scanning a long list. */
+  :root #main :is(.museum-atlas,.map-page) .museum-mast {
+    padding-block: 1.2rem;
+    min-height: 0;
+  }
+  :root #main :is(.museum-atlas,.map-page) .museum-mast h1 { font-size: clamp(2.1rem, 3.2vw, 3rem); }
+  :root #main .museum-atlas .museum-atlas-body {
+    grid-template-columns: var(--workspace-rail) minmax(0, 1fr);
+    gap: var(--workspace-gap);
+  }
+  :root #main .museum-atlas .museum-atlas-filters {
+    top: var(--nav-clearance);
+    padding: 1rem;
+  }
+  :root #main .museum-atlas .museum-atlas-results #atlas-list:not(.is-list-view) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Map: search and place results share the utility column on the right. */
+  :root #main .map-page {
+    --map-rail: clamp(17rem, 23vw, 21rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--map-rail);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "intro intro" "canvas filters" "canvas places";
+    align-items: start;
+    gap: var(--workspace-gap);
+  }
+  :root #main .map-page .map-heading { grid-area: intro; margin: 0; }
+  :root #main .map-page .atlas-layout { display: contents; }
+  :root #main .map-page .map-toolbar {
+    grid-area: filters;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding: 1rem;
+  }
+  :root #main .map-page .map-toolbar :is(.desktop-rail-label,.search-field,#map-count) { grid-column: 1 / -1; }
+  :root #main .map-page .map-toolbar :is(#map-province,#map-level) { min-width: 0; width: 100%; }
+  :root #main .map-page .map-toolbar #map-count { margin: 0; padding: 0; white-space: normal; }
+  :root #main .map-page .atlas-map { grid-area: canvas; }
+  :root #main .map-page .atlas-index { grid-area: places; max-height: clamp(19rem, 58vh, 31rem); }
+  :root #main .map-page #map-places { max-height: none; overflow: visible; }
+
+  /* Workshop menu: routes stay the primary column, progress and shortcuts beside it. */
+  :root #main .museum-play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--workspace-rail);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "lead lead" "program shortcuts" "program steps";
+    align-items: start;
+    gap: var(--workspace-gap);
+  }
+  :root #main .museum-play .expo-play-lead { grid-area: lead; margin: 0; align-items: center; min-height: 0; }
+  :root #main .museum-play .expo-play-lead img { width: clamp(6rem, 11vw, 8rem); height: auto; }
+  :root #main .museum-play .fun-shortcuts + .hall-program-board { grid-area: program; min-width: 0; margin: 0; }
+  :root #main .museum-play .hall-program-board .museum-play-heading > .text-link { display: none; }
+  :root #main .museum-play .fun-shortcuts { grid-area: shortcuts; margin: 0; }
+  :root #main .museum-play .fun-loop { grid-area: steps; margin: 0; padding: 1rem; }
+  :root #main .museum-play .fun-shortcut-list,
+  :root #main .museum-play .fun-loop-steps { grid-template-columns: minmax(0,1fr); }
+  :root #main .museum-play .fun-loop-steps li { min-height: 0; gap: .25rem; }
+  :root #main .museum-play .fun-loop-steps li :is(strong,span) { line-height: 1.4; }
+}
+
+@media (min-width:1450px) {
+  :root #main .museum-atlas .museum-atlas-results #atlas-list:not(.is-list-view) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

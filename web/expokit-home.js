@@ -70,7 +70,8 @@ export function expoHome(byId) {
         <input id="expo-search" name="q" type="search" maxlength="80" placeholder="搜菜名、地名或手艺"><button type="submit">搜索</button>
       </form>
     </header>
-    <nav class="expo-home-rail cab-quick-rail" aria-label="其他寻味功能">
+    <nav class="expo-home-rail cab-quick-rail" aria-label="寻味入口">
+      <h2 class="desktop-rail-label">寻味入口</h2>
       ${shortcuts.map(([url,glyph,title,copy])=>`<a href="${url}" class="expo-quick"><i>${icon(glyph,{size:21})}</i><span><strong>${title}</strong><small>${copy}</small></span></a>`).join("")}
       <button class="expo-quick" type="button" data-open-heritage-chat aria-haspopup="dialog"><i>${icon("sparkles",{size:21})}</i><span><strong>问笼笼</strong><small>问美食、查路线</small></span></button>
     </nav>

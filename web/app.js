@@ -118,7 +118,8 @@ function atlas(params) {
       <p>按地方、食材和技法，翻看各地的风味档案。</p>
     </header>
     <div class="museum-atlas-body">
-      <div class="filters museum-atlas-filters">
+      <aside class="filters museum-atlas-filters" aria-label="筛选档案">
+        <h2 class="desktop-rail-label">筛选档案</h2>
         <label class="search-field">${icon("search",{size:18})}<input type="search" name="q" aria-label="搜索美食" placeholder="搜索菜名、食材或技法"></label>
         <details class="museum-filter-drawer"${matchMedia("(min-width: 900px)").matches ? " open" : ""}>
           <summary>${icon("sliders",{size:17})} 地域与分类<span class="museum-filter-count" aria-live="polite"></span></summary>
@@ -130,7 +131,7 @@ function atlas(params) {
         </details>
         <div class="museum-atlas-submit"><a class="text-link" href="#contribute?new=1">新建非遗档案</a>
           ${user ? '<a class="text-link" href="#contribute">我的投稿</a>' : ""}</div>
-      </div>
+      </aside>
       <div class="museum-atlas-results">
               <div class="atlas-quick-chips" role="group" aria-label="快捷筛选">
         <button type="button" class="chip" data-quick-filter="all" aria-pressed="true">全部档案</button>
@@ -740,7 +741,8 @@ function map(id) {
     <div class="map-heading museum-mast"><div><p class="museum-brow">寻味展馆 / 寻访</p><h1 id="map-title">中国非遗美食地图</h1>
     <p class="subtitle">点开地图上的地点，看看当地的饮食技艺。</p></div>
       <a class="text-link" href="#coverage">查看收录范围 ${icon("chevronRight", { size: 14 })}</a></div>
-    <div class="map-toolbar">
+    <div class="map-toolbar" role="search" aria-label="搜索与筛选地点">
+      <h2 class="desktop-rail-label">筛选地点</h2>
       <div class="search-field">${icon("search", { size: 16 })}<input class="input" id="map-search" type="search" aria-label="搜索地点或美食" placeholder="搜索地点、项目或食材"></div>
       <select class="input" id="map-province" aria-label="筛选省级地区"><option value="">全国地区</option></select>
       <select class="input" id="map-level" aria-label="筛选非遗级别"><option value="">全部级别</option></select>
