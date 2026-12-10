@@ -150,7 +150,7 @@ import { analytics } from "./analytics.js";
       node("p", "", "告诉我你从哪儿出发、有几天时间，或者说一道你想了解的美食。我会从站内非遗档案里帮你找线索。"));
     const prompts = node("div", "xw-chat-prompts");
     for (const [kind, label, question] of [
-      ["规划路线", "从柳州出发，逛吃两天", "我想从柳州出发，在广西用两天尝几种非遗美食。可以按天规划路线，并列出对应档案吗？"],
+      ["规划路线", "从柳州出发，逛吃两天", "我想从柳州出发，在广西用两天尝几种非遗美食。可以按天规划路线，并按天列出对应档案和有来源的代表性店铺或品牌吗？"],
       ["了解技艺", "螺蛳粉的酸香从哪来？", "柳州螺蛳粉的酸香来自什么？请结合档案讲讲它的制作技艺。"],
     ]) {
       const prompt = button("xw-chat-prompt", "");
@@ -181,8 +181,29 @@ import { analytics } from "./analytics.js";
     send.type = "submit";
     const note = node("p", "xw-chat-note", "启用 AI 时，提问会发送给配置的服务；路线等问题可能联网检索。请勿输入密码或联系方式。交通与营业以当地公告为准。");
     note.id = "xw-chat-notice";
-    row.append(input, send);
-    composer.append(row, note);
+    note.textContent = "路线店铺可点来源核对，营业以门店为准。菜品照先在本机压缩，确认发送后交给 DeepSeek；请勿选含人脸、证件或私人资料的照片。";
+    const tools = node("div", "xw-chat-attach");
+    const addPhoto = button("xw-chat-file-btn", "");
+    addPhoto.setAttribute("aria-label", "上传菜品照片");
+    addPhoto.innerHTML = '<svg aria-hidden="true" focusable="false" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg>';
+    addPhoto.title = "JPG、PNG 或 WebP，单张最多 16 MB";
+    const photoInput = node("input", "");
+    photoInput.type = "file";
+    photoInput.accept = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
+    photoInput.hidden = true;
+    const selected = node("div", "xw-chat-attachment");
+    selected.hidden = true;
+    const thumb = node("img", "");
+    thumb.alt = "";
+    const fileName = node("span", "xw-chat-file-name");
+    const removePhoto = button("xw-chat-file-remove", "移除");
+    removePhoto.setAttribute("aria-label", "移除菜品照片");
+    selected.append(thumb, fileName, removePhoto);
+    const fileStatus = node("p", "xw-chat-file-status");
+    fileStatus.setAttribute("role", "status");
+    tools.append(photoInput, selected, fileStatus);
+    row.append(addPhoto, input, send);
+    composer.append(tools, row, note);
     dialog.append(header, scroll, composer);
     D.body.append(dialog);
 
@@ -190,7 +211,96 @@ import { analytics } from "./analytics.js";
     let pending = null;
     let lastRetry = null;
     let unread = null;
-    function updateSend() { send.disabled = Boolean(pending) || !input.value.trim(); }
+    let attachment = null, fileLoading = false, fileGeneration = 0;
+    let imageRequest = false;
+    function updateSend() {
+      const photo = Boolean(attachment);
+      send.disabled = Boolean(pending) || fileLoading || (!photo && !input.value.trim());
+      send.textContent = photo ? "识别图片" : "发送";
+      addPhoto.disabled = Boolean(pending) || fileLoading;
+      removePhoto.disabled = Boolean(pending);
+    }
+    function releasePhoto() {
+      ++fileGeneration;
+      fileLoading = false;
+      if (attachment) W.URL.revokeObjectURL(attachment.url);
+      attachment = null;
+      thumb.removeAttribute("src");
+      fileName.textContent = "";
+      photoInput.value = "";
+      selected.hidden = true;
+      fileStatus.textContent = "";
+      updateSend();
+    }
+    function readData(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("读不到这张照片，请重新选择。"));
+        reader.readAsDataURL(file);
+      });
+    }
+    async function photoType(file) {
+      const h = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+      const ascii = (a,b)=>String.fromCharCode(...h.slice(a,b));
+      if (h[0] === 255 && h[1] === 216 && h[2] === 255) return "image/jpeg";
+      if (h[0] === 137 && ascii(1,4) === "PNG" && h[4]===13 && h[5]===10 && h[6]===26 && h[7]===10) return "image/png";
+      if (ascii(0,4)==="RIFF" && ascii(8,12)==="WEBP") return "image/webp";
+      throw new Error("请选择 JPG、PNG 或 WebP 菜品照片。");
+    }
+    function asJpeg(canvas, quality) {
+      return new Promise(resolve=>canvas.toBlob(resolve, "image/jpeg", quality));
+    }
+    async function preparePhoto(file) {
+      if (!file.size || file.size > 16*1024*1024) throw new Error("请选择不超过 16 MB 的有效照片。");
+      const kind = await photoType(file);
+      const source = W.URL.createObjectURL(new Blob([file], {type:kind}));
+      try {
+        const img = new Image();
+        img.src = source;
+        try { await img.decode(); } catch { throw new Error("这张图片打不开，请换一张。"); }
+        if (!img.width || !img.height || img.naturalWidth * img.naturalHeight > 50e6)
+          throw new Error("照片像素过大，请缩小后再试。");
+        const canvas = D.createElement("canvas");
+        const ctx = canvas.getContext("2d", {alpha:false});
+        if (!ctx) throw new Error("浏览器暂不支持处理这张照片。");
+        for (const [limit, quality] of [[1400,.84],[1120,.76],[864,.67],[672,.58]]) {
+          const scale = Math.min(1, limit/Math.max(img.naturalWidth,img.naturalHeight));
+          canvas.width = Math.max(1,Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1,Math.round(img.naturalHeight * scale));
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          const blob = await asJpeg(canvas,quality);
+          if (blob?.type==="image/jpeg" && blob.size && blob.size<=700*1024) return blob;
+        }
+        throw new Error("自动压缩后图片仍太大，请先裁剪再试。");
+      } finally { W.URL.revokeObjectURL(source); }
+    }
+    addPhoto.addEventListener("click", () => photoInput.click());
+    removePhoto.addEventListener("click", () => { releasePhoto(); addPhoto.focus(); });
+    photoInput.addEventListener("change", async () => {
+      const file = photoInput.files?.[0];
+      if (!file || pending) return;
+      releasePhoto();
+      const ticket = ++fileGeneration;
+      fileLoading = true;
+      updateSend();
+      fileStatus.textContent = "正在本机准备照片…";
+      try {
+        const blob = await preparePhoto(file);
+        if (ticket !== fileGeneration) return;
+        attachment = {blob, url: W.URL.createObjectURL(blob)};
+        thumb.src = attachment.url;
+        fileName.textContent = Array.from(file.name).slice(0, 80).join("");
+        selected.hidden = false;
+        fileStatus.textContent = "点击「识别图片」才会把照片发送给 DeepSeek。";
+      } catch (error) {
+        if (ticket === fileGeneration) fileStatus.textContent = error.message;
+      } finally {
+        if (ticket === fileGeneration) { fileLoading = false; updateSend(); }
+      }
+    });
     function scrollEnd() { scroll.scrollTop = scroll.scrollHeight; }
     function reveal(n) {
       if (dialog.open) scroll.scrollTop += n.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 8;
@@ -230,12 +340,13 @@ import { analytics } from "./analytics.js";
       } catch { return null; }
     }
 
-    function addShops(turn, shops, sources, status) {
+    function addShops(turn, shops, sources, status, missingDays, landmarks) {
       const group = node("ul", "xw-chat-shops");
-      if (Array.isArray(shops) && Array.isArray(sources)) for (const shop of shops.slice(0, 8)) {
+      if (Array.isArray(shops)) for (const shop of shops.slice(0, 8)) {
         if (!Number.isInteger(shop?.day) || shop.day < 1 || !Number.isInteger(shop.sourceIndex) ||
             typeof shop.name !== "string" || typeof shop.area !== "string" || typeof shop.note !== "string") continue;
-        const proof = sources[shop.sourceIndex - 1], url = sourceUrl(proof);
+        const candidates = shop.sourceKind === "landmark" ? landmarks : sources;
+        const proof = Array.isArray(candidates) && candidates[shop.sourceIndex - 1], url = sourceUrl(proof);
         if (!url) continue;
         const li = node("li", "xw-chat-shop");
         const link = node("a", "", "核对店铺来源");
@@ -248,14 +359,18 @@ import { analytics } from "./analytics.js";
         group.append(li);
       }
       if (group.childElementCount) {
-        turn.append(node("div", "xw-chat-sources-title", "代表性店铺"), group,
+        turn.append(node("div", "xw-chat-sources-title", "路线上的代表性店铺与品牌"), group,
           node("small", "xw-chat-store-note", "店铺仅供寻味参考，不代表非遗认定。出发前请核实分店、地址和营业时间。"));
       } else if (status === "unverified") {
         turn.append(node("p", "xw-chat-store-note", "本次没有核实到合适的店铺，先看路线和档案。"));
       }
+      if (group.childElementCount && Array.isArray(missingDays)) {
+        const days = missingDays.filter(day => Number.isInteger(day) && day > 0).slice(0,8);
+        if (days.length) turn.append(node("p", "xw-chat-store-note", "暂未核实第 " + days.join("、") + " 天的店铺或品牌。"));
+      }
     }
 
-    function addWebSources(turn, items) {
+    function addWebSources(turn, items, curated = false) {
       if (!Array.isArray(items)) return false;
       const list = node("ul", "xw-chat-sources xw-chat-web-sources"), seen = new Set();
       for (const [index, item] of items.slice(0, 8).entries()) {
@@ -272,31 +387,34 @@ import { analytics } from "./analytics.js";
         list.append(li);
       }
       if (!list.childElementCount) return false;
-      turn.append(node("div", "xw-chat-sources-title", "联网来源"), list);
+      turn.append(node("div", "xw-chat-sources-title", curated ? "店铺与品牌来源" : "联网与推荐来源"), list);
       return true;
     }
 
-    async function ask(message, retry = false) {
-      if (pending || !message) return;
+    async function ask(message, retry = false, photo = null) {
+      if (pending || (!message && !photo)) return;
       if (lastRetry) { lastRetry.remove(); lastRetry = null; }
       intro.hidden = true;
       clear.hidden = false;
       if (!retry) {
-        addTurn("user", message);
+        addTurn("user", photo ? "已选择菜品照片" + (message ? "\n" + message : "") : message);
         input.value = "";
       }
-      const waiting = node("p", "xw-chat-wait", "小龙女正在翻阅档案…");
+      const waiting = node("p", "xw-chat-wait", photo ? "小龙女正在辨认菜品，查找相关档案…" : "小龙女正在翻阅档案…");
       log.append(waiting);
       const controller = new AbortController();
       pending = controller;
+      imageRequest = Boolean(photo);
       updateSend();
       scrollEnd();
       const timeout = setTimeout(() => controller.abort(), 60000);
       let latest = null;
       try {
-        const response = await fetch("/api/heritage-assistant", {
+        const body = photo ? {image: await readData(photo.blob), question: message} : { message, history };
+        if (controller.signal.aborted) return;
+        const response = await fetch(photo ? "/api/heritage-image" : "/api/heritage-assistant", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message, history }), signal: controller.signal,
+          body: JSON.stringify(body), signal: controller.signal,
           cache: "no-store", redirect: "error",
         });
         const data = await response.json().catch(() => null);
@@ -307,15 +425,19 @@ import { analytics } from "./analytics.js";
         if (typeof data?.answer !== "string" || !data.answer.trim()) throw new Error("暂未收到回答，请再试一次。");
         if (pending !== controller) return;
         const turn = addTurn("assistant", data.answer);
+        if (data.mode === "vision") {
+          turn.querySelector(".xw-chat-by").textContent = "小龙女 · 图片识别与档案比对";
+          releasePhoto();
+        }
         if (data.mode === "archive") turn.querySelector(".xw-chat-by").textContent = "小龙女 · 仅检索站内档案";
-        addShops(turn, data.shops, data.webSources, data.shopsStatus);
+        addShops(turn, data.shops, data.webSources, data.shopsStatus, data.shopsMissingDays, data.landmarkSources);
         addSources(turn, data.sources);
-        if (addWebSources(turn, data.webSources)) {
+        if (addWebSources(turn, data.webSources, data.mode === "archive") && data.mode !== "archive") {
           turn.querySelector(".xw-chat-by").textContent = Array.isArray(data.sources) && data.sources.length
             ? "小龙女 · 站内档案与联网来源" : "小龙女 · 联网来源";
         }
         latest = turn;
-        history = [...history, {role: "user", content: message},
+        history = [...history, {role: "user", content: message || "请识别我上传的菜品照片。"},
           {role: "assistant", content: Array.from(data.answer).slice(0, 1600).join("")}].slice(-6);
       } catch (error) {
         if (pending !== controller) return;
@@ -323,8 +445,13 @@ import { analytics } from "./analytics.js";
           error instanceof TypeError ? "暂时连不上小龙女，请检查网络后重试。" : error.message;
         const failed = node("div", "xw-chat-failed");
         const again = button("xw-chat-retry", "重新发送");
-        again.addEventListener("click", () => ask(message, true));
-        failed.append(node("span", "", reason), again);
+        again.addEventListener("click", () => ask(message, true, photo));
+        failed.append(node("span", "", reason));
+        if (!photo) failed.append(again);
+        else {
+          failed.append(node("small", "", "照片未识别成功。可重新选择或点「识别图片」再试。"));
+          if (!input.value) input.value = message;
+        }
         log.append(failed);
         lastRetry = failed;
         latest = failed;
@@ -336,6 +463,7 @@ import { analytics } from "./analytics.js";
         waiting.remove();
         if (pending === controller) {
           pending = null;
+          imageRequest = false;
           updateSend();
           if (follow && latest) reveal(latest);
         }
@@ -350,17 +478,19 @@ import { analytics } from "./analytics.js";
         if (!send.disabled) composer.requestSubmit();
       }
     });
-    composer.addEventListener("submit", e => { e.preventDefault(); ask(input.value.trim()); });
+    composer.addEventListener("submit", e => { e.preventDefault(); if (!send.disabled) ask(input.value.trim(), false, attachment); });
     close.addEventListener("click", () => dialog.close());
     clear.addEventListener("click", () => {
       const old = pending;
       pending = null;
+      imageRequest = false;
       old?.abort();
       history = [];
       lastRetry = null;
       unread = null;
       log.replaceChildren();
       input.value = "";
+      releasePhoto();
       intro.hidden = false;
       clear.hidden = true;
       updateSend();
@@ -375,6 +505,8 @@ import { analytics } from "./analytics.js";
       dialog.style.setProperty("--xw-keyboard", Math.max(0, W.innerHeight - v.height - v.offsetTop) + "px");
     }
     dialog.addEventListener("close", () => {
+      if (imageRequest) pending?.abort();
+      releasePhoto();
       analytics.assistant(false);
       trigger.setAttribute("aria-expanded", "false");
       W.visualViewport?.removeEventListener("resize", sizeToViewport);
@@ -495,7 +627,7 @@ import { analytics } from "./analytics.js";
     const minBtn = el("button", "xw-min", root);
     minBtn.type = "button";
     minBtn.setAttribute("aria-label", "展开吉祥物");
-    minBtn.title = "点我展开~";
+    minBtn.title = "轻点展开，按住可拖动；也可用方向键移动";
     const minImg = el("img", "", minBtn);
     minImg.src = FORMS[state.form].src;
     minImg.alt = "";
@@ -669,9 +801,11 @@ import { analytics } from "./analytics.js";
       if (!canIdle()) stopMorphEffect();
       scheduleBlink(); scheduleIdle();
     }
+    const smallScreen = W.matchMedia("(max-width: 720px)");
     function compact() {
-      const accountScene = ["login", "register", "account"].includes(activeChapter);
-      root.classList.toggle("is-min", state.min || (accountScene && !expandedHere));
+      const compactScene = ["login", "register", "account"].includes(activeChapter) ||
+        (activeChapter === "home" && smallScreen.matches);
+      root.classList.toggle("is-min", state.min || (compactScene && !expandedHere));
     }
     function syncChapter() {
       const next = chapter();
@@ -688,13 +822,15 @@ import { analytics } from "./analytics.js";
       if (state.pos) place(state.pos.x, state.pos.y);
     }
 
-    /* ---------- 拖拽（顺带区分“戳一戳”） ---------- */
-    let startX = 0, startY = 0, baseX = 0, baseY = 0, moved = false, dragging = false;
-
+    /* ---------- 圆形与完整立绘共用拖拽，拖完不触发展开或戳一戳 ---------- */
     function place(x, y) {
       const rect = root.getBoundingClientRect();
+      const nav = D.querySelector(".nav");
+      const bottom = nav && W.getComputedStyle(nav).position === "fixed" && nav.getClientRects().length
+        ? Math.min(D.documentElement.clientHeight, nav.getBoundingClientRect().top)
+        : D.documentElement.clientHeight;
       const maxX = W.innerWidth - rect.width;
-      const maxY = D.documentElement.clientHeight - rect.height;
+      const maxY = bottom - rect.height;
       state.pos = {
         x: Math.min(Math.max(4, x), Math.max(4, maxX - 4)),
         y: Math.min(Math.max(4, y), Math.max(4, maxY - 4)),
@@ -705,30 +841,49 @@ import { analytics } from "./analytics.js";
       root.style.bottom = "auto";
     }
 
-    if (state.pos) place(state.pos.x, state.pos.y);
-
-    sprite.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      dragging = true; moved = false;
-      startX = e.clientX; startY = e.clientY;
-      const rect = root.getBoundingClientRect();
-      baseX = rect.left; baseY = rect.top;
-      sprite.setPointerCapture(e.pointerId);
-    });
-
-    sprite.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startX, dy = e.clientY - startY;
-      if (!moved && Math.hypot(dx, dy) > 8) moved = true;
-      if (moved) place(baseX + dx, baseY + dy);
-    });
-
-    sprite.addEventListener("pointerup", () => {
-      dragging = false;
-      if (moved) { save(); return; }
-      poke();
-    });
-    sprite.addEventListener("pointercancel", () => { dragging = false; });
+    function bindDrag(button) {
+      let pointer = null, suppress = false;
+      button.addEventListener("pointerdown", e => {
+        if (pointer || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+        const rect = root.getBoundingClientRect();
+        pointer = {id:e.pointerId, x:e.clientX, y:e.clientY, left:rect.left, top:rect.top, moved:false};
+        suppress = false;
+        button.setPointerCapture(e.pointerId);
+      });
+      button.addEventListener("pointermove", e => {
+        if (pointer?.id !== e.pointerId) return;
+        const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
+        if (!pointer.moved && Math.hypot(dx,dy) < 8) return;
+        pointer.moved = true;
+        root.classList.add("is-dragging");
+        place(pointer.left + dx, pointer.top + dy);
+      });
+      function finish(e) {
+        if (pointer?.id !== e.pointerId) return;
+        if (pointer.moved) { suppress = true; save(); }
+        pointer = null;
+        root.classList.remove("is-dragging");
+      }
+      button.addEventListener("pointerup", finish);
+      button.addEventListener("pointercancel", finish);
+      button.addEventListener("lostpointercapture", finish);
+      button.addEventListener("click", e => {
+        if (!suppress || e.detail === 0) return; // Keyboard activation must still work.
+        suppress = false;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }, true);
+      button.addEventListener("keydown", e => {
+        const d = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+        if (!d) return;
+        e.preventDefault();
+        const rect = root.getBoundingClientRect(), step = e.shiftKey ? 42 : 14;
+        place(rect.left + step*d[0],rect.top + step*d[1]); save();
+      });
+    }
+    bindDrag(sprite);
+    bindDrag(minBtn);
+    sprite.addEventListener("click",poke);
 
     /* ---------- 事件 ---------- */
     D.getElementById("main")?.addEventListener("click", e => {
@@ -759,6 +914,7 @@ import { analytics } from "./analytics.js";
 
     D.addEventListener("visibilitychange", syncMotion);
     motionQuery.addEventListener("change", syncMotion);
+    smallScreen.addEventListener("change", () => { compact(); syncMotion(); });
     new MutationObserver(syncMotion).observe(D.documentElement, {attributes: true, attributeFilter: ["data-background-motion"]});
     W.addEventListener("hashchange", syncChapter);
     W.addEventListener("resize", () => { if (state.pos) place(state.pos.x, state.pos.y); });

@@ -1,3 +1,5 @@
+import { avatarArt, avatarPicker } from "./avatars.js";
+import { bindRecent, recentSection } from "./reference-pages.js";
 import { animateEntrance, api, displayDate, esc, forget, pagination, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
 import { confirmAction } from "./ui-dialog.js";
@@ -19,7 +21,7 @@ function favoriteCards(dishes, card) {
 export function refreshAccountFavorites(root, dishes, card) {
   root.querySelector("[data-account-favorites]").innerHTML = favoriteCards(dishes, card);
   root.querySelector("[data-stat-favs]").textContent = String(dishes.length);
-  root.querySelector('[data-account-tab="favorites"]').textContent = `收藏 (${dishes.length})`;
+  root.querySelector('[data-account-tab="favorites"] span').textContent = `收藏 (${dishes.length})`;
 }
 
 function bindPasswordDialog(root) {
@@ -84,7 +86,7 @@ function bindNicknameDialog(root, user, saved) {
       if (dialog.isConnected && saved(result)) {
         const name = current || result.user.username;
         root.querySelector("[data-account-name]").textContent = name;
-        root.querySelector(".account-avatar").textContent = Array.from(name)[0].toUpperCase();
+        root.querySelector(".account-avatar").innerHTML = avatarArt(result.user.avatarId, name);
         dialog.close();
         toast("昵称已保存");
       }
@@ -145,21 +147,17 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
     const savedDishes = catalog.dishes.filter(item => favorites.has(item.id));
     const canImport = user && (stored("xunwei-player") || browserFavorites().length);
     const name = user?.nickname || user?.username;
-    const initial = name ? esc(Array.from(name)[0].toUpperCase()) : icon("user", { size: 26 });
+    const initial = avatarArt(user?.avatarId, name) || icon("user", { size: 26 });
 
-    main.innerHTML = `<div class="wrap page account-home fieldguide">
+    main.innerHTML = `<div class="wrap page account-home fieldguide ref-journal">
       <section class="folio-cover" aria-labelledby="folio-title">
         <div class="folio-cover-copy">
-          <p class="folio-overline"><i aria-hidden="true"></i> 寻味手记 <span lang="en">FIELD NOTES</span></p>
-          <h1 id="folio-title" data-account-name>${name ? esc(name) : "我的寻味手记"}</h1>
-          <div class="folio-byline"><span class="account-avatar" aria-hidden="true">${initial}</span>
-            <span>${user ? (user.role === "admin" ? "平台管理员" : "非遗寻味人") : "游客手记 · 保存在本机"}</span></div>
-          <p class="folio-cover-intro">${user ? "把收藏的风味、写下的评价和练过的手艺，都收进这本手记。" :
-            "在这里翻看你的收藏与练习。登录后，可以把本机记录带进账号。"}</p>
-          <div class="folio-cover-links">${user ? `<a class="folio-pill" href="#cards?tab=collection&owned=1">${icon("grid", { size: 16 })}我的卡牌</a>
-            <a class="folio-link" href="#contribute">我的档案投稿 ${icon("arrowRight", { size: 15 })}</a>` :
-            `<a class="folio-pill" data-account-sign-in href="#login">登录 / 注册 ${icon("arrowRight", { size: 16 })}</a>
-            <a class="folio-link" href="#cards?tab=collection&owned=1">我的卡牌 ${icon("chevronRight", { size: 15 })}</a>`}
+          <div class="ref-journal-byline"><span class="account-avatar" aria-hidden="true">${initial}</span><div>
+            <h1 id="folio-title" data-account-name>${name ? esc(name) : "我的寻味手记"}</h1>
+            <p>${user ? (user.role === "admin" ? "平台管理员" : "非遗寻味人") : "收藏与浏览记录保存在本机"}</p>
+          </div></div>
+          <div class="folio-cover-links">${user ? `<a class="folio-link" href="#contribute">档案投稿</a>` :
+            `<a class="folio-pill" data-account-sign-in href="#login">登录 / 注册</a>`}
           </div>
         </div>
         <div class="folio-portrait" aria-hidden="true">
@@ -168,13 +166,29 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
           <span>小龙女 <i>／</i> 云游仙子</span>
         </div>
       </section>
-
-      <div class="account-stats folio-stats" aria-label="个人数据概览">
-        <div class="account-stat-card"><span class="account-stat-label">${icon("heart", { size: 16 })}收藏档案</span><strong data-stat-favs>${savedDishes.length}</strong></div>
-        ${user ? `<div class="account-stat-card"><span class="account-stat-label">${icon("star", { size: 16 })}评分与评论</span><strong data-stat-reviews>—</strong></div>` : ""}
-        <div class="account-stat-card"><span class="account-stat-label">${icon("flame", { size: 16 })}烹饪练习</span><strong data-stat-history>—</strong></div>
+      <div class="expo-profile-strip" role="group" aria-label="寻味手记快捷入口">
+        <button type="button" data-expo-account="favorites">${icon("heart",{size:21})}<strong>收藏</strong><span>${savedDishes.length} 份档案</span></button>
+        <button type="button" data-expo-account="recent">${icon("list",{size:21})}<strong>足迹</strong><span>最近浏览</span></button>
+        <a href="#cards?tab=market">${icon("sparkles",{size:21})}<strong>积分</strong><span>${user ? "查看明细" : "登录可累积"}</span></a>
       </div>
-
+      <div class="museum-account-grid">
+      <aside class="museum-profile-menu" aria-labelledby="museum-profile-title">
+        <h2 id="museum-profile-title">我的足迹</h2>
+        <div class="account-tablist" role="group" aria-label="个人主页内容切换">
+          <button type="button" class="account-tab" aria-pressed="true" data-account-tab="all">${icon("book",{size:19})}<span>概览</span></button>
+          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="recent">${icon("list",{size:19})}<span>浏览记录</span></button>
+          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="favorites">${icon("heart",{size:19})}<span>收藏 (${savedDishes.length})</span></button>
+          ${user ? `<button type="button" class="account-tab" aria-pressed="false" data-account-tab="reviews">${icon("star",{size:19})}<span>评价</span></button>` : ""}
+          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="history">${icon("flame",{size:19})}<span>练习</span></button>
+          <a class="account-tab hall-cards-shortcut" href="#cards?tab=collection&owned=1">${icon("grid",{size:19})}<span>我的卡牌</span></a>
+        </div>
+        <dl class="museum-account-stats" aria-label="个人数据概览">
+          <div><dt>收藏档案</dt><dd data-stat-favs>${savedDishes.length}</dd></div>
+          ${user ? '<div><dt>评分与评论</dt><dd data-stat-reviews>—</dd></div>' : ""}
+          <div><dt>烹饪练习</dt><dd data-stat-history>—</dd></div>
+        </dl>
+      </aside>
+      <div class="museum-profile-content">
       ${canImport ? `<section class="panel account-import-banner">
         <div>
           <h2>发现本机游客记录</h2>
@@ -184,17 +198,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <button class="button primary" type="button" data-import-browser>一键导入账号</button>
       </section>` : ""}
 
-      <div class="folio-shelf"><div><p class="folio-kicker">我的足迹</p><h2>翻开手记</h2></div>
-        <div class="account-tabs-wrap">
-        <div class="account-tablist" role="group" aria-label="个人主页内容切换">
-          <button type="button" class="account-tab" aria-pressed="true" data-account-tab="all">全部</button>
-          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="favorites">收藏 (${savedDishes.length})</button>
-          ${user ? '<button type="button" class="account-tab" aria-pressed="false" data-account-tab="reviews">评价</button>' : ""}
-          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="history">练习</button>
-        </div>
-      </div>
-
-      </div>
+      ${recentSection(user,catalog)}
       <section class="panel account-section" data-section="favorites" aria-labelledby="account-fav-title">
         <div class="account-section-head">
           <div>
@@ -226,6 +230,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
       ${user ? `<details class="folio-settings">
         <summary>${icon("sliders", { size: 17 })} 账号设置 ${icon("chevronDown", { size: 14 })}</summary>
         <div class="folio-settings-actions">
+          <button class="button" type="button" data-change-avatar aria-haspopup="dialog">更换头像</button>
           <button class="button" type="button" data-change-nickname aria-haspopup="dialog">修改昵称</button>
           <button class="button" type="button" data-change-password aria-haspopup="dialog">修改密码</button>
           ${user.role === "admin" ? `<a class="button" href="#admin">${icon("shieldCheck", { size: 16 })}管理员后台</a>` : ""}
@@ -237,6 +242,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <p class="small muted">为了解哪些功能好用，站内统计游客和登录用户的页面分区、常用操作次数和页面打开时长（包括后台仍可上报的标签页），不采集聊天、搜索或表单内容。游客用本站 30 天匿名 Cookie 去重，使用记录保留最近 90 天，管理员只看汇总。启用浏览器的全局隐私控制（GPC）或「请勿跟踪」后，本浏览器不会上报使用数据。</p>
       </details>
       <p class="small form-message" data-account-status role="status"></p>
+      </div></div>
       ${user ? `<dialog id="password-dialog" class="action-dialog" aria-labelledby="change-password-title" aria-describedby="change-password-note">
         <h2 id="change-password-title">修改密码</h2>
         <p id="change-password-note">新密码需为 10–128 个字符。保存后，其他设备需要重新登录。</p>
@@ -249,6 +255,15 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
             <button class="button" type="button" data-cancel-password>取消</button>
             <button class="button primary" type="submit">保存新密码</button>
           </div>
+        </form>
+      </dialog>
+      <dialog id="avatar-dialog" class="action-dialog" aria-labelledby="avatar-title">
+        <h2 id="avatar-title">更换头像</h2>
+        <form class="site-form">
+          ${avatarPicker(user.avatarId)}
+          <p class="small form-message" role="status"></p>
+          <div class="avatar-edit-actions"><button class="button" type="button" data-close-avatar>取消</button>
+            <button class="button primary" type="submit">保存头像</button></div>
         </form>
       </dialog>
       <dialog id="nickname-dialog" class="action-dialog" aria-labelledby="nickname-title">
@@ -273,6 +288,12 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
     const historyTabBtn = main.querySelector('[data-account-tab="history"]');
 
     const tablist = main.querySelector(".account-tablist");
+    main.querySelector(".expo-profile-strip").addEventListener("click", event => {
+      const key = event.target.closest("[data-expo-account]")?.dataset.expoAccount;
+      if (!key) return;
+      tablist.querySelector(`[data-account-tab="${key}"]`)?.click();
+      main.querySelector(`.account-section[data-section="${key}"] h2`)?.scrollIntoView({block:"start"});
+    });
     const signInLink = main.querySelector("[data-account-sign-in]");
     function applyTab(tab, animate = false) {
       for (const button of tablist.querySelectorAll("[data-account-tab]")) {
@@ -290,6 +311,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
       }
     }
 
+    bindRecent(main,user,catalog);
     const tabs = [...tablist.querySelectorAll("[data-account-tab]")];
     const selectedTab = tabs.find(button => button.dataset.accountTab === params.get("tab"));
     applyTab(selectedTab?.dataset.accountTab ?? "all");
@@ -299,6 +321,41 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
     });
 
     if (user) {
+      const avatarTrigger = main.querySelector("[data-change-avatar]");
+      const avatarDialog = main.querySelector("#avatar-dialog");
+      const avatarForm = avatarDialog.querySelector("form");
+      const avatarStatus = avatarForm.querySelector("[role=status]");
+      const avatarSubmit = avatarForm.querySelector("[type=submit]");
+      const avatarCancel = avatarForm.querySelector("[data-close-avatar]");
+      avatarTrigger.addEventListener("click", () => {
+        avatarForm.elements.avatarId.value = user.avatarId ?? "";
+        avatarStatus.textContent = "";
+        avatarDialog.showModal();
+      });
+      avatarCancel.addEventListener("click", () => avatarDialog.close());
+      avatarDialog.addEventListener("cancel", event => {
+        if (avatarSubmit.disabled) event.preventDefault();
+      });
+      avatarDialog.addEventListener("close", () => avatarTrigger.focus({ preventScroll: true }));
+      avatarForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const avatarId = avatarForm.elements.avatarId.value;
+        avatarSubmit.disabled = avatarCancel.disabled = true;
+        avatarStatus.textContent = "";
+        try {
+          const result = await api("/api/avatar", { avatarId });
+          if (!onProfile(result, user.id)) return;
+          user = result.user;
+          if (!avatarDialog.isConnected) return;
+          main.querySelector(".account-avatar").innerHTML = avatarArt(user.avatarId, user.nickname || user.username);
+          avatarDialog.close();
+          toast("头像已保存");
+        } catch (error) {
+          avatarStatus.textContent = error.message;
+        } finally {
+          avatarSubmit.disabled = avatarCancel.disabled = false;
+        }
+      });
       bindPasswordDialog(main);
       bindNicknameDialog(main, user, result => {
         if (!onProfile(result, user.id)) return false;
@@ -350,7 +407,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         const rows = await fetchUserReviews(catalog);
         if (!reviewsHost.isConnected) return;
         statReviews.textContent = String(rows.length);
-        reviewsTabBtn.textContent = `评价 (${rows.length})`;
+        reviewsTabBtn.querySelector("span").textContent = `评价 (${rows.length})`;
         if (!rows.length) {
           reviewsHost.innerHTML = '<p class="muted account-empty">还没有评价。下次读档案或进厨房时，可以记下一点自己的感受。</p>';
           return;
@@ -418,7 +475,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         const totalLabel = data.more ? `${rows.length}+` : String(rows.length);
         if (pageNumber === 1) {
           statHistory.textContent = totalLabel;
-          historyTabBtn.textContent = `练习 (${totalLabel})`;
+          historyTabBtn.querySelector("span").textContent = `练习 (${totalLabel})`;
         }
         historyHost.innerHTML = rows.length ? `<ul class="history">${rows.map(row => `<li>
           ${catalog && Object.hasOwn(catalog.recipes, row.dish)
@@ -451,11 +508,16 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   const title = registering ? "注册账号" : "登录";
   const requestedReturn = params.get("return");
   const destination = requestedReturn === "#saved" ? "#account?tab=favorites" : requestedReturn;
-  const accountReturn = /^#(?:(?:dish|cook)\/[A-Za-z0-9_-]+|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|guess|account(?:\?tab=(?:favorites|reviews|history))?)$/;
+  const accountReturn = /^#(?:(?:dish|cook)\/[A-Za-z0-9_-]+|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|guess|home|account(?:\?tab=(?:recent|favorites|reviews|history))?)$/;
   const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|trail|battle|market|rank)(?:&card=[A-Za-z0-9_-]+(?:%3[Aa]|:)[BAS])?(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
   const safeReturn = accountReturn.test(destination) || cardsReturn.test(destination) ? destination : "#account";
   const alternate = registering ? loginLink(safeReturn) : `#register?return=${encodeURIComponent(safeReturn)}`;
   main.innerHTML = `<div class="account-page fieldguide folio-auth">
+    <div class="museum-auth-layout">
+    <aside class="museum-auth-cover" aria-label="寻味展馆">
+      <p class="museum-brow">寻味展馆 / 手艺</p><p class="museum-auth-line">从一味，识一方。</p>
+      <img src="/assets/paper-room-auth.webp" width="768" height="512" alt="" decoding="async">
+    </aside>
     <section class="folio-sheet" aria-labelledby="folio-auth-title">
       <div class="folio-mast"><span>寻味非遗</span><span lang="en">FIELD NOTES</span></div>
       <header class="folio-auth-head">
@@ -478,11 +540,13 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         </div>
         ${registering ? '<p class="folio-hint" id="password-hint">10–128 个字符。</p>' : ""}</div>
         <p class="small form-message" role="status" aria-live="polite"></p>
+        ${registering ? avatarPicker() : ""}
         <button class="folio-pill folio-submit" type="submit">${title} ${icon("arrowRight", { size: 17 })}</button>
         <p class="folio-switch">${registering ? "已有账号？" : "还没有账号？"}<a href="${esc(alternate)}">${registering ? "去登录" : "创建账号"}</a></p>
       </form>
       <div class="folio-imprint" aria-hidden="true"><i></i> 从一味，识一方 <i></i></div>
     </section>
+    </div>
   </div>`;
   const form = main.querySelector("form");
   const submit = form.querySelector("[type=submit]");

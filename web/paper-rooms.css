@@ -1,0 +1,321 @@
+/* Public rooms share the homepage palette. Admin and the interactive kitchen canvas keep their own UI. */
+:root{
+  --rooms-back:#faf7ef;--rooms-paper:#f7f2e8;--rooms-card:#fffaf2;--rooms-tint:#eee4d3;
+  --rooms-text:#342820;--rooms-muted:#6a5b50;--rooms-line:#d8c7af;--rooms-wood:#59432e;
+  --rooms-on-wood:#fff5e7;--rooms-brown-hover:#4a3625;--rooms-rad:.75rem;--rooms-button:.46rem;
+  --rooms-serif:"Noto Serif SC","Songti SC","SimSun",serif;
+}
+:root[data-theme=dark]{
+  --rooms-back:#201a16;--rooms-paper:#302820;--rooms-card:#302820;--rooms-tint:#3d3328;
+  --rooms-text:#f5ecd9;--rooms-muted:#d9cab6;--rooms-line:#665643;--rooms-wood:#6b513b;
+  --rooms-brown-hover:#765b43;
+}
+:root body:is([data-museum-view=map],[data-museum-view=atlas],[data-museum-view=dish],[data-museum-view=fun],[data-museum-view=kitchen],[data-museum-view=cards],[data-museum-view=guess],[data-museum-view=account],[data-museum-view=login],[data-museum-view=register],[data-museum-view=contribute],[data-museum-view=coverage],[data-museum-view=cook]){
+  background:var(--rooms-back);
+}
+:root body[data-museum-view]:not([data-museum-view=admin]) :is(.site-header,.footer){
+  background:var(--rooms-paper);color:var(--rooms-text);border-color:var(--rooms-line);
+}
+:root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav{background:var(--rooms-paper);border-color:var(--rooms-line);}
+:root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a[aria-current=page]{
+  color:var(--rooms-text);background:var(--rooms-tint);
+}
+:root #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.account-page,.account-home,.museum-page){
+  --ink:var(--rooms-text);--muted:var(--rooms-muted);--line:var(--rooms-line);
+  --panel:var(--rooms-card);--panel-control:var(--rooms-card);--bg-sunken:var(--rooms-tint);
+  --rust:var(--rooms-wood);--rust-dark:var(--rooms-text);--rust-soft:var(--rooms-tint);
+  --radius-card:var(--rooms-rad);--radius-button:var(--rooms-button);color:var(--rooms-text);
+}
+:root #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.account-page,.account-home,.museum-page)
+  :is(.button,.input,.search-field,.chip,.guess-choice){border-radius:var(--rooms-button);}
+:root #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.account-page,.account-home,.museum-page)
+  :is(.panel,.card,.map-toolbar,.atlas-map,.atlas-index,.museum-atlas-filters,.kitchen-discovery,.taste-dialog,.folio-sheet){
+  background-color:var(--rooms-card);border-color:var(--rooms-line);border-radius:var(--rooms-rad);box-shadow:none;
+}
+:root #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.account-page,.account-home,.museum-page)
+  :is(.button.primary,.button-primary,.folio-pill){
+  background:var(--rooms-wood);border-color:var(--rooms-wood);color:var(--rooms-on-wood);box-shadow:none;
+}
+:root #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.account-page,.account-home,.museum-page)
+  :is(.button.primary,.button-primary,.folio-pill):not([disabled]):hover{
+  background:var(--rooms-brown-hover);border-color:var(--rooms-brown-hover);
+}
+:root #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header,.museum-dish-meta)
+ :is(h1,h2),:root #main .folio-auth-head h1{
+  color:var(--rooms-text);font-family:var(--rooms-serif);font-weight:760;letter-spacing:.05em;
+}
+:root #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header){
+  position:relative;isolation:isolate;overflow:clip;
+  background:var(--rooms-paper);border:1px solid var(--rooms-line);border-radius:var(--rooms-rad);
+  box-shadow:none;
+}
+:root #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header)::before{
+  content:"";position:absolute;z-index:-1;inset:0 0 0 47%;
+  background:var(--room-art) right 56% / contain no-repeat;
+  mix-blend-mode:multiply;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent,#000 22%);
+}
+:root[data-theme=dark] #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header)::before{
+  opacity:.27;mix-blend-mode:normal;mask-image:linear-gradient(90deg,transparent,#0009 45%,#000);
+}
+:root .map-heading.museum-mast{--room-art:url("/assets/paper-room-map.webp");}
+:root .museum-atlas-mast,.guess-page .guess-header,.taste-heading{--room-art:url("/assets/paper-room-atlas.webp");}
+:root .expo-play-lead,.museum-kitchen .page-head{--room-art:url("/assets/paper-room-workshop.webp");}
+:root #main :is(.taste-heading,.guess-page .guess-header){padding:clamp(.85rem,2.5vw,1.5rem);}
+:root #main :is(.taste-wallet,.guess-badge){background:var(--rooms-tint);border-color:var(--rooms-line);color:var(--rooms-text);}
+:root #main :is(.museum-atlas,.map-page,.fun-page) :is(.atlas-quick-chips,.view-switcher,.museum-map-switch,.ref-program-tabs,.fun-tabs,.taste-tabs){
+  color:var(--rooms-text);border-color:var(--rooms-line);
+}
+:root #main :is(.view-switcher button,.museum-map-switch button,.ref-program-tabs button,.chip)[aria-pressed=true],
+:root #main :is(.fun-tabs a,.taste-tabs a)[aria-current=page],
+:root #main .taste-tabs a.active{
+  color:var(--rooms-text);background:var(--rooms-tint);border-color:var(--rooms-line);box-shadow:none;
+}
+:root #main .museum-dish-header{background:var(--rooms-paper);border-color:var(--rooms-line);border-radius:var(--rooms-rad);}
+:root #main .dish-detail-page :is(.dish-figure,.dish-media){border-radius:var(--rooms-button);}
+:root #main .expo-play-lead img{filter:drop-shadow(0 2px 2px #29201533);margin-right:clamp(.35rem,4vw,2.3rem);}
+:root #main .museum-auth-cover{background:var(--rooms-paper);border:1px solid var(--rooms-line);border-radius:var(--rooms-rad);}
+:root #main .museum-auth-cover img{object-fit:contain;mix-blend-mode:multiply;}
+:root[data-theme=dark] #main .museum-auth-cover img{mix-blend-mode:normal;opacity:.68;}
+:root #main .folio-auth :is(.folio-kicker,.folio-mast,.folio-auth-head p){color:var(--rooms-muted);}
+:root #main .account-home :is(.expo-profile-strip>*,.account-tablist,.ref-record){border-color:var(--rooms-line);}
+:root #main .account-home .expo-profile-strip>*{background:var(--rooms-card);color:var(--rooms-text);}
+:root #main .account-home .account-tablist{background:var(--rooms-tint);}
+:root #xw-assistant{--panel:var(--rooms-card);--line:var(--rooms-line);--ink:var(--rooms-text);--muted:var(--rooms-muted);--rust:var(--rooms-wood);--rust-soft:var(--rooms-tint);background:var(--rooms-card);color:var(--rooms-text);border-color:var(--rooms-line);}
+:root #xw-assistant :is(.xw-chat-head,.xw-chat-intro){border-color:var(--rooms-line);}
+:root #xw-assistant .xw-chat-send{background:var(--rooms-wood);color:var(--rooms-on-wood);}
+@media(max-width:760px){
+  :root #main :is(.wrap.map-page,.wrap.museum-atlas,.wrap.dish-detail-page,.fun-page>.wrap,.fun-panel>.wrap,.museum-page.wrap){
+    width:auto;max-width:none;max-inline-size:none;margin-inline:max(.5rem,env(safe-area-inset-left)) max(.5rem,env(safe-area-inset-right));
+  }
+  :root #main :is(.map-page,.museum-atlas,.fun-panel>.wrap){padding-top:.6rem;}
+  :root #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header)::before{
+    inset-inline-start:38%;opacity:.72;background-size:cover;
+    mask-image:linear-gradient(90deg,transparent,#000 38%);
+  }
+  :root[data-theme=dark] #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header)::before{opacity:.29;}
+  :root #main .map-heading.museum-mast{align-items:start;flex-wrap:wrap;}
+  :root #main .expo-play-lead img{margin-right:0;}
+}
+:root #main .folio-auth{
+  --fg-ink:var(--rooms-text);--fg-muted:var(--rooms-muted);--fg-accent:var(--rooms-wood);
+  --fg-on:var(--rooms-on-wood);--fg-paper:var(--rooms-back);--fg-card:var(--rooms-card);
+  --fg-tint:var(--rooms-tint);--fg-line:var(--rooms-line);--fg-field:var(--rooms-paper);
+  --fg-pressed:var(--rooms-brown-hover);--fg-rule:var(--rooms-line);
+}
+:root #main .folio-auth .folio-credentials .input{border-radius:var(--rooms-button);}
+:root #main .folio-auth .museum-auth-line{margin:.08rem 0;color:var(--rooms-text);font-family:var(--rooms-serif);}
+:root body:is([data-museum-view=coverage],[data-museum-view=contribute]) #main .page{
+  --ink:var(--rooms-text);--muted:var(--rooms-muted);--line:var(--rooms-line);--panel:var(--rooms-card);
+}
+:root body:is([data-museum-view=coverage],[data-museum-view=contribute]) #main .page-head{
+  border:1px solid var(--rooms-line);border-radius:var(--rooms-rad);padding:clamp(.86rem,2.2vw,1.6rem);
+  background:var(--rooms-paper);box-shadow:none;
+}
+:root body:is([data-museum-view=coverage],[data-museum-view=contribute]) #main .page-head h1{
+  font-family:var(--rooms-serif);color:var(--rooms-text);
+}
+:root #main .game .cook-overview{
+  --ink:var(--rooms-text);--muted:var(--rooms-muted);--line:var(--rooms-line);--panel:var(--rooms-card);
+  background-color:var(--rooms-paper);border-color:var(--rooms-line);border-radius:var(--rooms-rad);
+}
+:root #main .game .cook-overview h1{font-family:var(--rooms-serif);color:var(--rooms-text);}
+@media(max-width:700px){
+  :root #main .folio-auth .museum-auth-cover{
+    display:grid;position:relative;isolation:isolate;overflow:hidden;align-content:center;
+    min-height:5.5rem;padding:.72rem .8rem;margin-bottom:.55rem;grid-template-columns:1fr;gap:.07rem;
+  }
+  :root #main .folio-auth .museum-auth-cover img{
+    position:absolute;inset:0 0 0 auto;width:57%;height:100%;object-position:right center;
+    mask-image:linear-gradient(90deg,transparent,#000 40%);margin:0;z-index:-1;
+  }
+  :root #main .folio-auth .museum-auth-line{font-size:clamp(1.2rem,5vw,1.75rem);max-width:70%;}
+}
+
+/* Give the activity guide its own section rhythm, inside and between panels. */
+:root #main .museum-play{
+  --play-inset:clamp(1.125rem,3.4vw,1.9rem);
+  --play-break:clamp(1.45rem,4.5vw,2.35rem);
+}
+:root #main .museum-play :is(.fun-loop,.fun-shortcuts){
+  margin-block-start:var(--play-break);padding:var(--play-inset);
+  border:1px solid var(--rooms-line);border-radius:var(--rooms-rad);
+  background:var(--rooms-paper);color:var(--rooms-text);
+}
+:root #main .museum-play :is(.fun-loop,.fun-shortcuts) > h2{
+  margin:0;font:760 clamp(1.3rem,2.75vw,1.75rem)/1.34 var(--rooms-serif);letter-spacing:.035em;
+}
+:root #main .museum-play :is(.fun-loop-steps,.fun-shortcut-list){
+  gap:clamp(.65rem,2vw,1rem);margin:1.02rem 0 0;padding:0;
+}
+:root #main .museum-play .fun-loop-steps li{
+  padding:clamp(.72rem,2.4vw,1.05rem);gap:.42rem;border:1px solid var(--rooms-line);border-radius:var(--rooms-button);
+  min-width:0;background:var(--rooms-card);overflow-wrap:anywhere;
+}
+:root #main .museum-play .fun-loop-icon{
+  display:grid;place-items:center;width:2rem;height:2rem;border-radius:.4rem;
+  color:var(--rooms-text);background:var(--rooms-tint);margin-bottom:.06rem;
+}
+:root #main .museum-play .fun-loop-steps strong{font-size:1rem;line-height:1.32;}
+:root #main .museum-play .fun-loop-steps li > span:last-child{font-size:.85rem;line-height:1.56;color:var(--rooms-muted);}
+:root #main .museum-play .fun-shortcut{
+  padding:.65rem .7rem;gap:.45rem;min-height:52px;border-radius:var(--rooms-button);
+  background:var(--rooms-card);border-color:var(--rooms-line);color:var(--rooms-text);
+}
+:root #main .museum-play .fun-shortcut:hover{background:var(--rooms-tint);}
+:root #main .museum-play .expo-play-lead{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,.36fr);gap:clamp(.88rem,3vw,1.5rem);
+  padding:var(--play-inset);margin-bottom:var(--play-break);
+}
+:root #main .museum-play .expo-play-lead h2{margin:.14rem 0 0;line-height:1.23;}
+:root #main .museum-play .expo-play-lead h2+p{max-width:27em;margin:.72rem 0 0;}
+:root #main .museum-play .expo-play-lead img{justify-self:end;max-width:100%;margin:0;}
+:root #main .museum-play .expo-play-lead::before{
+  inset-inline-start:64%;mask-image:linear-gradient(90deg,transparent,#000 46%);opacity:.45;
+}
+:root #main .museum-play .museum-play-heading{margin-bottom:.55rem;}
+:root #main .museum-play .ref-program-tabs{margin-bottom:.78rem;}
+@media(min-width:761px) and (max-width:980px){
+  :root #main .museum-play :is(.fun-loop-steps,.fun-shortcut-list){grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:760px){
+  :root #main :is(.museum-mast,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header)::before{
+    inset-inline-start:47%;opacity:.56;mask-image:linear-gradient(90deg,transparent,#000 58%);
+  }
+  :root #main .museum-play .expo-play-lead h2{font-size:clamp(1.45rem,6.2vw,2.15rem);}
+}
+@media(max-width:355px){
+  :root #main .museum-play .fun-shortcut{font-size:.79rem;gap:.36rem;}
+}
+
+/* Card pulling uses the same paper-and-wood palette as the exhibit cabinet. */
+:root #main .taste-page{
+  --pack-ink:#fff4e4;--pack-gold:#ecd2a1;--pack-dark:#3b281d;
+  --grade-b:#55473a;--grade-b-bg:#e8ded0;
+  --grade-a:#743f36;--grade-a-bg:#f1ddd6;
+  --grade-s:#694520;--grade-s-bg:#f4e3b9;
+}
+:root[data-theme=dark] #main .taste-page{
+  --grade-b:#ead8c4;--grade-b-bg:#44382e;
+  --grade-a:#ffc7b9;--grade-a-bg:#59382f;
+  --grade-s:#ffe3a9;--grade-s-bg:#554026;
+}
+:root #main .taste-page .taste-draw{
+  background:radial-gradient(ellipse at 80% 62%,var(--rooms-tint),transparent 64%),var(--rooms-paper);
+  color:var(--rooms-text);border:1px solid var(--rooms-line);border-radius:var(--rooms-rad);
+}
+:root #main .taste-draw .taste-draw-copy h2{
+  color:var(--rooms-text);font-family:var(--rooms-serif);font-weight:800;letter-spacing:.025em;
+  font-size:clamp(1.95rem,5.4vw,4.75rem);line-height:1.15;
+}
+:root #main .taste-draw-copy > p:first-of-type,
+:root #main .taste-draw .taste-draw-note{color:var(--rooms-muted);line-height:1.55;}
+:root #main .taste-draw .button:not(.primary){
+  border-color:var(--rooms-line);background:var(--rooms-card);color:var(--rooms-text);
+}
+:root #main .taste-draw .button.primary{
+  border-color:var(--rooms-wood);background:var(--rooms-wood);color:var(--rooms-on-wood);
+}
+:root #main .taste-pack-stage::before{
+  background:repeating-radial-gradient(circle,transparent 0 1.42rem,#99744532 1.45rem 1.49rem);
+}
+:root #main .taste-page .taste-pack{
+  border-color:#c49c63;color:var(--pack-gold);
+  background:linear-gradient(113deg,#6a4730 1%,#523529 38%,#63412c 43%,#38271e 80%,#5b3c2b);
+  box-shadow:inset 0 0 1.7rem #2b1b14a0, 1rem 1.7rem 2.55rem #34241c42;
+}
+:root #main .taste-page .taste-opening{
+  background:radial-gradient(ellipse at 50% 33%,#75543a,var(--pack-dark) 80%);
+  color:var(--pack-ink);
+}
+:root #main .taste-page .taste-opening .muted{color:#f1dcca;}
+
+/* Metallic foil is CSS-only: static on display, finite when a new pack opens. */
+:root #main .taste-page{
+  --grade-b:#154477;--grade-b-bg:#dcecff;
+  --grade-a:#5b2c80;--grade-a-bg:#eee0fa;
+  --grade-s:#654013;--grade-s-bg:#fff0bf;
+}
+:root[data-theme=dark] #main .taste-page{
+  --grade-b:#bcdfff;--grade-b-bg:#233a56;
+  --grade-a:#edc9ff;--grade-a-bg:#493359;
+  --grade-s:#ffe4a6;--grade-s-bg:#50391e;
+}
+:root #main .taste-odds .grade-b{--grade-text:var(--grade-b);--grade-surface:var(--grade-b-bg);}
+:root #main .taste-odds .grade-a{--grade-text:var(--grade-a);--grade-surface:var(--grade-a-bg);}
+:root #main .taste-odds .grade-s{--grade-text:var(--grade-s);--grade-surface:var(--grade-s-bg);}
+:root #main .taste-page .taste-pack{
+  border-color:#ac7737;color:#432708;
+  background:
+    linear-gradient(159deg,#fff2bda8,transparent 31% 64%,#9958245a),
+    linear-gradient(115deg,#a16626 2%,#d9aa50 17%,#fff0bb 27%,#e6be69 38%,#b77c32 47%,#e7ba68 59%,#ffedb2 71%,#bc8437 88%,#744419);
+  box-shadow:inset 0 0 0 1px #fff2c56e,inset 0 0 1.4rem #92501b6e,.65rem 1.1rem 2rem #4e301c45;
+  text-shadow:0 1px #fff2c68c;
+}
+:root #main .taste-page .taste-pack img{filter:brightness(0) saturate(100%) invert(15%) sepia(49%) saturate(1250%) hue-rotate(12deg) brightness(91%) contrast(97%);}
+:root #main .taste-page .taste-pack-rim{border-color:#693a1670;}
+:root #main .taste-page .taste-pack-orbit{border-color:#72451876;outline-color:#fff2bca2;}
+:root #main .taste-page .taste-pack-stage .taste-pack{animation:none;}
+:root #main .taste-page .taste-opening{isolation:isolate;position:relative;overflow:hidden;}
+:root #main .taste-page .taste-opening::before{
+  content:"";inset:0;position:absolute;pointer-events:none;z-index:-1;opacity:0;
+  background:radial-gradient(ellipse at 50% 39%,#fff1ba9e,#eeb65c26 45%,transparent 68%);
+}
+:root #main .taste-opening.is-tearing::before{animation:foil-pack-burst .4s ease-out both;}
+:root #main .taste-opening.is-tearing .taste-pack::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(115deg,transparent 25%,#fff5caca 46%,#fff8daef 50%,transparent 67%);
+  animation:foil-pack-luster .38s ease-out both;
+}
+@keyframes foil-pack-burst{0%{opacity:0;transform:scale(.76)}45%{opacity:.8}100%{opacity:0;transform:scale(1.18)}}
+@keyframes foil-pack-luster{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+/* Grade borders stay legible on the receipt, in history and with motion off. */
+:root #main .taste-foil-slot[data-foil-grade="B"]{--foil-edge:#3d8bd2;--foil-glow:#5fb6fa;--foil-soft:#b4deff;}
+:root #main .taste-foil-slot[data-foil-grade="A"]{--foil-edge:#9252bd;--foil-glow:#ad6ae3;--foil-soft:#e1bdfa;}
+:root #main .taste-foil-slot[data-foil-grade="S"]{--foil-edge:#b67b29;--foil-glow:#e6a843;--foil-soft:#ffe1a1;}
+:root #main .taste-reveal .taste-foil-slot{position:relative;min-width:0;animation:none;}
+:root #main .taste-foil-slot .taste-card{
+  border-color:var(--foil-edge,var(--rooms-line));
+  box-shadow:0 0 .68rem color-mix(in srgb,var(--foil-glow,transparent) 36%,transparent);
+}
+:root #main .taste-foil-slot .taste-card-grade{z-index:2;}
+:root #main .taste-foil-slot .taste-card-art::after{
+  content:"";position:absolute;inset:0;border:1px solid color-mix(in srgb,var(--foil-soft,transparent) 68%,transparent);
+  background:linear-gradient(136deg,var(--foil-soft,transparent) -20%,transparent 40% 68%,var(--foil-glow,transparent) 130%);
+  box-shadow:inset 0 0 .8rem color-mix(in srgb,var(--foil-glow,transparent) 35%,transparent);
+  pointer-events:none;
+}
+/* Only a newly confirmed pack gets the sweep. A history receipt stays still. */
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-background-motion="off"]) #main .taste-reveal.is-fresh .taste-foil-slot{
+    animation:taste-flip .42s cubic-bezier(.2,.76,.3,1) var(--reveal-delay,0ms) both;
+  }
+  :root:not([data-background-motion="off"]) #main .taste-reveal.is-fresh .taste-card-art::before{
+    content:"";position:absolute;inset:-4% -22%;z-index:1;pointer-events:none;opacity:0;mix-blend-mode:screen;
+    background:linear-gradient(112deg,transparent 20%,var(--foil-glow) 37%,var(--foil-soft) 47%,#fffbe9 50%,var(--foil-glow) 59%,transparent 77%);
+    animation:foil-card-beam 1.24s ease-in-out var(--reveal-delay,0ms) both;
+  }
+  :root:not([data-background-motion="off"]) #main .taste-reveal.is-fresh [data-foil-grade="S"] .taste-card-art::before{
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23fffbe7' d='M40 15l1.4 6.6L47 23l-5.6 1.4L40 31l-1.4-6.6L33 23l5.6-1.4zM60 36l1 4.8 4.5 1.2-4.5 1.2-1 4.8-1-4.8-4.5-1.2 4.5-1.2zM45 65l1.7 6.3L53 73l-6.3 1.7L45 81l-1.7-6.3L37 73l6.3-1.7z'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
+      linear-gradient(112deg,transparent 16%,#ce822d 32%,#ffe299 45%,#fffbea 50%,#ffbc53 62%,transparent 81%);
+  }
+  :root:not([data-background-motion="off"]) #main .taste-reveal.is-fresh .taste-card-art::after{
+    animation:foil-card-halo 1.24s ease-out var(--reveal-delay,0ms) both;
+  }
+}
+@keyframes foil-card-beam{
+  0%{opacity:0;transform:translateX(-72%);}
+  32%,66%{opacity:.93;}
+  100%{opacity:0;transform:translateX(73%);}
+}
+@keyframes foil-card-halo{
+  0%,100%{opacity:.6;}
+  35%,58%{opacity:1;box-shadow:inset 0 0 1.7rem .16rem var(--foil-glow);}
+}
+@media(prefers-reduced-motion:reduce){
+  :root #main .taste-opening.is-tearing::before,
+  :root #main .taste-opening.is-tearing .taste-pack::before{animation:none;}
+}
+:root[data-background-motion="off"] #main .taste-opening.is-tearing::before,
+:root[data-background-motion="off"] #main .taste-opening.is-tearing .taste-pack::before{animation:none;}

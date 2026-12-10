@@ -19,6 +19,13 @@ function groupPlaces(dishes) {
 
 export function mountMap(root, dishes, showCard, openingId) {
   const deferLoad = !openingId && "IntersectionObserver" in window;
+  const compact = matchMedia("(max-width: 820px)");
+  const modeButtons = [...root.querySelectorAll("[data-map-mode]")];
+  const setMode = mode => {
+    root.dataset.mode = mode;
+    for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset.mapMode === mode));
+  };
+  setMode("canvas");
   let selected, entry, map, timer;
   let visible = [];
   let alive = true;
@@ -30,6 +37,17 @@ export function mountMap(root, dishes, showCard, openingId) {
   const result = root.querySelector("#map-count");
   const places = root.querySelector("#map-places");
   const selectedView = root.querySelector("#map-selected");
+  const sheet = root.querySelector(".expo-map-sheet");
+  const selectedDock = selectedView.parentElement;
+  function dockDetails() {
+    if (compact.matches) {
+      sheet.append(selectedView);
+      if (!selectedView.hidden && !sheet.open) sheet.showModal();
+    } else {
+      if (sheet.open) sheet.close();
+      selectedDock.prepend(selectedView);
+    }
+  }
   const mapRegion = root.querySelector("#live-map");
   const canvas = root.querySelector("#map-canvas");
   const status = root.querySelector("#map-status");
@@ -63,11 +81,12 @@ export function mountMap(root, dishes, showCard, openingId) {
     shownEntry = place ? entry : undefined;
     selectedView.hidden = !place;
     if (!place) {
+      if (sheet.open) sheet.close();
       selectedView.replaceChildren();
       return false;
     }
     selectedView.innerHTML = `<div class="place-head">
-      <div><h2>${esc(place.name)}</h2><p class="muted small">${esc(place.province)} · ${place.dishes.length} 项饮食非遗</p></div>
+      <div><h2 tabindex="-1">${esc(place.name)}</h2><p class="muted small">${esc(place.province)} · ${place.dishes.length} 项饮食非遗</p></div>
       <button class="icon-button" type="button" data-close aria-label="关闭地点详情">${icon("close", { size: 17 })}</button>
     </div>
     ${place.dishes.length > 1 ? `<div class="place-dish-list" aria-label="此地项目">${place.dishes.map(dish =>
@@ -75,6 +94,7 @@ export function mountMap(root, dishes, showCard, openingId) {
         <strong>${esc(dish.name)}</strong><span>${esc(dish.level ?? "国家级")}</span>
       </button>`).join("")}</div>` : ""}
     <div class="place-description">${showCard(entry)}</div>`;
+    dockDetails();
     animateFeedback(selectedView.querySelector(".place-description"), { duration: 195 });
     return true;
   }
@@ -84,9 +104,8 @@ export function mountMap(root, dishes, showCard, openingId) {
     entry = place.dishes.find(dish => dish.id === entry?.id) ?? place.dishes[0];
     paintSelections();
     showDetails(place);
-    if (fromMap && matchMedia("(max-width: 820px)").matches) {
-      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
-      selectedView.scrollIntoView({ block: "start", behavior });
+    if (fromMap && compact.matches) {
+      selectedView.querySelector("h2")?.focus({preventScroll:true});
     }
   }
 
@@ -138,7 +157,7 @@ export function mountMap(root, dishes, showCard, openingId) {
   }
 
   async function loadMap(retrying = false) {
-    if (!alive || loading || map) return;
+    if (!alive || loading || map || (compact.matches && root.dataset.mode === "index")) return;
     loadObserver?.disconnect();
     loading = true;
     message.textContent = "正在加载阿里云行政区地图…";
@@ -175,6 +194,8 @@ export function mountMap(root, dishes, showCard, openingId) {
   }
 
   function click(event) {
+    const mode = event.target.closest("[data-map-mode]")?.dataset.mapMode;
+    if (mode) { setMode(mode); if (mode === "canvas") loadMap(); return; }
     const placeButton = event.target.closest("[data-place]");
     const option = event.target.closest("[data-entry]");
     const zoomButton = event.target.closest("[data-zoom]");
@@ -196,7 +217,8 @@ export function mountMap(root, dishes, showCard, openingId) {
       selected = entry = undefined;
       paintSelections();
       showDetails(null);
-      (previous ?? search).focus({ preventScroll: true });
+      const fallback = compact.matches && root.dataset.mode === "canvas" && !canvas.hidden ? canvas : (previous ?? search);
+      fallback.focus({ preventScroll: true });
     }
   }
 
@@ -209,19 +231,33 @@ export function mountMap(root, dishes, showCard, openingId) {
     const action = { "+": "in", "=": "in", "-": "out", Home: "reset" }[event.key];
     if (action) { event.preventDefault(); zoomAction(action); }
   });
+  sheet.addEventListener("cancel", event => {
+    event.preventDefault();
+    selectedView.querySelector("[data-close]")?.click();
+  });
+  sheet.addEventListener("click", event => {
+    if (event.target !== sheet) return;
+    const rect = sheet.getBoundingClientRect();
+    if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right)
+      selectedView.querySelector("[data-close]")?.click();
+  });
+  const viewport = () => { dockDetails(); if (!compact.matches || root.dataset.mode === "canvas") loadMap(); };
+  compact.addEventListener("change",viewport);
   updateZoomControls();
   filter();
   if (deferLoad) {
     loadObserver = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) loadMap();
     }, { rootMargin: "240px 0px" });
-    loadObserver.observe(root);
+    loadObserver.observe(mapRegion);
   } else loadMap();
   return {
     destroy() {
       alive = false;
       clearTimeout(timer);
+      compact.removeEventListener("change",viewport);
       loadObserver?.disconnect();
+      if (sheet.open) sheet.close();
       map?.destroy();
       root.removeEventListener("click", click);
     },

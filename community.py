@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS users (
     salt BLOB NOT NULL, password_hash BLOB NOT NULL,
     role TEXT NOT NULL CHECK(role IN ('user','admin')),
     active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL,
-    nickname TEXT NOT NULL DEFAULT ''
+    nickname TEXT NOT NULL DEFAULT '',
+    avatar_id TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS sessions (
     token BLOB PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -75,8 +76,29 @@ def now_text():
 
 
 def migrate_accounts(db):
-    if "nickname" not in {row["name"] for row in db.execute("PRAGMA table_info(users)")}:
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
+    if "nickname" not in columns:
         db.execute("ALTER TABLE users ADD COLUMN nickname TEXT NOT NULL DEFAULT ''")
+    if "avatar_id" not in columns:
+        db.execute("ALTER TABLE users ADD COLUMN avatar_id TEXT NOT NULL DEFAULT ''")
+
+
+AVATAR_IDS = frozenset({
+    "", "dragon-girl", "cloud-fairy", "tea-maker", "hearth-cook", "lucky-cat",
+    "red-crane", "porcelain", "noodle-bowl", "mooncake",
+})
+
+
+def validate_avatar(value):
+    if not isinstance(value, str) or value not in AVATAR_IDS:
+        raise RequestError(400, "请选择站内提供的头像")
+    return value
+
+
+def change_avatar(db, user, value):
+    value = validate_avatar(value)
+    db.execute("UPDATE users SET avatar_id=? WHERE id=?", (value, user["id"]))
+    return profile(db, {**dict(user), "avatar_id": value})
 
 
 def change_nickname(db, user, value):
@@ -119,14 +141,14 @@ def password_hash(password, salt):
         PASSWORD_SLOTS.release()
 
 
-def add_user(db, username, salt, digest, role="user"):
+def add_user(db, username, salt, digest, role="user", *, avatar_id=""):
     row = db.execute(
-        "INSERT INTO users(username, salt, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?) "
-        "ON CONFLICT(username) DO NOTHING", (username, salt, digest, role, now_text()),
+        "INSERT INTO users(username, salt, password_hash, role, created_at, avatar_id) VALUES (?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(username) DO NOTHING", (username, salt, digest, role, now_text(), validate_avatar(avatar_id)),
     )
     if not row.rowcount:
         raise RequestError(409, "用户名已被使用")
-    return db.execute("SELECT id, username, role, nickname FROM users WHERE id=?", (row.lastrowid,)).fetchone()
+    return db.execute("SELECT id, username, role, nickname, avatar_id FROM users WHERE id=?", (row.lastrowid,)).fetchone()
 
 
 def replace_password(db, user, salt, digest):
@@ -153,7 +175,7 @@ def throttle(db, buckets):
 def find_user(db, token):
     if token:
         return db.execute(
-            """SELECT users.id, username, role, nickname FROM sessions JOIN users ON user_id=users.id
+            """SELECT users.id, username, role, nickname, avatar_id FROM sessions JOIN users ON user_id=users.id
                WHERE token=? AND expires>? AND active=1""", (token, int(time.time())),
         ).fetchone()
     return None
@@ -180,7 +202,10 @@ def favorites(db, user_id):
 
 
 def profile(db, user):
-    return {"user": dict(user) if user else None, "favorites": favorites(db, user["id"]) if user else []}
+    public_user = dict(user) if user else None
+    if public_user is not None:
+        public_user["avatarId"] = public_user.pop("avatar_id", "")
+    return {"user": public_user, "favorites": favorites(db, user["id"]) if user else []}
 
 
 def import_progress(db, user_id, player, dishes):
@@ -469,6 +494,29 @@ def _change_card_points(db, user_id, delta):
     )
     if not updated.rowcount:
         raise RequestError(409, "寻味积分不足")
+
+
+DAILY_FORTUNES = (("中凶", 2), ("小凶", 3), ("平", 4), ("小吉", 6), ("大吉", 8))
+
+
+def daily_fortune(db, user_id, writing=False):
+    """POST caller must hold BEGIN IMMEDIATE across ledger insertion and wallet credit."""
+    day = _card_day()
+    row = db.execute(
+        "SELECT granted FROM card_rewards WHERE user_id=? AND kind='fortune' AND source=?",
+        (user_id, day),
+    ).fetchone()
+    if row is None and writing:
+        index = secrets.randbelow(len(DAILY_FORTUNES))
+        grade, points = DAILY_FORTUNES[index]
+        db.execute("INSERT INTO card_rewards VALUES (?, 'fortune', ?, ?, ?)", (user_id, day, day, points))
+        _change_card_points(db, user_id, points)
+        return {"day": day, "fortune": {"grade": grade, "points": points, "index": index}}
+    if row is not None:
+        for index, (grade, points) in enumerate(DAILY_FORTUNES):
+            if points == row["granted"]:
+                return {"day": day, "fortune": {"grade": grade, "points": points, "index": index}}
+    return {"day": day, "fortune": None}
 
 
 def claim_card_daily(db, user_id):
@@ -1877,13 +1925,13 @@ _GUIDE_WEB_MARKER = re.compile(r"〔\s*网\s*[0-9０-９]+\s*〕")
 
 _GUIDE_SHOP_LINE = re.compile(r"^\s*(?:[-*•]\s*)?\*{0,2}【店铺】\s*\*{0,2}\s*(.*)$")
 _GUIDE_SHOP_REF = re.compile(r"〔\s*网\s*([0-9]{1,2})\s*〕")
-_GUIDE_SHOP_INSTRUCTIONS = """本次是寻味路线。按每天的地点搜一至三家当地有代表性的具名店铺，
+_GUIDE_SHOP_INSTRUCTIONS = """本次是寻味路线。按每天的地点搜一至三家当地有代表性的具名店铺或品牌，
 优先文旅部门、城市媒体报道、场馆或店铺自己的公开页面，不能只凭一个名字判断为官方传承店。
 来源标题或摘要必须同时能核对这家店的完整店名和城市；不要把其他城市同名门店混进来。
 路线正文仍用本站档案；不要在正文写具体店名。另逐行输出店铺，严格格式：
 【店铺】1 | 店铺完整名称 | 适合尝的菜或简短理由
 1 是行程中的天数（不用补写“第”和“天”）。请把工具网页引用直接标在对应店铺这一行；不要手写网页编号。
-不要写地址、营业时间、价格或排名，不推荐未找到来源的店。无可核对店铺时省略该行。"""
+不要写未经核实的分店、具体地址、营业时间、价格或排名，不推荐未找到来源的店铺或品牌。无可核对店铺时省略该行。"""
 
 
 def _guide_shop_parts(answer, meta, web, evidence):
@@ -2097,6 +2145,57 @@ def _guide_should_search(question, route, archive_found):
     return bool(route or ((archive_found or topic) and (explicit or current)))
 
 
+# Public, independently sourced fallback for routes matching these exact archives.
+_ROUTE_LANDMARKS = {
+    "luosifen": ("广西 · 柳州市", "正宗老牌聚宝螺蛳粉", "堂食线索。人民网螺蛳粉地图收录了城中区龙城路红星街店；出发前请核实营业。", "人民网 · 柳州螺蛳粉手绘图", "https://gx.people.com.cn/GB/369217/406530/index.html"),
+    "gx-450200-1": ("广西 · 柳州市", "锦桂楼饼家", "柳州礼饼品牌；可先确认当天礼饼款式、库存及适合的分店。", "鱼峰区总工会 · 锦桂楼与礼饼制作技艺", "https://www.lzzgh.org/ghyw/yfqzgh/202512/t20251210_3700366.shtml"),
+    "guilin": ("广西 · 桂林市", "明桂米粉", "桂林本地米粉品牌，适合体验桂林米粉与卤水风味；请核对门店。", "明桂米粉官网 · 品牌简介", "https://www.mingguimifen.cn/about/"),
+    "gx-450304-1": ("广西 · 桂林市", "秝园桂花糕", "桂林日报曾探访象山区苗圃路作坊，参观和零售须另行确认。", "桂林日报 · 桂花糕制作技艺", "https://epaper.guilinlife.com/glrbh5/glrb/20241031/Articel08001NR.htm"),
+}
+
+
+def _guide_route_shops(result, meta, matches, question):
+    days = meta.get("days") or []
+    if not days:
+        return result
+    landmarks = []
+    shops = list(result.get("shops") or [])
+    totals = defaultdict(int)
+    norm = lambda name: re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", name).casefold())
+    for row in shops:
+        totals[row["day"]] += 1
+    if not _GUIDE_DIET.search(question):
+        for stop in days:
+            day, area = stop["day"], stop["area"]
+            for ref in stop["refs"] + stop.get("options", []):
+                if not 1 <= ref <= len(matches):
+                    continue
+                spot = _ROUTE_LANDMARKS.get(matches[ref - 1]["id"])
+                if not spot or spot[0] != area or totals[day] >= 3 or len(shops) >= 8:
+                    continue
+                _, name, note, title, url = spot
+                identity = norm(name)
+                if any(row["day"] == day and (identity in norm(row["name"]) or norm(row["name"]) in identity)
+                       for row in shops):
+                    continue
+                slot = next((i for i, item in enumerate(landmarks, 1) if item["url"] == url), None)
+                if slot is None:
+                    landmarks.append({"title": title, "url": url})
+                    slot = len(landmarks)
+                shops.append({"day": day, "area": area, "name": name, "note": note, "sourceIndex": slot, "sourceKind": "landmark"})
+                totals[day] += 1
+    missing = [stop["day"] for stop in days if not totals[stop["day"]]]
+    if shops:
+        result["shops"] = sorted(shops, key=lambda row: row["day"])
+    if landmarks:
+        result["landmarkSources"] = landmarks
+    if missing:
+        result["shopsMissingDays"] = missing
+    if not shops:
+        result["shopsStatus"] = "unverified"
+    return result
+
+
 def heritage_answer(question, history, dishes, settings, database):
     # Archives describe traditions, not all ingredients or cross-contact in a
     # particular serving. For allergy questions don't rank dishes as safe or
@@ -2121,9 +2220,7 @@ def heritage_answer(question, history, dishes, settings, database):
 
     def local(reason):
         result = {"mode": "archive", "sources": sources, "answer": _guide_local(question, excerpts, route, reason, meta=meta)}
-        if route and meta.get("days"):
-            result["shopsStatus"] = "unverified"
-        return result
+        return _guide_route_shops(result, meta, matches, context) if route else result
 
     try_web = (_guide_should_search(question, route, bool(excerpts)) and
                settings.get("webEnabled") is True and _guide_native_web_supported(settings))
@@ -2154,9 +2251,7 @@ def heritage_answer(question, history, dishes, settings, database):
                 response["webSources"] = web
                 if route and isinstance(result, dict) and result.get("shops"):
                     response["shops"] = result["shops"]
-            if route and meta.get("days") and not response.get("shops"):
-                response["shopsStatus"] = "unverified"
-            return response
+            return _guide_route_shops(response, meta, matches, context) if route else response
         return local("本次未取得可核对的联网回答，先看看站内档案。\n" if try_web
                      else "智能讲解暂时没有可核对的回答，先看看站内档案。\n")
     finally:

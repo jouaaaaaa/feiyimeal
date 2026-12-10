@@ -1,3 +1,4 @@
+import { dragonReaction } from "./dragon-guide.js";
 import { analytics } from "./analytics.js";
 import { announceCardActivity, api, esc, store, stored } from "./common.js";
 import { dishIllustration } from "./dish-images.js";
@@ -6,10 +7,10 @@ import { makePractice } from "./guess-practice.js";
 
 const archive = id => `#dish/${encodeURIComponent(id)}`;
 const locationOf = item => [...new Set([item?.province, item?.city].filter(Boolean))].join(" · ");
-const signIn = '<a class="text-link" href="#login?return=%23guess">登录参加积分挑战</a>';
 const score = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
 
-export function mountGuess(panel, user, dishes) {
+export function mountGuess(panel, user, dishes, { compact = false } = {}) {
+  const signIn = `<a class="text-link" href="#login?return=${compact ? "%23home" : "%23guess"}">登录参加积分挑战</a>`;
   const events = new AbortController(), {signal} = events;
   const localKey = "xunwei-guess-practice-v1:" + (user?.id || "guest");
   const revealKey = "xunwei-guess-reveal-v1:" + (user?.id || "guest");
@@ -75,17 +76,22 @@ export function mountGuess(panel, user, dishes) {
       </div>`;
   }
 
+  const cheered = new Set();
   function result(r) {
     const dish = dishes.get(r.answer), pick = dishes.get(r.choice);
     const desc = dish?.archive?.craft || dish?.summary || "";
     const title = r.correct ? "答对了！" : "差一点！";
+    const cheer = dragonReaction(r.correct ? "hop" : "guess",
+      r.correct ? "小龙女：这道风味，被你认出来啦！" : "小龙女：只差一点。看看档案，下次更好认。", !cheered.has(r.id));
+    cheered.add(r.id);
+    if (cheered.size > 12) cheered.delete(cheered.values().next().value);
     return `<div class="guess-result"><p class="guess-eyebrow">第 ${score(r.index)+1} 题 · 揭晓</p>
       <h2 tabindex="-1" data-guess-result>${title}${practice ? "" : r.correct ? `已得 ${score(r.points)} 寻味积分` : "本题不扣积分"}</h2>
       <div class="guess-reveal">${dish ? `<div class="guess-art">${dishIllustration(dish)}</div>` : ""}
         <div><p class="guess-eyebrow">${dish ? esc(locationOf(dish)) : "正确答案"}</p><h3>${esc(r.name)}</h3>
         ${!r.correct && pick ? `<p class="small muted">你选了「${esc(pick.name)}」。</p>` : ""}
         ${desc ? `<p>${esc(desc)}</p>` : ""}${dish ? `<a class="text-link" href="${archive(r.answer)}">阅读这份档案 →</a>` : ""}</div></div>
-      <button type="button" class="button primary" data-guess-next>${view.current ? "下一题" : "查看本轮成绩"}</button></div>`;
+      ${cheer}<button type="button" class="button primary" data-guess-next>${view.current ? "下一题" : "查看本轮成绩"}</button></div>`;
   }
 
   function summary() {
@@ -108,6 +114,18 @@ export function mountGuess(panel, user, dishes) {
     const err = error ? `<div class="guess-error" role="alert">${esc(error)}
       <button type="button" class="text-link" data-guess-sync ${busy ? "disabled" : ""}>重新同步</button>
       ${!view ? `<button type="button" class="text-link" data-guess-practice>先去练习</button> ${loginNeeded ? signIn : ""}` : ""}</div>` : "";
+    if (compact) {
+      panel.innerHTML = `<div class="guess-compact">
+        <header class="guess-header"><div><h2>猜菜品</h2>
+        ${!user ? `<div class="guess-login">${signIn}</div>` : ""}</div>
+        <div class="guess-badge">${practice ? (user ? "自由练习" : "游客练习") : "每日积分挑战"}
+        ${!practice && view ? `<strong>今日 +${score(view.earned)} 分</strong>` : ""}</div></header>
+        <div class="guess-sheet" aria-label="猜菜品挑战" aria-busy="${busy}">${body}${err}</div>
+        <p class="guess-rules">${rules()}${user && practice && (view?.current || !view?.total) ?
+          ' <button type="button" class="text-link" data-guess-daily>返回积分挑战</button>' : ""}</p></div>`;
+      focused(focus);
+      return;
+    }
     panel.innerHTML = `<div class="wrap page guess-page"><header class="guess-header"><div>
        <p class="guess-eyebrow">风味巡游 · 趣味非遗</p><h1>猜菜品</h1>
        <p class="muted">循着地名、食材和技法，猜出这份非遗美食档案。</p>

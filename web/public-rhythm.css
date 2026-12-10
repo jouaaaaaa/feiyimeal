@@ -1,0 +1,195 @@
+/* Content spacing: preserve the narrow outer gutters and the existing control layouts. */
+:root{
+  --rr-tight:.4rem;
+  --rr-control:.65rem;
+  --rr-copy:.8rem;
+  --rr-grid:clamp(.75rem,1.7vw,1.1rem);
+  --rr-panel:clamp(1rem,2.6vw,1.65rem);
+  --rr-section:clamp(1.15rem,3.4vw,2rem);
+  --rr-line:1.6;
+}
+/* Headings, intros and independent regions */
+:root body[data-museum-view]:not([data-museum-view=admin]) #main
+  :is(.museum-mast,.museum-kitchen .page-head,.guess-page .guess-header,.taste-heading,.cook-overview,.museum-dish-header,.submission-page>.page-head) {
+  padding:var(--rr-panel);
+}
+:root body[data-museum-view]:not([data-museum-view=admin]) #main
+  :is(.museum-mast,.museum-kitchen .page-head,.guess-page .guess-header,.taste-heading,.cook-overview,.submission-page>.page-head) {
+  margin-block-end:var(--rr-section);
+}
+:root #main :is(.museum-mast,.page-head,.guess-header,.taste-heading,.cook-overview,.expo-play-lead,.cab-intro-copy)
+  :is(h1,h2) + :is(p,.subtitle) {margin-block-start:var(--rr-copy);line-height:var(--rr-line);}
+:root #main :is(.museum-mast,.museum-dish-meta,.expo-play-lead) :is(.museum-brow,.expo-eyebrow){margin-block-end:var(--rr-tight);}
+:root #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.ref-journal,.submission-page,.game .cook-overview)
+  .actions {gap:var(--rr-control);row-gap:var(--rr-control);}
+:root #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.ref-journal,.submission-page)
+  :is(.card-content,.taste-card-content,.archive-text) p {line-height:var(--rr-line);}
+:root body[data-museum-view]:not([data-museum-view=admin]) .footer .footer-row {gap:var(--rr-control) var(--rr-grid);}
+
+/* Home: no new blocks or reordering. */
+:root #main .cab-home .cab-intro{padding:var(--rr-panel);gap:var(--rr-control);}
+:root #main .cab-home .cab-stage-head{padding:var(--rr-copy) var(--rr-panel) var(--rr-tight);}
+:root #main .cab-home .cab-stage-track{margin-block:var(--rr-tight);}
+:root #main .cab-home .cab-stage-caption{padding:var(--rr-tight) var(--rr-panel) var(--rr-control);}
+:root #main .cab-home .cab-stage-caption p{margin-block:var(--rr-tight) var(--rr-control);}
+:root #main .cab-home .cab-actions{gap:var(--rr-control);}
+:root #main .cab-home :is(.cab-quick-rail,.cab-stage){margin-block-start:var(--rr-control);}
+:root #main .cab-home .cab-guess{margin-block-start:var(--rr-section);padding:var(--rr-panel);}
+
+/* Discovery views: let filter groups and cards breathe, not the margins. */
+:root #main .map-page .map-toolbar,
+:root #main .museum-atlas .museum-atlas-filters,
+:root #main .museum-kitchen .kitchen-discovery{padding:var(--rr-panel);gap:var(--rr-control);}
+:root #main .map-page :is(.map-navigation,.map-bottom,.place-index-head,.place-head){padding:var(--rr-copy) var(--rr-panel);gap:var(--rr-control);}
+:root #main .map-page .place-index-head p{margin-block-start:var(--rr-tight);}
+:root #main .map-page .place-description{padding:var(--rr-copy);}
+:root #main .map-page .place-dish-list{gap:var(--rr-tight);padding-inline:var(--rr-control);}
+:root #main .map-page .museum-map-switch{margin-block:var(--rr-control) var(--rr-grid);}
+:root #main :is(.atlas-layout,.museum-atlas-body){gap:var(--rr-grid);}
+:root #main .museum-atlas .museum-atlas-results .atlas-quick-chips,
+:root #main .museum-atlas .museum-filter-fields{gap:var(--rr-control);}
+:root #main .museum-atlas .museum-result-bar{
+  margin-block:var(--rr-control) var(--rr-grid);gap:var(--rr-control);padding-block:var(--rr-tight) var(--rr-control);
+}
+:root #main .museum-atlas .museum-atlas-results #atlas-list:not(.is-list-view),
+:root #main .museum-kitchen [data-recipe-grid],
+:root #main .ref-journal .ref-record-grid {gap:var(--rr-grid);}
+:root #main :is(.museum-atlas,.museum-kitchen,.ref-journal) :is(.card-content,.ref-record-copy){
+  padding:var(--rr-copy);
+}
+:root #main :is(.museum-atlas,.museum-kitchen,.ref-journal) .card-content :is(.card-description,.featured-card-links){
+  margin-block-start:var(--rr-tight);
+}
+
+/* Reading room and cooking reference, never the landscape playfield. */
+:root #main .dish-detail-page > :is(.museum-dish-header,.panel,.archive-sections),
+:root #main .game > :is(.kitchen-modes,.recipe-reference,.review-panel){
+  margin-block-end:var(--rr-section);
+}
+:root #main .dish-detail-page .museum-dish-header{gap:var(--rr-grid);}
+:root #main .dish-detail-page :is(.archive-section,.detail-note,.review-panel),
+:root #main .game > .review-panel{padding:var(--rr-panel);}
+:root #main .dish-detail-page :is(.archive-text,.archive-facts,.dish-related){gap:var(--rr-grid);}
+:root #main .dish-detail-page .archive-text h3{margin-block-end:var(--rr-tight);}
+:root #main .dish-detail-page :is(.dish-lead,.archive-text p){line-height:var(--rr-line);}
+:root #main .dish-detail-page .museum-dish-note .actions{margin-block-start:var(--rr-copy);}
+:root #main .game > .kitchen-modes{gap:var(--rr-grid);}
+:root #main .game > .kitchen-modes .kitchen-mode{padding:var(--rr-copy);}
+:root #main .game > .recipe-reference .recipe-reference-body{padding:var(--rr-panel);}
+
+/* Play: allow the unchanged filters, question controls and card actions to wrap. */
+:root #main .museum-play .museum-play-heading{gap:var(--rr-control);margin-block-end:var(--rr-copy);}
+:root #main .museum-play :is(.hall-program-board .fun-games,.ref-program-tabs,.hall-program-actions){gap:var(--rr-control);}
+:root #main .museum-play .hall-program .fun-game-copy{padding:var(--rr-copy);}
+:root #main .museum-play .hall-program .fun-game-copy h3 + p{margin-block-start:var(--rr-tight);line-height:var(--rr-line);}
+:root #main .museum-play .hall-program-actions{margin-block-start:var(--rr-control);}
+:root #main .fun-page .fun-tabs{gap:var(--rr-control);margin-block-end:var(--rr-grid);}
+:root #main :is(.guess-page,.cab-home) .guess-sheet h2{margin-block:.3rem var(--rr-copy);line-height:1.42;}
+:root #main :is(.guess-page,.cab-home) :is(.guess-clues,.guess-choices){gap:var(--rr-control);}
+:root #main :is(.guess-page,.cab-home) .guess-clues{margin-block:var(--rr-copy);}
+:root #main :is(.guess-page,.cab-home) .guess-clues > div{padding:var(--rr-tight) var(--rr-control);}
+:root #main :is(.guess-page,.cab-home) .guess-rules{margin-block-start:var(--rr-copy);}
+:root #main .guess-page .guess-sheet{padding:var(--rr-panel);}
+:root #main .taste-page :is([data-taste-panel],.taste-heading,.taste-wallet,.taste-arena,.taste-deck){gap:var(--rr-grid);}
+:root #main .taste-page .taste-tabs{gap:var(--rr-tight);margin-block-end:var(--rr-section);}
+:root #main .taste-page .taste-card-copy{gap:var(--rr-tight);padding:var(--rr-control);}
+:root #main .taste-page .taste-heading-actions{margin-block-start:var(--rr-copy);}
+
+/* The journal stays structurally the same; change its interior spacing only. */
+:root #main .ref-journal .expo-profile-strip{gap:var(--rr-control);margin-block:var(--rr-grid) var(--rr-section);}
+:root #main .ref-journal .expo-profile-strip>*{gap:var(--rr-tight);padding:var(--rr-control) .25rem;}
+:root #main .ref-journal .museum-profile-menu{margin-block-end:var(--rr-grid);}
+:root #main .ref-journal .museum-profile-content .account-section:not([hidden]){
+  margin-block-end:var(--rr-grid);padding:var(--rr-panel);
+}
+:root #main .ref-journal .ref-record-head,
+:root #main .ref-journal .account-section-head{gap:var(--rr-control);margin-block-end:var(--rr-grid);}
+:root #main .folio-auth .folio-sheet{padding:var(--rr-panel);}
+:root #main .folio-auth .folio-auth-head{padding-block:var(--rr-panel);}
+:root #main .folio-auth .folio-credentials{gap:var(--rr-grid);}
+:root #main .folio-auth .folio-credentials label{gap:var(--rr-tight);}
+:root #main .submission-page :is(.submission-section,.submission-review,.site-form){row-gap:var(--rr-grid);}
+:root #main .submission-page .submission-section,
+:root body[data-museum-view=coverage] #main .page>.panel {padding:var(--rr-panel);}
+:root #xw-assistant :is(.xw-chat-head,.xw-chat-compose,.xw-chat-scroll) {padding:var(--rr-copy);}
+:root #xw-assistant :is(.xw-chat-log,.xw-chat-prompts,.xw-chat-row){gap:var(--rr-control);}
+:root #xw-assistant .xw-chat-intro p{line-height:var(--rr-line);}
+
+@media(max-width:760px){
+  :root #main .cab-home .cab-intro-copy p:not(.cab-kicker){max-width:14em;}
+  :root #main .map-page .map-navigation{flex-wrap:wrap;}
+  :root #main :is(.guess-page,.taste-page) :is(.guess-header,.taste-heading){flex-wrap:wrap;}
+  :root #main .ref-journal .ref-record-head{flex-wrap:wrap;}
+}
+
+/* The shortcut panel leads into the program list with the same section gap. */
+:root #main .museum-play .fun-shortcuts + .hall-program-board{margin-block-start:var(--rr-section);}
+
+/* Quick links are a compact toolbar; the game list remains the main content. */
+:root #main .museum-play .fun-shortcuts {
+  margin-block-start:var(--rr-grid);
+  padding:clamp(.75rem,2.4vw,1.05rem);
+}
+:root #main .museum-play .fun-shortcuts > h2 {
+  font-size:clamp(1.12rem,2.2vw,1.35rem);
+  line-height:1.25;
+}
+:root #main .museum-play .fun-shortcut-list {
+  margin-block-start:.55rem;
+  gap:.5rem;
+}
+:root #main .museum-play .fun-shortcuts .fun-shortcut {
+  min-height:44px;
+  padding:.38rem .6rem;
+  gap:.38rem;
+  font-size:.83rem;
+}
+:root #main .museum-play .fun-shortcuts .fun-shortcut .hig-icon {
+  width:1rem;height:1rem;
+}
+
+/* Profile stats and visitor sign-in have different sizes and placement. */
+:root #main .taste-page > .taste-heading{margin-block-end:0;}
+:root #main .taste-page .taste-wallet[hidden],
+:root #main .taste-page [data-card-sign-in][hidden]{display:none;}
+:root #main .taste-page .taste-heading-actions{gap:.5rem;}
+:root #main .taste-page .taste-heading-actions > :is([data-card-sign-in],[data-share-cards]){
+  min-height:44px;padding-inline:.78rem;
+}
+:root #main .taste-page > .taste-tabs{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;
+  margin:0;padding:.27rem;border:1px solid var(--rooms-line);border-radius:var(--rooms-rad);
+  background:var(--rooms-paper);min-width:0;
+}
+:root #main .taste-page > .taste-tabs a{
+  text-align:center;min-width:0;min-height:44px;padding:.25rem .16rem;color:var(--rooms-muted);
+  font-size:clamp(.75rem,2.9vw,.92rem);line-height:1.24;border:1px solid transparent;border-radius:var(--rooms-button);
+  overflow-wrap:anywhere;transition:background-color .15s ease,color .15s ease;
+}
+:root #main .taste-page > .taste-tabs a:hover{
+  color:var(--rooms-text);background:var(--rooms-tint);
+}
+:root #main .taste-page > .taste-tabs a[aria-current="page"]{
+  background:var(--rooms-wood);border-color:var(--rooms-wood);color:var(--rooms-on-wood);font-weight:750;
+}
+@media(prefers-reduced-motion:reduce){:root #main .taste-page > .taste-tabs a{transition:none;}}
+
+/* A compact secondary batch control, separate from the current archive CTA. */
+:root #main .cab-home .cab-stage-head:has(.cab-batch-button){
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:.42rem;
+}
+:root #main .cab-home .cab-stage-head:has(.cab-batch-button)>div{grid-column:2;}
+:root #main .cab-home .cab-batch-button{
+  grid-column:3;justify-self:end;display:inline-flex;align-items:center;gap:.24rem;
+  min-height:44px;border:0;border-radius:var(--cab-control-radius);
+  background:transparent;color:var(--cab-muted);padding:.25rem .36rem;font:700 .82rem var(--sans);
+  cursor:pointer;white-space:nowrap;
+}
+:root #main .cab-home .cab-batch-button:hover{background:var(--cab-soft);color:var(--cab-ink);}
+:root #main .cab-home .cab-batch-button svg{width:.9rem;height:.9rem;}
+@media(max-width:340px){
+  :root #main .cab-home .cab-stage-head:has(.cab-batch-button){grid-template-columns:1fr auto;text-align:start;}
+  :root #main .cab-home .cab-stage-head:has(.cab-batch-button)>div{grid-column:1;}
+  :root #main .cab-home .cab-batch-button{grid-column:2;}
+}

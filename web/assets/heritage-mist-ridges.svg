@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 520" preserveAspectRatio="xMidYMax slice">
+<defs>
+<linearGradient id="a" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#938d77" stop-opacity=".33"/><stop offset="1" stop-color="#d7cdb8" stop-opacity="0"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#7c786f" stop-opacity=".3"/><stop offset="1" stop-color="#eee8da" stop-opacity="0"/></linearGradient>
+</defs>
+<path fill="url(#a)" d="M0 367C80 337 142 385 213 353c63-28 168-102 225-79 44 16 61 46 96 50 34 4 56-19 105-44 64-34 96-28 150-68 62-50 115-98 177-83 16 4 35 18 52 18 77 1 105-72 169-126 41-35 67 19 105 31 29 10 55 20 85 11 48-15 77-38 123-45v502H0Z"/>
+<path fill="url(#b)" d="M0 499c94-20 143-88 200-98 34-7 63 13 87 3 41-16 81-42 111-48 57-12 87 33 146 37 25 1 43-15 79-9 17 3 34 15 55 13 50-6 84-65 126-84 44-19 73-2 101-19 37-22 75-53 106-45 15 5 36 28 58 26 36-4 54-44 93-45 52-1 68 34 107 43 40 10 63-41 104-45 49-6 94 44 127 40v252H0Z"/>
+<g fill="none" stroke="#55574a" stroke-opacity=".52" stroke-width="2.1" stroke-linecap="round"><path d="M1241 137q10-8 18 2 8-8 15-2m19-16q8-6 13 2 6-7 12-2m-18 28q4-4 9 1 6-5 10-2"/></g>
+</svg>

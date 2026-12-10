@@ -1,0 +1,70 @@
+img.dragon-native-mark {
+  display:inline-block;
+  width:1.35em;
+  height:1.35em;
+  min-width:1.35em;
+  object-fit:cover;
+  vertical-align:-.31em;
+  border-radius:50%;
+  margin-inline-start:.28em;
+  pointer-events:none;
+}
+:is(.museum-brow,.folio-kicker,.cook-overview .meta) > img.dragon-native-mark {
+  width:1.75em;
+  height:1.75em;
+  vertical-align:-.46em;
+}
+.cab-stage-head img.dragon-native-mark {width:1.12em;height:1.12em;min-width:1.12em;vertical-align:-.22em;}
+:root #main .expo-play-lead img.dragon-art-playing {border-radius:50%;}
+.dragon-reaction {
+  display:flex;
+  align-items:center;
+  gap:.55rem;
+  margin-block:.65rem;
+  color:var(--muted);
+  font-size:.82rem;
+  line-height:1.45;
+}
+.dragon-reaction img {
+  width:2.15rem;
+  height:2.15rem;
+  flex:none;
+  border-radius:50%;
+  object-fit:cover;
+}
+
+/* Dish folio: the original login chibi peeks into the reserved header corner. */
+:root #main .museum-dish-meta:has(> .dragon-dish-corner) {
+  position:relative;
+  --dish-peek-size:clamp(5.1rem,17vw,7.15rem);
+  padding-inline-end:calc(var(--dish-peek-size) - .35rem);
+}
+:root #main .museum-dish-meta:has(> .dragon-dish-corner) h1 {
+  overflow-wrap:anywhere;
+}
+.dragon-dish-corner {
+  position:absolute;
+  z-index:1;
+  inset-block-start:-2.6rem;
+  inset-inline-end:calc(var(--rr-panel, 1rem) * -.55);
+  inline-size:var(--dish-peek-size);
+  block-size:calc(var(--dish-peek-size) + .65rem);
+  overflow:hidden;
+  pointer-events:none;
+  mask-image:linear-gradient(#000 69%,transparent 98%);
+}
+:root #main .dragon-dish-corner > .dragon-dish-portrait {
+  position:absolute;
+  inset-inline-end:calc(var(--dish-peek-size) * -.32);
+  inset-block-start:0;
+  display:block;
+  inline-size:calc(var(--dish-peek-size) * 1.32);
+  block-size:auto;
+  max-inline-size:none;
+  max-width:none;
+  border-radius:0;
+  margin:0;
+}
+@media (min-width:820px) {
+  .dragon-dish-corner { inset-inline-end:-.3rem; inset-block-start:-2.35rem; }
+}

@@ -52,7 +52,10 @@ class HybridGuide(unittest.TestCase):
             result = guide.heritage_answer(REQUEST, [], app.BY_ID, MODEL, self.budget)
         self.assertEqual(result["mode"], "archive")
         self.assertNotIn("webSources", result)
-        self.assertEqual(result["shopsStatus"], "unverified")
+        self.assertTrue(result["shops"])
+        self.assertTrue(all(s["sourceKind"] == "landmark" for s in result["shops"]))
+        self.assertTrue(all(result["landmarkSources"][s["sourceIndex"]-1]["url"].startswith("https://")
+                            for s in result["shops"]))
         self.assertIn("未取得可核对", result["answer"])
         self.assertNotIn("不应直接可信", result["answer"])
 

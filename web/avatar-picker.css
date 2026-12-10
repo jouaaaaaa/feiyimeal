@@ -1,0 +1,72 @@
+.avatar-picker {
+  min-inline-size: 0;
+  border: 1px solid var(--line, #d9c9b0);
+  margin: 0;
+  padding: 12px;
+  border-radius: 14px;
+}
+.avatar-picker legend {
+  padding-inline: 6px;
+  font-weight: 650;
+}
+.avatar-picker legend span {
+  font-size: .75em;
+  font-weight: 400;
+  color: var(--muted, #6b5c4d);
+}
+.avatar-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px 6px;
+}
+.site-form .avatar-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  min-width: 0;
+  min-height: 44px;
+  text-align: center;
+}
+.avatar-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.avatar-option-art {
+  display: grid;
+  place-items: center;
+  width: min(100%, 54px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #efe4d0;
+  color: #59422f;
+  border: 1px solid #a78a67;
+}
+.avatar-option-art img, .account-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.avatar-option input:checked + .avatar-option-art {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.avatar-option input:focus-visible + .avatar-option-art {
+  outline: 3px solid #a87028;
+  outline-offset: 3px;
+}
+.avatar-option input:checked ~ .avatar-option-name { font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+.avatar-option-name { font-size: 11px; line-height: 1.35; }
+.avatar-edit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#avatar-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.account-avatar { overflow: hidden; }
+@media (max-width: 365px) {
+  .avatar-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

@@ -1,4 +1,8 @@
-import { homeDetailsMarkup, mountHomeDetails } from "./home-details.js";
+import { visitLedger } from "./travel-ledger.js";
+import { mountDragonGuide } from "./dragon-guide.js";
+import { expoHome, mountExpoHome } from "./expokit-home.js";
+import { mountProgramList, rememberArchive } from "./reference-pages.js";
+import { homeDetailsMarkup } from "./home-details.js";
 import { analytics } from "./analytics.js";
 import { animateEntrance, animateFeedback, api, esc, setAccount, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
@@ -107,32 +111,47 @@ function atlas(params) {
   const options = (field, label) => `<option value="">${label}</option>${[...new Set(dishes.map(dish => dish[field]))]
     .sort((a, b) => a.localeCompare(b, "zh-CN"))
     .map(value => `<option>${esc(value)}</option>`).join("")}`;
-  main.innerHTML = page("美食图谱", "按地域、类别、食材和技法，找到你想了解的饮食档案。",
-    `<div class="actions archive-contribution-actions">
-      <a class="button tinted" href="#contribute?new=1">新建非遗档案</a>
-      ${user ? '<a class="text-link" href="#contribute">我的投稿</a>' : ""}
-    </div><div class="filters">
-      <div class="search-field">${icon("search", { size: 16 })}<input type="search" name="q" aria-label="搜索美食" placeholder="搜索菜名、食材或技法"></div>
-      <select name="province" aria-label="省级地区">${options("province", "所有地区")}</select>
-      <select name="category" aria-label="饮食类别">${options("category", "所有类别")}</select>
-      <select name="level" aria-label="非遗级别">${options("level", "全部级别")}</select>
-    </div>
-    <div class="atlas-quick-bar">
-      <div class="atlas-quick-chips" role="group" aria-label="快捷筛选">
+  main.innerHTML = `<section class="wrap museum-page museum-atlas" aria-labelledby="museum-atlas-title">
+    <header class="museum-mast museum-atlas-mast">
+      <p class="museum-brow">寻味展馆 / 馆藏</p>
+      <h1 id="museum-atlas-title">美食图谱</h1>
+      <p>按地方、食材和技法，翻看各地的风味档案。</p>
+    </header>
+    <div class="museum-atlas-body">
+      <div class="filters museum-atlas-filters">
+        <label class="search-field">${icon("search",{size:18})}<input type="search" name="q" aria-label="搜索美食" placeholder="搜索菜名、食材或技法"></label>
+        <details class="museum-filter-drawer"${matchMedia("(min-width: 900px)").matches ? " open" : ""}>
+          <summary>${icon("sliders",{size:17})} 地域与分类<span class="museum-filter-count" aria-live="polite"></span></summary>
+          <div class="museum-filter-fields">
+            <label>省级地区<select name="province" aria-label="省级地区">${options("province","所有地区")}</select></label>
+            <label>饮食类别<select name="category" aria-label="饮食类别">${options("category","所有类别")}</select></label>
+            <label>名录级别<select name="level" aria-label="名录级别">${options("level","全部级别")}</select></label>
+          </div>
+        </details>
+        <div class="museum-atlas-submit"><a class="text-link" href="#contribute?new=1">新建非遗档案</a>
+          ${user ? '<a class="text-link" href="#contribute">我的投稿</a>' : ""}</div>
+      </div>
+      <div class="museum-atlas-results">
+              <div class="atlas-quick-chips" role="group" aria-label="快捷筛选">
         <button type="button" class="chip" data-quick-filter="all" aria-pressed="true">全部档案</button>
         <button type="button" class="chip" data-quick-filter="国家级" aria-pressed="false">国家级非遗</button>
         <button type="button" class="chip" data-quick-filter="省级" aria-pressed="false">省级非遗</button>
         <button type="button" class="chip" data-quick-filter="playable" aria-pressed="false">可进厨房</button>
       </div>
-      <div class="view-switcher" role="group" aria-label="卡片视图切换">
+
+        <div class="museum-result-bar">
+          <p class="results" role="status"></p>
+          <div class="view-switcher" role="group" aria-label="卡片视图切换">
         <button type="button" data-atlas-view="grid" aria-pressed="${viewMode === "grid"}">${icon("grid", { size: 15 })}<span>网格</span></button>
         <button type="button" data-atlas-view="list" aria-pressed="${viewMode === "list"}">${icon("list", { size: 15 })}<span>列表</span></button>
       </div>
-    </div>
-    <p class="results" role="status"></p>
-    <div class="active-relation"${relation ? "" : " hidden"}>
+        </div>
+            <div class="active-relation"${relation ? "" : " hidden"}>
       <button class="chip" type="button">${relation ? esc(relationNames[relation] + " · " + params.get(relation)) : ""} ×</button>
-    </div><div class="grid${viewMode === "list" ? " is-list-view" : ""}" id="atlas-list"></div><button class="button more-items" id="more-atlas" type="button" hidden>显示更多</button>`);
+    </div><div class="grid${viewMode === "list" ? " is-list-view" : ""}" id="atlas-list"></div><button class="button more-items" id="more-atlas" type="button" hidden>显示更多</button>
+      </div>
+    </div>
+  </section>`;
   const form = main.querySelector(".filters");
   const search = form.querySelector("[name=q]");
   const province = form.querySelector("[name=province]");
@@ -176,6 +195,8 @@ function atlas(params) {
         tokens.every(token => words.includes(token));
     });
     syncQuickChips();
+    const selectedFilters = [province, category, level].filter(field => field.value).length;
+    form.querySelector(".museum-filter-count").textContent = selectedFilters ? `已选 ${selectedFilters} 项` : "";
     main.querySelector(".results").textContent = `找到 ${results.length} 条档案`;
     listEl.innerHTML = results.length ? results.slice(0, shown).map(item => card(item)).join("") :
       '<p class="muted">试试其他关键词或清除筛选。</p>';
@@ -221,6 +242,7 @@ function atlas(params) {
 }
 
 function detail(item) {
+  rememberArchive(item,user);
   const story = Object.hasOwn(archiveStories, item.id) ? archiveStories[item.id] : undefined;
   const artworkCaption = dishImageCaption(item);
   const recipes = new Map();
@@ -235,13 +257,16 @@ function detail(item) {
     '<span class="small muted">档案暂无记录</span>';
   main.innerHTML = `<div class="wrap page dish-detail-page">
     <a class="text-link back" href="#atlas">${icon("chevronLeft", { size: 15 })} 返回美食图谱</a>
-    <div class="detail">
+    <div class="detail museum-dish-header">
+      <header class="museum-dish-meta">
+        <p class="museum-brow">馆藏风味 / ${esc(item.province)} · ${esc(item.city)}</p>
+        <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}</div>
+      </header>
       <figure class="dish-figure">${dishMedia(item)}
         ${artworkCaption ? `<figcaption>${esc(artworkCaption)}</figcaption>` : ""}
       </figure>
-      <section class="panel dish-profile">
-        <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(item.category)}</span></div>
-        <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}</div>
+      <section class="museum-dish-note" aria-label="档案概要">
+        <span class="tag">${esc(item.category)}</span>
         <p class="dish-lead">${esc(item.archive?.overview || item.introduction || story?.flavor || description(item))}</p>
         <div class="actions">
           <a class="button" href="#map/${esc(item.id)}">查看地域</a>
@@ -438,30 +463,114 @@ function homeExplore() {
     </div></section>`;
 }
 
-function homeLead(hasFeatured) {
-  return `<section class="showcase-lead" aria-labelledby="showcase-title">
-    <div class="showcase-lead-copy">
-      <p class="showcase-eyebrow">寻味非遗</p>
-      <h1 id="showcase-title">从一味，识一方。</h1>
-      <p class="showcase-intro">看见中国地方风味，也看见做出这些味道的手艺。</p>
-      <div class="showcase-actions">
-        <a class="showcase-pill showcase-primary" href="#map">探索美食地图</a>
-        <a class="showcase-pill showcase-outline" href="#atlas">浏览非遗档案</a>
+function mistCover() {
+  const tea = byId.get("longjing");
+  return `<section class="mist-cover" aria-labelledby="showcase-title">
+    <div class="mist-cover-inner">
+      <div class="mist-copy">
+        <a href="#map/longjing" class="mist-kicker ref-origin">${icon("mapPin",{size:15})} 浙江 · 杭州</a>
+        <h1 id="showcase-title">一味见山河</h1>
+        <p class="mist-subtitle">从一锅炒青，认识一方饮食手艺。</p>
+        <div class="mist-actions">
+          <a class="mist-button" href="#map">探索美食地图</a>
+          <a class="mist-link" href="#atlas">浏览全部档案</a>
+        </div>
       </div>
+      <figure class="mist-art">
+        <img src="/assets/heritage-mist-teamaker.webp" width="960" height="640" alt="水墨插画：茶师坐在铁锅旁，手炒龙井茶" fetchpriority="high" decoding="async">
+        ${tea ? '<figcaption><a href="#dish/longjing">浙江杭州 · 西湖龙井炒制</a></figcaption>' : ''}
+      </figure>
     </div>
-    <figure class="showcase-food">
-      <img src="/assets/home-showcase-luosifen.webp" width="1200" height="800" fetchpriority="high"
-        decoding="async" alt="白瓷碗里的柳州螺蛳粉，配有腐竹、酸笋和花生，风味示意图">
-      <figcaption>${hasFeatured ? '<a href="#dish/luosifen">本期风味：柳州螺蛳粉</a>' : '本期风味：柳州螺蛳粉'}</figcaption>
-    </figure>
+    <form class="mist-search" data-mist-search role="search">
+      <label for="mist-query">${icon("search", { size: 19 })}<span class="mist-sr">搜索美食档案</span></label>
+      <input type="search" id="mist-query" name="q" maxlength="80" placeholder="搜菜名、地方或手艺">
+      <button type="submit">查档案</button>
+    </form>
   </section>`;
+}
+
+function mistExhibit() {
+  const selected = [
+    ["luosifen", "广西 · 柳州", "酸笋与螺汤", "home-detail-luosifen.webp"],
+    ["longjing", "浙江 · 杭州", "手炒一锅春茶", "home-study-longjing.webp"],
+    ["duck", "北京 · 西城", "从挂炉到片鸭", "home-study-duck.webp"],
+  ].filter(([id]) => byId.has(id));
+  return `<div class="mist-floor">
+    <section class="mist-exhibit" aria-labelledby="mist-exhibit-title">
+      <div class="mist-section-head">
+        <div><h2 id="mist-exhibit-title">风味展柜</h2></div>
+      </div>
+      <ul class="mist-shelf" id="mist-shelf" aria-label="精选风味">
+        ${selected.map(([id, place, subtitle, file]) => {
+          const item = byId.get(id);
+          return `<li class="mist-exhibit-object"><a class="mist-object" href="#dish/${id}">
+            <img src="/assets/${file}" width="540" height="420" alt="" loading="lazy" decoding="async">
+            <div class="mist-plate"><p class="mist-kicker">${place}</p><h3>${esc(item.name)}</h3><p>${subtitle}</p></div>
+          </a></li>`;
+        }).join("")}
+      </ul>
+      <div class="mist-shelf-controls">
+        <button class="mist-prev" type="button" aria-controls="mist-shelf" aria-label="上一份档案">${icon("chevronLeft",{size:17})}</button>
+        <a class="mist-button" data-spotlight-link href="#atlas">查看展品</a>
+        <button class="mist-next" type="button" aria-controls="mist-shelf" aria-label="下一份档案">${icon("chevronRight",{size:17})}</button>
+      </div>
+      <a class="hall-all-link" href="#atlas">查看全部档案</a>
+    </section>
+    <nav class="hall-home-actions" aria-label="常用功能">
+      <a href="#map">${icon("mapPin",{size:21})}<span>地域寻味</span></a>
+      <a href="#atlas">${icon("book",{size:21})}<span>查非遗档案</span></a>
+      <a href="#kitchen">${icon("flame",{size:21})}<span>动手学做菜</span></a>
+      <a href="#guess">${icon("search",{size:21})}<span>猜一道菜</span></a>
+    </nav>
+  </div>`;
+}
+
+function mountMistFloor(root) {
+  const abort = new AbortController(), {signal} = abort;
+  const search = root.querySelector("[data-mist-search]");
+  search.addEventListener("submit", event => {
+    event.preventDefault();
+    const q = search.elements.q.value.trim();
+    location.hash = q ? "#atlas?" + new URLSearchParams({q}) : "#atlas";
+  }, {signal});
+  const shelf = root.querySelector(".mist-shelf");
+  const cards = Array.from(shelf.children);
+  const link = root.querySelector("[data-spotlight-link]");
+  const compact = matchMedia("(max-width:760px)");
+  let chosen = cards.length > 1 ? 1 : 0, frame = 0;
+  const center = card => card.offsetLeft + (card.offsetWidth - shelf.clientWidth) / 2;
+  function select(i, behavior) {
+    const current = cards[i];
+    if (!current) return;
+    chosen = i;
+    cards.forEach((card, index) => card.toggleAttribute("data-featured", index === chosen));
+    link.href = current.querySelector("a").href;
+    if (behavior) shelf.scrollTo({left:center(current), behavior});
+  }
+  function sync() {
+    frame = 0;
+    if (!compact.matches || !cards.length) return;
+    const i = cards.reduce((best, card, index) => Math.abs(center(card) - shelf.scrollLeft) <
+      Math.abs(center(cards[best]) - shelf.scrollLeft) ? index : best, 0);
+    select(i);
+  }
+  const quiet = () => reducedMotion.matches || document.documentElement.dataset.backgroundMotion === "off";
+  const move = delta => { if (cards.length > 1) select((chosen + delta + cards.length) % cards.length, quiet() ? "instant" : "smooth"); };
+  const arrange = () => select(chosen, compact.matches ? "instant" : undefined);
+  shelf.addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(sync); }, {signal,passive:true});
+  compact.addEventListener("change", arrange, {signal});
+  root.querySelector(".mist-prev").addEventListener("click", () => move(-1), {signal});
+  root.querySelector(".mist-next").addEventListener("click", () => move(1), {signal});
+  arrange();
+  return () => { abort.abort(); cancelAnimationFrame(frame); };
 }
 
 function landing() {
   const dish = byId.get("luosifen");
   const provinces = new Set(catalog.dishes.map(item => item.province)).size;
   return `<div class="xw-edition" id="landing-region">
-    ${homeLead(Boolean(dish))}
+    ${mistCover()}
+    ${mistExhibit()}
     ${dish ? `<section class="edition-story" aria-labelledby="edition-feature-title">
       <div class="edition-story-copy" data-home-reveal>
         <p class="edition-overline"><i aria-hidden="true"></i>风味特写 · ${esc(dish.province)} / ${esc(dish.city)}</p>
@@ -620,15 +729,15 @@ function mountHomeMotion(root) {
 }
 
 function home() {
-  main.innerHTML = landing();
-  const stopHomeMotion = mountHomeMotion(main);
-  const stopDetails = mountHomeDetails(main);
-  dispose = () => { stopHomeMotion?.(); stopDetails(); };
+  main.innerHTML = expoHome(byId);
+  const stopCabinet = mountExpoHome(main, byId);
+  const stopHomeGuess = mountGuess(main.querySelector("[data-home-guess]"), user, byId, {compact:true});
+  dispose = () => { stopHomeGuess(); stopCabinet(); };
 }
 
 function map(id) {
   main.innerHTML = `<section class="wrap map-page" id="map-explore" aria-labelledby="map-title" tabindex="-1">
-    <div class="map-heading"><div><h1 id="map-title">中国非遗美食地图</h1>
+    <div class="map-heading museum-mast"><div><p class="museum-brow">寻味展馆 / 寻访</p><h1 id="map-title">中国非遗美食地图</h1>
     <p class="subtitle">点开地图上的地点，看看当地的饮食技艺。</p></div>
       <a class="text-link" href="#coverage">查看收录范围 ${icon("chevronRight", { size: 14 })}</a></div>
     <div class="map-toolbar">
@@ -637,8 +746,12 @@ function map(id) {
       <select class="input" id="map-level" aria-label="筛选非遗级别"><option value="">全部级别</option></select>
       <p id="map-count" class="small muted" role="status"></p>
     </div>
+    <div class="museum-map-switch" role="group" aria-label="地图展示方式">
+      <button type="button" data-map-mode="canvas" aria-pressed="true" aria-controls="museum-map-canvas">${icon("mapPin",{size:16})} 地图</button>
+      <button type="button" data-map-mode="index" aria-pressed="false" aria-controls="museum-map-index">${icon("list",{size:16})} 地点</button>
+    </div>
     <div class="atlas-layout">
-      <section class="atlas-map" aria-label="互动地图">
+      <section class="atlas-map" id="museum-map-canvas" aria-label="互动地图">
         <div class="map-navigation">
           <p class="small muted">滚轮或双指缩放，拖动平移</p>
           <div class="zoom-buttons" aria-label="地图缩放">
@@ -660,12 +773,12 @@ function map(id) {
           <p class="small muted">行政区边界：阿里云 DataV.GeoAtlas</p>
         </div>
       </section>
-      <aside class="atlas-index" aria-label="地点与项目">
+      <aside class="atlas-index" id="museum-map-index" aria-label="地点与项目">
         <section id="map-selected" hidden aria-label="所选地点项目"></section>
         <div class="place-index-head"><h2>地点索引</h2><p class="small muted">点位表示申报地或代表性传承地。可按非遗级别筛选。</p></div>
         <div id="map-places"></div>
       </aside>
-    </div></section>`;
+    </div><dialog class="expo-map-sheet" aria-label="地点与非遗档案"><div class="expo-sheet-grip" aria-hidden="true"></div></dialog></section>`;
   const mapControls = mountMap(main.querySelector("#map-explore"), catalog.dishes, mapDescription, id);
   dispose = () => mapControls.destroy();
 }
@@ -680,7 +793,7 @@ function kitchen(host = main) {
        <label class="kitchen-search">搜索关卡<span class="search-field">${icon("search", { size: 16 })}<input class="input" type="search" placeholder="菜名、项目或地区"></span></label>
        <button class="button" type="button" data-share-play="kitchen">${icon("share", { size: 16 })} 分享烹饪工坊</button>
      </div>
-     <p class="small muted" role="status" data-match-count></p><div class="grid" data-recipe-grid></div>`);
+     <p class="small muted" role="status" data-match-count></p><div class="grid" data-recipe-grid></div>`, "museum-kitchen");
   const grid = host.querySelector("[data-recipe-grid]");
   const search = host.querySelector(".kitchen-search input");
   const count = host.querySelector("[data-match-count]");
@@ -705,7 +818,7 @@ function fun(tab, params) {
   if (tab === "kitchen") kitchen(panel);
   else if (tab === "cards") dispose = mountCards(panel, user, params, byId);
   else if (tab === "guess") dispose = mountGuess(panel, user, byId);
-  else panel.innerHTML = funOverview(byId);
+  else { panel.innerHTML = funOverview(byId); mountProgramList(panel); }
 }
 
 function cook(item, recipe, id) {
@@ -908,6 +1021,7 @@ function render(navigating = false) {
   const [path, query] = hash.split("?", 2);
   const [view, id] = path.split("/", 2);
   route = view || "home";
+  document.body.dataset.museumView = route;
   const activeNav = ["dish", "contribute"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
     route === "coverage" ? "map" : ["login", "register", "admin"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
@@ -937,6 +1051,12 @@ function render(navigating = false) {
     case "coverage": coverage(); break;
     default: notFound();
   }
+  const unloadPage = dispose;
+  const dragonRoute = route === "cook" && !main.querySelector(".cook-overview") ? "other" :
+    user && (route === "register" || route === "login") ? "account" : route;
+  const unloadDragon = mountDragonGuide(main, dragonRoute, catalog, route === "dish" ? byId.get(id) : null);
+  const unloadLedger = visitLedger(main, route, user);
+  dispose = () => { unloadLedger(); unloadDragon(); unloadPage?.(); };
   document.title = route === "map" ? "中国非遗美食地图 · 寻味非遗" : "寻味非遗 · 从一味，识一方";
   // Count actual page transitions, not filter changes or a re-render of the same dish.
   const subject = route === "dish" ? byId.get(id) :

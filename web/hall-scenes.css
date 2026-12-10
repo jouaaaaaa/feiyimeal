@@ -1,0 +1,137 @@
+/* Three different content compositions: centered objects, icon shortcuts, and an action list. */
+.xw-edition #showcase-title span + span::before {content:" ";white-space:pre;}
+.xw-edition .mist-exhibit {
+  container-type:inline-size;
+  position:relative;isolation:isolate;background:var(--bg-sunken);
+  border:1px solid var(--line);border-radius:.6rem;overflow:hidden;
+  padding:clamp(.7rem,2.3vw,1.45rem) 0 .85rem;
+}
+.xw-edition .mist-exhibit::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:url("/assets/heritage-mist-ridges.svg") center bottom/cover no-repeat;
+}
+:root[data-theme="dark"] .xw-edition .mist-exhibit::before {opacity:.23;}
+.xw-edition .mist-exhibit .mist-section-head {display:block;text-align:center;margin:.05rem auto .75rem;padding-inline:.7rem;}
+.xw-edition .mist-exhibit .mist-section-head h2 {font-size:clamp(1.4rem,3vw,2.4rem);}
+.xw-edition .mist-shelf {padding-inline:clamp(.7rem,3vw,2.35rem);}
+.xw-edition .mist-object {position:relative;isolation:isolate;border:1px solid var(--control-line);border-radius:.25rem;}
+.xw-edition .mist-object img {aspect-ratio:5/4;}
+.xw-edition .mist-object .mist-plate {
+  position:absolute;inset:auto 0 0;z-index:1;
+  padding:1.25rem .65rem .55rem;background:linear-gradient(0deg,#19140fee 22%,#19140fae 68%,transparent);
+}
+.xw-edition .mist-object .mist-plate :is(h3,p) {color:#fff4e0;}
+.xw-edition .mist-object .mist-plate .mist-kicker {font-size:.73rem;letter-spacing:.055em;}
+.xw-edition .mist-exhibit-object[data-featured] .mist-object {
+  border:1px solid var(--control-line);box-shadow:0 6px 12px #47372524;
+}
+.xw-edition .mist-shelf-controls {justify-content:center;gap:.55rem;}
+.xw-edition .mist-shelf-controls .mist-button {min-height:40px;}
+.xw-edition .hall-all-link {
+  display:flex;width:fit-content;min-height:38px;margin:.2rem auto 0;
+  align-items:center;font-size:.84rem;color:var(--ink);text-decoration:underline;text-underline-offset:.22em;
+}
+.xw-edition .hall-home-actions {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem;background:var(--panel);
+  border-block:1px solid var(--line);margin-top:1rem;padding:.28rem;
+}
+.xw-edition .hall-home-actions a {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;min-height:3.7rem;
+  color:var(--ink);font-size:.83rem;text-align:center;line-height:1.25;text-decoration:none;
+}
+.xw-edition .hall-home-actions a:hover {background:var(--bg-sunken);}
+.hall-home-actions svg {color:var(--rust-dark);}
+.hall-notice {
+  padding:.95rem clamp(1rem,3vw,2rem);
+  background:var(--bg-sunken);border:1px solid var(--control-line);border-block-start:.27rem solid var(--mist-action);
+  border-radius:.3rem;margin-bottom:1.15rem;
+}
+.hall-notice h2 {font:700 1.25rem/1.2 var(--mist-serif);margin-bottom:.32rem;}
+.hall-notice p {color:var(--muted);font-size:.91rem;line-height:1.55;margin:0;}
+.hall-notice p+p {margin-top:.27rem;}
+:root .hall-program-board .fun-games {display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem;}
+:root .hall-program-board .hall-program {
+  display:grid;grid-template-columns:minmax(5rem,21%) minmax(0,1fr);align-items:stretch;overflow:hidden;
+}
+.hall-program > :first-child {min-width:0;height:100%;margin:0;}
+.hall-program .museum-workshop-picture img {height:100%;aspect-ratio:auto;min-height:7.7rem;object-position:50% 45%;}
+.hall-program .fun-art {min-height:7.7rem;height:100%;overflow:hidden;gap:.2rem;}
+.hall-program .fun-game-copy {padding:clamp(.65rem,1.9vw,1.3rem);align-items:start;}
+.hall-program .fun-game-copy h3 {font:700 clamp(1.1rem,2.45vw,1.75rem)/1.2 var(--mist-serif);}
+.hall-program .fun-game-copy p {margin:.32rem 0 .53rem;max-width:40ch;}
+.hall-program-actions {display:flex;gap:.32rem;flex-wrap:wrap;align-items:center;}
+:root .hall-program-actions :is(button,a).button {min-height:40px;font-size:.83rem;padding:.38rem .62rem;}
+.hall-cards-shortcut {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.22rem;color:var(--ink);font-size:.84rem;min-height:3.45rem;border-radius:.4rem;text-align:center;}
+.hall-cards-shortcut:hover {background:var(--bg-sunken);}
+:root .account-home .museum-profile-content .account-section:first-of-type {margin-top:0;}
+:root .account-home .museum-profile-content .account-section .grid {
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;
+}
+@media(min-width:761px) {
+  .xw-edition .mist-shelf {grid-template-columns:minmax(0,1fr) minmax(0,1.24fr) minmax(0,1fr);align-items:center;}
+  .xw-edition .mist-exhibit .mist-plate {padding-inline:1rem;}
+  .xw-edition .mist-exhibit .mist-object img {aspect-ratio:4/3;}
+}
+@media(min-width:900px) {
+  .hall-cards-shortcut {flex-direction:row;justify-content:flex-start;padding-inline:.7rem;min-height:44px;gap:.55rem;}
+}
+@media(max-width:760px) {
+  .xw-edition .mist-cover-inner {padding-block:1rem 2.7rem;}
+  .xw-edition #showcase-title {font-size:clamp(2.3rem,10.2vw,3.1rem);letter-spacing:.04em;margin:.41rem 0 .37rem;}
+  .xw-edition #showcase-title span {display:block;}
+  .xw-edition #showcase-title span + span::before {content:none;}
+  .xw-edition .mist-copy .mist-kicker {font-size:.72rem;}
+  .xw-edition .mist-copy .mist-subtitle {font-size:.83rem;max-width:12em;}
+  .xw-edition .mist-actions {margin-top:.46rem;}
+  .xw-edition .mist-actions .mist-button {min-height:37px;font-size:.81rem;}
+  .xw-edition .mist-art {bottom:2.9rem;right:-1rem;width:clamp(8.8rem,62%,16.2rem);}
+  .xw-edition .mist-floor {margin-top:-1.35rem;}
+  .xw-edition .mist-exhibit {margin-top:.68rem;}
+  .xw-edition .mist-exhibit .mist-section-head {margin-bottom:.48rem;}
+  .xw-edition .mist-exhibit .mist-section-head .mist-kicker {font-size:.7rem;}
+  .xw-edition .mist-shelf {
+    grid-auto-columns:68cqw; padding:0 16cqw .34rem;gap:.45rem;
+    scroll-snap-type:x mandatory;
+  }
+  .xw-edition .mist-shelf>li,.xw-edition .mist-shelf>li:last-child {scroll-snap-align:center;}
+  .xw-edition .mist-exhibit-object .mist-object {transform:scale(.92);transition:transform 155ms ease;background:var(--panel);}
+  .xw-edition .mist-exhibit-object[data-featured] .mist-object {transform:scale(1);}
+  .xw-edition .mist-object img {aspect-ratio:1.08;}
+  .xw-edition .mist-shelf-controls {margin-top:.22rem;}
+  .xw-edition .mist-shelf-controls :is(button,a) {min-height:42px;}
+  .xw-edition .hall-all-link {margin-top:.05rem;}
+  .xw-edition .hall-home-actions a {font-size:.72rem;}
+  :root #main .account-home .folio-cover {padding:.93rem;grid-template-columns:minmax(0,1fr) minmax(4.1rem,24%);gap:.45rem;}
+  :root #main .account-home .folio-cover h1 {font-size:clamp(1.43rem,6vw,2.13rem);margin:.16rem 0 .32rem;}
+  #main .account-home .folio-cover-links {margin:.34rem 0 0;}
+  #main .account-home .folio-cover-links .folio-pill {font-size:.83rem;min-height:2.45rem;padding:.3rem .72rem;}
+  .museum-account-grid {gap:.63rem;margin-top:.6rem;}
+  .museum-profile-menu {padding:.34rem;}
+  .museum-profile-menu::before {display:none;}
+  .museum-profile-menu h2 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  :root .museum-profile-menu :is(.account-tab,.hall-cards-shortcut) {min-height:3.2rem;font-size:.74rem;}
+  .museum-account-stats {display:flex;justify-content:space-around;flex-wrap:wrap;gap:.28rem;margin:.15rem 0 .1rem;}
+  .museum-account-stats>div {display:flex;gap:.2rem;border:0;font-size:.7rem;}
+  .hall-program .fun-art :is(.fun-guess-stop,.fun-art-card:not(:nth-child(2))) {display:none;}
+  .hall-program .fun-art .fun-guess-plate {max-width:3.4rem;}
+  :root .hall-program-board .hall-program {grid-template-columns:minmax(4.45rem,25%) minmax(0,1fr);}
+}
+@media(prefers-reduced-motion:reduce) {
+  .xw-edition .mist-exhibit-object .mist-object {transition:none;}
+}
+:root #main .fun-page .fun-hero {padding-inline-end:3.7rem;}
+:root .fun-hero .fun-hero-share {
+  position:absolute;inset:1rem .9rem auto auto;min-width:42px;min-height:42px;margin:0;padding:.55rem;
+}
+:root .fun-hero .museum-brow {margin:0 0 .1rem;font-size:.76rem;}
+:root .fun-hero > p:not(.museum-brow) {margin:.25rem 0 0;font-size:.93rem;}
+:root .account-home [data-account-favorites] .card-description,
+:root .account-home [data-account-favorites] .card-rating.is-empty {display:none;}
+:root .account-home [data-account-favorites] .card-content {padding:.58rem;}
+:root .account-home [data-account-favorites] .card h3 {font-family:var(--mist-serif);font-size:1.12rem;}
+@media(max-width:760px) {
+  :root #main .fun-page .fun-hero {padding-block:.77rem;}
+  .hall-notice {padding:.68rem .81rem;margin-bottom:.78rem;}
+  .hall-notice p {font-size:.84rem;}
+  .hall-program .fun-game-copy {padding:.62rem .66rem;}
+}

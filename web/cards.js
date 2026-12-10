@@ -1,3 +1,4 @@
+import { dragonReaction } from "./dragon-guide.js";
 import { analytics } from "./analytics.js";
 import { loginLink } from "./account.js";
 import { animateEntrance, announceCardActivity, api, displayDate, esc, openCardActivityChannel, toast, uuid } from "./common.js";
@@ -55,10 +56,11 @@ export function mountCards(main, user, params, dishes) {
   main.innerHTML = `<div class="wrap page taste-page">
     <header class="taste-heading"><div><h1>风味卡牌</h1><p class="subtitle">从饮食非遗档案中集卡，再用你的卡组来一场战力对决。</p>
       <div class="actions taste-heading-actions">
+        <a class="button primary" data-card-sign-in hidden>登录集卡</a>
         <button class="text-link taste-guide-entry" type="button" data-guide-action="start" hidden>玩法指引</button>
         <button class="button" type="button" data-share-cards="${tabs.some(([id]) => id === params.get("tab")) ? esc(params.get("tab")) : "draw"}">${icon("share", { size: 16 })} 分享风味卡牌</button>
       </div></div>
-      <div class="taste-wallet" data-wallet aria-label="我的卡牌账户"></div>
+      <div class="taste-wallet" data-wallet aria-label="我的卡牌账户" hidden></div>
     </header>
     <nav class="taste-tabs" aria-label="风味卡牌导航">${tabs.map(([id, label]) =>
       `<a href="#cards?tab=${id}" data-taste-tab="${id}">${label}</a>`).join("")}</nav>
@@ -79,6 +81,7 @@ export function mountCards(main, user, params, dishes) {
   const invitation = root.querySelector("[data-invitation]");
   const guideEntry = root.querySelector('[data-guide-action="start"]');
   const wallet = root.querySelector("[data-wallet]");
+  const guestSignIn = root.querySelector("[data-card-sign-in]");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let tab = tabs.some(([id]) => id === params.get("tab")) ? params.get("tab") : "draw";
   let trigger;
@@ -177,13 +180,13 @@ export function mountCards(main, user, params, dishes) {
   }
 
   function refreshWallet() {
+    wallet.hidden = !profile;
+    guestSignIn.hidden = Boolean(profile);
     if (!profile) {
-      if (!wallet.querySelector("[data-card-sign-in]")) {
-        wallet.innerHTML = '<a class="button" data-card-sign-in>登录集卡</a>';
-      }
-      wallet.querySelector("[data-card-sign-in]").href = loginLink();
+      guestSignIn.href = loginLink();
       return;
     }
+    guestSignIn.removeAttribute("href");
     if (!wallet.querySelector("[data-wallet-draws]")) {
       wallet.innerHTML = `<span><strong data-wallet-draws></strong>抽卡次数</span>
         <a href="#cards?tab=collection&owned=1" data-owned-link><strong data-wallet-owned></strong>库存卡牌</a>
@@ -578,9 +581,19 @@ export function mountCards(main, user, params, dishes) {
     }
   }
 
-  function drawResult(ids) {
-    return `<div class="taste-reveal ${ids.length > 3 ? "taste-reveal-batch" : ""}">${ids.map((id, index) =>
-      `<div style="--reveal-delay:${Math.min(index, 6) * 55}ms">${cardButton(id)}${cardShareButton(id)}</div>`).join("")}</div>
+  function drawResult(ids, { fresh = false } = {}) {
+    // Keep the server's draw order. Space out small packs; the last of ten
+    // starts after 1.26 s and the buttons stay usable throughout.
+    const step = Math.min(460, Math.floor(1260 / Math.max(1, ids.length - 1)));
+    return `${fresh && ids.length ? dragonReaction("foil", "小龙女：开出 " + ids.length + " 张风味卡。认光泽，也可以认卡面字母。") : ""}
+      <div class="taste-reveal${ids.length > 3 ? " taste-reveal-batch" : ""}${fresh ? " is-fresh" : ""}" aria-label="卡牌揭晓">
+        ${ids.map((id, index) => {
+          const grade = cards.get(id)?.grade;
+          const delay = fresh ? ` style="--reveal-delay:${index * step}ms"` : "";
+          return `<div class="taste-foil-slot" data-foil-grade="${["B", "A", "S"].includes(grade) ? grade : ""}"${delay}>
+            ${cardButton(id)}${cardShareButton(id)}
+          </div>`;
+        }).join("")}</div>
       ${ids.length > 1 ? `<div class="actions taste-share-draw"><button class="button" type="button" data-share-pack="${esc(ids.join(","))}">
         ${icon("share", { size: 16 })} 分享整次开包</button></div>` : ""}`;
   }
@@ -697,6 +710,20 @@ export function mountCards(main, user, params, dishes) {
     });
   }
 
+  function animatePackTear() {
+    const opening = dialogContent.querySelector(".taste-opening");
+    if (!opening || motion.matches || document.documentElement.dataset.backgroundMotion === "off") return Promise.resolve();
+    const cardPack = opening.querySelector(".taste-pack");
+    if (!cardPack?.animate) return Promise.resolve();
+    opening.classList.add("is-tearing");
+    const animation = cardPack.animate([
+      {transform:"rotate(-5deg) scale(.98)",opacity:1},
+      {transform:"rotate(3deg) scale(1.05)",opacity:1,offset:.38},
+      {transform:"rotate(4deg) scale(1.12)",opacity:0},
+    ],{duration:400,easing:"cubic-bezier(.25,.78,.3,1)",fill:"forwards"});
+    return animation.finished.catch(()=>{});
+  }
+
   async function reveal(count, opener, kind) {
     if (resultPending) return;
     resultPending = true;
@@ -708,15 +735,11 @@ export function mountCards(main, user, params, dishes) {
       const result = await writeProfile("draw", { count, pack: kind, maxPoints: Number(opener.dataset.drawBudget) });
       if (!root.isConnected) return;
       analytics.action("cards_draw", user);
-      if (!motion.matches) {
-        await dialogContent.querySelector(".taste-pack").animate([
-          { transform: "rotate(-7deg) scale(.96)" }, { transform: "rotate(3deg) scale(1.1)", opacity: 0 },
-        ], { duration: 430, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }).finished;
-      }
+      await animatePackTear();
       if (!root.isConnected) return;
       showPanel();
       const repeat = kind === "select" ? '[data-open-pack][data-pack-kind="select"]' : `[data-open-pack="${count}"]:not([data-pack-kind])`;
-      openDialog("开包结果", drawResult(result.cards), panel.querySelector(`${repeat}:enabled`) ??
+      openDialog("开包结果", drawResult(result.cards, { fresh: true }), panel.querySelector(`${repeat}:enabled`) ??
         root.querySelector('[data-taste-tab="collection"]'));
     } catch (error) {
       message.textContent = error.message;

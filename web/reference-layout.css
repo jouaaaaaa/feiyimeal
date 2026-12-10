@@ -1,0 +1,185 @@
+/* Phone compositions follow the supplied exhibition screens: object stage, journal, notice/list. */
+:root {
+  --ref-paper:#f7f3e8; --ref-ink:#2c251d; --ref-edge:#b5a689;
+  --ref-soft:#ece4d3; --ref-wood:#675142; --ref-line:#d9cbb4;
+}
+:root[data-theme="dark"] {
+  --ref-paper:#272622;--ref-ink:#f1e8d6;--ref-edge:#746856;
+  --ref-soft:#363128;--ref-wood:#8b6c52;--ref-line:#5c5142;
+}
+.xw-edition .ref-origin {
+  display:inline-flex;align-items:center;gap:.3rem;color:var(--mist-muted);
+  min-height:30px;text-decoration:none;font-size:.86rem;letter-spacing:.04em;
+}
+.xw-edition .ref-origin:hover {text-decoration:underline;}
+.xw-edition .mist-cover {overflow:clip;}
+.xw-edition .mist-cover > .mist-search {
+  position:relative;width:min(calc(100% - 2.05rem),49rem);z-index:2;
+  margin:0 auto .55rem;
+  background:var(--ref-paper);border-color:var(--ref-line);box-shadow:none;
+}
+.xw-edition .mist-floor {margin-top:0;}
+.xw-edition .mist-exhibit {
+  background:var(--ref-paper);border:0;border-radius:.75rem;
+  margin-top:.1rem;padding:1.03rem 0 .45rem;
+}
+.xw-edition .mist-exhibit::before {
+  background:url("/assets/reference-ink-mountains.webp") center 62%/cover no-repeat;
+}
+:root[data-theme="dark"] .xw-edition .mist-exhibit::before {opacity:.17;}
+.xw-edition .mist-exhibit .mist-section-head h2 {font:750 clamp(1.19rem,2.6vw,2.08rem)/1.25 var(--sans);letter-spacing:.04em;}
+.xw-edition .mist-shelf {padding-bottom:.35rem;}
+.xw-edition .mist-exhibit-object .mist-object {
+  --corner:6px;
+  background:#322820;border:0;border-radius:0;padding:4px;
+  clip-path:polygon(var(--corner) 0,calc(100% - var(--corner)) 0,100% var(--corner),100% calc(100% - var(--corner)),
+    calc(100% - var(--corner)) 100%,var(--corner) 100%,0 calc(100% - var(--corner)),0 var(--corner));
+}
+.xw-edition .mist-exhibit-object[data-featured] .mist-object {
+  outline:1px solid #c2a87a;outline-offset:-4px;border:0;
+}
+.xw-edition .mist-exhibit-object .mist-object img {aspect-ratio:.87;object-position:center;object-fit:cover;}
+.xw-edition .mist-object .mist-plate {inset:auto 4px 4px;text-align:center;padding:1.05rem .28rem .4rem;}
+.xw-edition .mist-object .mist-plate h3 {font-size:clamp(.98rem,1.8vw,1.45rem);font-family:var(--sans);line-height:1.27;}
+.xw-edition .mist-object .mist-plate .mist-kicker {font-size:.72rem;}
+.xw-edition .mist-object .mist-plate p:last-child {font-size:.72rem;}
+.xw-edition .mist-shelf-controls {display:flex;margin:.2rem auto 0;align-items:center;}
+.xw-edition .mist-shelf-controls button {
+  display:grid;place-items:center;min-inline-size:44px;inline-size:44px;block-size:44px;
+  padding:0;border:0;background:transparent;color:var(--ref-ink);cursor:pointer;
+}
+.xw-edition .mist-shelf-controls button:hover {background:var(--ref-soft);border-radius:50%;}
+.xw-edition .mist-shelf-controls .mist-button {padding:.37rem .8rem;min-height:40px;border-radius:.28rem;}
+.xw-edition .hall-all-link {min-height:33px;font-size:.78rem;}
+@media(min-width:761px) {
+  .xw-edition .mist-cover-inner {min-block-size:0;padding-top:clamp(1.4rem,3.8vw,3rem);padding-bottom:.55rem;}
+  .xw-edition .mist-art img {height:clamp(15rem,25vw,23.5rem);}
+  .xw-edition .mist-exhibit {margin-top:.72rem;}
+  .xw-edition .mist-shelf {
+    width:min(100%,59rem);margin-inline:auto;gap:1.15rem;
+  }
+  .xw-edition .mist-exhibit-object {scale:.9;transition:scale .18s ease;}
+  .xw-edition .mist-exhibit-object[data-featured] {scale:1;z-index:2;}
+  .xw-edition .mist-exhibit .mist-object img {aspect-ratio:1.03;}
+}
+/* Journal: identity on the landscape, then the icon rail, then actual records. */
+.ref-journal-byline {display:flex;align-items:center;gap:.62rem;}
+.ref-journal-byline .account-avatar {
+  display:grid;place-items:center;inline-size:2.8rem;block-size:2.8rem;flex:none;
+  border:1px solid var(--ref-line);border-radius:50%;background:var(--panel);color:var(--ref-ink);
+}
+.ref-journal-byline p {color:var(--mist-muted);font-size:.8rem;margin:.2rem 0;}
+.ref-recent {padding:.75rem 0 1.1rem;border-block-end:1px solid var(--ref-line);}
+.ref-record-head {display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin:0 0 .6rem;}
+.ref-record-head h2 {font:750 clamp(1.15rem,2vw,1.65rem)/1.25 var(--sans);color:var(--ref-ink);}
+.ref-record-head p {font-size:.74rem;color:var(--mist-muted);margin:.13rem 0 0;}
+.ref-record-head a,.ref-record-head button {min-height:42px;white-space:nowrap;font-size:.78rem;}
+.ref-record-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.64rem;}
+.ref-record {
+  display:block;overflow:hidden;color:var(--ink);border:1px solid var(--ref-line);
+  background:var(--ref-paper);border-radius:.42rem;text-decoration:none;
+}
+.ref-record:hover .ref-record-copy h3 {text-decoration:underline;text-underline-offset:.19em;}
+.ref-record-pic {position:relative;overflow:hidden;aspect-ratio:4/3;background:var(--ref-soft);}
+.ref-record-pic .dish-art {position:absolute;inset:0;width:100%;height:100%;}
+.ref-record-copy {padding:.48rem .55rem;}
+.ref-record-copy h3 {font:720 .91rem/1.3 var(--sans);margin:0;}
+.ref-record-copy p {font-size:.75rem;color:var(--mist-muted);margin:.17rem 0 0;}
+:root #main .ref-journal .folio-cover {
+  min-height:8rem;
+  background:var(--ref-paper) url("/assets/reference-ink-mountains.webp") center 57%/cover no-repeat;
+}
+:root[data-theme="dark"] #main .ref-journal .folio-cover {background:var(--ref-paper);}
+:root #main .ref-journal .folio-cover h1 {font:750 clamp(1.28rem,3.5vw,2.35rem)/1.14 var(--sans);margin:0;}
+:root #main .ref-journal .folio-cover .folio-portrait {display:none;}
+:root #main .ref-journal .folio-cover {grid-template-columns:minmax(0,1fr);}
+#main .ref-journal .folio-cover-links {margin:.4rem 0 0;}
+/* Notice board with a centered page bar / category strip / rows, not a tile dashboard. */
+.ref-room-bar {
+  min-height:3.3rem;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:center;border-block-end:1px solid var(--ref-line);
+}
+.ref-room-bar h1 {text-align:center;font:750 1.12rem/1.3 var(--sans);color:var(--ref-ink);}
+.ref-room-bar :is(a,button) {display:grid;place-items:center;inline-size:44px;block-size:44px;border:0;background:none;color:var(--ref-ink);}
+.ref-room-bar button {cursor:pointer;}
+.ref-bulletin {
+  padding:0;margin:.18rem 0 .95rem;background:var(--ref-soft);border:1px solid var(--ref-edge);
+  border-block:4px double var(--ref-edge);border-radius:0;
+}
+.ref-bulletin h2 {
+  text-align:center;padding:.39rem .4rem;background:var(--ref-wood);color:#fff4df;
+  font:700 1.04rem/1.3 var(--mist-serif);letter-spacing:.14em;margin:0;
+}
+.ref-bulletin dl {margin:.38rem .7rem .51rem;}
+.ref-bulletin dl > div {display:grid;grid-template-columns:2.3rem minmax(0,1fr);gap:.25rem;padding:.19rem 0;}
+.ref-bulletin :is(dt,dd) {margin:0;color:var(--ref-ink);font-size:.84rem;line-height:1.52;}
+.ref-bulletin dt {font-weight:730;}
+.ref-program-tabs {
+  display:flex;gap:.32rem;padding:.05rem 0 .5rem;border-block-end:1px solid var(--ref-line);
+  margin-bottom:.45rem;overflow-x:auto;
+}
+.ref-program-tabs button {
+  flex:0 0 auto;color:var(--ref-ink);background:transparent;border:0;border-radius:999px;
+  padding:.31rem .61rem;min-height:41px;font:620 .82rem var(--sans);cursor:pointer;
+}
+.ref-program-tabs [aria-pressed="true"] {background:var(--ref-soft);}
+.hall-program-board .museum-play-heading {display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin:0;}
+.hall-program-board .museum-play-heading h2 {font:750 1.25rem/1.2 var(--sans);}
+.hall-program-board .museum-play-heading .text-link {font-size:.79rem;min-height:42px;}
+:root .hall-program-board .hall-program[hidden] {display:none;}
+:root .hall-program-board .hall-program {
+  border-color:var(--ref-line);background:var(--ref-paper);box-shadow:none;
+  grid-template-columns:minmax(5rem,25%) minmax(0,1fr);gap:0;
+}
+.hall-program .fun-game-copy h3 {font-family:var(--sans);font-size:1rem;}
+@media(max-width:760px) {
+  :root body:is([data-museum-view="home"],[data-museum-view="account"],[data-museum-view="fun"]) .site-header {
+    position:relative;min-height:0;border:0;height:0;
+  }
+  :root body:is([data-museum-view="home"],[data-museum-view="account"],[data-museum-view="fun"]) .site-header .header-row {
+    min-height:0;height:0;padding:0;
+  }
+  :root body:is([data-museum-view="home"],[data-museum-view="account"],[data-museum-view="fun"]) .site-header .brand,
+  :root body:is([data-museum-view="home"],[data-museum-view="account"],[data-museum-view="fun"]) .site-header #quick-theme-toggle {display:none;}
+  :root body:is([data-museum-view="home"],[data-museum-view="account"],[data-museum-view="fun"]) .header-actions {
+    position:absolute;inset:max(5px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) auto auto;
+  }
+  :root body[data-museum-view="fun"] .header-actions {inset-inline-end:max(52px,calc(env(safe-area-inset-right) + 44px));}
+  :root .xw-edition .mist-cover-inner {
+    width:calc(100% - 1.75rem);height:clamp(9.1rem,45vw,13rem);
+    min-height:0;padding:1rem 0 0;
+  }
+  .xw-edition .mist-copy {position:relative;max-width:61%;z-index:1;}
+  .xw-edition .mist-copy .ref-origin {font-size:.75rem;}
+  .xw-edition #showcase-title {font:800 clamp(1.44rem,6.7vw,2.38rem)/1.13 var(--sans);letter-spacing:0;margin:.22rem 0 .33rem;}
+  .xw-edition .mist-subtitle {max-width:12.6em;font-size:.81rem;line-height:1.52;}
+  .xw-edition .mist-cover .mist-actions {display:none;}
+  .xw-edition .mist-art {bottom:-.85rem;right:-1.5rem;width:clamp(9rem,61%,16.2rem);}
+  .xw-edition .mist-cover > .mist-search {position:relative;width:calc(100% - 1.75rem);margin:0 auto .28rem;min-height:46px;}
+  .xw-edition .mist-search button {font-size:.79rem;min-height:38px;}
+  .xw-edition .mist-search input {font-size:.88rem;min-height:38px;}
+  .xw-edition .mist-floor {width:100%;}
+  .xw-edition .mist-exhibit {margin:0;padding:.6rem 0 .18rem;border-radius:.8rem .8rem 0 0;}
+  .xw-edition .mist-exhibit .mist-section-head {margin-bottom:.38rem;}
+  .xw-edition .mist-shelf {grid-auto-columns:57cqw;padding:0 21.5cqw .22rem;gap:.45rem;}
+  .xw-edition .hall-home-actions {margin:.3rem .72rem .5rem;}
+  :root .ref-journal {width:100%;padding:0 .72rem 3rem;}
+  :root #main .ref-journal .folio-cover {min-height:6.7rem;border:0;border-radius:0;padding:1.01rem .44rem .4rem;box-shadow:none;}
+  :root #main .ref-journal .folio-cover h1 {font-size:1.31rem;}
+  .ref-journal-byline .account-avatar {inline-size:2.5rem;block-size:2.5rem;}
+  :root #main .ref-journal .folio-cover-links .folio-pill {min-height:34px;font-size:.75rem;}
+  .ref-journal .museum-profile-menu {border:0;border-radius:0;padding:.16rem;background:var(--ref-paper);}
+  .ref-journal .museum-account-grid {gap:.5rem;margin-top:.08rem;}
+  :root .ref-journal .museum-profile-menu .account-tablist {gap:.04rem;}
+  :root .ref-journal .museum-profile-menu :is(.account-tab,.hall-cards-shortcut) {font-size:.66rem;padding-inline:.1rem;min-height:3rem;}
+  .ref-journal .museum-account-stats {display:none;}
+  .ref-recent {padding:.22rem 0 .7rem;}
+  :root .fun-page > .wrap {width:calc(100% - 1.4rem);padding-top:0;}
+  :root .fun-panel > .museum-play {width:calc(100% - 1.4rem);padding-top:.57rem;}
+  .hall-program .fun-game-copy {padding:.53rem;}
+  .hall-program .fun-game-copy p {font-size:.78rem;}
+}
+/* Artist cutouts and records remain readable without any motion. */
+@media(prefers-reduced-motion:reduce) {
+  .xw-edition .mist-exhibit-object {transition:none;}
+}

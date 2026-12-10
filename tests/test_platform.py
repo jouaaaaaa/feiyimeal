@@ -397,6 +397,23 @@ class Api(unittest.TestCase):
         self.request(f"/api/admin/users/{first_user['id']}", {"active": True}, client=admin)
         self.assertEqual(self.member("first", first, login=True)["id"], first_user["id"])
 
+    def test_preset_avatars_are_saved_to_the_right_account(self):
+        client, other, fresh = self.client(), self.client(), self.client()
+        creds = {"username": "paper_avatar", "password": "Test-only-password-82"}
+        with urlopen(self.base + "/assets/avatar-dragon-girl.webp") as response:
+            self.assertEqual(response.headers["Content-Type"], "image/webp")
+        self.status(400, "/api/register", {**creds, "avatarId": "missing"}, client=client)
+        member = self.request("/api/register", {**creds, "avatarId": "dragon-girl"}, client=client)["user"]
+        self.assertEqual(member["avatarId"], "dragon-girl")
+        self.assertEqual(self.member("other_avatar", other)["avatarId"], "")
+        self.status(401, "/api/avatar", {"avatarId": "red-crane"})
+        self.status(400, "/api/avatar", {"avatarId": None}, client=client)
+        self.assertEqual(self.request("/api/avatar", {"avatarId": "porcelain"}, client=client)["user"]["avatarId"], "porcelain")
+        self.assertEqual(self.request("/api/nickname", {"nickname": "茶友"}, client=client)["user"]["avatarId"], "porcelain")
+        self.assertEqual(self.request("/api/login", creds, client=fresh)["user"]["avatarId"], "porcelain")
+        self.assertEqual(self.request("/api/session", client=other)["user"]["avatarId"], "")
+        self.assertEqual(self.request("/api/avatar", {"avatarId": ""}, client=fresh)["user"]["avatarId"], "")
+
     def test_display_nickname_updates_account_and_existing_reviews(self):
         client = self.client()
         self.member("flavor_fan", client)
