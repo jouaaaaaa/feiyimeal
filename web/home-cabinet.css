@@ -13,7 +13,7 @@
 .cab-intro{position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:end;gap:.5rem;min-height:clamp(12rem,25vw,18rem);
   padding:clamp(.8rem,3.2vw,2.18rem);border-radius:.85rem .85rem .25rem .25rem;background:var(--cab-paper);border:1px solid var(--cab-line);}
 .cab-intro-copy{z-index:1;max-width:63%;}
-.cab-intro-copy h1{color:var(--cab-ink);font-family:var(--cab-serif);font-size:clamp(2rem,6vw,4.8rem);font-weight:820;letter-spacing:.08em;line-height:1.12;margin:.15rem 0 .55rem;white-space:nowrap;}
+.cab-intro-copy h1{color:var(--cab-ink);font-family:var(--cab-serif);font-size:clamp(2rem,6vw,4.8rem);font-weight:820;letter-spacing:var(--hero-tracking);line-height:1.12;margin:.15rem 0 .55rem;white-space:nowrap;}
 .cab-intro-copy h1 span{font:700 .30em/1.3 var(--cab-serif);letter-spacing:0;display:inline-grid;place-items:center;vertical-align:middle;margin-left:.38rem;
  color:#fff3df;background:#9a4537;border-radius:.2em;padding:.15em .29em;transform:rotate(-6deg);}
 .cab-intro-copy p{margin:.26rem 0;color:var(--cab-muted);line-height:1.5;font-size:clamp(.78rem,2.25vw,1.03rem);}
@@ -31,7 +31,7 @@
 .cab-stage::before{content:"";position:absolute;z-index:-1;inset:0;background:url("/assets/reference-ink-mountains.webp") center 55%/cover no-repeat;opacity:.76;pointer-events:none;}
 :root[data-theme=dark] .cab-stage::before{opacity:.18;}
 .cab-stage-head{text-align:center;padding:.06rem .5rem .25rem;}
-.cab-stage-head h2{color:var(--cab-ink);font-family:var(--cab-serif);font-size:clamp(1.35rem,3vw,2.05rem);font-weight:810;letter-spacing:.1em;}
+.cab-stage-head h2{color:var(--cab-ink);font-family:var(--cab-serif);font-size:clamp(1.35rem,3vw,2.05rem);font-weight:810;letter-spacing:var(--display-tracking);}
 .cab-stage-head p{color:var(--cab-muted);font-size:.78rem;margin:.14rem 0;}
 .cab-stage-track{position:relative;max-width:52rem;margin:auto;}
 .cab-shelf{
@@ -128,7 +128,7 @@
   background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--cab-line);
   padding:.07rem 0 .5rem;color:var(--cab-ink);align-items:center;
 }
-.cab-home .cab-guess .guess-compact .guess-header h2{color:var(--cab-ink);font-size:clamp(1.35rem,3vw,2.05rem);letter-spacing:.1em;}
+.cab-home .cab-guess .guess-compact .guess-header h2{color:var(--cab-ink);font-size:clamp(1.35rem,3vw,2.05rem);letter-spacing:var(--display-tracking);}
 .cab-home .cab-guess .guess-compact .guess-header .guess-login a{min-height:2.1rem;color:var(--cab-muted);}
 .cab-home .cab-guess :is(.guess-choice,.guess-badge,.guess-clues div,.guess-hint){border-radius:var(--cab-control-radius);}
 .cab-home .cab-guess .guess-sheet .button.primary{background:var(--cab-action);border-color:var(--cab-action);color:var(--cab-action-text);}

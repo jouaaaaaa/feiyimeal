@@ -3,6 +3,8 @@
   --rooms-back:#faf7ef;--rooms-paper:#f7f2e8;--rooms-card:#fffaf2;--rooms-tint:#eee4d3;
   --rooms-text:#342820;--rooms-muted:#6a5b50;--rooms-line:#d8c7af;--rooms-wood:#59432e;
   --rooms-on-wood:#fff5e7;--rooms-brown-hover:#4a3625;--rooms-rad:.75rem;--rooms-button:.46rem;
+  /* Tighten display type only; preserve the spacing of labels and body copy. */
+  --display-tracking:-.02em;--hero-tracking:-.035em;
   --rooms-serif:"Noto Serif SC","Songti SC","SimSun",serif;
 }
 :root[data-theme=dark]{
@@ -42,7 +44,7 @@
 }
 :root #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header,.museum-dish-meta)
  :is(h1,h2),:root #main .folio-auth-head h1{
-  color:var(--rooms-text);font-family:var(--rooms-serif);font-weight:760;letter-spacing:.05em;
+  color:var(--rooms-text);font-family:var(--rooms-serif);font-weight:760;letter-spacing:var(--display-tracking);
 }
 :root #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header){
   position:relative;isolation:isolate;overflow:clip;
@@ -119,7 +121,8 @@
   --ink:var(--rooms-text);--muted:var(--rooms-muted);--line:var(--rooms-line);--panel:var(--rooms-card);
   background-color:var(--rooms-paper);border-color:var(--rooms-line);border-radius:var(--rooms-rad);
 }
-:root #main .game .cook-overview h1{font-family:var(--rooms-serif);color:var(--rooms-text);}
+:root #main .game .cook-overview h1{font-family:var(--rooms-serif);color:var(--rooms-text);letter-spacing:var(--display-tracking);}
+:root #main :is(.ref-journal .folio-cover,.submission-page>.page-head) h1{letter-spacing:var(--display-tracking);}
 @media(max-width:700px){
   :root #main .folio-auth .museum-auth-cover{
     display:grid;position:relative;isolation:isolate;overflow:hidden;align-content:center;
@@ -143,7 +146,7 @@
   background:var(--rooms-paper);color:var(--rooms-text);
 }
 :root #main .museum-play :is(.fun-loop,.fun-shortcuts) > h2{
-  margin:0;font:760 clamp(1.3rem,2.75vw,1.75rem)/1.34 var(--rooms-serif);letter-spacing:.035em;
+  margin:0;font:760 clamp(1.3rem,2.75vw,1.75rem)/1.34 var(--rooms-serif);letter-spacing:var(--display-tracking);
 }
 :root #main .museum-play :is(.fun-loop-steps,.fun-shortcut-list){
   gap:clamp(.65rem,2vw,1rem);margin:1.02rem 0 0;padding:0;
@@ -205,7 +208,7 @@
   color:var(--rooms-text);border:1px solid var(--rooms-line);border-radius:var(--rooms-rad);
 }
 :root #main .taste-draw .taste-draw-copy h2{
-  color:var(--rooms-text);font-family:var(--rooms-serif);font-weight:800;letter-spacing:.025em;
+  color:var(--rooms-text);font-family:var(--rooms-serif);font-weight:800;letter-spacing:var(--hero-tracking);
   font-size:clamp(1.95rem,5.4vw,4.75rem);line-height:1.15;
 }
 :root #main .taste-draw-copy > p:first-of-type,
