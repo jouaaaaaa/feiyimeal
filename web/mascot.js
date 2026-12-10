@@ -1,7 +1,7 @@
 import { analytics } from "./analytics.js";
 /* ==========================================================================
-   寻味非遗 · 吉祥物「小龙女」交互模块
-   - 双形态：软萌小龙女 <-> 云游仙子（离屏解码、单立绘切换）
+   寻味非遗 · 吉祥物「笼笼」交互模块
+   - 双形态：软萌形态 <-> 云游仙子（离屏解码、单立绘切换）
    - 待机：呼吸浮动、随机眨眼、偶尔自己玩
    - 动作：打招呼 / 请吃点心（蒸笼冒热气）/ 开心跳 / 戳一戳
    - 支持：深浅主题、减少动态效果、移动端（避开底部导航）、可拖拽、可收起
@@ -78,7 +78,7 @@ function appendGuideAnswer(parent, text, cite) {
   /* ---------- 立绘与眼部数据（坐标为各立绘内的百分比，实测校准） ---------- */
   const FORMS = {
     chibi: {
-      name: "软萌小龙女",
+      name: "软萌形态",
       src: "/assets/mascot-chibi.webp",
       portrait: "/assets/mascot-life-welcome.png",
       steam: { left: "27%", top: "43%" }, // 蒸笼口（热气起点）
@@ -174,7 +174,7 @@ function appendGuideAnswer(parent, text, cite) {
     return link;
   }
 
-  /* ---------- 小龙女寻味手记：同源 API，记录仅留在当前页面 ---------- */
+  /* ---------- 笼笼寻味手记：同源 API，记录仅留在当前页面 ---------- */
   function createAssistant(trigger, getForm) {
     const node = (tag, cls, text) => {
       const n = D.createElement(tag);
@@ -199,7 +199,7 @@ function appendGuideAnswer(parent, text, cite) {
     const portrait = node("img", "xw-chat-face");
     portrait.alt = "";
     const heading = node("div", "xw-chat-heading");
-    const title = node("h2", "", "小龙女");
+    const title = node("h2", "", "笼笼");
     title.id = "xw-assistant-title";
     heading.append(node("small", "", "寻味手记 · 非遗美食向导"), title);
     const clear = button("xw-chat-clear", "清空对话");
@@ -238,7 +238,7 @@ function appendGuideAnswer(parent, text, cite) {
     const input = node("textarea", "xw-chat-input");
     input.rows = 2;
     input.maxLength = 1000;
-    input.setAttribute("aria-label", "向小龙女提问");
+    input.setAttribute("aria-label", "向笼笼提问");
     input.setAttribute("aria-describedby", "xw-chat-notice");
     input.placeholder = "输入目的地、菜名或你的问题…";
     const send = button("xw-chat-send", "发送");
@@ -371,7 +371,7 @@ function appendGuideAnswer(parent, text, cite) {
     }
     function addTurn(role, text, archiveSources, webSources) {
       const turn = node("div", "xw-chat-turn " + (role === "user" ? "xw-chat-user" : "xw-chat-guide"));
-      turn.append(node("small", "xw-chat-by", role === "user" ? "你" : "小龙女"));
+      turn.append(node("small", "xw-chat-by", role === "user" ? "你" : "笼笼"));
       if (role === "assistant") {
         const message = node("div", "xw-chat-text xw-chat-answer");
         appendGuideAnswer(message, text, (external, index, label) =>
@@ -494,7 +494,7 @@ function appendGuideAnswer(parent, text, cite) {
         addTurn("user", photo ? "已选择菜品照片" + (message ? "\n" + message : "") : message);
         input.value = "";
       }
-      const waiting = node("p", "xw-chat-wait", photo ? "小龙女正在辨认菜品，查找相关档案…" : "小龙女正在查找资料和档案…");
+      const waiting = node("p", "xw-chat-wait", photo ? "笼笼正在辨认菜品，查找相关档案…" : "笼笼正在查找资料和档案…");
       log.append(waiting);
       const controller = new AbortController();
       pending = controller;
@@ -520,10 +520,10 @@ function appendGuideAnswer(parent, text, cite) {
         if (pending !== controller) return;
         const turn = addTurn("assistant", data.answer, data.sources, data.webSources);
         if (data.mode === "vision") {
-          turn.querySelector(".xw-chat-by").textContent = "小龙女 · 图片识别与档案比对";
+          turn.querySelector(".xw-chat-by").textContent = "笼笼 · 图片识别与档案比对";
           releasePhoto();
         }
-        if (data.mode === "archive") turn.querySelector(".xw-chat-by").textContent = "小龙女 · 仅检索站内档案";
+        if (data.mode === "archive") turn.querySelector(".xw-chat-by").textContent = "笼笼 · 仅检索站内档案";
         const searchNotes = new Map([
           ["disabled", "未联网：后台未配置 DeepSeek，以下为站内档案。"],
           ["unconfigured", "未联网：后台未配置 DeepSeek，以下为站内档案。"],
@@ -540,7 +540,7 @@ function appendGuideAnswer(parent, text, cite) {
         addSources(turn, data.sources);
         if (addWebSources(turn, data.webSources, data.mode === "archive") && data.mode !== "archive") {
           turn.querySelector(".xw-chat-by").textContent = Array.isArray(data.sources) && data.sources.length
-            ? "小龙女 · 站内档案与联网来源" : "小龙女 · 联网来源";
+            ? "笼笼 · 站内档案与联网来源" : "笼笼 · 联网来源";
         }
         latest = turn;
         history = [...history, {role: "user", content: message || "请识别我上传的菜品照片。"},
@@ -548,7 +548,7 @@ function appendGuideAnswer(parent, text, cite) {
       } catch (error) {
         if (pending !== controller) return;
         const reason = controller.signal.aborted ? "这次等待较久，没有收到回答。" :
-          error instanceof TypeError ? "暂时连不上小龙女，请检查网络后重试。" : error.message;
+          error instanceof TypeError ? "暂时连不上笼笼，请检查网络后重试。" : error.message;
         const failed = node("div", "xw-chat-failed");
         const again = button("xw-chat-retry", "重新发送");
         again.addEventListener("click", () => ask(message, true, photo));
@@ -693,12 +693,12 @@ function appendGuideAnswer(parent, text, cite) {
 
     const root = el("div", "xw-mascot");
     root.setAttribute("role", "region");
-    root.setAttribute("aria-label", "寻味非遗吉祥物小龙女");
+    root.setAttribute("aria-label", "寻味非遗吉祥物笼笼");
 
     const stage = el("div", "xw-stage", root);
     const sprite = el("button", "xw-sprite", stage);
     sprite.type = "button";
-    sprite.setAttribute("aria-label", "戳一戳小龙女");
+    sprite.setAttribute("aria-label", "戳一戳笼笼");
 
     const forms = el("div", "xw-forms", sprite);
     const floatBox = el("div", "xw-float", forms);
@@ -723,11 +723,13 @@ function appendGuideAnswer(parent, text, cite) {
       b.title = title;
       return b;
     };
-    const chatButton = mkBtn("chat", "问小龙女", "查非遗档案，规划美食路线");
+    const chatButton = mkBtn("chat", "问笼笼", "查非遗档案，规划美食路线");
     const assistant = createAssistant(chatButton, () => state.form);
     const transformButton = mkBtn("transform", "变身", "在两种形态间切换");
     const greetButton = mkBtn("greet", "打招呼", "挥手问好");
     mkBtn("treat", "请吃点心", "捧出蒸笼点心");
+    mkBtn("spin", "转圈圈", "让笼笼开心转一圈");
+    mkBtn("run", "跑一跑", "让笼笼张开手跑几步");
     mkBtn("min", "收起", "收起吉祥物");
 
     const minBtn = el("button", "xw-min", root);
@@ -741,7 +743,7 @@ function appendGuideAnswer(parent, text, cite) {
     D.body.appendChild(root);
 
     /* ---------- 逻辑 ---------- */
-    let busy = false;
+    let busy = false, actTimer = 0, runToken = 0, restoreRun = null;
     let expandedHere = false, activeChapter = chapter();
     let wanted = state.form, generation = 0;
     const prepared = new Map();
@@ -757,14 +759,21 @@ function appendGuideAnswer(parent, text, cite) {
       bubbleTimer = setTimeout(() => bubble.classList.remove("is-show"), ms);
     }
 
+    function endAction() {
+      clearTimeout(actTimer);
+      ++runToken;
+      restoreRun?.();
+      restoreRun = null;
+      sprite.classList.remove("is-waving", "is-treat", "is-hop", "is-spinning", "is-running");
+      busy = false;
+    }
+
     function act(cls, dur) {
-      if (busy || !motionAllowed()) return;
+      if (busy || !canIdle()) return false;
       busy = true;
       sprite.classList.add(cls);
-      setTimeout(() => {
-        sprite.classList.remove(cls);
-        busy = false;
-      }, dur);
+      actTimer = setTimeout(endAction, dur);
+      return true;
     }
 
     function blink() {
@@ -840,6 +849,7 @@ function appendGuideAnswer(parent, text, cite) {
     }
 
     async function switchForm(key, announce = false) {
+      endAction();
       const request = ++generation;
       wanted = key;
       if (key === state.form && !bodySlot.querySelector(".xw-form.is-unavailable")) return;
@@ -881,6 +891,51 @@ function appendGuideAnswer(parent, text, cite) {
       say(pick(LINES.hop), 2000);
     }
 
+    function spin() {
+      if (!motionAllowed()) return say("动作已暂停，笼笼在这里陪你。");
+      endAction();
+      if (act("is-spinning", 1080)) {
+        say("看笼笼转一圈！");
+        sparkles(6);
+      }
+    }
+
+    function runTogether() {
+      if (!motionAllowed()) return say("动作已暂停，笼笼在这里陪你。");
+      if (!canIdle()) return;
+      endAction();
+      const token = runToken;
+      const still = bodySlot.firstElementChild;
+      const moving = el("div", "xw-form xw-run-form");
+      const gif = el("img", "xw-img", moving);
+      gif.alt = "";
+      gif.draggable = false;
+      busy = true;
+      actTimer = setTimeout(endAction, 5000);
+      const show = () => {
+        if (token !== runToken || !canIdle() || bodySlot.firstElementChild !== still) return;
+        clearTimeout(actTimer);
+        // Paint using the same slot as the current form, never a second visible figure.
+        restoreRun = () => { if (bodySlot.firstElementChild === moving) bodySlot.replaceChildren(still); };
+        bodySlot.replaceChildren(moving);
+        sprite.classList.add("is-running");
+        actTimer = setTimeout(endAction, 2100);
+        say("张开手，跑起来喽！");
+      };
+      const fail = () => {
+        if (token !== runToken) return;
+        endAction();
+        say("笼笼跑累啦，待会儿再试试。");
+      };
+      gif.src = "/assets/mascot/longlong-run.gif";
+      if (gif.decode) gif.decode().then(show, fail);
+      else if (gif.complete) gif.naturalWidth ? show() : fail();
+      else {
+        gif.addEventListener("load", show, {once: true});
+        gif.addEventListener("error", fail, {once: true});
+      }
+    }
+
     function poke() {
       if (busy) return;
       const roll = Math.random();
@@ -904,7 +959,7 @@ function appendGuideAnswer(parent, text, cite) {
       }, 17000 + Math.random() * 9000);
     }
     function syncMotion() {
-      if (!canIdle()) stopMorphEffect();
+      if (!canIdle()) { stopMorphEffect(); endAction(); }
       scheduleBlink(); scheduleIdle();
     }
     const smallScreen = W.matchMedia("(max-width: 720px)");
@@ -916,6 +971,7 @@ function appendGuideAnswer(parent, text, cite) {
     function syncChapter() {
       const next = chapter();
       if (next !== activeChapter) {
+        endAction();
         expandedHere = false;
         clearTimeout(bubbleTimer);
         bubble.classList.remove("is-show");
@@ -993,14 +1049,16 @@ function appendGuideAnswer(parent, text, cite) {
 
     /* ---------- 事件 ---------- */
     D.getElementById("main")?.addEventListener("click", e => {
-      if (e.target.closest("button[data-open-heritage-chat]")) assistant.open();
+      if (e.target.closest("button[data-open-heritage-chat]")) { endAction(); assistant.open(); }
     });
     bar.addEventListener("click", (e) => {
       const name = e.target.closest("[data-act]")?.dataset.act;
-      if (name === "chat") assistant.open();
+      if (name === "chat") { endAction(); assistant.open(); }
       else if (name === "transform") transform();
       else if (name === "greet") greet();
       else if (name === "treat") treat();
+      else if (name === "spin") spin();
+      else if (name === "run") runTogether();
       else if (name === "min") {
         state.min = true; save(); compact(); syncMotion();
         minBtn.focus({preventScroll: true});

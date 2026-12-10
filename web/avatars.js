@@ -1,7 +1,7 @@
 import { esc } from "./common.js";
 
 export const avatars = Object.freeze({
-  "dragon-girl": "小龙女",
+  "dragon-girl": "笼笼",
   "cloud-fairy": "云游仙子",
   "tea-maker": "采茶人",
   "hearth-cook": "灶台掌勺",

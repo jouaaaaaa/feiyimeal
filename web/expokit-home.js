@@ -72,7 +72,7 @@ export function expoHome(byId) {
     </header>
     <nav class="expo-home-rail cab-quick-rail" aria-label="其他寻味功能">
       ${shortcuts.map(([url,glyph,title,copy])=>`<a href="${url}" class="expo-quick"><i>${icon(glyph,{size:21})}</i><span><strong>${title}</strong><small>${copy}</small></span></a>`).join("")}
-      <button class="expo-quick" type="button" data-open-heritage-chat aria-haspopup="dialog"><i>${icon("sparkles",{size:21})}</i><span><strong>问小龙女</strong><small>问美食、查路线</small></span></button>
+      <button class="expo-quick" type="button" data-open-heritage-chat aria-haspopup="dialog"><i>${icon("sparkles",{size:21})}</i><span><strong>问笼笼</strong><small>问美食、查路线</small></span></button>
     </nav>
     <section class="cab-stage" aria-labelledby="cab-title">
       <header class="cab-stage-head"><div><h2 id="cab-title">风味展柜</h2><p>${order.length>1 ? "左右滑动或点箭头" : "精选非遗美食"}</p></div>

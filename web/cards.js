@@ -585,7 +585,7 @@ export function mountCards(main, user, params, dishes) {
     // Keep the server's draw order. Space out small packs; the last of ten
     // starts after 1.26 s and the buttons stay usable throughout.
     const step = Math.min(460, Math.floor(1260 / Math.max(1, ids.length - 1)));
-    return `${fresh && ids.length ? dragonReaction("foil", "小龙女：开出 " + ids.length + " 张风味卡。认光泽，也可以认卡面字母。") : ""}
+    return `${fresh && ids.length ? dragonReaction("foil", "笼笼：开出 " + ids.length + " 张风味卡。认光泽，也可以认卡面字母。") : ""}
       <div class="taste-reveal${ids.length > 3 ? " taste-reveal-batch" : ""}${fresh ? " is-fresh" : ""}" aria-label="卡牌揭晓">
         ${ids.map((id, index) => {
           const grade = cards.get(id)?.grade;

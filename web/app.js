@@ -420,10 +420,10 @@ function homePlay() {
         <span class="edition-card-stack" aria-hidden="true"><i></i><i></i><i>味</i></span></article>
     </div>
     <aside class="edition-guide" aria-labelledby="edition-guide-title">
-      <div><p class="edition-game-no">随行向导 / 小龙女</p>
+      <div><p class="edition-game-no">随行向导 / 笼笼</p>
         <h3 id="edition-guide-title">下一站，吃哪一味？</h3>
-        <p>问一道菜的手艺，或请小龙女按天规划寻味路线，沿回答里的档案继续探索。开启联网搜索时，还能查看有来源的店铺推荐。</p></div>
-      <button class="edition-pill" type="button" data-open-heritage-chat aria-haspopup="dialog">问问小龙女</button>
+        <p>问一道菜的手艺，或请笼笼按天规划寻味路线，沿回答里的档案继续探索。有可核对的网页来源时，还能查看路线上的代表性店铺。</p></div>
+      <button class="edition-pill" type="button" data-open-heritage-chat aria-haspopup="dialog">问问笼笼</button>
       <img class="edition-guide-portrait" src="/assets/mascot-life-fairy.png" width="420" height="420"
         loading="lazy" decoding="async" alt="">
     </aside></section>`;
@@ -942,7 +942,10 @@ function cook(item, recipe, id) {
     }
     if (!player.open) player.showModal();
     enterFullscreen();
-    stage.innerHTML = '<p role="status">正在打开厨房…</p>';
+    stage.innerHTML = `<div class="mascot-loading" role="status">
+      <span class="mascot-loading-art" aria-hidden="true"></span>
+      <span>笼笼正在努力加载厨房…</span>
+    </div>`;
     try {
       const mount = mode === "business" ?
         (await import("./business-kitchen.js")).mountBusinessKitchen :

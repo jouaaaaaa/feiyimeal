@@ -858,6 +858,7 @@ class Handler(BaseHTTPRequestHandler):
         elif route in HOME_VIDEOS or route in (
             "/assets/OFL-noto.txt", "/assets/logo.svg", "/assets/home-detail-longjing.gif", "/assets/home-detail-duck.gif",
             "/assets/mascot-life-welcome.gif", "/assets/heritage-mist-ridges.svg",
+            "/assets/mascot/longlong-run.gif", "/assets/mascot/longlong-run.webp",
         ) or re.fullmatch(
             r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route
         ) or re.fullmatch(r"/assets/dragon-(?:book|compass|foil|guess|hop|stamp|steam|welcome)\.gif", route) or re.fullmatch(r"/assets/kitchen-2d/(?:(?:tools|ingredients)-[1-3]|dishes-[1-5])\.webp", route):

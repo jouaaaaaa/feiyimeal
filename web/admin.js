@@ -6,7 +6,7 @@ import { icon } from "./icons.js";
 import { confirmAction } from "./ui-dialog.js";
 import { methods, stationNames } from "./workshop-tools.js";
 
-const tabs = { overview: "数据总览", dish: "美食图谱", submissions: "档案审核", workshop: "烹饪工坊", users: "用户", reviews: "评分与评论", assistant: "小龙女 · AI 设置" };
+const tabs = { overview: "数据总览", dish: "美食图谱", submissions: "档案审核", workshop: "烹饪工坊", users: "用户", reviews: "评分与评论", assistant: "笼笼 · AI 设置" };
 const menuGroups = [
   ["运营分析", [["overview", "grid"]]],
   ["内容管理", [["dish", "book"], ["submissions", "shieldCheck"], ["workshop", "flame"]]],

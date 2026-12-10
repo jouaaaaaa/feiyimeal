@@ -101,6 +101,28 @@ h1,h2,h3 { font-family: var(--serif); line-height: 1.23; }
 #main { min-height: 58vh; }
 #main:focus { outline: none; }
 .loading { padding-block: 70px; }
+.mascot-loading {
+  min-block-size: min(58vh, 25rem);
+  padding: 2rem 1rem;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .45rem;
+  text-align: center;
+  color: var(--muted, #645446);
+}
+.mascot-loading-art {
+  display: block;
+  inline-size: clamp(6rem, 24vw, 9rem);
+  aspect-ratio: 1;
+  background: url("/assets/mascot/longlong-run.gif") center / contain no-repeat;
+}
+:root[data-background-motion="off"] .mascot-loading-art {
+  background-image: url("/assets/mascot/longlong-run.webp");
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-loading-art { background-image: url("/assets/mascot/longlong-run.webp"); }
+}
 .hero { position: relative; min-height: min(500px, 60vw); margin-top: 24px; background: #201812 url('/assets/hero.webp') 58% center / cover no-repeat; isolation: isolate; overflow: hidden; border-radius: 10px; display: grid; align-items: center; color: #fff5e5; }
 .hero::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg,#1a120f 0%,#1b120ed6 20%,#1a120f64 47%, transparent 72%); }
 .hero-copy { padding: 60px clamp(28px,7vw,112px); }

@@ -82,7 +82,7 @@ export function mountGuess(panel, user, dishes, { compact = false } = {}) {
     const desc = dish?.archive?.craft || dish?.summary || "";
     const title = r.correct ? "答对了！" : "差一点！";
     const cheer = dragonReaction(r.correct ? "hop" : "guess",
-      r.correct ? "小龙女：这道风味，被你认出来啦！" : "小龙女：只差一点。看看档案，下次更好认。", !cheered.has(r.id));
+      r.correct ? "笼笼：这道风味，被你认出来啦！" : "笼笼：只差一点。看看档案，下次更好认。", !cheered.has(r.id));
     cheered.add(r.id);
     if (cheered.size > 12) cheered.delete(cheered.values().next().value);
     return `<div class="guess-result"><p class="guess-eyebrow">第 ${score(r.index)+1} 题 · 揭晓</p>

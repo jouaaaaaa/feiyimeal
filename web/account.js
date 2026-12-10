@@ -163,7 +163,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <div class="folio-portrait" aria-hidden="true">
           <i class="folio-orbit"></i>
           <img src="/assets/mascot-life-fairy.png" alt="" width="240" height="240" decoding="async">
-          <span>小龙女 <i>／</i> 云游仙子</span>
+          <span>笼笼 <i>／</i> 云游仙子</span>
         </div>
       </section>
       <div class="expo-profile-strip" role="group" aria-label="寻味手记快捷入口">
