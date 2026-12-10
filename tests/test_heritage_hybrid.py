@@ -1,5 +1,6 @@
 """Mandatory DeepSeek Search API integration, with no external calls in tests."""
 from contextlib import contextmanager
+import json
 import sqlite3
 import unittest
 from unittest.mock import patch
@@ -84,3 +85,38 @@ class HybridGuide(unittest.TestCase):
         provider.assert_called_once()
         self.assertEqual(result["webStatus"], "unsupported")
         self.assertNotIn("webSources", result)
+
+    def test_acid_question_accepts_structured_source_even_without_inline_marker(self):
+        question = "柳州螺蛳粉的酸香来自什么？请结合档案讲讲它的制作技艺。"
+        found = {"results": [{"title": "国家级非遗名录 · 柳州螺蛳粉制作技艺",
+                              "url": "https://www.ihchina.cn/ccr_detail/23595/",
+                              "summary": "酸笋以鲜竹笋浸泡发酵。螺蛳汤提供鲜味。"}]}
+        raw = json.dumps({"answer": "**酸香来自鲜笋发酵做成的酸笋。**[1]\n\n- 石螺熬汤提鲜。",
+                          "web": [1]}, ensure_ascii=False)
+        with patch.object(guide, "_guide_post_json", side_effect=[found, completion(raw)]) as post:
+            result = guide.heritage_answer(question, [], app.BY_ID, MODEL, self.budget)
+        search, compose = [x.args[2] for x in post.call_args_list]
+        self.assertIn("酸笋 发酵", search["query"])
+        self.assertEqual(compose["thinking"], {"type": "disabled"})
+        self.assertEqual(compose["response_format"], {"type": "json_object"})
+        self.assertEqual(result["mode"], "ai")
+        self.assertTrue(result["answer"].startswith("**酸香来自"))
+        self.assertEqual(result["webSources"][0]["url"], found["results"][0]["url"])
+        self.assertEqual(result["sources"][0]["id"], "luosifen")
+
+    def test_acid_fallback_answers_question_and_reports_truncation(self):
+        question = "柳州螺蛳粉的酸香来自什么？请结合档案讲讲它的制作技艺。"
+        truncated = completion('{"answer":')
+        truncated["choices"][0]["finish_reason"] = "length"
+        with patch.object(guide, "_guide_post_json", side_effect=[SR, truncated]):
+            result = guide.heritage_answer(question, [], app.BY_ID, MODEL, self.budget)
+        self.assertEqual(result["mode"], "archive")
+        self.assertEqual(result["webStatus"], "model_truncated")
+        self.assertTrue(result["answer"].startswith("**酸香主要来自发酵的酸笋"))
+        self.assertIn("石螺熬汤", result["answer"])
+        self.assertNotIn("webSources", result)
+
+    def test_draft_rejects_bad_source_numbers_and_preserves_inline_style(self):
+        draft = json.dumps({"answer": "酸笋发酵[网页2]。〔网9〕", "web": [True, 0, 3, "2"]})
+        self.assertEqual(guide._guide_search_draft(draft, 2), ("酸笋发酵〔网2〕。", [2]))
+        self.assertEqual(guide._guide_search_draft('{"answer":', 2), ("", []))

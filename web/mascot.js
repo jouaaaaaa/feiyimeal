@@ -530,9 +530,11 @@ function appendGuideAnswer(parent, text, cite) {
           ["unsupported", "未联网：当前 API 地址或模型不支持 DeepSeek 联网搜索。"],
           ["privacy", "未联网：为保护隐私，这轮没有搜索。请去掉个人信息后重试。"],
           ["not_called", "未联网：已提供搜索工具，但 DeepSeek 这轮没有调用。"],
-          ["no_sources", "已搜索，但 DeepSeek 没有返回可核对的网页引用。"],
+          ["no_sources", "已搜索，但没有返回可用的网页资料。"],
           ["search_failed", "本轮未能取得 DeepSeek 联网结果，可能是请求失败或超时。"],
-          ["no_verified_answer", "本轮联网回答未通过来源校验，以下改用站内档案。"],
+          ["model_failed", "已联网检索，但 DeepSeek 未返回有效答案。以下根据站内档案回答。"],
+          ["model_truncated", "已联网检索，但模型回复被截断。以下根据站内档案回答。"],
+          ["no_verified_answer", "已联网检索，但答案未能对应到来源。以下根据站内档案回答。"],
         ]);
         const searchNote = searchNotes.get(data.webStatus);
         if (searchNote) turn.querySelector(".xw-chat-by").after(node("p", "xw-chat-store-note", searchNote));
