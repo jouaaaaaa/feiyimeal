@@ -18,5 +18,6389 @@
   {"id":"sd-jinxiang-smoked-goose","name":"金乡古法熏大鹅","province":"山东","city":"金乡县","region":"华东","category":"菜肴","level":"县级","motif":0,"position":[116.310364,35.06977],"place":{"code":"370828","name":"金乡县"},"ingredients":["鹅"],"techniques":["熏制"],"title":"鹅王古法熏大鹅制作技艺","source":"https://www.jining.gov.cn/api-gateway/jpaas-jpolicy-web-server/front/info/detail?iid=20434","sourceTitle":"金乡县人民政府 · 金政发〔2026〕3号","verified":"公告","registry":{"title":"鹅王古法熏大鹅制作技艺","batch":"金乡县第八批县级名录（2026年）","applicant":"金乡县","number":3},"summary":"金乡县县级名录中的鹅肉熏制项目，正式项目名保留“鹅王古法熏大鹅”。","archive":{"category":"传统技艺","overview":"金乡县县级名录中的鹅肉熏制项目，正式项目名保留“鹅王古法熏大鹅”。","craft":"档案可辨认主料为鹅、核心处理为熏制；县级公告不载熏材、时长或腌料比例。","culture":"它与同县名录里的传统鸡汤属不同项目：熏制与制汤是两种地方禽肉技艺。"}},
   {"id":"sd-jinxiang-chicken-soup","name":"金乡传统鸡汤","province":"山东","city":"金乡县","region":"华东","category":"菜肴","level":"县级","motif":0,"position":[116.310364,35.06977],"place":{"code":"370828","name":"金乡县"},"ingredients":["鸡"],"techniques":["制汤"],"title":"金乡传统鸡汤制作技艺","source":"https://www.jining.gov.cn/api-gateway/jpaas-jpolicy-web-server/front/info/detail?iid=20434","sourceTitle":"金乡县人民政府 · 金政发〔2026〕3号","verified":"公告","registry":{"title":"金乡传统鸡汤制作技艺","batch":"金乡县第八批县级名录（2026年）","applicant":"金乡县","number":5},"summary":"金乡传统鸡汤以鸡为主要食材，是济宁金乡县第八批名录中的地方制汤技艺。","archive":{"category":"传统技艺","overview":"金乡传统鸡汤以鸡为主要食材，是济宁金乡县第八批名录中的地方制汤技艺。","craft":"名录确认项目名称，但未公布煮制时间或调味配方；配图只用于辨识菜式。","culture":"同一批县级名录同时有制汤、熏肉和面点项目，便于了解金乡饮食不只一种做法。"}},
   {"id":"sd-jinxiang-five-spice-donkey","name":"孔家五香驴肉","province":"山东","city":"金乡县","region":"华东","category":"菜肴","level":"县级","motif":0,"position":[116.310364,35.06977],"place":{"code":"370828","name":"金乡县"},"ingredients":["驴肉","香辛料"],"techniques":["调味"],"title":"孔家五香驴肉制作技艺","source":"https://www.jining.gov.cn/api-gateway/jpaas-jpolicy-web-server/front/info/detail?iid=20434","sourceTitle":"金乡县人民政府 · 金政发〔2026〕3号","verified":"公告","registry":{"title":"孔家五香驴肉制作技艺","batch":"金乡县第八批县级名录（2026年）","applicant":"金乡县","number":6},"summary":"孔家五香驴肉是金乡县以传承名称登记的肉食制作技艺，名称点明主料与五香风味。","archive":{"category":"传统技艺","overview":"孔家五香驴肉是金乡县以传承名称登记的肉食制作技艺，名称点明主料与五香风味。","craft":"“五香”是风味线索，不等于已知一套固定配方。县级公告未披露专用香料和比例。","culture":"档案保留“孔家”以与其他地区或其他传承线的驴肉项目区分。"}},
-  {"id":"sd-jinxiang-shuijianbao","name":"金乡传统水煎包","province":"山东","city":"金乡县","region":"华东","category":"面点","level":"县级","motif":0,"position":[116.310364,35.06977],"place":{"code":"370828","name":"金乡县"},"ingredients":["面粉","馅料"],"techniques":["包制","水煎"],"title":"金乡传统水煎包制作技艺","source":"https://www.jining.gov.cn/api-gateway/jpaas-jpolicy-web-server/front/info/detail?iid=20434","sourceTitle":"金乡县人民政府 · 金政发〔2026〕3号","verified":"公告","registry":{"title":"金乡传统水煎包制作技艺","batch":"金乡县第八批县级名录（2026年）","applicant":"金乡县","number":8},"summary":"金乡传统水煎包是县级名录中的地方早餐面点。水煎同时借助有水时的蒸汽和收干后的锅底加热。","archive":{"category":"传统技艺","overview":"金乡传统水煎包是县级名录中的地方早餐面点。水煎同时借助有水时的蒸汽和收干后的锅底加热。","craft":"辨识重点是包子的面皮与锅底接触面。地方公告没有给出统一的包馅种类、和面比例或烹制时间。","culture":"济宁市政府的风味资料记载，煎包曾和油条、白粥一起出现在金乡人的早餐桌上。","references":[{"title":"济宁市人民政府 · 金乡白粥和早餐","url":"https://www.jining.gov.cn/art/2024/6/18/art_65758_2898342.html"}]}}
+  {"id":"sd-jinxiang-shuijianbao","name":"金乡传统水煎包","province":"山东","city":"金乡县","region":"华东","category":"面点","level":"县级","motif":0,"position":[116.310364,35.06977],"place":{"code":"370828","name":"金乡县"},"ingredients":["面粉","馅料"],"techniques":["包制","水煎"],"title":"金乡传统水煎包制作技艺","source":"https://www.jining.gov.cn/api-gateway/jpaas-jpolicy-web-server/front/info/detail?iid=20434","sourceTitle":"金乡县人民政府 · 金政发〔2026〕3号","verified":"公告","registry":{"title":"金乡传统水煎包制作技艺","batch":"金乡县第八批县级名录（2026年）","applicant":"金乡县","number":8},"summary":"金乡传统水煎包是县级名录中的地方早餐面点。水煎同时借助有水时的蒸汽和收干后的锅底加热。","archive":{"category":"传统技艺","overview":"金乡传统水煎包是县级名录中的地方早餐面点。水煎同时借助有水时的蒸汽和收干后的锅底加热。","craft":"辨识重点是包子的面皮与锅底接触面。地方公告没有给出统一的包馅种类、和面比例或烹制时间。","culture":"济宁市政府的风味资料记载，煎包曾和油条、白粥一起出现在金乡人的早餐桌上。","references":[{"title":"济宁市人民政府 · 金乡白粥和早餐","url":"https://www.jining.gov.cn/art/2024/6/18/art_65758_2898342.html"}]}},
+  {
+    "id": "xj-shawan-dapanji",
+    "name": "沙湾大盘鸡",
+    "province": "新疆",
+    "city": "沙湾市",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      85.622508,
+      44.329544
+    ],
+    "place": {
+      "code": "654203",
+      "name": "沙湾市"
+    },
+    "ingredients": [
+      "鸡肉",
+      "马铃薯",
+      "辣椒"
+    ],
+    "techniques": [
+      "切块",
+      "炒制",
+      "焖煮"
+    ],
+    "title": "传统肉食制作技艺（沙湾大盘鸡烹饪技艺）",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "传统肉食制作技艺（沙湾大盘鸡烹饪技艺）",
+      "batch": "新疆第六批自治区级名录（2025年）",
+      "number": 341,
+      "code": "Ⅷ—91",
+      "applicant": "塔城地区沙湾市",
+      "originalLevel": "自治区级"
+    },
+    "summary": "鸡块和土豆在一锅中收味，浓汁也可拌当地常见的宽面。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "鸡块和土豆在一锅中收味，浓汁也可拌当地常见的宽面。"
+    }
+  },
+  {
+    "id": "xj-hutubi-jiaomaji",
+    "name": "呼图壁椒麻鸡",
+    "province": "新疆",
+    "city": "呼图壁县",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      86.888613,
+      44.189342
+    ],
+    "place": {
+      "code": "652323",
+      "name": "呼图壁县"
+    },
+    "ingredients": [
+      "鸡肉",
+      "花椒",
+      "辣椒"
+    ],
+    "techniques": [
+      "煮制",
+      "切配",
+      "拌制"
+    ],
+    "title": "传统肉食制作技艺（椒麻鸡制作技艺）",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "传统肉食制作技艺（椒麻鸡制作技艺）",
+      "batch": "新疆第六批自治区级名录（2025年）",
+      "number": 341,
+      "code": "Ⅷ—91",
+      "applicant": "昌吉回族自治州呼图壁县",
+      "originalLevel": "自治区级"
+    },
+    "summary": "煮熟的鸡肉拌入带花椒香的调味汁。椒麻味与沙湾大盘鸡的浓汁焖煮形成不同风格。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "煮熟的鸡肉拌入带花椒香的调味汁。椒麻味与沙湾大盘鸡的浓汁焖煮形成不同风格。"
+    }
+  },
+  {
+    "id": "xj-ili-smoked-horse",
+    "name": "伊犁马肉熏制",
+    "province": "新疆",
+    "city": "伊犁哈萨克自治州",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      81.317946,
+      43.92186
+    ],
+    "place": {
+      "code": "654000",
+      "name": "伊犁哈萨克自治州"
+    },
+    "ingredients": [
+      "马肉"
+    ],
+    "techniques": [
+      "腌制",
+      "熏制"
+    ],
+    "title": "传统肉食制作技艺（马肉熏制技艺）",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "传统肉食制作技艺（马肉熏制技艺）",
+      "batch": "新疆第六批自治区级名录（2025年）",
+      "number": 341,
+      "code": "Ⅷ—91",
+      "applicant": "伊犁哈萨克自治州",
+      "originalLevel": "自治区级"
+    },
+    "summary": "熏制让肉产生鲜明的烟香。薄切后可以辨识颜色较深的表层与紧实的内部。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "熏制让肉产生鲜明的烟香。薄切后可以辨识颜色较深的表层与紧实的内部。"
+    }
+  },
+  {
+    "id": "xj-tacheng-dried-meat",
+    "name": "塔城风干肉",
+    "province": "新疆",
+    "city": "塔城市",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      82.983988,
+      46.746281
+    ],
+    "place": {
+      "code": "654201",
+      "name": "塔城市"
+    },
+    "ingredients": [
+      "肉"
+    ],
+    "techniques": [
+      "风干"
+    ],
+    "title": "传统肉食制作技艺（风干肉制作技艺）",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "传统肉食制作技艺（风干肉制作技艺）",
+      "batch": "新疆第六批自治区级名录（2025年）",
+      "number": 341,
+      "code": "Ⅷ—91",
+      "applicant": "塔城地区塔城市",
+      "originalLevel": "自治区级"
+    },
+    "summary": "风干主要依靠空气带走水分，收干后肉的质地紧实，适合储存。正式名录未限定肉的种类。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "风干主要依靠空气带走水分，收干后肉的质地紧实，适合储存。正式名录未限定肉的种类。"
+    }
+  },
+  {
+    "id": "xj-kunlun-roast-lamb",
+    "name": "新疆烤全羊",
+    "province": "新疆",
+    "city": "乌鲁木齐市",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      87.617733,
+      43.792818
+    ],
+    "place": {
+      "code": "650100",
+      "name": "乌鲁木齐市"
+    },
+    "ingredients": [
+      "羊"
+    ],
+    "techniques": [
+      "整只烧烤"
+    ],
+    "title": "传统肉食制作技艺（烤全羊技艺）",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "传统肉食制作技艺（烤全羊技艺）",
+      "batch": "新疆第六批自治区级名录（2025年）",
+      "number": 341,
+      "code": "Ⅷ—91",
+      "applicant": "新疆昆仑宾馆",
+      "originalLevel": "自治区级"
+    },
+    "summary": "整羊烤制须兼顾羊皮和厚实肉层，外皮上色和内部成熟需要分别把握。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "整羊烤制须兼顾羊皮和厚实肉层，外皮上色和内部成熟需要分别把握。"
+    }
+  },
+  {
+    "id": "xj-wusu-douchi",
+    "name": "乌苏豆豉",
+    "province": "新疆",
+    "city": "乌苏市",
+    "region": "西北",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      84.677624,
+      44.430115
+    ],
+    "place": {
+      "code": "654202",
+      "name": "乌苏市"
+    },
+    "ingredients": [
+      "豆类"
+    ],
+    "techniques": [
+      "发酵"
+    ],
+    "title": "豆豉酿制技艺",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "豆豉酿制技艺",
+      "batch": "新疆第六批自治区级名录（2025年）",
+      "number": 345,
+      "code": "Ⅷ—95",
+      "applicant": "塔城地区乌苏市",
+      "originalLevel": "自治区级"
+    },
+    "summary": "把豆酿成调味料，熟成后的豆粒保有发酵香，可用于增添菜肴的咸鲜味。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "把豆酿成调味料，熟成后的豆粒保有发酵香，可用于增添菜肴的咸鲜味。"
+    }
+  },
+  {
+    "id": "xj-wusu-suancai",
+    "name": "乌苏酸菜",
+    "province": "新疆",
+    "city": "乌苏市",
+    "region": "西北",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      84.677624,
+      44.430115
+    ],
+    "place": {
+      "code": "654202",
+      "name": "乌苏市"
+    },
+    "ingredients": [
+      "蔬菜"
+    ],
+    "techniques": [
+      "整理",
+      "腌渍"
+    ],
+    "title": "酸菜制作技艺",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "酸菜制作技艺",
+      "batch": "新疆第六批自治区级名录（2025年）",
+      "number": 346,
+      "code": "Ⅷ—96",
+      "applicant": "塔城地区乌苏市",
+      "originalLevel": "自治区级"
+    },
+    "summary": "腌渍为蔬菜带来酸香。具体菜种、容器和腌制时长以当地做法为准。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "腌渍为蔬菜带来酸香。具体菜种、容器和腌制时长以当地做法为准。"
+    }
+  },
+  {
+    "id": "xj-shanshan-wine",
+    "name": "鄯善葡萄酒",
+    "province": "新疆",
+    "city": "鄯善县",
+    "region": "西北",
+    "category": "酿酒",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      90.212692,
+      42.865503
+    ],
+    "place": {
+      "code": "650421",
+      "name": "鄯善县"
+    },
+    "ingredients": [
+      "葡萄"
+    ],
+    "techniques": [
+      "榨汁",
+      "发酵"
+    ],
+    "title": "葡萄酒酿造技艺",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "葡萄酒酿造技艺",
+      "batch": "新疆第六批自治区级名录（2025年）",
+      "number": 348,
+      "code": "Ⅷ—98",
+      "applicant": "吐鲁番市鄯善县",
+      "originalLevel": "自治区级"
+    },
+    "summary": "鄯善的这一条目保护葡萄酒酿造技艺。葡萄原料与发酵过程让出品呈现不同香气。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "鄯善的这一条目保护葡萄酒酿造技艺。葡萄原料与发酵过程让出品呈现不同香气。"
+    }
+  },
+  {
+    "id": "xj-toksun-sorghum-nan",
+    "name": "托克逊白高粱馕",
+    "province": "新疆",
+    "city": "托克逊县",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      88.655771,
+      42.793536
+    ],
+    "place": {
+      "code": "650422",
+      "name": "托克逊县"
+    },
+    "ingredients": [
+      "白高粱"
+    ],
+    "techniques": [
+      "制坯",
+      "烤制"
+    ],
+    "title": "馕制作技艺（白高粱馕制作技艺）",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "馕制作技艺（白高粱馕制作技艺）",
+      "batch": "新疆第六批自治区级名录扩展项目（2025年）",
+      "number": 201,
+      "code": "Ⅷ—36",
+      "applicant": "吐鲁番市托克逊县",
+      "originalLevel": "自治区级"
+    },
+    "summary": "白高粱馕是自治区名录中明确写出原粮的馕类做法，可与其他地区的麦制或玉米馕对照。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "白高粱馕是自治区名录中明确写出原粮的馕类做法，可与其他地区的麦制或玉米馕对照。"
+    }
+  },
+  {
+    "id": "xj-qitai-guamian",
+    "name": "奇台挂面",
+    "province": "新疆",
+    "city": "奇台县",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      89.591437,
+      44.021996
+    ],
+    "place": {
+      "code": "652325",
+      "name": "奇台县"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "成条",
+      "晾干"
+    ],
+    "title": "传统面食制作技艺（挂面制作技艺）",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "传统面食制作技艺（挂面制作技艺）",
+      "batch": "新疆第六批自治区级名录扩展项目（2025年）",
+      "number": 227,
+      "code": "Ⅷ—62",
+      "applicant": "昌吉回族自治州奇台县",
+      "originalLevel": "自治区级"
+    },
+    "summary": "面条制成细长条后悬挂干燥。当地这一做法与奇台传统糕点同列面食制作技艺的扩展项目。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "面条制成细长条后悬挂干燥。当地这一做法与奇台传统糕点同列面食制作技艺的扩展项目。"
+    }
+  },
+  {
+    "id": "xj-toksun-laghman",
+    "name": "托克逊拌面",
+    "province": "新疆",
+    "city": "托克逊县",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      88.655771,
+      42.793536
+    ],
+    "place": {
+      "code": "650422",
+      "name": "托克逊县"
+    },
+    "ingredients": [
+      "面粉",
+      "浇头"
+    ],
+    "techniques": [
+      "制面",
+      "煮面",
+      "拌制"
+    ],
+    "title": "传统面食制作技艺（拌面制作技艺）",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "传统面食制作技艺（拌面制作技艺）",
+      "batch": "新疆第六批自治区级名录扩展项目（2025年）",
+      "number": 227,
+      "code": "Ⅷ—62",
+      "applicant": "吐鲁番市托克逊县",
+      "originalLevel": "自治区级"
+    },
+    "summary": "熟面条与另制的菜汁或浇头拌食，面条本身的筋道与菜汁浓淡同时影响一盘拌面的口感。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "熟面条与另制的菜汁或浇头拌食，面条本身的筋道与菜汁浓淡同时影响一盘拌面的口感。"
+    }
+  },
+  {
+    "id": "xj-turpan-tangfan",
+    "name": "吐鲁番汤饭",
+    "province": "新疆",
+    "city": "吐鲁番市",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      89.184078,
+      42.947613
+    ],
+    "place": {
+      "code": "650400",
+      "name": "吐鲁番市"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "制面",
+      "煮汤"
+    ],
+    "title": "传统面食制作技艺（汤饭制作技艺）",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "传统面食制作技艺（汤饭制作技艺）",
+      "batch": "新疆第六批自治区级名录扩展项目（2025年）",
+      "number": 227,
+      "code": "Ⅷ—62",
+      "applicant": "吐鲁番市",
+      "originalLevel": "自治区级"
+    },
+    "summary": "名录把汤饭列在面食技艺下，指以面食入汤的地方做法。配菜、汤底及面块形态可以随家庭和店家而异。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "名录把汤饭列在面食技艺下，指以面食入汤的地方做法。配菜、汤底及面块形态可以随家庭和店家而异。"
+    }
+  },
+  {
+    "id": "xj-pastoral-milk-tea",
+    "name": "特克斯与阿勒泰奶茶习俗",
+    "province": "新疆",
+    "city": "特克斯县",
+    "region": "西北",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      81.840058,
+      43.214861
+    ],
+    "place": {
+      "code": "654027",
+      "name": "特克斯县"
+    },
+    "ingredients": [
+      "茶",
+      "奶"
+    ],
+    "techniques": [
+      "煮茶",
+      "调入奶"
+    ],
+    "title": "茶俗（奶茶习俗）",
+    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
+    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "茶俗（奶茶习俗）",
+      "batch": "新疆第六批自治区级名录（2025年）",
+      "number": 363,
+      "code": "Ⅹ—61",
+      "applicant": "伊犁哈萨克自治州特克斯县、阿勒泰地区阿勒泰市",
+      "originalLevel": "自治区级"
+    },
+    "summary": "名录记录的是两地与奶茶相关的饮用习俗。奶入茶是常见做法，饮用场合和调味可因家庭而异。",
+    "archive": {
+      "category": "民俗",
+      "overview": "名录记录的是两地与奶茶相关的饮用习俗。奶入茶是常见做法，饮用场合和调味可因家庭而异。"
+    }
+  },
+  {
+    "id": "xj-mongol-milk-wine",
+    "name": "新疆蒙古族奶酒",
+    "province": "新疆",
+    "city": "布尔津县",
+    "region": "西北",
+    "category": "酿酒",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      86.86186,
+      47.70453
+    ],
+    "place": {
+      "code": "654321",
+      "name": "布尔津县"
+    },
+    "ingredients": [
+      "乳"
+    ],
+    "techniques": [
+      "发酵"
+    ],
+    "title": "新疆蒙古族奶酒酿造技艺",
+    "source": "https://wlt.xinjiang.gov.cn/wlt/xzzx/202207/af2bfeac5bab4d32be48bdc4389f6d1a.shtml",
+    "sourceTitle": "新疆维吾尔自治区文旅厅 · 第二批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "新疆蒙古族奶酒酿造技艺",
+      "batch": "新疆第二批自治区级名录",
+      "number": 161,
+      "code": "Ⅷ—40",
+      "applicant": "布尔津县、和静县、博尔塔拉蒙古自治州",
+      "originalLevel": "自治区级"
+    },
+    "summary": "奶酒以乳为基础，体现乳品从日常饮用到发酵加工的不同用途。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "奶酒以乳为基础，体现乳品从日常饮用到发酵加工的不同用途。",
+      "ethnicGroups": [
+        "蒙古族"
+      ]
+    }
+  },
+  {
+    "id": "xj-kyrgyz-bozo",
+    "name": "柯尔克孜族波杂",
+    "province": "新疆",
+    "city": "特克斯县",
+    "region": "西北",
+    "category": "酿酒",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      81.840058,
+      43.214861
+    ],
+    "place": {
+      "code": "654027",
+      "name": "特克斯县"
+    },
+    "ingredients": [
+      "谷物"
+    ],
+    "techniques": [
+      "发酵"
+    ],
+    "title": "柯尔克孜族波杂酿造技艺",
+    "source": "https://wlt.xinjiang.gov.cn/wlt/xzzx/202207/af2bfeac5bab4d32be48bdc4389f6d1a.shtml",
+    "sourceTitle": "新疆维吾尔自治区文旅厅 · 第二批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "柯尔克孜族波杂酿造技艺",
+      "batch": "新疆第二批自治区级名录",
+      "number": 164,
+      "code": "Ⅷ—43",
+      "applicant": "特克斯县",
+      "originalLevel": "自治区级"
+    },
+    "summary": "波杂是谷物发酵饮品。其主要识别点是谷物稠度和发酵后形成的特殊风味。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "波杂是谷物发酵饮品。其主要识别点是谷物稠度和发酵后形成的特殊风味。",
+      "ethnicGroups": [
+        "柯尔克孜族"
+      ]
+    }
+  },
+  {
+    "id": "xj-urumqi-lamb",
+    "name": "新疆羊羔肉",
+    "province": "新疆",
+    "city": "乌鲁木齐市",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      87.617733,
+      43.792818
+    ],
+    "place": {
+      "code": "650100",
+      "name": "乌鲁木齐市"
+    },
+    "ingredients": [
+      "羊羔肉"
+    ],
+    "techniques": [
+      "烹煮"
+    ],
+    "title": "新疆羊羔肉烹饪技艺",
+    "source": "https://wlt.xinjiang.gov.cn/wlt/xzzx/202207/af2bfeac5bab4d32be48bdc4389f6d1a.shtml",
+    "sourceTitle": "新疆维吾尔自治区文旅厅 · 第二批自治区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "新疆羊羔肉烹饪技艺",
+      "batch": "新疆第二批自治区级名录",
+      "number": 166,
+      "code": "Ⅷ—45",
+      "applicant": "乌鲁木齐市",
+      "originalLevel": "自治区级"
+    },
+    "summary": "名录记录以羊羔肉为主体的地方烹饪技艺。成菜中的鲜味与肉的嫩度是辨识重点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "名录记录以羊羔肉为主体的地方烹饪技艺。成菜中的鲜味与肉的嫩度是辨识重点。"
+    }
+  },
+  {
+    "id": "ln-anshan-xunla",
+    "name": "鞍山信利熏腊食品",
+    "province": "辽宁",
+    "city": "鞍山市",
+    "region": "东北",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      122.995632,
+      41.110626
+    ],
+    "place": {
+      "code": "210300",
+      "name": "鞍山市"
+    },
+    "ingredients": [
+      "肉"
+    ],
+    "techniques": [
+      "腌制",
+      "熏制"
+    ],
+    "title": "鞍山信利熏腊食品制作技艺",
+    "source": "https://www.ihchina.cn/Uploads/File/2026/01/22/u697189db9fefb.pdf",
+    "sourceTitle": "辽宁省人民政府 · 第七批省级名录正式附件",
+    "verified": "公告",
+    "registry": {
+      "title": "鞍山信利熏腊食品制作技艺",
+      "batch": "辽宁省第七批省级名录",
+      "number": 57,
+      "applicant": "鞍山市",
+      "code": "Ⅷ—73"
+    },
+    "summary": "这项技艺保护本地的熏腊食品加工做法。腌制与烟熏分别作用于肉的底味和香气。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "这项技艺保护本地的熏腊食品加工做法。腌制与烟熏分别作用于肉的底味和香气。"
+    }
+  },
+  {
+    "id": "ln-jinzhou-grill",
+    "name": "锦州烧烤",
+    "province": "辽宁",
+    "city": "锦州市",
+    "region": "东北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      121.135742,
+      41.119269
+    ],
+    "place": {
+      "code": "210700",
+      "name": "锦州市"
+    },
+    "ingredients": [
+      "肉",
+      "香辛料"
+    ],
+    "techniques": [
+      "串制",
+      "烧烤"
+    ],
+    "title": "锦州烧烤制作技艺",
+    "source": "https://www.ihchina.cn/Uploads/File/2026/01/22/u697189db9fefb.pdf",
+    "sourceTitle": "辽宁省人民政府 · 第七批省级名录正式附件",
+    "verified": "公告",
+    "registry": {
+      "title": "锦州烧烤制作技艺",
+      "batch": "辽宁省第七批省级名录",
+      "number": 70,
+      "applicant": "锦州市",
+      "code": "Ⅷ—86"
+    },
+    "summary": "锦州烧烤以烤制技艺入录。串烤时的火力、翻动和调味影响焦香与入口口感。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "锦州烧烤以烤制技艺入录。串烤时的火力、翻动和调味影响焦香与入口口感。"
+    }
+  },
+  {
+    "id": "ln-zhangwu-fish-feast",
+    "name": "彰武沙泉鱼宴",
+    "province": "辽宁",
+    "city": "彰武县",
+    "region": "东北",
+    "category": "宴席",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      122.537444,
+      42.384823
+    ],
+    "place": {
+      "code": "210922",
+      "name": "彰武县"
+    },
+    "ingredients": [
+      "鱼"
+    ],
+    "techniques": [
+      "切配",
+      "烹制"
+    ],
+    "title": "彰武沙泉鱼宴制作技艺",
+    "source": "https://www.ihchina.cn/Uploads/File/2026/01/22/u697189db9fefb.pdf",
+    "sourceTitle": "辽宁省人民政府 · 第七批省级名录正式附件",
+    "verified": "公告",
+    "registry": {
+      "title": "彰武沙泉鱼宴制作技艺",
+      "batch": "辽宁省第七批省级名录",
+      "number": 78,
+      "applicant": "阜新市彰武县",
+      "code": "Ⅷ—94"
+    },
+    "summary": "这项档案收录的是围绕鱼制作的一席菜。宴席形式涵盖不同部位和不同烹调方式。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "这项档案收录的是围绕鱼制作的一席菜。宴席形式涵盖不同部位和不同烹调方式。"
+    }
+  },
+  {
+    "id": "ln-liaoyang-shitai",
+    "name": "辽阳老世泰糕点",
+    "province": "辽宁",
+    "city": "白塔区",
+    "region": "东北",
+    "category": "糕点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      123.172611,
+      41.26745
+    ],
+    "place": {
+      "code": "211002",
+      "name": "白塔区"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "和面",
+      "成型",
+      "熟制"
+    ],
+    "title": "传统面食制作技艺（辽阳老世泰糕点）",
+    "source": "https://www.ihchina.cn/Uploads/File/2026/01/22/u697189db9fefb.pdf",
+    "sourceTitle": "辽宁省人民政府 · 第七批省级名录正式附件",
+    "verified": "公告",
+    "registry": {
+      "title": "传统面食制作技艺（辽阳老世泰糕点）",
+      "batch": "辽宁省第七批省级名录",
+      "number": 79,
+      "applicant": "辽阳市白塔区",
+      "code": "Ⅷ—95"
+    },
+    "summary": "老世泰糕点作为辽阳白塔区申报的传统面食子项目入录。一个项目可包含多种糕点式样。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "老世泰糕点作为辽阳白塔区申报的传统面食子项目入录。一个项目可包含多种糕点式样。"
+    }
+  },
+  {
+    "id": "ln-liaoyang-eight-bowls",
+    "name": "辽阳满族八中碗",
+    "province": "辽宁",
+    "city": "白塔区",
+    "region": "东北",
+    "category": "宴席",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      123.172611,
+      41.26745
+    ],
+    "place": {
+      "code": "211002",
+      "name": "白塔区"
+    },
+    "ingredients": [],
+    "techniques": [],
+    "title": "辽阳满族八中碗制作技艺",
+    "source": "https://www.ihchina.cn/Uploads/File/2026/01/22/u697189db9fefb.pdf",
+    "sourceTitle": "辽宁省人民政府 · 第七批省级名录正式附件",
+    "verified": "公告",
+    "registry": {
+      "title": "辽阳满族八中碗制作技艺",
+      "batch": "辽宁省第七批省级名录",
+      "number": 81,
+      "applicant": "辽阳市白塔区",
+      "code": "Ⅷ—97"
+    },
+    "summary": "这一项目保护整席菜的制作搭配。地方宴席以成组的碗菜组织出餐，品种可依场合调整。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "这一项目保护整席菜的制作搭配。地方宴席以成组的碗菜组织出餐，品种可依场合调整。",
+      "ethnicGroups": [
+        "满族"
+      ]
+    }
+  },
+  {
+    "id": "ln-tieling-kimchi",
+    "name": "铁岭朝鲜族泡菜",
+    "province": "辽宁",
+    "city": "铁岭市",
+    "region": "东北",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      123.844279,
+      42.290585
+    ],
+    "place": {
+      "code": "211200",
+      "name": "铁岭市"
+    },
+    "ingredients": [
+      "蔬菜",
+      "辣椒"
+    ],
+    "techniques": [
+      "腌渍",
+      "调味"
+    ],
+    "title": "铁岭朝鲜族泡菜制作技艺",
+    "source": "https://www.ihchina.cn/Uploads/File/2026/01/22/u697189db9fefb.pdf",
+    "sourceTitle": "辽宁省人民政府 · 第七批省级名录正式附件",
+    "verified": "公告",
+    "registry": {
+      "title": "铁岭朝鲜族泡菜制作技艺",
+      "batch": "辽宁省第七批省级名录",
+      "number": 84,
+      "applicant": "铁岭市",
+      "code": "Ⅷ—100"
+    },
+    "summary": "铁岭项目体现朝鲜族社区的蔬菜腌制技艺。蔬菜和调味的搭配可以随季节与家庭变化。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "铁岭项目体现朝鲜族社区的蔬菜腌制技艺。蔬菜和调味的搭配可以随季节与家庭变化。",
+      "ethnicGroups": [
+        "朝鲜族"
+      ]
+    }
+  },
+  {
+    "id": "ln-beipiao-bomian",
+    "name": "北票拨面",
+    "province": "辽宁",
+    "city": "北票市",
+    "region": "东北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      120.766951,
+      41.803286
+    ],
+    "place": {
+      "code": "211381",
+      "name": "北票市"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "和面",
+      "拨切",
+      "煮制"
+    ],
+    "title": "传统面食制作技艺（北票拨面）",
+    "source": "https://www.ihchina.cn/Uploads/File/2026/01/22/u697189db9fefb.pdf",
+    "sourceTitle": "辽宁省人民政府 · 第七批省级名录正式附件",
+    "verified": "公告",
+    "registry": {
+      "title": "传统面食制作技艺（北票拨面）",
+      "batch": "辽宁省第七批省级名录",
+      "number": 90,
+      "applicant": "朝阳市北票市",
+      "code": "Ⅷ—106"
+    },
+    "summary": "拨面连接手工制面与热汤熟制。面条形态可用来和压面、拉面等其他制面方式对照。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "拨面连接手工制面与热汤熟制。面条形态可用来和压面、拉面等其他制面方式对照。"
+    }
+  },
+  {
+    "id": "ln-dalian-seafood",
+    "name": "大连海鲜菜",
+    "province": "辽宁",
+    "city": "大连市",
+    "region": "东北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      121.618622,
+      38.91459
+    ],
+    "place": {
+      "code": "210200",
+      "name": "大连市"
+    },
+    "ingredients": [
+      "海产"
+    ],
+    "techniques": [
+      "烹调"
+    ],
+    "title": "辽菜传统烹饪技艺（大连海鲜菜）",
+    "source": "https://www.ihchina.cn/Uploads/File/2026/01/22/u697189db9fefb.pdf",
+    "sourceTitle": "辽宁省人民政府 · 第七批省级名录正式附件",
+    "verified": "公告",
+    "registry": {
+      "title": "辽菜传统烹饪技艺（大连海鲜菜）",
+      "batch": "辽宁省第七批省级名录",
+      "number": 97,
+      "applicant": "辽宁省餐饮烹饪行业协会",
+      "code": "Ⅷ—113"
+    },
+    "summary": "省级名录把大连海鲜菜单列为辽菜的分支，保护海产原料的地方烹调技艺。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "省级名录把大连海鲜菜单列为辽菜的分支，保护海产原料的地方烹调技艺。"
+    }
+  },
+  {
+    "id": "hlj-qiqihar-grill",
+    "name": "齐齐哈尔烤肉",
+    "province": "黑龙江",
+    "city": "齐齐哈尔市",
+    "region": "东北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      123.95792,
+      47.342081
+    ],
+    "place": {
+      "code": "230200",
+      "name": "齐齐哈尔市"
+    },
+    "ingredients": [
+      "牛肉"
+    ],
+    "techniques": [
+      "切片",
+      "烤制"
+    ],
+    "title": "齐齐哈尔烤肉",
+    "source": "https://www.hlj.gov.cn/hlj/c108376/202401/c00_31702836.shtml",
+    "sourceTitle": "黑龙江省人民政府 · 第七批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "齐齐哈尔烤肉",
+      "batch": "黑龙江省第七批省级名录（2024年）",
+      "number": 10,
+      "applicant": "齐齐哈尔市"
+    },
+    "summary": "常见做法是在桌边烤炉上烤薄切肉片，翻面时机决定外层的焦香与肉汁留存。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "常见做法是在桌边烤炉上烤薄切肉片，翻面时机决定外层的焦香与肉汁留存。"
+    }
+  },
+  {
+    "id": "hlj-harbin-yuchang-chicken",
+    "name": "哈尔滨裕昌烧鸡",
+    "province": "黑龙江",
+    "city": "哈尔滨市",
+    "region": "东北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      126.642464,
+      45.756967
+    ],
+    "place": {
+      "code": "230100",
+      "name": "哈尔滨市"
+    },
+    "ingredients": [
+      "鸡"
+    ],
+    "techniques": [
+      "整鸡熟制"
+    ],
+    "title": "哈尔滨民间特色美食（裕昌烧鸡）",
+    "source": "https://www.hlj.gov.cn/hlj/c108376/202401/c00_31702836.shtml",
+    "sourceTitle": "黑龙江省人民政府 · 第七批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "哈尔滨民间特色美食（裕昌烧鸡）",
+      "batch": "黑龙江省第七批省级名录（2024年）",
+      "number": 4,
+      "applicant": "哈尔滨市南岗区、道外区、平房区、松北区"
+    },
+    "summary": "裕昌烧鸡在名录中属于哈尔滨民间特色美食的一个子项。烧鸡加工的观察点包括整鸡成型和皮肉入味。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "裕昌烧鸡在名录中属于哈尔滨民间特色美食的一个子项。烧鸡加工的观察点包括整鸡成型和皮肉入味。"
+    }
+  },
+  {
+    "id": "hlj-nenjiang-horse-jerky",
+    "name": "墨尔根驿站马肉干",
+    "province": "黑龙江",
+    "city": "嫩江市",
+    "region": "东北",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      125.229904,
+      49.177461
+    ],
+    "place": {
+      "code": "231183",
+      "name": "嫩江市"
+    },
+    "ingredients": [
+      "马肉"
+    ],
+    "techniques": [
+      "切分",
+      "干制"
+    ],
+    "title": "墨尔根驿站马肉干制作技艺",
+    "source": "https://www.hlj.gov.cn/hlj/c108376/202401/c00_31702836.shtml",
+    "sourceTitle": "黑龙江省人民政府 · 第七批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "墨尔根驿站马肉干制作技艺",
+      "batch": "黑龙江省第七批省级名录（2024年）",
+      "number": 24,
+      "applicant": "黑河市嫩江市"
+    },
+    "summary": "马肉干将鲜肉保存成紧实的干制食品。项目以嫩江旧称墨尔根命名。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "马肉干将鲜肉保存成紧实的干制食品。项目以嫩江旧称墨尔根命名。"
+    }
+  },
+  {
+    "id": "hlj-huma-oroqen-jerky",
+    "name": "呼玛鄂伦春族肉干",
+    "province": "黑龙江",
+    "city": "呼玛县",
+    "region": "东北",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      126.662105,
+      51.726998
+    ],
+    "place": {
+      "code": "232721",
+      "name": "呼玛县"
+    },
+    "ingredients": [
+      "肉"
+    ],
+    "techniques": [
+      "干制"
+    ],
+    "title": "鄂伦春族传统肉干制作技艺",
+    "source": "https://www.hlj.gov.cn/hlj/c108376/202401/c00_31702836.shtml",
+    "sourceTitle": "黑龙江省人民政府 · 第七批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "鄂伦春族传统肉干制作技艺",
+      "batch": "黑龙江省第七批省级名录（2024年）",
+      "number": 25,
+      "applicant": "大兴安岭地区呼玛县"
+    },
+    "summary": "把肉分割后干制便于保存与携带。该名录记录呼玛申报的鄂伦春族做法。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "把肉分割后干制便于保存与携带。该名录记录呼玛申报的鄂伦春族做法。",
+      "ethnicGroups": [
+        "鄂伦春族"
+      ]
+    }
+  },
+  {
+    "id": "hlj-xu-soy-paste",
+    "name": "许氏大酱",
+    "province": "黑龙江",
+    "city": "黑龙江",
+    "region": "东北",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      126.642464,
+      45.756967
+    ],
+    "place": {
+      "code": "230000",
+      "name": "黑龙江"
+    },
+    "ingredients": [
+      "大豆"
+    ],
+    "techniques": [
+      "制酱",
+      "发酵"
+    ],
+    "title": "许氏大酱制作技艺",
+    "source": "https://www.hlj.gov.cn/hlj/c108376/202401/c00_31702836.shtml",
+    "sourceTitle": "黑龙江省人民政府 · 第七批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "许氏大酱制作技艺",
+      "batch": "黑龙江省第七批省级名录（2024年）",
+      "number": 26,
+      "applicant": "黑龙江省食品流通商会"
+    },
+    "summary": "大酱是发酵豆类调味品。名录在省级层面收录许氏做法，未在申报栏指定区县。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "大酱是发酵豆类调味品。名录在省级层面收录许氏做法，未在申报栏指定区县。"
+    }
+  },
+  {
+    "id": "hlj-yeshi-herb-chicken",
+    "name": "叶氏百草鸡",
+    "province": "黑龙江",
+    "city": "黑龙江",
+    "region": "东北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      126.642464,
+      45.756967
+    ],
+    "place": {
+      "code": "230000",
+      "name": "黑龙江"
+    },
+    "ingredients": [
+      "鸡"
+    ],
+    "techniques": [
+      "熟制"
+    ],
+    "title": "叶氏百草鸡制作技艺",
+    "source": "https://www.hlj.gov.cn/hlj/c108376/202401/c00_31702836.shtml",
+    "sourceTitle": "黑龙江省人民政府 · 第七批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "叶氏百草鸡制作技艺",
+      "batch": "黑龙江省第七批省级名录（2024年）",
+      "number": 28,
+      "applicant": "黑龙江省中小企业协会"
+    },
+    "summary": "叶氏百草鸡以鸡为主体，项目名称体现其调味风格。名录没有公开草本配伍明细。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "叶氏百草鸡以鸡为主体，项目名称体现其调味风格。名录没有公开草本配伍明细。"
+    }
+  },
+  {
+    "id": "hlj-sticky-bean-buns",
+    "name": "黑龙江传统粘豆包",
+    "province": "黑龙江",
+    "city": "黑龙江",
+    "region": "东北",
+    "category": "糕点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      126.642464,
+      45.756967
+    ],
+    "place": {
+      "code": "230000",
+      "name": "黑龙江"
+    },
+    "ingredients": [
+      "黏性粮食",
+      "豆馅"
+    ],
+    "techniques": [
+      "成坯",
+      "包馅",
+      "蒸制"
+    ],
+    "title": "龙江民间传统饮食（传统粘豆包制作）",
+    "source": "https://www.hlj.gov.cn/hlj/c108376/202401/c00_31702836.shtml",
+    "sourceTitle": "黑龙江省人民政府 · 第七批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "龙江民间传统饮食（传统粘豆包制作）",
+      "batch": "黑龙江省第七批省级扩展名录（2024年）",
+      "number": 4,
+      "applicant": "哈尔滨市道里区、香坊区，鸡西市鸡冠区，鹤岗市，双鸭山市四方台区，伊春市大箐山县、铁力市、伊美区，绥化市肇东市，黑龙江省餐饮烹饪行业协会"
+    },
+    "summary": "外皮的黏性与豆馅的松软形成对比。东北多地的家庭在寒冷时节有制作或储存冻豆包的习惯。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "外皮的黏性与豆馅的松软形成对比。东北多地的家庭在寒冷时节有制作或储存冻豆包的习惯。"
+    }
+  },
+  {
+    "id": "hlj-cuihua-sauerkraut",
+    "name": "翠花酸菜腌渍",
+    "province": "黑龙江",
+    "city": "黑龙江",
+    "region": "东北",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      126.642464,
+      45.756967
+    ],
+    "place": {
+      "code": "230000",
+      "name": "黑龙江"
+    },
+    "ingredients": [
+      "大白菜"
+    ],
+    "techniques": [
+      "腌渍"
+    ],
+    "title": "龙江民间传统饮食（翠花酸菜传统腌渍技法）",
+    "source": "https://www.hlj.gov.cn/hlj/c108376/202401/c00_31702836.shtml",
+    "sourceTitle": "黑龙江省人民政府 · 第七批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "龙江民间传统饮食（翠花酸菜传统腌渍技法）",
+      "batch": "黑龙江省第七批省级扩展名录（2024年）",
+      "number": 4,
+      "applicant": "哈尔滨市道里区、香坊区，鸡西市鸡冠区，鹤岗市，双鸭山市四方台区，伊春市大箐山县、铁力市、伊美区，绥化市肇东市，黑龙江省餐饮烹饪行业协会"
+    },
+    "summary": "大白菜腌渍后形成酸香，可以切丝下锅炖煮。此条保护的是腌渍技法，名录对扩展子项合列申报地。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "大白菜腌渍后形成酸香，可以切丝下锅炖煮。此条保护的是腌渍技法，名录对扩展子项合列申报地。"
+    }
+  },
+  {
+    "id": "sc-qianwei-jasmine",
+    "name": "犍为茉莉花茶",
+    "province": "四川",
+    "city": "犍为县",
+    "region": "西南",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.944266,
+      29.209782
+    ],
+    "place": {
+      "code": "511123",
+      "name": "犍为县"
+    },
+    "ingredients": [
+      "茶坯",
+      "茉莉花"
+    ],
+    "techniques": [
+      "整备茶坯",
+      "窨制"
+    ],
+    "title": "犍为茉莉花茶制作技艺",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "犍为茉莉花茶制作技艺",
+      "batch": "四川省第七批省级名录（2025年）",
+      "number": 17,
+      "code": "SC-Ⅷ-228",
+      "applicant": "乐山市犍为县"
+    },
+    "summary": "窨花让茶坯吸收茉莉花香，茶与花在加工中配合出清鲜、持久的香气。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "窨花让茶坯吸收茉莉花香，茶与花在加工中配合出清鲜、持久的香气。"
+    }
+  },
+  {
+    "id": "sc-kaijiang-fugui",
+    "name": "开江福龟茶",
+    "province": "四川",
+    "city": "开江县",
+    "region": "西南",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      107.864135,
+      31.085537
+    ],
+    "place": {
+      "code": "511723",
+      "name": "开江县"
+    },
+    "ingredients": [
+      "茶鲜叶"
+    ],
+    "techniques": [
+      "采制"
+    ],
+    "title": "开江福龟茶制作技艺",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "开江福龟茶制作技艺",
+      "batch": "四川省第七批省级名录（2025年）",
+      "number": 18,
+      "code": "SC-Ⅷ-229",
+      "applicant": "达州市开江县"
+    },
+    "summary": "福龟茶以开江县名义申报。成品茶的条形、干茶香和浸出后的香味是认识这项技艺的切入点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "福龟茶以开江县名义申报。成品茶的条形、干茶香和浸出后的香味是认识这项技艺的切入点。"
+    }
+  },
+  {
+    "id": "sc-niuhua-malatang",
+    "name": "牛华麻辣烫",
+    "province": "四川",
+    "city": "五通桥区",
+    "region": "西南",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.816837,
+      29.406186
+    ],
+    "place": {
+      "code": "511112",
+      "name": "五通桥区"
+    },
+    "ingredients": [
+      "荤素食材",
+      "底汤"
+    ],
+    "techniques": [
+      "备汤",
+      "烫煮"
+    ],
+    "title": "牛华麻辣烫制作技艺",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "牛华麻辣烫制作技艺",
+      "batch": "四川省第七批省级名录（2025年）",
+      "number": 19,
+      "code": "SC-Ⅷ-230",
+      "applicant": "乐山市五通桥区"
+    },
+    "summary": "牛华麻辣烫是在一锅有味底汤中分次烫熟荤素食材的地方小吃。食材处理和汤底会共同影响风味。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "牛华麻辣烫是在一锅有味底汤中分次烫熟荤素食材的地方小吃。食材处理和汤底会共同影响风味。"
+    }
+  },
+  {
+    "id": "sc-leshan-sweet-duck",
+    "name": "乐山甜皮鸭",
+    "province": "四川",
+    "city": "市中区",
+    "region": "西南",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.75539,
+      29.588327
+    ],
+    "place": {
+      "code": "511102",
+      "name": "市中区"
+    },
+    "ingredients": [
+      "鸭"
+    ],
+    "techniques": [
+      "预熟",
+      "上甜色"
+    ],
+    "title": "乐山甜皮鸭制作技艺",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "乐山甜皮鸭制作技艺",
+      "batch": "四川省第七批省级名录（2025年）",
+      "number": 20,
+      "code": "SC-Ⅷ-231",
+      "applicant": "乐山市市中区"
+    },
+    "summary": "甜皮鸭的辨识点是带甜味的亮色鸭皮。切件后可从皮与肉的口味差别辨认这类做法。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "甜皮鸭的辨识点是带甜味的亮色鸭皮。切件后可从皮与肉的口味差别辨认这类做法。"
+    }
+  },
+  {
+    "id": "sc-jiangyou-feichang",
+    "name": "江油肥肠",
+    "province": "四川",
+    "city": "江油市",
+    "region": "西南",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      104.744431,
+      31.776386
+    ],
+    "place": {
+      "code": "510781",
+      "name": "江油市"
+    },
+    "ingredients": [
+      "猪大肠"
+    ],
+    "techniques": [
+      "清理",
+      "烹煮"
+    ],
+    "title": "江油肥肠制作技艺",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "江油肥肠制作技艺",
+      "batch": "四川省第七批省级名录（2025年）",
+      "number": 21,
+      "code": "SC-Ⅷ-232",
+      "applicant": "绵阳市江油市"
+    },
+    "summary": "肥肠的前期清理和后续加热都关系到口感。江油常见成品以软韧、入味为特点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "肥肠的前期清理和后续加热都关系到口感。江油常见成品以软韧、入味为特点。"
+    }
+  },
+  {
+    "id": "sc-mianyang-rice-noodles",
+    "name": "绵阳米粉",
+    "province": "四川",
+    "city": "涪城区",
+    "region": "西南",
+    "category": "米粉",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      104.740971,
+      31.463557
+    ],
+    "place": {
+      "code": "510703",
+      "name": "涪城区"
+    },
+    "ingredients": [
+      "米粉",
+      "汤底"
+    ],
+    "techniques": [
+      "制粉",
+      "烫粉",
+      "配汤"
+    ],
+    "title": "绵阳米粉制作技艺",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "绵阳米粉制作技艺",
+      "batch": "四川省第七批省级名录（2025年）",
+      "number": 22,
+      "code": "SC-Ⅷ-233",
+      "applicant": "绵阳市涪城区"
+    },
+    "summary": "细米粉用热汤或热水复热，再和另备的汤、浇头组合。清汤与红汤呈现不同的地方口味。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "细米粉用热汤或热水复热，再和另备的汤、浇头组合。清汤与红汤呈现不同的地方口味。"
+    }
+  },
+  {
+    "id": "sc-yaan-yayu",
+    "name": "砂锅雅鱼",
+    "province": "四川",
+    "city": "雨城区",
+    "region": "西南",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.003398,
+      29.981831
+    ],
+    "place": {
+      "code": "511802",
+      "name": "雨城区"
+    },
+    "ingredients": [
+      "雅鱼"
+    ],
+    "techniques": [
+      "整鱼处理",
+      "砂锅炖煮"
+    ],
+    "title": "砂锅雅鱼制作技艺",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "砂锅雅鱼制作技艺",
+      "batch": "四川省第七批省级名录（2025年）",
+      "number": 23,
+      "code": "SC-Ⅷ-234",
+      "applicant": "雅安市雨城区"
+    },
+    "summary": "砂锅保温有利于鱼汤持续出味。整条雅鱼与汤一同呈上是这类雅安菜的常见形态。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "砂锅保温有利于鱼汤持续出味。整条雅鱼与汤一同呈上是这类雅安菜的常见形态。"
+    }
+  },
+  {
+    "id": "sc-aba-potato-ciba",
+    "name": "阿坝洋芋糍粑",
+    "province": "四川",
+    "city": "九寨沟县",
+    "region": "西南",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      104.236344,
+      33.262097
+    ],
+    "place": {
+      "code": "513225",
+      "name": "九寨沟县"
+    },
+    "ingredients": [
+      "马铃薯"
+    ],
+    "techniques": [
+      "煮熟",
+      "舂打"
+    ],
+    "title": "洋芋糍粑制作技艺",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "洋芋糍粑制作技艺",
+      "batch": "四川省第七批省级名录（2025年）",
+      "number": 24,
+      "code": "SC-Ⅷ-235",
+      "applicant": "阿坝州九寨沟县、茂县"
+    },
+    "summary": "熟洋芋经反复舂打后变得有韧性。成品可以配蘸料或随餐食用。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "熟洋芋经反复舂打后变得有韧性。成品可以配蘸料或随餐食用。"
+    }
+  },
+  {
+    "id": "sc-lan-chuan-fermented-seasoning",
+    "name": "蓝光鉴川式发酵调味",
+    "province": "四川",
+    "city": "四川",
+    "region": "西南",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      104.065735,
+      30.659462
+    ],
+    "place": {
+      "code": "510000",
+      "name": "四川"
+    },
+    "ingredients": [],
+    "techniques": [
+      "发酵",
+      "调味"
+    ],
+    "title": "蓝光鉴川式发酵调味技艺",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "蓝光鉴川式发酵调味技艺",
+      "batch": "四川省第七批省级名录（2025年）",
+      "number": 25,
+      "code": "SC-Ⅷ-236",
+      "applicant": "四川省中华职业教育社"
+    },
+    "summary": "此项目保护川式发酵调味技艺。名录公布项目名称与申报单位，适用食材与各产品配比有待完整公开资料。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "此项目保护川式发酵调味技艺。名录公布项目名称与申报单位，适用食材与各产品配比有待完整公开资料。"
+    }
+  },
+  {
+    "id": "sc-wenchuan-xilu-tea",
+    "name": "汶川西路边茶",
+    "province": "四川",
+    "city": "汶川县",
+    "region": "西南",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.580675,
+      31.47463
+    ],
+    "place": {
+      "code": "513221",
+      "name": "汶川县"
+    },
+    "ingredients": [
+      "茶叶"
+    ],
+    "techniques": [
+      "制茶"
+    ],
+    "title": "四川黑茶制作技艺（西路边茶制作技艺）",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "四川黑茶制作技艺（西路边茶制作技艺）",
+      "batch": "四川省第七批省级扩展名录（2025年）",
+      "number": 3,
+      "code": "SC-Ⅷ-37",
+      "applicant": "阿坝州汶川县"
+    },
+    "summary": "西路边茶是四川黑茶名录的一个分支，申报地在汶川，可与按南路边茶收录的项目对照。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "西路边茶是四川黑茶名录的一个分支，申报地在汶川，可与按南路边茶收录的项目对照。"
+    }
+  },
+  {
+    "id": "sc-chengdu-long-wontons",
+    "name": "成都龙抄手",
+    "province": "四川",
+    "city": "成都市",
+    "region": "西南",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      104.065735,
+      30.659462
+    ],
+    "place": {
+      "code": "510100",
+      "name": "成都市"
+    },
+    "ingredients": [
+      "面皮",
+      "馅料",
+      "汤"
+    ],
+    "techniques": [
+      "包制",
+      "煮制",
+      "配汤"
+    ],
+    "title": "四川小吃制作技艺（龙抄手制作技艺）",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "四川小吃制作技艺（龙抄手制作技艺）",
+      "batch": "四川省第七批省级扩展名录（2025年）",
+      "number": 6,
+      "code": "SC-Ⅷ-105",
+      "applicant": "成都市"
+    },
+    "summary": "抄手是四川对一类馄饨的称呼，以薄面皮包馅再入水煮熟，汤汁与调味可以有多种搭配。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "抄手是四川对一类馄饨的称呼，以薄面皮包馅再入水煮熟，汤汁与调味可以有多种搭配。"
+    }
+  },
+  {
+    "id": "sc-xinfan-pickles",
+    "name": "新繁泡菜",
+    "province": "四川",
+    "city": "新都区",
+    "region": "西南",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      104.16022,
+      30.824223
+    ],
+    "place": {
+      "code": "510114",
+      "name": "新都区"
+    },
+    "ingredients": [
+      "蔬菜"
+    ],
+    "techniques": [
+      "入坛",
+      "腌渍"
+    ],
+    "title": "四川泡菜制作技艺（新繁泡菜传统制作技艺）",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "四川泡菜制作技艺（新繁泡菜传统制作技艺）",
+      "batch": "四川省第七批省级扩展名录（2025年）",
+      "number": 7,
+      "code": "SC-Ⅷ-118",
+      "applicant": "成都市新都区"
+    },
+    "summary": "新繁泡菜用腌渍方式保留蔬菜的质地并形成酸香。名录把它列为四川泡菜的扩展项目。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "新繁泡菜用腌渍方式保留蔬菜的质地并形成酸香。名录把它列为四川泡菜的扩展项目。"
+    }
+  },
+  {
+    "id": "sc-junlian-blacktea",
+    "name": "筠连红茶",
+    "province": "四川",
+    "city": "筠连县",
+    "region": "西南",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      104.507848,
+      28.162017
+    ],
+    "place": {
+      "code": "511527",
+      "name": "筠连县"
+    },
+    "ingredients": [
+      "茶鲜叶"
+    ],
+    "techniques": [
+      "萎凋",
+      "揉捻",
+      "氧化",
+      "干燥"
+    ],
+    "title": "四川红茶制作技艺（筠连红茶制作技艺）",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "四川红茶制作技艺（筠连红茶制作技艺）",
+      "batch": "四川省第七批省级扩展名录（2025年）",
+      "number": 8,
+      "code": "SC-Ⅷ-120",
+      "applicant": "宜宾市筠连县"
+    },
+    "summary": "红茶加工使茶汤呈暖红色，香气来自鲜叶变化及后续干燥。筠连技艺列在四川红茶项目下。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "红茶加工使茶汤呈暖红色，香气来自鲜叶变化及后续干燥。筠连技艺列在四川红茶项目下。"
+    }
+  },
+  {
+    "id": "sc-wenjingjiang-loquat-tea",
+    "name": "文井江枇杷茶",
+    "province": "四川",
+    "city": "崇州市",
+    "region": "西南",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.671049,
+      30.631478
+    ],
+    "place": {
+      "code": "510184",
+      "name": "崇州市"
+    },
+    "ingredients": [
+      "茶鲜叶"
+    ],
+    "techniques": [
+      "制茶"
+    ],
+    "title": "四川红茶制作技艺（文井江枇杷茶制作技艺）",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "四川红茶制作技艺（文井江枇杷茶制作技艺）",
+      "batch": "四川省第七批省级扩展名录（2025年）",
+      "number": 9,
+      "code": "SC-Ⅷ-120",
+      "applicant": "成都市崇州市"
+    },
+    "summary": "文井江枇杷茶在省级名录中归入四川红茶制作技艺。枇杷茶是地方茶树名称，项目类别为茶叶加工。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "文井江枇杷茶在省级名录中归入四川红茶制作技艺。枇杷茶是地方茶树名称，项目类别为茶叶加工。"
+    }
+  },
+  {
+    "id": "sc-zizhong-catfish",
+    "name": "资中鲶鱼",
+    "province": "四川",
+    "city": "资中县",
+    "region": "西南",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      104.852463,
+      29.775295
+    ],
+    "place": {
+      "code": "511025",
+      "name": "资中县"
+    },
+    "ingredients": [
+      "鲶鱼"
+    ],
+    "techniques": [
+      "切配",
+      "烹制"
+    ],
+    "title": "鲶鱼烹饪技艺（资中鲶鱼烹饪技艺）",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "鲶鱼烹饪技艺（资中鲶鱼烹饪技艺）",
+      "batch": "四川省第七批省级扩展名录（2025年）",
+      "number": 15,
+      "code": "SC-Ⅷ-139",
+      "applicant": "内江市资中县"
+    },
+    "summary": "鱼体处理与加热时间关系到鲶鱼的软滑质地。资中做法是名录中单独列出的鲶鱼烹饪分支。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "鱼体处理与加热时间关系到鲶鱼的软滑质地。资中做法是名录中单独列出的鲶鱼烹饪分支。"
+    }
+  },
+  {
+    "id": "sc-jianmen-ham",
+    "name": "剑门火腿",
+    "province": "四川",
+    "city": "剑阁县",
+    "region": "西南",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      105.527035,
+      32.286517
+    ],
+    "place": {
+      "code": "510823",
+      "name": "剑阁县"
+    },
+    "ingredients": [
+      "猪腿",
+      "盐"
+    ],
+    "techniques": [
+      "腌制",
+      "熟成"
+    ],
+    "title": "火腿制作技艺（剑门火腿制作技艺）",
+    "source": "https://www.ihchina.cn/art/detail/id/31473.html",
+    "sourceTitle": "四川省人民政府 · 川府函〔2025〕342号",
+    "verified": "公告",
+    "registry": {
+      "title": "火腿制作技艺（剑门火腿制作技艺）",
+      "batch": "四川省第七批省级扩展名录（2025年）",
+      "number": 16,
+      "code": "SC-Ⅷ-211",
+      "applicant": "广元市剑阁县"
+    },
+    "summary": "火腿经过腌制和熟成，肉质变得紧实。剑门火腿以剑阁县为申报地，与冕宁等火腿项目分别建档。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "火腿经过腌制和熟成，肉质变得紧实。剑门火腿以剑阁县为申报地，与冕宁等火腿项目分别建档。"
+    }
+  },
+  {
+    "id": "xz-linzhou-qiangci",
+    "name": "彭波羌孜",
+    "province": "西藏",
+    "city": "林周县",
+    "region": "西南",
+    "category": "酿酒",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      91.261842,
+      29.895754
+    ],
+    "place": {
+      "code": "540121",
+      "name": "林周县"
+    },
+    "ingredients": [
+      "谷物"
+    ],
+    "techniques": [
+      "制酒曲"
+    ],
+    "title": "彭波羌孜（酒粬）制作技艺",
+    "source": "https://wlj.lasa.gov.cn/lsslyfzj/tjxx/202311/2bcd3f00b5ad4139a8735a0d1fe9dc11.shtml",
+    "sourceTitle": "拉萨市文化和旅游局 · 代表性项目名录汇总",
+    "verified": "名录",
+    "registry": {
+      "title": "彭波羌孜（酒粬）制作技艺",
+      "batch": "拉萨市第五批市级名录（2017年）",
+      "number": 86,
+      "applicant": "林周县"
+    },
+    "summary": "羌孜在名录中注明为酒曲。它是开始发酵的材料，本身与酿好的青稞酒属于不同工序。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "羌孜在名录中注明为酒曲。它是开始发酵的材料，本身与酿好的青稞酒属于不同工序。",
+      "ethnicGroups": [
+        "藏族"
+      ]
+    }
+  },
+  {
+    "id": "xz-luolong-tsampa",
+    "name": "洛宗糌粑",
+    "province": "西藏",
+    "city": "洛隆县",
+    "region": "西南",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      95.823418,
+      30.741947
+    ],
+    "place": {
+      "code": "540329",
+      "name": "洛隆县"
+    },
+    "ingredients": [
+      "青稞"
+    ],
+    "techniques": [
+      "炒制",
+      "研磨"
+    ],
+    "title": "洛宗糌粑制作技艺",
+    "source": "https://wlt.xizang.gov.cn/ztzl_69/zzqjfyccr/202604/t20260417_535462.html",
+    "sourceTitle": "西藏自治区文化和旅游厅 · 洛隆县三项非遗正式入选",
+    "verified": "报道",
+    "registry": {
+      "title": "洛宗糌粑制作技艺",
+      "batch": "西藏第七批自治区级名录（2026年）",
+      "applicant": "昌都市洛隆县",
+      "originalLevel": "自治区级"
+    },
+    "summary": "青稞制成可直接调食的粉料，是高原粮食利用的一种方式。洛宗是名录采用的项目名称。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "青稞制成可直接调食的粉料，是高原粮食利用的一种方式。洛宗是名录采用的项目名称。",
+      "ethnicGroups": [
+        "藏族"
+      ],
+      "craft": "洛隆县官方资料把传统水磨列为这项技艺的核心。磨粉后，糌粑可在家中随餐食用，也出现在当地节庆与待客场合。",
+      "references": [
+        {
+          "title": "西藏自治区人民政府 · 洛隆糌粑生产与日常利用",
+          "url": "https://www.xizang.gov.cn/xwzx_406/dsdt/201905/t20190521_73452.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "xz-qushui-qu",
+    "name": "其奴酒粬",
+    "province": "西藏",
+    "city": "曲水县",
+    "region": "西南",
+    "category": "酿酒",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      90.738051,
+      29.349895
+    ],
+    "place": {
+      "code": "540124",
+      "name": "曲水县"
+    },
+    "ingredients": [],
+    "techniques": [
+      "制酒曲"
+    ],
+    "title": "其奴酒粬制作技艺",
+    "source": "https://wlj.lasa.gov.cn/lsslyfzj/tjxx/202311/2bcd3f00b5ad4139a8735a0d1fe9dc11.shtml",
+    "sourceTitle": "拉萨市文化和旅游局 · 代表性项目名录汇总",
+    "verified": "名录",
+    "registry": {
+      "title": "其奴酒粬制作技艺",
+      "batch": "拉萨市第六批市级名录（2022年）",
+      "number": 142,
+      "applicant": "曲水县文旅局"
+    },
+    "summary": "其奴酒粬是曲水县申报的制曲工艺。酒曲会参与后续酿造所需的发酵，地方名录收录的是单独的酒曲制作工序。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "其奴酒粬是曲水县申报的制曲工艺。酒曲会参与后续酿造所需的发酵，地方名录收录的是单独的酒曲制作工序。",
+      "ethnicGroups": [
+        "藏族"
+      ]
+    }
+  },
+  {
+    "id": "qh-huangyuan-yan-niangpi",
+    "name": "湟源严酿皮",
+    "province": "青海",
+    "city": "湟源县",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      101.263435,
+      36.684818
+    ],
+    "place": {
+      "code": "630123",
+      "name": "湟源县"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "制浆",
+      "蒸制",
+      "切配"
+    ],
+    "title": "湟源严酿皮制作技艺",
+    "source": "https://www.huangyuan.gov.cn/index.php?c=show&id=1746&s=special",
+    "sourceTitle": "湟源县人民政府 · 丹噶尔古城非遗项目及级别",
+    "verified": "报道",
+    "registry": {
+      "title": "湟源严酿皮制作技艺",
+      "applicant": "湟源县"
+    },
+    "summary": "把面制成有韧性的薄片，切条后配调味汁拌食。严酿皮是丹噶尔古城非遗饮食线路上的一项小吃。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "把面制成有韧性的薄片，切条后配调味汁拌食。严酿皮是丹噶尔古城非遗饮食线路上的一项小吃。",
+      "people": [
+        {
+          "name": "严国武",
+          "detail": "湟源严酿皮省级非遗代表性传承人。"
+        }
+      ],
+      "references": [
+        {
+          "title": "中国网 · 严国武的传承口述与风味资料",
+          "url": "https://minzu.china.com.cn/2025-03/20/content_43059206.htm"
+        },
+        {
+          "title": "文化和旅游部 · 湟源非遗特色旅游线路",
+          "url": "https://zhuanti.mct.gov.cn/fymstslvxlzs/xl_detail/9704.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "qh-huangyuan-tenderloin",
+    "name": "湟源酸辣里脊",
+    "province": "青海",
+    "city": "湟源县",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      101.263435,
+      36.684818
+    ],
+    "place": {
+      "code": "630123",
+      "name": "湟源县"
+    },
+    "ingredients": [
+      "里脊"
+    ],
+    "techniques": [
+      "切配",
+      "调制酸辣味"
+    ],
+    "title": "湟源酸辣里脊制作技艺",
+    "source": "https://www.qhnews.com/newscenter/system/2026/01/06/030499670.shtml",
+    "sourceTitle": "青海日报 · 青海家宴里的非遗技艺",
+    "verified": "报道",
+    "registry": {
+      "title": "湟源酸辣里脊制作技艺",
+      "applicant": "湟源县"
+    },
+    "summary": "这道里脊菜以酸辣口味和肉质为辨识点。不同店家的配菜与用醋量可有差异。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "这道里脊菜以酸辣口味和肉质为辨识点。不同店家的配菜与用醋量可有差异。"
+    }
+  },
+  {
+    "id": "qh-huangyuan-tianpei",
+    "name": "湟源余甜醅",
+    "province": "青海",
+    "city": "湟源县",
+    "region": "西北",
+    "category": "酿酒",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      101.263435,
+      36.684818
+    ],
+    "place": {
+      "code": "630123",
+      "name": "湟源县"
+    },
+    "ingredients": [
+      "谷物"
+    ],
+    "techniques": [
+      "熟制",
+      "发酵"
+    ],
+    "title": "湟源余甜醅酿造技艺",
+    "source": "https://www.huangyuan.gov.cn/index.php?c=show&id=1746&s=special",
+    "sourceTitle": "湟源县人民政府 · 丹噶尔古城非遗项目及级别",
+    "verified": "报道",
+    "registry": {
+      "title": "湟源余甜醅酿造技艺",
+      "batch": "2023年列入青海省级名录",
+      "applicant": "湟源县"
+    },
+    "summary": "甜醅留有谷物颗粒，发酵后形成甜香。它也是文化和旅游部展示的湟源饮食体验内容之一。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "甜醅留有谷物颗粒，发酵后形成甜香。它也是文化和旅游部展示的湟源饮食体验内容之一。",
+      "modes": [
+        "家族传承"
+      ],
+      "people": [
+        {
+          "name": "余生福",
+          "detail": "公开报道记载其家族多辈制作并售卖甜醅。"
+        }
+      ],
+      "references": [
+        {
+          "title": "文化和旅游部 · 湟源非遗特色旅游线路",
+          "url": "https://zhuanti.mct.gov.cn/fymstslvxlzs/xl_detail/9704.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nm-chifeng-duijia",
+    "name": "赤峰对夹",
+    "province": "内蒙古",
+    "city": "赤峰市",
+    "region": "华北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      118.956806,
+      42.275317
+    ],
+    "place": {
+      "code": "150400",
+      "name": "赤峰市"
+    },
+    "ingredients": [
+      "面粉",
+      "肉"
+    ],
+    "techniques": [
+      "制饼",
+      "切配",
+      "夹馅"
+    ],
+    "title": "传统面食制作技艺（赤峰对夹制作技艺）",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765270/766442/index.html",
+    "sourceTitle": "国家民委 · 内蒙古第六批自治区级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "传统面食制作技艺（赤峰对夹制作技艺）",
+      "batch": "内蒙古第六批自治区级名录",
+      "number": 45,
+      "code": "NMⅧ－92",
+      "applicant": "赤峰市烹饪文化协会",
+      "originalLevel": "自治区级"
+    },
+    "summary": "层层起酥的小饼开口夹入肉片，饼的酥脆与馅料咸香形成对比。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "层层起酥的小饼开口夹入肉片，饼的酥脆与馅料咸香形成对比。"
+    }
+  },
+  {
+    "id": "nm-daur-wate",
+    "name": "达斡尔族瓦特",
+    "province": "内蒙古",
+    "city": "呼伦贝尔市",
+    "region": "华北",
+    "category": "糕点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      119.758168,
+      49.215333
+    ],
+    "place": {
+      "code": "150700",
+      "name": "呼伦贝尔市"
+    },
+    "ingredients": [],
+    "techniques": [],
+    "title": "达斡尔族糕点“瓦特”传统制作技艺",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765270/766442/index.html",
+    "sourceTitle": "国家民委 · 内蒙古第六批自治区级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "达斡尔族糕点“瓦特”传统制作技艺",
+      "batch": "内蒙古第六批自治区级名录",
+      "number": 52,
+      "code": "NMⅧ－99",
+      "applicant": "呼伦贝尔市都蓝达斡尔美食文化有限公司",
+      "originalLevel": "自治区级"
+    },
+    "summary": "瓦特是名录记录的达斡尔族传统糕点。项目名称保留了当地称呼，可从糕点的造型和面食加工认识其特点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "瓦特是名录记录的达斡尔族传统糕点。项目名称保留了当地称呼，可从糕点的造型和面食加工认识其特点。",
+      "ethnicGroups": [
+        "达斡尔族"
+      ]
+    }
+  },
+  {
+    "id": "nm-duolun-oat",
+    "name": "多伦莜面",
+    "province": "内蒙古",
+    "city": "多伦县",
+    "region": "华北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      116.477288,
+      42.197962
+    ],
+    "place": {
+      "code": "152531",
+      "name": "多伦县"
+    },
+    "ingredients": [
+      "莜麦面"
+    ],
+    "techniques": [
+      "和面",
+      "整形",
+      "蒸制"
+    ],
+    "title": "莜面饮食制作技艺",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765270/766442/index.html",
+    "sourceTitle": "国家民委 · 内蒙古第六批自治区级扩展名录",
+    "verified": "名录",
+    "registry": {
+      "title": "莜面饮食制作技艺",
+      "batch": "内蒙古第六批自治区级扩展名录",
+      "number": 30,
+      "code": "NMⅧ－4",
+      "applicant": "多伦县文化馆",
+      "originalLevel": "自治区级"
+    },
+    "summary": "莜面可以被搓、卷成不同形态，熟制后可搭配汁汤食用。多伦是这项自治区级技艺的扩展申报地。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "莜面可以被搓、卷成不同形态，熟制后可搭配汁汤食用。多伦是这项自治区级技艺的扩展申报地。"
+    }
+  },
+  {
+    "id": "jl-jilin-mongol-jerky",
+    "name": "吉林市蒙古族牛肉干",
+    "province": "吉林",
+    "city": "吉林市",
+    "region": "东北",
+    "category": "腌制与酿造",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      126.55302,
+      43.843577
+    ],
+    "place": {
+      "code": "220200",
+      "name": "吉林市"
+    },
+    "ingredients": [
+      "牛肉"
+    ],
+    "techniques": [
+      "切条",
+      "干制"
+    ],
+    "title": "蒙古族牛肉干制作技艺",
+    "source": "https://xxgk.jlcity.gov.cn/File/PDFfile/202105/957881.pdf",
+    "sourceTitle": "吉林市人民政府 · 吉市政函〔2021〕29号",
+    "verified": "公告",
+    "registry": {
+      "title": "蒙古族牛肉干制作技艺",
+      "batch": "吉林市第六批市级名录（2021年）",
+      "applicant": "吉林市市直"
+    },
+    "summary": "这一市级条目记录的是吉林市的蒙古族牛肉干制作。干制减少肉的水分，使成品便于存放。",
+    "archive": {
+      "category": "传统手工技艺",
+      "overview": "这一市级条目记录的是吉林市的蒙古族牛肉干制作。干制减少肉的水分，使成品便于存放。",
+      "ethnicGroups": [
+        "蒙古族"
+      ]
+    }
+  },
+  {
+    "id": "jl-jilin-mongol-milk-tea",
+    "name": "吉林市蒙古族奶茶",
+    "province": "吉林",
+    "city": "吉林市",
+    "region": "东北",
+    "category": "茶饮",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      126.55302,
+      43.843577
+    ],
+    "place": {
+      "code": "220200",
+      "name": "吉林市"
+    },
+    "ingredients": [
+      "茶",
+      "奶"
+    ],
+    "techniques": [
+      "煮制",
+      "调合"
+    ],
+    "title": "蒙古族奶茶制作技艺",
+    "source": "https://xxgk.jlcity.gov.cn/File/PDFfile/202105/957881.pdf",
+    "sourceTitle": "吉林市人民政府 · 吉市政函〔2021〕29号",
+    "verified": "公告",
+    "registry": {
+      "title": "蒙古族奶茶制作技艺",
+      "batch": "吉林市第六批市级名录（2021年）",
+      "applicant": "吉林市市直"
+    },
+    "summary": "吉林市把这一技艺与奶酒、奶食品分开列入市级名录，分别记录茶饮、发酵饮品和其他乳品。",
+    "archive": {
+      "category": "传统手工技艺",
+      "overview": "吉林市把这一技艺与奶酒、奶食品分开列入市级名录，分别记录茶饮、发酵饮品和其他乳品。",
+      "ethnicGroups": [
+        "蒙古族"
+      ]
+    }
+  },
+  {
+    "id": "jl-chuanying-blood-sausage",
+    "name": "船营蒙古族血肠",
+    "province": "吉林",
+    "city": "船营区",
+    "region": "东北",
+    "category": "菜肴",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      126.55239,
+      43.843804
+    ],
+    "place": {
+      "code": "220204",
+      "name": "船营区"
+    },
+    "ingredients": [
+      "血料",
+      "肠衣"
+    ],
+    "techniques": [
+      "灌制",
+      "熟制"
+    ],
+    "title": "蒙古族血肠制作技艺",
+    "source": "https://xxgk.jlcity.gov.cn/File/PDFfile/202105/957881.pdf",
+    "sourceTitle": "吉林市人民政府 · 吉市政函〔2021〕29号",
+    "verified": "公告",
+    "registry": {
+      "title": "蒙古族血肠制作技艺",
+      "batch": "吉林市第六批市级名录（2021年）",
+      "applicant": "船营区"
+    },
+    "summary": "血肠把调好的血料填入肠衣再熟制。横切能看到凝结馅料与外层肠衣的不同质地。",
+    "archive": {
+      "category": "传统手工技艺",
+      "overview": "血肠把调好的血料填入肠衣再熟制。横切能看到凝结馅料与外层肠衣的不同质地。",
+      "ethnicGroups": [
+        "蒙古族"
+      ]
+    }
+  },
+  {
+    "id": "jl-chuanying-stuffed-pancake",
+    "name": "船营蒙古族馅饼",
+    "province": "吉林",
+    "city": "船营区",
+    "region": "东北",
+    "category": "面点",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      126.55239,
+      43.843804
+    ],
+    "place": {
+      "code": "220204",
+      "name": "船营区"
+    },
+    "ingredients": [
+      "面粉",
+      "馅料"
+    ],
+    "techniques": [
+      "包馅",
+      "压扁",
+      "烙制"
+    ],
+    "title": "蒙古族馅饼制作技艺",
+    "source": "https://xxgk.jlcity.gov.cn/File/PDFfile/202105/957881.pdf",
+    "sourceTitle": "吉林市人民政府 · 吉市政函〔2021〕29号",
+    "verified": "公告",
+    "registry": {
+      "title": "蒙古族馅饼制作技艺",
+      "batch": "吉林市第六批市级名录（2021年）",
+      "applicant": "船营区"
+    },
+    "summary": "馅料包入面皮后压扁加热，两面的上色程度与内部熟度需要同时把握。",
+    "archive": {
+      "category": "传统手工技艺",
+      "overview": "馅料包入面皮后压扁加热，两面的上色程度与内部熟度需要同时把握。",
+      "ethnicGroups": [
+        "蒙古族"
+      ]
+    }
+  },
+  {
+    "id": "jl-chuanying-farmhouse-paste",
+    "name": "船营东北农家酱",
+    "province": "吉林",
+    "city": "船营区",
+    "region": "东北",
+    "category": "腌制与酿造",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      126.55239,
+      43.843804
+    ],
+    "place": {
+      "code": "220204",
+      "name": "船营区"
+    },
+    "ingredients": [
+      "大豆"
+    ],
+    "techniques": [
+      "制酱",
+      "发酵"
+    ],
+    "title": "东北农家酱制作技艺",
+    "source": "https://xxgk.jlcity.gov.cn/File/PDFfile/202105/957881.pdf",
+    "sourceTitle": "吉林市人民政府 · 吉市政函〔2021〕29号",
+    "verified": "公告",
+    "registry": {
+      "title": "东北农家酱制作技艺",
+      "batch": "吉林市第六批市级名录（2021年）",
+      "applicant": "船营区"
+    },
+    "summary": "农家大酱的咸鲜味形成于豆料发酵，可蘸菜也可作为烹菜时的调味料。",
+    "archive": {
+      "category": "传统手工技艺",
+      "overview": "农家大酱的咸鲜味形成于豆料发酵，可蘸菜也可作为烹菜时的调味料。"
+    }
+  },
+  {
+    "id": "jl-longtan-dairy",
+    "name": "龙潭蒙古族奶食品",
+    "province": "吉林",
+    "city": "龙潭区",
+    "region": "东北",
+    "category": "乳制品",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      126.561429,
+      43.909755
+    ],
+    "place": {
+      "code": "220203",
+      "name": "龙潭区"
+    },
+    "ingredients": [
+      "乳"
+    ],
+    "techniques": [],
+    "title": "蒙古族奶食品制作技艺",
+    "source": "https://xxgk.jlcity.gov.cn/File/PDFfile/202105/957881.pdf",
+    "sourceTitle": "吉林市人民政府 · 吉市政函〔2021〕29号",
+    "verified": "公告",
+    "registry": {
+      "title": "蒙古族奶食品制作技艺",
+      "batch": "吉林市第六批市级名录（2021年）",
+      "applicant": "龙潭区"
+    },
+    "summary": "奶食品名录记录的是一组乳品加工做法。奶豆腐、奶皮子可以用来理解不同形态的乳品出品。",
+    "archive": {
+      "category": "传统手工技艺",
+      "overview": "奶食品名录记录的是一组乳品加工做法。奶豆腐、奶皮子可以用来理解不同形态的乳品出品。",
+      "ethnicGroups": [
+        "蒙古族"
+      ]
+    }
+  },
+  {
+    "id": "jl-longtan-milk-wine",
+    "name": "龙潭蒙古族奶酒",
+    "province": "吉林",
+    "city": "龙潭区",
+    "region": "东北",
+    "category": "酿酒",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      126.561429,
+      43.909755
+    ],
+    "place": {
+      "code": "220203",
+      "name": "龙潭区"
+    },
+    "ingredients": [
+      "乳"
+    ],
+    "techniques": [
+      "发酵"
+    ],
+    "title": "蒙古族奶酒酿造技艺",
+    "source": "https://xxgk.jlcity.gov.cn/File/PDFfile/202105/957881.pdf",
+    "sourceTitle": "吉林市人民政府 · 吉市政函〔2021〕29号",
+    "verified": "公告",
+    "registry": {
+      "title": "蒙古族奶酒酿造技艺",
+      "batch": "吉林市第六批市级名录（2021年）",
+      "applicant": "龙潭区"
+    },
+    "summary": "奶酒是以乳为基础的饮品，吉林市单列龙潭区申报的地方酿造技艺。",
+    "archive": {
+      "category": "传统手工技艺",
+      "overview": "奶酒是以乳为基础的饮品，吉林市单列龙潭区申报的地方酿造技艺。",
+      "ethnicGroups": [
+        "蒙古族"
+      ]
+    }
+  },
+  {
+    "id": "jl-huadian-acorn-wine",
+    "name": "桦甸橡子酒",
+    "province": "吉林",
+    "city": "桦甸市",
+    "region": "东北",
+    "category": "酿酒",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      126.745445,
+      42.972093
+    ],
+    "place": {
+      "code": "220282",
+      "name": "桦甸市"
+    },
+    "ingredients": [
+      "橡子"
+    ],
+    "techniques": [
+      "酿造"
+    ],
+    "title": "橡子酒酿造技艺",
+    "source": "https://xxgk.jlcity.gov.cn/File/PDFfile/202105/957881.pdf",
+    "sourceTitle": "吉林市人民政府 · 吉市政函〔2021〕29号",
+    "verified": "公告",
+    "registry": {
+      "title": "橡子酒酿造技艺",
+      "batch": "吉林市第六批市级名录（2021年）",
+      "applicant": "桦甸市"
+    },
+    "summary": "桦甸的名录项目以橡子为酿造档案的识别原料。成品色泽和酒度没有在市级公告中规定。",
+    "archive": {
+      "category": "传统手工技艺",
+      "overview": "桦甸的名录项目以橡子为酿造档案的识别原料。成品色泽和酒度没有在市级公告中规定。"
+    }
+  },
+  {
+    "id": "nx-wuzhong-du-lamb-offal",
+    "name": "杜优素羊杂碎",
+    "province": "宁夏",
+    "city": "利通区",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      106.199419,
+      37.985967
+    ],
+    "place": {
+      "code": "640302",
+      "name": "利通区"
+    },
+    "ingredients": [
+      "羊杂"
+    ],
+    "techniques": [
+      "清理",
+      "切配",
+      "煮制"
+    ],
+    "title": "羊杂碎制作技艺（杜优素羊杂碎手工制作技艺）",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765267/766591/index.html",
+    "sourceTitle": "国家民委 · 宁夏第五批自治区级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "羊杂碎制作技艺（杜优素羊杂碎手工制作技艺）",
+      "batch": "宁夏第五批自治区级名录",
+      "number": 21,
+      "applicant": "吴忠市利通区",
+      "originalLevel": "自治区级",
+      "protectionUnit": "宁夏吴忠市杜优素食品有限公司"
+    },
+    "summary": "不同部位的羊杂质地各异，清理、切配和煮制决定汤中的肉香与软韧程度。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "不同部位的羊杂质地各异，清理、切配和煮制决定汤中的肉香与软韧程度。"
+    }
+  },
+  {
+    "id": "nx-shawo-vinegar",
+    "name": "强家沙窝老醋",
+    "province": "宁夏",
+    "city": "利通区",
+    "region": "西北",
+    "category": "醋与酱油",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      106.199419,
+      37.985967
+    ],
+    "place": {
+      "code": "640302",
+      "name": "利通区"
+    },
+    "ingredients": [],
+    "techniques": [
+      "酿醋"
+    ],
+    "title": "传统酿醋技艺（强家沙窝老醋）",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765267/766591/index.html",
+    "sourceTitle": "国家民委 · 宁夏第五批自治区级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "传统酿醋技艺（强家沙窝老醋）",
+      "batch": "宁夏第五批自治区级名录",
+      "number": 22,
+      "applicant": "吴忠市利通区",
+      "originalLevel": "自治区级"
+    },
+    "summary": "强家沙窝老醋是区级名录列出的具名醋作。酿造过程中逐渐形成酸味和发酵香。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "强家沙窝老醋是区级名录列出的具名醋作。酿造过程中逐渐形成酸味和发酵香。"
+    }
+  },
+  {
+    "id": "nx-zhongning-goji-paste",
+    "name": "中宁枸杞膏",
+    "province": "宁夏",
+    "city": "中宁县",
+    "region": "西北",
+    "category": "糖与蜜饯",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      105.675784,
+      37.489736
+    ],
+    "place": {
+      "code": "640521",
+      "name": "中宁县"
+    },
+    "ingredients": [
+      "枸杞"
+    ],
+    "techniques": [
+      "熬制",
+      "浓缩"
+    ],
+    "title": "枸杞膏制作技艺",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765267/766591/index.html",
+    "sourceTitle": "国家民委 · 宁夏第五批自治区级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "枸杞膏制作技艺",
+      "batch": "宁夏第五批自治区级名录",
+      "number": 24,
+      "applicant": "中宁县文化旅游广电局",
+      "originalLevel": "自治区级"
+    },
+    "summary": "枸杞膏以枸杞为原料加工成膏状。名录支持收录制作技艺，公开出处未给出用量或配方。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "枸杞膏以枸杞为原料加工成膏状。名录支持收录制作技艺，公开出处未给出用量或配方。"
+    }
+  },
+  {
+    "id": "nx-dawukou-niangpi",
+    "name": "大武口手工酿皮",
+    "province": "宁夏",
+    "city": "大武口区",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      106.376651,
+      39.014158
+    ],
+    "place": {
+      "code": "640202",
+      "name": "大武口区"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "制浆",
+      "蒸制",
+      "切配"
+    ],
+    "title": "手工酿皮制作技艺",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765267/766591/index.html",
+    "sourceTitle": "国家民委 · 宁夏第五批自治区级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "手工酿皮制作技艺",
+      "batch": "宁夏第五批自治区级名录",
+      "number": 27,
+      "applicant": "大武口区",
+      "originalLevel": "自治区级"
+    },
+    "summary": "酿皮由面浆做成薄片，晾凉切条后可用醋和辣油等佐料拌食。此条的申报地为石嘴山市大武口区。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "酿皮由面浆做成薄片，晾凉切条后可用醋和辣油等佐料拌食。此条的申报地为石嘴山市大武口区。"
+    }
+  },
+  {
+    "id": "nx-eight-treasures-tea",
+    "name": "宁夏八宝茶",
+    "province": "宁夏",
+    "city": "利通区",
+    "region": "西北",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      106.199419,
+      37.985967
+    ],
+    "place": {
+      "code": "640302",
+      "name": "利通区"
+    },
+    "ingredients": [
+      "茶",
+      "干果"
+    ],
+    "techniques": [
+      "配料",
+      "冲泡"
+    ],
+    "title": "宁夏八宝茶",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765267/766591/index.html",
+    "sourceTitle": "国家民委 · 宁夏第五批自治区级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "宁夏八宝茶",
+      "batch": "宁夏第五批自治区级名录",
+      "number": 30,
+      "applicant": "吴忠市利通区",
+      "originalLevel": "自治区级",
+      "protectionUnit": "吴忠市文化馆"
+    },
+    "summary": "八宝茶既是一杯茶，也是一种待客习俗。茶与多种甜味、果香配料同泡，组合随地方和家庭有所变化。",
+    "archive": {
+      "category": "民俗",
+      "overview": "八宝茶既是一杯茶，也是一种待客习俗。茶与多种甜味、果香配料同泡，组合随地方和家庭有所变化。"
+    }
+  },
+  {
+    "id": "xj-yiwu-menbing",
+    "name": "伊吾焖饼子",
+    "province": "新疆",
+    "city": "伊吾县",
+    "region": "西北",
+    "category": "面点",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      94.692773,
+      43.252012
+    ],
+    "place": {
+      "code": "650522",
+      "name": "伊吾县"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "制饼",
+      "焖熟"
+    ],
+    "title": "伊吾县焖饼子技艺",
+    "source": "https://www.hami.gov.cn/hami/c120114/202609/c1aa862eccf2460094df8abe103f33a3.shtml",
+    "sourceTitle": "哈密市人民政府 · 市级代表作名录",
+    "verified": "名录",
+    "registry": {
+      "title": "伊吾县焖饼子技艺",
+      "batch": "哈密市第四批市级代表作名录",
+      "number": 7,
+      "applicant": "伊吾县文化馆"
+    },
+    "summary": "饼坯在锅内借蒸汽和热量焖熟。伊吾做法被列入哈密市第四批市级名录。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "饼坯在锅内借蒸汽和热量焖熟。伊吾做法被列入哈密市第四批市级名录。"
+    }
+  },
+  {
+    "id": "xj-hami-malt",
+    "name": "哈密麦芽加工技艺",
+    "province": "新疆",
+    "city": "伊州区",
+    "region": "西北",
+    "category": "糖与蜜饯",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      93.509174,
+      42.833888
+    ],
+    "place": {
+      "code": "650502",
+      "name": "伊州区"
+    },
+    "ingredients": [
+      "麦粒"
+    ],
+    "techniques": [
+      "发芽",
+      "加工"
+    ],
+    "title": "麦芽加工技艺",
+    "source": "https://www.hami.gov.cn/hami/c120114/202609/c1aa862eccf2460094df8abe103f33a3.shtml",
+    "sourceTitle": "哈密市人民政府 · 市级代表作名录",
+    "verified": "名录",
+    "registry": {
+      "title": "麦芽加工技艺",
+      "batch": "哈密市第四批市级代表作名录",
+      "number": 4,
+      "applicant": "伊州区文化馆"
+    },
+    "summary": "名录记录陶家宫镇一带的麦芽加工。麦芽指谷物发芽后的产物，既可进一步加工，也可用于糖类食品。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "名录记录陶家宫镇一带的麦芽加工。麦芽指谷物发芽后的产物，既可进一步加工，也可用于糖类食品。"
+    }
+  },
+  {
+    "id": "sn-xian-laosunjia-paomo",
+    "name": "老孙家羊肉泡馍",
+    "province": "陕西",
+    "city": "西安市",
+    "region": "西北",
+    "category": "面点",
+    "level": "国家级",
+    "motif": 0,
+    "position": [
+      108.948024,
+      34.263161
+    ],
+    "place": {
+      "code": "610100",
+      "name": "西安市"
+    },
+    "ingredients": [
+      "羊肉",
+      "烙馍",
+      "汤"
+    ],
+    "techniques": [
+      "烙馍",
+      "掰馍",
+      "烹煮"
+    ],
+    "title": "传统面食制作技艺（老孙家羊肉泡馍制作技艺）",
+    "source": "https://www.ihchina.cn/project_details/23792/",
+    "sourceTitle": "中国非物质文化遗产网 · 老孙家羊肉泡馍",
+    "verified": "名录",
+    "registry": {
+      "title": "传统面食制作技艺（老孙家羊肉泡馍制作技艺）",
+      "batch": "第五批国家级扩展名录（2021年）",
+      "number": 943,
+      "code": "Ⅷ-160",
+      "applicant": "陕西省",
+      "protectionUnit": "西安饮食股份有限公司老孙家饭庄"
+    },
+    "summary": "优先把肉、汤和馍分开准备。吃前掰开烙馍并配肉汤煮制，泡馍粒吸汤的程度会影响整碗口感。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "优先把肉、汤和馍分开准备。吃前掰开烙馍并配肉汤煮制，泡馍粒吸汤的程度会影响整碗口感。",
+      "distribution": "以西安市为中心，见于市区及周边地区",
+      "modes": [
+        "家族传承",
+        "师徒传承"
+      ],
+      "craft": "这家做法先以羊骨与羊肉熬汤，再把另烙的饦饦馍掰成小粒入汤烹煮。中国非遗网介绍，店家以花椒香较为明显的汤底著称。",
+      "steps": [
+        "选羊肉与羊骨，整理后备作熬汤。",
+        "准备香料包，把骨肉同香料一起煮到肉质酥软。",
+        "另烙饦饦馍，掰成约黄豆大小的碎块。",
+        "将馍粒与羊肉、原汤同煮盛出。"
+      ],
+      "references": [
+        {
+          "title": "陕西省非遗数字博物馆 · 老孙家羊肉泡馍的分布与传承",
+          "url": "https://www.sxfycc.com/index.php/home/Index/library_detail.html?id=648"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sx-yuxian-lurou",
+    "name": "盂县古法卤肉",
+    "province": "山西",
+    "city": "盂县",
+    "region": "华北",
+    "category": "菜肴",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      113.41223,
+      38.086131
+    ],
+    "place": {
+      "code": "140322",
+      "name": "盂县"
+    },
+    "ingredients": [
+      "肉"
+    ],
+    "techniques": [
+      "卤制"
+    ],
+    "title": "盂县古法卤肉制作技艺",
+    "source": "https://www.sxyx.gov.cn/zwgk/zfxxgkml/xzfwj/202611/t20261104_2254407.shtml",
+    "sourceTitle": "盂县人民政府 · 第四批县级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "盂县古法卤肉制作技艺",
+      "batch": "盂县第四批县级名录（2026年）",
+      "number": 5,
+      "code": "Ⅷ-13"
+    },
+    "summary": "通过卤汁加热为肉入味，是盂县第四批县级名录公布的肉食工艺。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "通过卤汁加热为肉入味，是盂县第四批县级名录公布的肉食工艺。"
+    }
+  },
+  {
+    "id": "sx-yuxian-jiadou",
+    "name": "盂县夹豆捞饭",
+    "province": "山西",
+    "city": "盂县",
+    "region": "华北",
+    "category": "面点",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      113.41223,
+      38.086131
+    ],
+    "place": {
+      "code": "140322",
+      "name": "盂县"
+    },
+    "ingredients": [
+      "粮食",
+      "豆类"
+    ],
+    "techniques": [
+      "煮制"
+    ],
+    "title": "盂县夹豆捞饭制作技艺",
+    "source": "https://www.sxyx.gov.cn/zwgk/zfxxgkml/xzfwj/202611/t20261104_2254407.shtml",
+    "sourceTitle": "盂县人民政府 · 第四批县级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "盂县夹豆捞饭制作技艺",
+      "batch": "盂县第四批县级名录（2026年）",
+      "number": 6,
+      "code": "Ⅷ-14"
+    },
+    "summary": "夹豆捞饭把豆类与饭搭配，是盂县以地方称呼公布的主食加工项目。现有名录未指定豆粮比例。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "夹豆捞饭把豆类与饭搭配，是盂县以地方称呼公布的主食加工项目。现有名录未指定豆粮比例。"
+    }
+  },
+  {
+    "id": "sx-yuxian-yabing",
+    "name": "盂县压饼",
+    "province": "山西",
+    "city": "盂县",
+    "region": "华北",
+    "category": "面点",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      113.41223,
+      38.086131
+    ],
+    "place": {
+      "code": "140322",
+      "name": "盂县"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "压制",
+      "熟制"
+    ],
+    "title": "盂县压饼制作技艺",
+    "source": "https://www.sxyx.gov.cn/zwgk/zfxxgkml/xzfwj/202611/t20261104_2254407.shtml",
+    "sourceTitle": "盂县人民政府 · 第四批县级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "盂县压饼制作技艺",
+      "batch": "盂县第四批县级名录（2026年）",
+      "number": 9,
+      "code": "Ⅷ-16"
+    },
+    "summary": "压制使面坯形成均匀薄片。烙熟后饼面的纹理可体现手工加工的特点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "压制使面坯形成均匀薄片。烙熟后饼面的纹理可体现手工加工的特点。"
+    }
+  },
+  {
+    "id": "sx-yuxian-zaojiegao",
+    "name": "盂县枣介糕",
+    "province": "山西",
+    "city": "盂县",
+    "region": "华北",
+    "category": "糕点",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      113.41223,
+      38.086131
+    ],
+    "place": {
+      "code": "140322",
+      "name": "盂县"
+    },
+    "ingredients": [
+      "红枣"
+    ],
+    "techniques": [
+      "制坯",
+      "熟制"
+    ],
+    "title": "盂县枣介糕制作技艺",
+    "source": "https://www.sxyx.gov.cn/zwgk/zfxxgkml/xzfwj/202611/t20261104_2254407.shtml",
+    "sourceTitle": "盂县人民政府 · 第四批县级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "盂县枣介糕制作技艺",
+      "batch": "盂县第四批县级名录（2026年）",
+      "number": 10,
+      "code": "Ⅷ-17"
+    },
+    "summary": "枣介糕是名录原有写法。枣香与糕体的口感是辨识点，县级公告未公开详细配方。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "枣介糕是名录原有写法。枣香与糕体的口感是辨识点，县级公告未公开详细配方。"
+    }
+  },
+  {
+    "id": "sx-yuxian-potato-pancake",
+    "name": "盂县土豆饼",
+    "province": "山西",
+    "city": "盂县",
+    "region": "华北",
+    "category": "面点",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      113.41223,
+      38.086131
+    ],
+    "place": {
+      "code": "140322",
+      "name": "盂县"
+    },
+    "ingredients": [
+      "土豆"
+    ],
+    "techniques": [
+      "制坯",
+      "熟制"
+    ],
+    "title": "盂县土豆饼制作技艺",
+    "source": "https://www.sxyx.gov.cn/zwgk/zfxxgkml/xzfwj/202611/t20261104_2254407.shtml",
+    "sourceTitle": "盂县人民政府 · 第四批县级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "盂县土豆饼制作技艺",
+      "batch": "盂县第四批县级名录（2026年）",
+      "number": 18,
+      "code": "Ⅷ-20"
+    },
+    "summary": "以土豆加工饼坯，制成便于分切的地方主食。以盂县公告称谓建档。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "以土豆加工饼坯，制成便于分切的地方主食。以盂县公告称谓建档。"
+    }
+  },
+  {
+    "id": "sx-yuxian-coldpressed-oil",
+    "name": "盂县传统冷榨油",
+    "province": "山西",
+    "city": "盂县",
+    "region": "华北",
+    "category": "食用油",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      113.41223,
+      38.086131
+    ],
+    "place": {
+      "code": "140322",
+      "name": "盂县"
+    },
+    "ingredients": [
+      "油料"
+    ],
+    "techniques": [
+      "冷榨"
+    ],
+    "title": "传统冷榨油技艺",
+    "source": "https://www.sxyx.gov.cn/zwgk/zfxxgkml/xzfwj/202611/t20261104_2254407.shtml",
+    "sourceTitle": "盂县人民政府 · 第四批县级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "传统冷榨油技艺",
+      "batch": "盂县第四批县级名录（2026年）",
+      "number": 16,
+      "code": "Ⅷ-18"
+    },
+    "summary": "这项档案留存的是低温压榨油料的要点。公开县级名录未指定唯一原料。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "这项档案留存的是低温压榨油料的要点。公开县级名录未指定唯一原料。"
+    }
+  },
+  {
+    "id": "nm-hongshan-pig-head",
+    "name": "红山村头扒猪脸",
+    "province": "内蒙古",
+    "city": "红山区",
+    "region": "华北",
+    "category": "菜肴",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      118.961087,
+      42.269732
+    ],
+    "place": {
+      "code": "150402",
+      "name": "红山区"
+    },
+    "ingredients": [
+      "猪头肉"
+    ],
+    "techniques": [
+      "清理",
+      "扒制"
+    ],
+    "title": "村头扒猪脸",
+    "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
+    "sourceTitle": "赤峰市红山区人民政府 · 第七批区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "村头扒猪脸",
+      "batch": "赤峰市红山区第七批区级名录",
+      "number": 1,
+      "code": "HSⅧ-14",
+      "applicant": "赤峰市红山区金都大酒店"
+    },
+    "summary": "以猪头肉为主体，扒制时使厚薄不同的部位同时熟透。项目保护单位位于赤峰市红山区。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "以猪头肉为主体，扒制时使厚薄不同的部位同时熟透。项目保护单位位于赤峰市红山区。"
+    }
+  },
+  {
+    "id": "nm-hongshan-pit-roast",
+    "name": "红山德隆坑烤",
+    "province": "内蒙古",
+    "city": "红山区",
+    "region": "华北",
+    "category": "菜肴",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      118.961087,
+      42.269732
+    ],
+    "place": {
+      "code": "150402",
+      "name": "红山区"
+    },
+    "ingredients": [],
+    "techniques": [
+      "坑烤"
+    ],
+    "title": "德隆坑烤",
+    "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
+    "sourceTitle": "赤峰市红山区人民政府 · 第七批区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "德隆坑烤",
+      "batch": "赤峰市红山区第七批区级名录",
+      "number": 2,
+      "code": "HSⅧ-15",
+      "applicant": "红山区壹号农家乐饭店"
+    },
+    "summary": "项目以坑烤装置和烤制过程定名。炙烤时的热量来自坑内积蓄，项目公告未详列用料。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "项目以坑烤装置和烤制过程定名。炙烤时的热量来自坑内积蓄，项目公告未详列用料。"
+    }
+  },
+  {
+    "id": "nm-hongshan-oven-lamb",
+    "name": "红山古巷泥炉烤全羊",
+    "province": "内蒙古",
+    "city": "红山区",
+    "region": "华北",
+    "category": "菜肴",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      118.961087,
+      42.269732
+    ],
+    "place": {
+      "code": "150402",
+      "name": "红山区"
+    },
+    "ingredients": [
+      "羊"
+    ],
+    "techniques": [
+      "泥炉烤制"
+    ],
+    "title": "古巷泥炉烤全羊",
+    "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
+    "sourceTitle": "赤峰市红山区人民政府 · 第七批区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "古巷泥炉烤全羊",
+      "batch": "赤峰市红山区第七批区级名录",
+      "number": 3,
+      "code": "HSⅧ-16",
+      "applicant": "红山区古巷农家乐饭店"
+    },
+    "summary": "泥炉为整羊提供受热空间。该项目按红山区泥炉烤法建档，与通用的内蒙古烤全羊档案并列收录。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "泥炉为整羊提供受热空间。该项目按红山区泥炉烤法建档，与通用的内蒙古烤全羊档案并列收录。"
+    }
+  },
+  {
+    "id": "nm-hongshan-laofan-yumian",
+    "name": "红山老范莜面",
+    "province": "内蒙古",
+    "city": "红山区",
+    "region": "华北",
+    "category": "面点",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      118.961087,
+      42.269732
+    ],
+    "place": {
+      "code": "150402",
+      "name": "红山区"
+    },
+    "ingredients": [
+      "莜麦面"
+    ],
+    "techniques": [
+      "成形",
+      "蒸制"
+    ],
+    "title": "老范莜面",
+    "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
+    "sourceTitle": "赤峰市红山区人民政府 · 第七批区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "老范莜面",
+      "batch": "赤峰市红山区第七批区级名录",
+      "number": 5,
+      "code": "HSⅧ-18",
+      "applicant": "红山区拿手莜面店"
+    },
+    "summary": "莜麦面可搓成面条、卷成莜面栲栳等形状，再用水汽蒸熟。地方名录以老范莜面列项。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "莜麦面可搓成面条、卷成莜面栲栳等形状，再用水汽蒸熟。地方名录以老范莜面列项。"
+    }
+  },
+  {
+    "id": "nm-hongshan-millet-tea",
+    "name": "红山粟源小米茶汤",
+    "province": "内蒙古",
+    "city": "红山区",
+    "region": "华北",
+    "category": "茶饮",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      118.961087,
+      42.269732
+    ],
+    "place": {
+      "code": "150402",
+      "name": "红山区"
+    },
+    "ingredients": [
+      "小米"
+    ],
+    "techniques": [
+      "研磨",
+      "调制"
+    ],
+    "title": "粟源小米茶汤",
+    "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
+    "sourceTitle": "赤峰市红山区人民政府 · 第七批区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "粟源小米茶汤",
+      "batch": "赤峰市红山区第七批区级名录",
+      "number": 9,
+      "code": "HSⅧ-22",
+      "applicant": "红山区蒙粟源食品厂"
+    },
+    "summary": "这里的茶汤是谷物饮食的一种，重点在小米加工和调冲形成的稠度。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "这里的茶汤是谷物饮食的一种，重点在小米加工和调冲形成的稠度。"
+    }
+  },
+  {
+    "id": "nm-hongshan-xiaoshe-dumplings",
+    "name": "红山小舍饺子",
+    "province": "内蒙古",
+    "city": "红山区",
+    "region": "华北",
+    "category": "面点",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      118.961087,
+      42.269732
+    ],
+    "place": {
+      "code": "150402",
+      "name": "红山区"
+    },
+    "ingredients": [
+      "面皮",
+      "馅料"
+    ],
+    "techniques": [
+      "包馅",
+      "熟制"
+    ],
+    "title": "小舍饺子",
+    "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
+    "sourceTitle": "赤峰市红山区人民政府 · 第七批区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "小舍饺子",
+      "batch": "赤峰市红山区第七批区级名录",
+      "number": 10,
+      "code": "HSⅧ-23",
+      "applicant": "赤峰市小舍餐饮有限责任公司"
+    },
+    "summary": "项目以红山区的具名饺子做法入录。包合与熟制影响饺子皮的筋道程度与馅汁保留。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "项目以红山区的具名饺子做法入录。包合与熟制影响饺子皮的筋道程度与馅汁保留。"
+    }
+  },
+  {
+    "id": "nm-hongshan-sealed-pork",
+    "name": "红山徐氏封缸肉",
+    "province": "内蒙古",
+    "city": "红山区",
+    "region": "华北",
+    "category": "菜肴",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      118.961087,
+      42.269732
+    ],
+    "place": {
+      "code": "150402",
+      "name": "红山区"
+    },
+    "ingredients": [
+      "猪肉"
+    ],
+    "techniques": [
+      "制肉",
+      "封缸"
+    ],
+    "title": "徐氏封缸肉",
+    "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
+    "sourceTitle": "赤峰市红山区人民政府 · 第七批区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "徐氏封缸肉",
+      "batch": "赤峰市红山区第七批区级名录",
+      "number": 11,
+      "code": "HSⅧ-24",
+      "applicant": "赤峰市徐家屯餐饮管理有限公司"
+    },
+    "summary": "封缸是地方名称中保留的工序特征。红山区公开名录列出了具体保护单位。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "封缸是地方名称中保留的工序特征。红山区公开名录列出了具体保护单位。"
+    }
+  },
+  {
+    "id": "nm-hongshan-smoked-pork",
+    "name": "红山宴宾楼熏肉",
+    "province": "内蒙古",
+    "city": "红山区",
+    "region": "华北",
+    "category": "腌制与酿造",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      118.961087,
+      42.269732
+    ],
+    "place": {
+      "code": "150402",
+      "name": "红山区"
+    },
+    "ingredients": [
+      "肉"
+    ],
+    "techniques": [
+      "预制",
+      "熏制"
+    ],
+    "title": "宴宾楼熏肉",
+    "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
+    "sourceTitle": "赤峰市红山区人民政府 · 第七批区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "宴宾楼熏肉",
+      "batch": "赤峰市红山区第七批区级名录",
+      "number": 12,
+      "code": "HSⅧ-25",
+      "applicant": "内蒙古宴宾楼餐饮有限公司"
+    },
+    "summary": "烟熏会在肉表面留下颜色与香气。与腌肉相比，档案主题在于具体的熏制手法。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "烟熏会在肉表面留下颜色与香气。与腌肉相比，档案主题在于具体的熏制手法。"
+    }
+  },
+  {
+    "id": "nm-hongshan-milk-curd-zongzi",
+    "name": "红山奶豆腐粽子",
+    "province": "内蒙古",
+    "city": "红山区",
+    "region": "华北",
+    "category": "糕点",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      118.961087,
+      42.269732
+    ],
+    "place": {
+      "code": "150402",
+      "name": "红山区"
+    },
+    "ingredients": [
+      "奶豆腐",
+      "糯米"
+    ],
+    "techniques": [
+      "包裹",
+      "熟制"
+    ],
+    "title": "喜利来奶豆腐粽子制作技艺",
+    "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
+    "sourceTitle": "赤峰市红山区人民政府 · 第七批区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "喜利来奶豆腐粽子制作技艺",
+      "batch": "赤峰市红山区第七批区级名录",
+      "number": 14,
+      "code": "HSⅧ-27",
+      "applicant": "内蒙古喜利来食品有限责任公司"
+    },
+    "summary": "把奶豆腐与包粽做法结合，呈现乳品在地方糕点中的一种用法。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "把奶豆腐与包粽做法结合，呈现乳品在地方糕点中的一种用法。"
+    }
+  },
+  {
+    "id": "nm-hongshan-dairy-dishes",
+    "name": "红山奶豆腐、奶皮子与酸奶汤圆",
+    "province": "内蒙古",
+    "city": "红山区",
+    "region": "华北",
+    "category": "乳制品",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      118.961087,
+      42.269732
+    ],
+    "place": {
+      "code": "150402",
+      "name": "红山区"
+    },
+    "ingredients": [
+      "乳",
+      "酸奶"
+    ],
+    "techniques": [
+      "乳品加工",
+      "制圆"
+    ],
+    "title": "喜利来奶豆腐、奶皮子、酸奶汤圆（元宵）制作技艺",
+    "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
+    "sourceTitle": "赤峰市红山区人民政府 · 第七批区级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "喜利来奶豆腐、奶皮子、酸奶汤圆（元宵）制作技艺",
+      "batch": "赤峰市红山区第七批区级名录",
+      "number": 15,
+      "code": "HSⅧ-28",
+      "applicant": "内蒙古喜利来食品有限责任公司"
+    },
+    "summary": "名录合并收录三种出品。奶豆腐是成块乳制品，奶皮子呈片状，酸奶可以用于元宵类面点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "名录合并收录三种出品。奶豆腐是成块乳制品，奶皮子呈片状，酸奶可以用于元宵类面点。"
+    }
+  },
+  {
+    "id": "yn-yiliang-baohong-tea",
+    "name": "宜良宝洪茶",
+    "province": "云南",
+    "city": "宜良县",
+    "region": "西南",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.145989,
+      24.918215
+    ],
+    "place": {
+      "code": "530125",
+      "name": "宜良县"
+    },
+    "ingredients": [
+      "茶鲜叶"
+    ],
+    "techniques": [
+      "采制"
+    ],
+    "title": "宝洪茶制作技艺",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
+    "sourceTitle": "国家民委 · 云南省第四批省级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "宝洪茶制作技艺",
+      "batch": "云南省第四批省级名录",
+      "number": 65,
+      "applicant": "宜良县"
+    },
+    "summary": "宝洪茶以宜良县名义入省级名录。可通过鲜叶制成干茶后形成的香气和茶汤观察加工风格。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "宝洪茶以宜良县名义入省级名录。可通过鲜叶制成干茶后形成的香气和茶汤观察加工风格。"
+    }
+  },
+  {
+    "id": "yn-jinggu-tuancha",
+    "name": "景谷团茶",
+    "province": "云南",
+    "city": "景谷傣族彝族自治县",
+    "region": "西南",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      100.701425,
+      23.500278
+    ],
+    "place": {
+      "code": "530824",
+      "name": "景谷傣族彝族自治县"
+    },
+    "ingredients": [
+      "茶叶"
+    ],
+    "techniques": [
+      "聚茶",
+      "压制"
+    ],
+    "title": "团茶制作技艺",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
+    "sourceTitle": "国家民委 · 云南省第四批省级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "团茶制作技艺",
+      "batch": "云南省第四批省级名录",
+      "number": 72,
+      "applicant": "景谷县"
+    },
+    "summary": "把茶料聚成团形便于存放和运输。拆取团茶可以看到内外茶料的紧实程度。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "把茶料聚成团形便于存放和运输。拆取团茶可以看到内外茶料的紧实程度。"
+    }
+  },
+  {
+    "id": "yn-tuodong-sweet-soy",
+    "name": "拓东甜酱油",
+    "province": "云南",
+    "city": "西山区",
+    "region": "西南",
+    "category": "醋与酱油",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      102.705904,
+      25.02436
+    ],
+    "place": {
+      "code": "530112",
+      "name": "西山区"
+    },
+    "ingredients": [],
+    "techniques": [
+      "酿造",
+      "调味"
+    ],
+    "title": "酱油酿造技艺（拓东甜酱油）",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
+    "sourceTitle": "国家民委 · 云南省第四批省级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "酱油酿造技艺（拓东甜酱油）",
+      "batch": "云南省第四批省级名录",
+      "number": 81,
+      "applicant": "西山区"
+    },
+    "summary": "拓东甜酱油的特点是酱香中带甜味。它可用于需要甜咸风味与挂汁的地方小吃。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "拓东甜酱油的特点是酱香中带甜味。它可用于需要甜咸风味与挂汁的地方小吃。"
+    }
+  },
+  {
+    "id": "yn-yongxiang-rose-pickle",
+    "name": "永香斋玫瑰大头菜",
+    "province": "云南",
+    "city": "西山区",
+    "region": "西南",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      102.705904,
+      25.02436
+    ],
+    "place": {
+      "code": "530112",
+      "name": "西山区"
+    },
+    "ingredients": [
+      "大头菜"
+    ],
+    "techniques": [
+      "整理",
+      "腌制"
+    ],
+    "title": "永香斋玫瑰大头菜制作技艺",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
+    "sourceTitle": "国家民委 · 云南省第四批省级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "永香斋玫瑰大头菜制作技艺",
+      "batch": "云南省第四批省级名录",
+      "number": 82,
+      "applicant": "西山区"
+    },
+    "summary": "腌制改变大头菜的质地与香气。这一档案保留西山区省级名录公布的产品名称。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "腌制改变大头菜的质地与香气。这一档案保留西山区省级名录公布的产品名称。"
+    }
+  },
+  {
+    "id": "yn-qidian-fermented-tofu",
+    "name": "七甸卤腐",
+    "province": "云南",
+    "city": "昆明市",
+    "region": "西南",
+    "category": "豆制品",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      102.712251,
+      25.040609
+    ],
+    "place": {
+      "code": "530100",
+      "name": "昆明市"
+    },
+    "ingredients": [
+      "豆腐"
+    ],
+    "techniques": [
+      "切块",
+      "酿制"
+    ],
+    "title": "卤腐制作技艺（七甸卤腐）",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
+    "sourceTitle": "国家民委 · 云南省第四批省级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "卤腐制作技艺（七甸卤腐）",
+      "batch": "云南省第四批省级名录",
+      "number": 84,
+      "applicant": "阳宗海管委会"
+    },
+    "summary": "卤腐由豆腐经进一步加工而成，成熟后能作为佐餐或调味的发酵豆制品。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "卤腐由豆腐经进一步加工而成，成熟后能作为佐餐或调味的发酵豆制品。"
+    }
+  },
+  {
+    "id": "yn-qujing-steamed-ersi",
+    "name": "曲靖蒸饵丝",
+    "province": "云南",
+    "city": "麒麟区",
+    "region": "西南",
+    "category": "米粉",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.798054,
+      25.501269
+    ],
+    "place": {
+      "code": "530302",
+      "name": "麒麟区"
+    },
+    "ingredients": [
+      "饵丝"
+    ],
+    "techniques": [
+      "制丝",
+      "蒸制"
+    ],
+    "title": "饵丝烹制技艺（曲靖蒸饵丝）",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
+    "sourceTitle": "国家民委 · 云南省第四批省级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "饵丝烹制技艺（曲靖蒸饵丝）",
+      "batch": "云南省第四批省级名录",
+      "number": 86,
+      "applicant": "麒麟区"
+    },
+    "summary": "米制饵块切成丝后蒸熟，可拌佐料食用。以蒸法熟制是这个曲靖子项目的识别点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "米制饵块切成丝后蒸熟，可拌佐料食用。以蒸法熟制是这个曲靖子项目的识别点。"
+    }
+  },
+  {
+    "id": "yn-chuxiong-yunquan-douban",
+    "name": "云泉豆瓣酱",
+    "province": "云南",
+    "city": "楚雄市",
+    "region": "西南",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      101.546145,
+      25.040912
+    ],
+    "place": {
+      "code": "532301",
+      "name": "楚雄市"
+    },
+    "ingredients": [
+      "豆料"
+    ],
+    "techniques": [
+      "发酵",
+      "制酱"
+    ],
+    "title": "豆瓣酱制作工艺（云泉豆瓣酱）",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
+    "sourceTitle": "国家民委 · 云南省第四批省级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "豆瓣酱制作工艺（云泉豆瓣酱）",
+      "batch": "云南省第四批省级名录",
+      "number": 87,
+      "applicant": "楚雄市"
+    },
+    "summary": "发酵后的豆瓣带有酱香和颗粒感。名录以云泉豆瓣酱列出楚雄市的地方豆酱。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "发酵后的豆瓣带有酱香和颗粒感。名录以云泉豆瓣酱列出楚雄市的地方豆酱。"
+    }
+  },
+  {
+    "id": "yn-yimen-douchi",
+    "name": "易门豆豉",
+    "province": "云南",
+    "city": "易门县",
+    "region": "西南",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      102.16211,
+      24.669598
+    ],
+    "place": {
+      "code": "530425",
+      "name": "易门县"
+    },
+    "ingredients": [
+      "豆类"
+    ],
+    "techniques": [
+      "发酵"
+    ],
+    "title": "豆豉制作技艺（易门豆豉）",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
+    "sourceTitle": "国家民委 · 云南省第四批省级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "豆豉制作技艺（易门豆豉）",
+      "batch": "云南省第四批省级名录",
+      "number": 89,
+      "applicant": "易门县"
+    },
+    "summary": "豆粒经发酵后形成不同于鲜豆的香气。易门豆豉可以作为佐餐食品，也可搭配菜肴调味。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "豆粒经发酵后形成不同于鲜豆的香气。易门豆豉可以作为佐餐食品，也可搭配菜肴调味。"
+    }
+  },
+  {
+    "id": "yn-shiping-tofu",
+    "name": "石屏豆腐",
+    "province": "云南",
+    "city": "石屏县",
+    "region": "西南",
+    "category": "豆制品",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      102.484469,
+      23.712569
+    ],
+    "place": {
+      "code": "532525",
+      "name": "石屏县"
+    },
+    "ingredients": [
+      "大豆"
+    ],
+    "techniques": [
+      "制浆",
+      "凝结",
+      "成型"
+    ],
+    "title": "豆腐制作技艺（石屏豆腐）",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
+    "sourceTitle": "国家民委 · 云南省第四批省级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "豆腐制作技艺（石屏豆腐）",
+      "batch": "云南省第四批省级名录",
+      "number": 92,
+      "applicant": "石屏县"
+    },
+    "summary": "磨出的豆浆经凝结形成豆腐坯。烤豆腐是认识石屏豆腐的常见食用形态。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "磨出的豆浆经凝结形成豆腐坯。烤豆腐是认识石屏豆腐的常见食用形态。"
+    }
+  },
+  {
+    "id": "yn-yongsheng-shuisu",
+    "name": "永胜水酥饼",
+    "province": "云南",
+    "city": "永胜县",
+    "region": "西南",
+    "category": "糕点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      100.750901,
+      26.685623
+    ],
+    "place": {
+      "code": "530722",
+      "name": "永胜县"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "制坯",
+      "熟制"
+    ],
+    "title": "水酥饼制作技艺",
+    "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
+    "sourceTitle": "国家民委 · 云南省第四批省级名录",
+    "verified": "名录",
+    "registry": {
+      "title": "水酥饼制作技艺",
+      "batch": "云南省第四批省级名录",
+      "number": 95,
+      "applicant": "永胜县"
+    },
+    "summary": "水酥饼的层次可从掰开后的饼心观察。项目以永胜县省级名录中的本地名称收录。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "水酥饼的层次可从掰开后的饼心观察。项目以永胜县省级名录中的本地名称收录。"
+    }
+  },
+  {
+    "id": "yn-yuanmou-suckling-pig",
+    "name": "元谋烤乳猪",
+    "province": "云南",
+    "city": "元谋县",
+    "region": "西南",
+    "category": "菜肴",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      101.870837,
+      25.703313
+    ],
+    "place": {
+      "code": "532328",
+      "name": "元谋县"
+    },
+    "ingredients": [
+      "乳猪"
+    ],
+    "techniques": [
+      "整只烤制"
+    ],
+    "title": "元谋烤乳猪制作技艺",
+    "source": "https://yncxym.gov.cn/info/2249/52793.htm",
+    "sourceTitle": "元谋县人民政府 · 各级代表性项目名录",
+    "verified": "名录",
+    "registry": {
+      "title": "元谋烤乳猪制作技艺",
+      "batch": "楚雄州州级名录（元谋县）",
+      "applicant": "元谋县"
+    },
+    "summary": "整只烤制需要控制火力和受热范围。外皮上色与肉层的熟化是烤乳猪的两个观察点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "整只烤制需要控制火力和受热范围。外皮上色与肉层的熟化是烤乳猪的两个观察点。"
+    }
+  },
+  {
+    "id": "yn-yuanmou-fried-tofu",
+    "name": "元谋大炸豆腐",
+    "province": "云南",
+    "city": "元谋县",
+    "region": "西南",
+    "category": "豆制品",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      101.870837,
+      25.703313
+    ],
+    "place": {
+      "code": "532328",
+      "name": "元谋县"
+    },
+    "ingredients": [
+      "豆腐"
+    ],
+    "techniques": [
+      "制坯",
+      "炸制"
+    ],
+    "title": "大炸豆腐制作技艺",
+    "source": "https://yncxym.gov.cn/info/2249/52793.htm",
+    "sourceTitle": "元谋县人民政府 · 各级代表性项目名录",
+    "verified": "名录",
+    "registry": {
+      "title": "大炸豆腐制作技艺",
+      "batch": "楚雄州州级名录（元谋县）",
+      "applicant": "元谋县"
+    },
+    "summary": "豆腐坯在油中外层定型、内部留有柔软质地。元谋县公开名录以大炸豆腐列为州级项目。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "豆腐坯在油中外层定型、内部留有柔软质地。元谋县公开名录以大炸豆腐列为州级项目。"
+    }
+  },
+  {
+    "id": "yn-yuanmou-rice-noodle",
+    "name": "元谋水米线",
+    "province": "云南",
+    "city": "元谋县",
+    "region": "西南",
+    "category": "米粉",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      101.870837,
+      25.703313
+    ],
+    "place": {
+      "code": "532328",
+      "name": "元谋县"
+    },
+    "ingredients": [
+      "米"
+    ],
+    "techniques": [
+      "制线",
+      "烹调"
+    ],
+    "title": "水米线烹制技艺（元谋水米线制作技艺）",
+    "source": "https://yncxym.gov.cn/info/2249/52793.htm",
+    "sourceTitle": "元谋县人民政府 · 各级代表性项目名录",
+    "verified": "名录",
+    "registry": {
+      "title": "水米线烹制技艺（元谋水米线制作技艺）",
+      "batch": "楚雄州州级名录（元谋县）",
+      "applicant": "元谋县"
+    },
+    "summary": "元谋水米线是地方水米线分支。鲜米线的湿润、柔软和条形与干制米线有所不同。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "元谋水米线是地方水米线分支。鲜米线的湿润、柔软和条形与干制米线有所不同。"
+    }
+  },
+  {
+    "id": "yn-anning-bajie-roll",
+    "name": "八街凉卷粉",
+    "province": "云南",
+    "city": "安宁市",
+    "region": "西南",
+    "category": "米粉",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      102.485544,
+      24.921785
+    ],
+    "place": {
+      "code": "530181",
+      "name": "安宁市"
+    },
+    "ingredients": [
+      "米粉浆"
+    ],
+    "techniques": [
+      "制片",
+      "卷制",
+      "拌食"
+    ],
+    "title": "八街凉卷粉制作技艺",
+    "source": "https://www.kunming.cn/news/c/2024-06-20/13848365.shtml",
+    "sourceTitle": "昆明信息港 · 昆明市第六批市级名录",
+    "verified": "报道",
+    "registry": {
+      "title": "八街凉卷粉制作技艺",
+      "batch": "昆明市第六批市级名录（2024年）",
+      "applicant": "安宁市八街街道"
+    },
+    "summary": "米制薄片卷起来后凉食，常配咸辣佐料。卷制形成的层次是它与切条凉粉的直观区别。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "米制薄片卷起来后凉食，常配咸辣佐料。卷制形成的层次是它与切条凉粉的直观区别。"
+    }
+  },
+  {
+    "id": "yn-tangdan-mooncake",
+    "name": "汤丹月饼",
+    "province": "云南",
+    "city": "东川区",
+    "region": "西南",
+    "category": "糕点",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      103.182,
+      26.08349
+    ],
+    "place": {
+      "code": "530113",
+      "name": "东川区"
+    },
+    "ingredients": [
+      "面皮",
+      "馅料"
+    ],
+    "techniques": [
+      "包馅",
+      "熟制"
+    ],
+    "title": "汤丹月饼制作技艺",
+    "source": "https://www.kunming.cn/news/c/2024-06-20/13848365.shtml",
+    "sourceTitle": "昆明信息港 · 昆明市第六批市级名录",
+    "verified": "报道",
+    "registry": {
+      "title": "汤丹月饼制作技艺",
+      "batch": "昆明市第六批市级名录（2024年）",
+      "applicant": "东川区汤丹镇"
+    },
+    "summary": "汤丹月饼通过包馅、成形和熟制形成圆饼。现有市级入选报道未详列馅料种类。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "汤丹月饼通过包馅、成形和熟制形成圆饼。现有市级入选报道未详列馅料种类。"
+    }
+  },
+  {
+    "id": "yn-wulong-ganba",
+    "name": "乌龙镇牛干巴",
+    "province": "云南",
+    "city": "东川区",
+    "region": "西南",
+    "category": "腌制与酿造",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      103.182,
+      26.08349
+    ],
+    "place": {
+      "code": "530113",
+      "name": "东川区"
+    },
+    "ingredients": [
+      "牛肉"
+    ],
+    "techniques": [
+      "腌制",
+      "干制"
+    ],
+    "title": "牛干巴制作技艺（乌龙镇牛干巴制作技艺）",
+    "source": "https://www.kunming.cn/news/c/2024-06-20/13848365.shtml",
+    "sourceTitle": "昆明信息港 · 昆明市第六批市级扩展名录",
+    "verified": "报道",
+    "registry": {
+      "title": "牛干巴制作技艺（乌龙镇牛干巴制作技艺）",
+      "batch": "昆明市第六批市级扩展名录（2024年）",
+      "applicant": "东川区乌龙镇"
+    },
+    "summary": "牛干巴把鲜牛肉加工成耐储存的肉制品，食用时常再切配烹调。乌龙镇做法列入昆明市扩展名录。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "牛干巴把鲜牛肉加工成耐储存的肉制品，食用时常再切配烹调。乌龙镇做法列入昆明市扩展名录。"
+    }
+  },
+  {
+    "id": "gs-jingyuan-lamb",
+    "name": "靖远羊羔肉",
+    "province": "甘肃",
+    "city": "靖远县",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      104.686972,
+      36.561424
+    ],
+    "place": {
+      "code": "620421",
+      "name": "靖远县"
+    },
+    "ingredients": [
+      "羊羔肉"
+    ],
+    "techniques": [
+      "切配",
+      "烹制"
+    ],
+    "title": "靖远羊羔肉制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "靖远羊羔肉制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 2,
+      "code": "Ⅷ—2",
+      "applicant": "白银市靖远县"
+    },
+    "summary": "靖远档案保护的是以羊羔肉烹制的地方技艺。带骨肉块的处理及加热后肉的嫩度是辨识重点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "靖远档案保护的是以羊羔肉烹制的地方技艺。带骨肉块的处理及加热后肉的嫩度是辨识重点。"
+    }
+  },
+  {
+    "id": "gs-jiayuguan-grill",
+    "name": "嘉峪关烤肉",
+    "province": "甘肃",
+    "city": "嘉峪关市",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      98.277304,
+      39.786529
+    ],
+    "place": {
+      "code": "620200",
+      "name": "嘉峪关市"
+    },
+    "ingredients": [
+      "肉",
+      "香辛料"
+    ],
+    "techniques": [
+      "切配",
+      "炙烤"
+    ],
+    "title": "嘉峪关烤肉制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "嘉峪关烤肉制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 5,
+      "code": "Ⅷ—5",
+      "applicant": "嘉峪关市"
+    },
+    "summary": "烤肉在短时间强火加热下形成烤香。翻动和调味会随肉块大小调整。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "烤肉在短时间强火加热下形成烤香。翻动和调味会随肉块大小调整。"
+    }
+  },
+  {
+    "id": "gs-maiji-guamian",
+    "name": "麦积挂面",
+    "province": "甘肃",
+    "city": "麦积区",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      105.897631,
+      34.563504
+    ],
+    "place": {
+      "code": "620503",
+      "name": "麦积区"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "成条",
+      "挂晾"
+    ],
+    "title": "麦积挂面制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "麦积挂面制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 12,
+      "code": "Ⅷ—12",
+      "applicant": "天水市麦积区"
+    },
+    "summary": "面条成条后悬挂，干燥便于保存。挂晾前后的粗细与挺直程度可以反映成形手法。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "面条成条后悬挂，干燥便于保存。挂晾前后的粗细与挺直程度可以反映成形手法。"
+    }
+  },
+  {
+    "id": "gs-minqin-lamb-feast",
+    "name": "民勤羊肉宴",
+    "province": "甘肃",
+    "city": "民勤县",
+    "region": "西北",
+    "category": "宴席",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.090654,
+      38.624621
+    ],
+    "place": {
+      "code": "620621",
+      "name": "民勤县"
+    },
+    "ingredients": [
+      "羊肉"
+    ],
+    "techniques": [
+      "分割",
+      "烹配"
+    ],
+    "title": "民勤羊肉宴制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "民勤羊肉宴制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 18,
+      "code": "Ⅷ—18",
+      "applicant": "武威市民勤县"
+    },
+    "summary": "羊肉宴不局限于一道菜，围绕羊的不同部位组织菜肴。各道菜的份量、熟制方法可随场合调整。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "羊肉宴不局限于一道菜，围绕羊的不同部位组织菜肴。各道菜的份量、熟制方法可随场合调整。"
+    }
+  },
+  {
+    "id": "gs-gulang-guamian",
+    "name": "古浪手工挂面",
+    "province": "甘肃",
+    "city": "古浪县",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      102.898047,
+      37.470571
+    ],
+    "place": {
+      "code": "620622",
+      "name": "古浪县"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "和面",
+      "成条",
+      "挂晾"
+    ],
+    "title": "古浪手工挂面制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "古浪手工挂面制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 19,
+      "code": "Ⅷ—19",
+      "applicant": "武威市古浪县"
+    },
+    "summary": "古浪挂面以手工成条和干制为名录对象。制面得顾及条身匀称和悬挂时的完整性。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "古浪挂面以手工成条和干制为名录对象。制面得顾及条身匀称和悬挂时的完整性。"
+    }
+  },
+  {
+    "id": "gs-huining-guanguan-tea",
+    "name": "会宁罐罐茶",
+    "province": "甘肃",
+    "city": "会宁县",
+    "region": "西北",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      105.054337,
+      35.692486
+    ],
+    "place": {
+      "code": "620422",
+      "name": "会宁县"
+    },
+    "ingredients": [
+      "茶"
+    ],
+    "techniques": [
+      "小罐煮茶"
+    ],
+    "title": "罐罐茶制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "罐罐茶制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 20,
+      "code": "Ⅷ—20",
+      "applicant": "白银市会宁县"
+    },
+    "summary": "罐罐茶用小罐加热茶与水。茶具、用火和边煮边饮的方式是了解会宁做法的线索。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "罐罐茶用小罐加热茶与水。茶具、用火和边煮边饮的方式是了解会宁做法的线索。"
+    }
+  },
+  {
+    "id": "gs-huining-sour-grain",
+    "name": "会宁浆水杂粮",
+    "province": "甘肃",
+    "city": "会宁县",
+    "region": "西北",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      105.054337,
+      35.692486
+    ],
+    "place": {
+      "code": "620422",
+      "name": "会宁县"
+    },
+    "ingredients": [
+      "杂粮",
+      "浆水"
+    ],
+    "techniques": [
+      "发酵",
+      "配食"
+    ],
+    "title": "浆水制作技艺（会宁浆水杂粮制作技艺）",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "浆水制作技艺（会宁浆水杂粮制作技艺）",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 21,
+      "code": "Ⅷ—21",
+      "applicant": "白银市会宁县"
+    },
+    "summary": "浆水提供以发酵为主的酸味，可以和杂粮主食搭配。这里按省级名录的会宁子项建档。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "浆水提供以发酵为主的酸味，可以和杂粮主食搭配。这里按省级名录的会宁子项建档。"
+    }
+  },
+  {
+    "id": "gs-gulang-comb-noodle",
+    "name": "古浪梳子面",
+    "province": "甘肃",
+    "city": "古浪县",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      102.898047,
+      37.470571
+    ],
+    "place": {
+      "code": "620622",
+      "name": "古浪县"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "和面",
+      "整形",
+      "煮制"
+    ],
+    "title": "古浪梳子面制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "古浪梳子面制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 22,
+      "code": "Ⅷ—22",
+      "applicant": "武威市古浪县"
+    },
+    "summary": "梳子面是古浪以地方名称入录的面食。成形的纹理和长短是区别于规则挂面的观察点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "梳子面是古浪以地方名称入录的面食。成形的纹理和长短是区别于规则挂面的观察点。"
+    }
+  },
+  {
+    "id": "gs-jingtai-wufo-tofu",
+    "name": "五佛老豆腐",
+    "province": "甘肃",
+    "city": "景泰县",
+    "region": "西北",
+    "category": "豆制品",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      104.066394,
+      37.193519
+    ],
+    "place": {
+      "code": "620423",
+      "name": "景泰县"
+    },
+    "ingredients": [
+      "大豆"
+    ],
+    "techniques": [
+      "磨浆",
+      "凝结",
+      "成型"
+    ],
+    "title": "五佛老豆腐制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "五佛老豆腐制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 28,
+      "code": "Ⅷ—28",
+      "applicant": "白银市景泰县"
+    },
+    "summary": "五佛老豆腐关联景泰县的地方豆腐加工。豆浆凝固后的组织质地关系到后续切配和烹调。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "五佛老豆腐关联景泰县的地方豆腐加工。豆浆凝固后的组织质地关系到后续切配和烹调。"
+    }
+  },
+  {
+    "id": "gs-yongdeng-shaobing",
+    "name": "永登烧饼",
+    "province": "甘肃",
+    "city": "永登县",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.262203,
+      36.734428
+    ],
+    "place": {
+      "code": "620121",
+      "name": "永登县"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "制坯",
+      "烤制"
+    ],
+    "title": "永登烧饼制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "永登烧饼制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 36,
+      "code": "Ⅷ—36",
+      "applicant": "兰州市永登县"
+    },
+    "summary": "制作烧饼时把面团成坯后再加热。饼的边缘、表面颜色和饼心层次可用来辨认成品。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "制作烧饼时把面团成坯后再加热。饼的边缘、表面颜色和饼心层次可用来辨认成品。"
+    }
+  },
+  {
+    "id": "gs-tianshui-malatang",
+    "name": "天水麻辣烫",
+    "province": "甘肃",
+    "city": "秦州区",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      105.724477,
+      34.578645
+    ],
+    "place": {
+      "code": "620502",
+      "name": "秦州区"
+    },
+    "ingredients": [
+      "荤素食材",
+      "辣椒"
+    ],
+    "techniques": [
+      "配料",
+      "烫煮",
+      "调味"
+    ],
+    "title": "天水麻辣烫制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "天水麻辣烫制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 37,
+      "code": "Ⅷ—37",
+      "applicant": "天水市秦州区"
+    },
+    "summary": "汤烫的食材与以当地辣椒为特色的调味结合。粉类和蔬菜烫熟所需时间不同，出餐时须分开把握。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "汤烫的食材与以当地辣椒为特色的调味结合。粉类和蔬菜烫熟所需时间不同，出餐时须分开把握。"
+    }
+  },
+  {
+    "id": "gs-huating-jiangshui-tofu",
+    "name": "华亭浆水豆腐",
+    "province": "甘肃",
+    "city": "华亭市",
+    "region": "西北",
+    "category": "豆制品",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      106.649308,
+      35.215341
+    ],
+    "place": {
+      "code": "620881",
+      "name": "华亭市"
+    },
+    "ingredients": [
+      "大豆",
+      "浆水"
+    ],
+    "techniques": [
+      "制浆",
+      "凝结",
+      "压制"
+    ],
+    "title": "浆水豆腐制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "浆水豆腐制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 62,
+      "code": "Ⅷ—62",
+      "applicant": "平凉市华亭市"
+    },
+    "summary": "项目名称把浆水和制豆腐联系起来。凝结后的豆坯用来表现豆制品的成形过程。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "项目名称把浆水和制豆腐联系起来。凝结后的豆坯用来表现豆制品的成形过程。"
+    }
+  },
+  {
+    "id": "gs-ganzhou-cuoyuzi",
+    "name": "甘州搓鱼子",
+    "province": "甘肃",
+    "city": "甘州区",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      100.454862,
+      38.931774
+    ],
+    "place": {
+      "code": "620702",
+      "name": "甘州区"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "搓制",
+      "煮面"
+    ],
+    "title": "甘州搓鱼子制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "甘州搓鱼子制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 71,
+      "code": "Ⅷ—71",
+      "applicant": "张掖市甘州区"
+    },
+    "summary": "把小段面剂搓成中间略粗、两端渐细的形状。名称取自短面条的外形。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "把小段面剂搓成中间略粗、两端渐细的形状。名称取自短面条的外形。"
+    }
+  },
+  {
+    "id": "gs-maqu-yak-yogurt",
+    "name": "玛曲牦牛酸奶",
+    "province": "甘肃",
+    "city": "玛曲县",
+    "region": "西北",
+    "category": "乳制品",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      102.075767,
+      33.998068
+    ],
+    "place": {
+      "code": "623025",
+      "name": "玛曲县"
+    },
+    "ingredients": [
+      "牦牛奶"
+    ],
+    "techniques": [
+      "发酵"
+    ],
+    "title": "牦牛酸奶制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "牦牛酸奶制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 99,
+      "code": "Ⅷ—99",
+      "applicant": "甘南州玛曲县"
+    },
+    "summary": "牦牛奶发酵后形成酸香与凝乳。出品的表层和内部可以呈现不同的质地。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "牦牛奶发酵后形成酸香与凝乳。出品的表层和内部可以呈现不同的质地。"
+    }
+  },
+  {
+    "id": "gs-zhangye-chaopao",
+    "name": "张掖炒炮",
+    "province": "甘肃",
+    "city": "张掖市",
+    "region": "西北",
+    "category": "面点",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      100.455472,
+      38.932897
+    ],
+    "place": {
+      "code": "620700",
+      "name": "张掖市"
+    },
+    "ingredients": [
+      "面粉",
+      "配菜"
+    ],
+    "techniques": [
+      "成条",
+      "切段",
+      "炒制"
+    ],
+    "title": "地方风味小吃技艺（炒炮）",
+    "source": "https://www.zhangye.gov.cn/zyszfxxgk/fdzdgknr_5657/qtfdzdgknr/zfgb/zfgb2024/2024_12/2024_01/202501/t20250120_1347128_ghb.html",
+    "sourceTitle": "张掖市人民政府 · 第五批市级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "地方风味小吃技艺（炒炮）",
+      "batch": "张掖市第五批市级名录",
+      "number": 21,
+      "code": "Ⅷ－10",
+      "applicant": "张掖市文化馆（张掖市非物质文化遗产传承保护中心）"
+    },
+    "summary": "炒炮是张掖的炒面小吃，短段面条与配菜同炒，借热锅带出香气。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "炒炮是张掖的炒面小吃，短段面条与配菜同炒，借热锅带出香气。"
+    }
+  },
+  {
+    "id": "gs-zhangye-oleaster-bing",
+    "name": "张掖沙枣饼",
+    "province": "甘肃",
+    "city": "张掖市",
+    "region": "西北",
+    "category": "糕点",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      100.455472,
+      38.932897
+    ],
+    "place": {
+      "code": "620700",
+      "name": "张掖市"
+    },
+    "ingredients": [
+      "沙枣",
+      "面粉"
+    ],
+    "techniques": [
+      "制馅",
+      "成坯",
+      "烘制"
+    ],
+    "title": "沙枣饼制作技艺",
+    "source": "https://www.zhangye.gov.cn/zyszfxxgk/fdzdgknr_5657/qtfdzdgknr/zfgb/zfgb2024/2024_12/2024_01/202501/t20250120_1347128_ghb.html",
+    "sourceTitle": "张掖市人民政府 · 第五批市级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "沙枣饼制作技艺",
+      "batch": "张掖市第五批市级名录",
+      "number": 22,
+      "code": "Ⅷ－11",
+      "applicant": "张掖市文化馆（张掖市非物质文化遗产传承保护中心）"
+    },
+    "summary": "沙枣为传统面饼带入果香。市级名录以沙枣饼制作技艺单列保护。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "沙枣为传统面饼带入果香。市级名录以沙枣饼制作技艺单列保护。"
+    }
+  },
+  {
+    "id": "sn-yuanji-roujiamo",
+    "name": "西安袁记肉夹馍",
+    "province": "陕西",
+    "city": "西安市",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      108.948024,
+      34.263161
+    ],
+    "place": {
+      "code": "610100",
+      "name": "西安市"
+    },
+    "ingredients": [
+      "面粉",
+      "肉"
+    ],
+    "techniques": [
+      "烙馍",
+      "制肉",
+      "夹馅"
+    ],
+    "title": "西安袁记肉夹馍制作技艺",
+    "source": "https://www.xa.gov.cn/gk/wtly/ssml/6261100af8fd1c0bdc90f772.html",
+    "sourceTitle": "西安市人民政府 · 西安市非物质文化遗产项目名录",
+    "verified": "名录",
+    "registry": {
+      "title": "西安袁记肉夹馍制作技艺",
+      "batch": "陕西省第七批省级名录",
+      "applicant": "西安阳云食品科技有限公司"
+    },
+    "summary": "饼馍与肉馅分开加工，吃时将肉夹入馍中。省级名录以袁记的技艺作为单独项目。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "饼馍与肉馅分开加工，吃时将肉夹入馍中。省级名录以袁记的技艺作为单独项目。"
+    }
+  },
+  {
+    "id": "sn-chunfaya-hulutou",
+    "name": "春发芽葫芦头泡馍",
+    "province": "陕西",
+    "city": "西安市",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      108.948024,
+      34.263161
+    ],
+    "place": {
+      "code": "610100",
+      "name": "西安市"
+    },
+    "ingredients": [
+      "馍",
+      "猪肠"
+    ],
+    "techniques": [
+      "处理猪肠",
+      "制馍",
+      "煮制"
+    ],
+    "title": "传统面食制作技艺（春发芽葫芦头泡馍制作技艺）",
+    "source": "https://www.xa.gov.cn/gk/wtly/ssml/6261100af8fd1c0bdc90f772.html",
+    "sourceTitle": "西安市人民政府 · 西安市非物质文化遗产项目名录",
+    "verified": "名录",
+    "registry": {
+      "title": "传统面食制作技艺（春发芽葫芦头泡馍制作技艺）",
+      "batch": "陕西省第七批省级名录",
+      "applicant": "陕西一春发芽餐饮管理有限公司"
+    },
+    "summary": "葫芦头泡馍尤其讲究猪肠的清理及熟制，把掰开的馍和汤肉组合出餐。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "葫芦头泡馍尤其讲究猪肠的清理及熟制，把掰开的馍和汤肉组合出餐。"
+    }
+  },
+  {
+    "id": "sn-zhouzhi-jiangshui-greens",
+    "name": "周至浆水菜",
+    "province": "陕西",
+    "city": "周至县",
+    "region": "西北",
+    "category": "腌制与酿造",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      108.216465,
+      34.161532
+    ],
+    "place": {
+      "code": "610124",
+      "name": "周至县"
+    },
+    "ingredients": [
+      "蔬菜"
+    ],
+    "techniques": [
+      "发酵"
+    ],
+    "title": "周至浆水菜制作技艺",
+    "source": "https://www.xa.gov.cn/gk/wtly/ssml/6261100af8fd1c0bdc90f772.html",
+    "sourceTitle": "西安市人民政府 · 西安市非物质文化遗产项目名录",
+    "verified": "名录",
+    "registry": {
+      "title": "周至浆水菜制作技艺",
+      "batch": "陕西省第七批省级名录",
+      "applicant": "周至县文化馆"
+    },
+    "summary": "浆水菜的果蔬酸香来自发酵。周至这项档案保护的是菜与浆水的加工技艺。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "浆水菜的果蔬酸香来自发酵。周至这项档案保护的是菜与浆水的加工技艺。"
+    }
+  },
+  {
+    "id": "sn-weinan-guifuxiang",
+    "name": "渭南桂富祥葫芦头泡馍",
+    "province": "陕西",
+    "city": "渭南市",
+    "region": "西北",
+    "category": "面点",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      109.502882,
+      34.499381
+    ],
+    "place": {
+      "code": "610500",
+      "name": "渭南市"
+    },
+    "ingredients": [
+      "馍",
+      "猪肠"
+    ],
+    "techniques": [
+      "清理",
+      "煮汤",
+      "泡制"
+    ],
+    "title": "桂富祥葫芦头泡馍制作技艺",
+    "source": "https://lzhbwg.mofcom.gov.cn/edi_ecms_web_front/thb/detail/c5e186b90cdf4fd09f042d2b6fd61fc1",
+    "sourceTitle": "商务部中华老字号数字博物馆 · 桂富祥",
+    "verified": "名录",
+    "registry": {
+      "title": "桂富祥葫芦头泡馍制作技艺",
+      "batch": "渭南市第五批市级名录",
+      "applicant": "桂富祥"
+    },
+    "summary": "桂富祥项目列入渭南市第五批市级名录。它与西安春发芽同属葫芦头泡馍风味，名录和技艺传承地点各异。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "桂富祥项目列入渭南市第五批市级名录。它与西安春发芽同属葫芦头泡馍风味，名录和技艺传承地点各异。"
+    }
+  },
+  {
+    "id": "sn-fengxiang-tofu-paomo",
+    "name": "凤翔豆花泡馍",
+    "province": "陕西",
+    "city": "凤翔区",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      107.400577,
+      34.521668
+    ],
+    "place": {
+      "code": "610305",
+      "name": "凤翔区"
+    },
+    "ingredients": [
+      "大豆",
+      "烙馍"
+    ],
+    "techniques": [
+      "制豆花",
+      "烙馍",
+      "合碗"
+    ],
+    "title": "凤翔豆花泡馍制作技艺",
+    "source": "https://www.sxfycc.com/home/Index/library_detail.html?id=534",
+    "sourceTitle": "陕西省非遗数字博物馆 · 凤翔豆花泡馍制作技艺",
+    "verified": "名录",
+    "registry": {
+      "title": "凤翔豆花泡馍制作技艺",
+      "batch": "陕西省第三批省级名录",
+      "code": "Ⅷ-96",
+      "applicant": "凤翔县（今凤翔区）"
+    },
+    "summary": "豆浆凝成软豆花后与撕开的馍搭配，可加入当地常见的油辣椒等调味。西府豆花泡馍以嫩豆花为辨识点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "豆浆凝成软豆花后与撕开的馍搭配，可加入当地常见的油辣椒等调味。西府豆花泡馍以嫩豆花为辨识点。"
+    }
+  },
+  {
+    "id": "sn-qishan-ganmianpi",
+    "name": "岐山擀面皮",
+    "province": "陕西",
+    "city": "岐山县",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      107.624464,
+      34.44296
+    ],
+    "place": {
+      "code": "610323",
+      "name": "岐山县"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "制面块",
+      "擀片",
+      "熟制"
+    ],
+    "title": "岐山擀面皮制作技艺",
+    "source": "https://www.sxfycc.com/home/Index/library_detail.html?id=535",
+    "sourceTitle": "陕西省非遗数字博物馆 · 岐山擀面皮制作技艺",
+    "verified": "名录",
+    "registry": {
+      "title": "岐山擀面皮制作技艺",
+      "batch": "陕西省第三批省级名录",
+      "code": "Ⅷ-94",
+      "applicant": "宝鸡市岐山县"
+    },
+    "summary": "制作时把预备好的面块趁热在抹油案板上擀开。冷却后再切条拌味，面皮保有一定韧性。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "制作时把预备好的面块趁热在抹油案板上擀开。冷却后再切条拌味，面皮保有一定韧性。",
+      "steps": [
+        "准备面块与抹油的案板。",
+        "温热时将面块揉匀并分成小块。",
+        "擀成薄而均匀的面片，熟制后晾凉。",
+        "切条后按口味拌入调味料。"
+      ]
+    }
+  },
+  {
+    "id": "sn-qishan-saozimian",
+    "name": "岐山臊子面",
+    "province": "陕西",
+    "city": "岐山县",
+    "region": "西北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      107.624464,
+      34.44296
+    ],
+    "place": {
+      "code": "610323",
+      "name": "岐山县"
+    },
+    "ingredients": [
+      "面粉",
+      "臊子",
+      "汤"
+    ],
+    "techniques": [
+      "擀面",
+      "切面",
+      "炒臊子",
+      "调汤"
+    ],
+    "title": "岐山臊子面制作技艺",
+    "source": "https://www.sxfycc.com/home/Index/library_detail.html?id=244",
+    "sourceTitle": "陕西省非遗数字博物馆 · 岐山臊子面制作技艺",
+    "verified": "名录",
+    "registry": {
+      "title": "岐山臊子面制作技艺",
+      "batch": "陕西省第一批省级名录",
+      "code": "Ⅷ-13",
+      "applicant": "宝鸡市岐山县"
+    },
+    "summary": "面条、臊子和汤分开准备，吃时合碗。酸香的汤和切细的面条是这类关中面食的重要特点。",
+    "archive": {
+      "category": "传统手工技艺",
+      "overview": "面条、臊子和汤分开准备，吃时合碗。酸香的汤和切细的面条是这类关中面食的重要特点。"
+    }
+  },
+  {
+    "id": "sn-hanzhong-mianpi",
+    "name": "汉中面皮",
+    "province": "陕西",
+    "city": "城固县",
+    "region": "西北",
+    "category": "米粉",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      107.329887,
+      33.153098
+    ],
+    "place": {
+      "code": "610722",
+      "name": "城固县"
+    },
+    "ingredients": [
+      "大米"
+    ],
+    "techniques": [
+      "浸米",
+      "磨浆",
+      "蒸制"
+    ],
+    "title": "汉中面皮制作技艺",
+    "source": "https://www.sxfycc.com/home/Index/library_detail.html?id=519",
+    "sourceTitle": "陕西省非遗数字博物馆 · 汉中面皮制作技艺",
+    "verified": "名录",
+    "registry": {
+      "title": "汉中面皮制作技艺",
+      "batch": "陕西省第三批省级名录",
+      "code": "Ⅷ-85",
+      "applicant": "城固县文化馆"
+    },
+    "summary": "汉中面皮以米浆蒸成薄片，切条后拌上佐料。档案来源记录的是城固县申报的做法。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "汉中面皮以米浆蒸成薄片，切条后拌上佐料。档案来源记录的是城固县申报的做法。"
+    }
+  },
+  {
+    "id": "jl-jilin-mingtaifish",
+    "name": "吉林明太鱼",
+    "province": "吉林",
+    "city": "吉林",
+    "region": "东北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      125.3245,
+      43.886841
+    ],
+    "place": {
+      "code": "220000",
+      "name": "吉林"
+    },
+    "ingredients": [
+      "明太鱼"
+    ],
+    "techniques": [
+      "整理",
+      "烹调"
+    ],
+    "title": "明太鱼烹饪技艺",
+    "source": "https://xxgk.jl.gov.cn/szf/gkml/202112/t20211221_8327705.html",
+    "sourceTitle": "吉林省人民政府 · 第五批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "明太鱼烹饪技艺",
+      "batch": "吉林省第五批省级名录（2021年）",
+      "number": 3,
+      "applicant": "吉林省饭店餐饮烹饪协会"
+    },
+    "summary": "名录保护明太鱼的烹饪技艺，成菜形态会随处理方式改变。调味和加热时间要结合鱼肉质地。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "名录保护明太鱼的烹饪技艺，成菜形态会随处理方式改变。调味和加热时间要结合鱼肉质地。"
+    }
+  },
+  {
+    "id": "jl-changchun-tofu-skewers",
+    "name": "长春老韩头豆腐串",
+    "province": "吉林",
+    "city": "绿园区",
+    "region": "东北",
+    "category": "豆制品",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      125.272467,
+      43.892177
+    ],
+    "place": {
+      "code": "220106",
+      "name": "绿园区"
+    },
+    "ingredients": [
+      "豆腐制品"
+    ],
+    "techniques": [
+      "切配",
+      "串制",
+      "熟制"
+    ],
+    "title": "老韩头豆腐串制作技艺",
+    "source": "https://xxgk.jl.gov.cn/szf/gkml/202112/t20211221_8327705.html",
+    "sourceTitle": "吉林省人民政府 · 第五批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "老韩头豆腐串制作技艺",
+      "batch": "吉林省第五批省级名录（2021年）",
+      "number": 4,
+      "applicant": "长春市绿园区"
+    },
+    "summary": "豆腐串把豆制品切配后用签串起，再经加热和调味。省级名录明确记录的是绿园区上报项目。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "豆腐串把豆制品切配后用签串起，再经加热和调味。省级名录明确记录的是绿园区上报项目。"
+    }
+  },
+  {
+    "id": "jl-yanji-korean-ricecakes",
+    "name": "延吉朝鲜族传统米糕",
+    "province": "吉林",
+    "city": "延吉市",
+    "region": "东北",
+    "category": "糕点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      129.51579,
+      42.906964
+    ],
+    "place": {
+      "code": "222401",
+      "name": "延吉市"
+    },
+    "ingredients": [
+      "米"
+    ],
+    "techniques": [
+      "熟制",
+      "成形"
+    ],
+    "title": "朝鲜族传统米糕制作技艺",
+    "source": "https://xxgk.jl.gov.cn/szf/gkml/202112/t20211221_8327705.html",
+    "sourceTitle": "吉林省人民政府 · 第五批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "朝鲜族传统米糕制作技艺",
+      "batch": "吉林省第五批省级名录（2021年）",
+      "number": 22,
+      "applicant": "延吉市"
+    },
+    "summary": "米糕属于以米为主要原料的点心，可因场合呈现不同形态。此项在延吉市名义下入省级名录。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "米糕属于以米为主要原料的点心，可因场合呈现不同形态。此项在延吉市名义下入省级名录。",
+      "ethnicGroups": [
+        "朝鲜族"
+      ]
+    }
+  },
+  {
+    "id": "jl-yanbian-bibimbap",
+    "name": "延边朝鲜族石锅拌饭",
+    "province": "吉林",
+    "city": "延边朝鲜族自治州",
+    "region": "东北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      129.513228,
+      42.904823
+    ],
+    "place": {
+      "code": "222400",
+      "name": "延边朝鲜族自治州"
+    },
+    "ingredients": [
+      "米饭",
+      "配菜"
+    ],
+    "techniques": [
+      "配饭",
+      "加热",
+      "拌食"
+    ],
+    "title": "朝鲜族石锅拌饭制作技艺",
+    "source": "https://xxgk.jl.gov.cn/szf/gkml/202112/t20211221_8327705.html",
+    "sourceTitle": "吉林省人民政府 · 第五批省级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "朝鲜族石锅拌饭制作技艺",
+      "batch": "吉林省第五批省级名录（2021年）",
+      "number": 21,
+      "applicant": "延边朝鲜族自治州"
+    },
+    "summary": "石锅可持续保温，米饭与各色配菜同锅呈上，食用时再拌合。锅底受热会形成可辨识的熟香。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "石锅可持续保温，米饭与各色配菜同锅呈上，食用时再拌合。锅底受热会形成可辨识的熟香。",
+      "ethnicGroups": [
+        "朝鲜族"
+      ]
+    }
+  },
+  {
+    "id": "qh-huangyuan-aged-vinegar",
+    "name": "湟源陈醋",
+    "province": "青海",
+    "city": "湟源县",
+    "region": "西北",
+    "category": "醋与酱油",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      101.263435,
+      36.684818
+    ],
+    "place": {
+      "code": "630123",
+      "name": "湟源县"
+    },
+    "ingredients": [
+      "青稞",
+      "麸皮"
+    ],
+    "techniques": [
+      "酿造",
+      "日晒熟成"
+    ],
+    "title": "湟源陈醋酿造技艺",
+    "source": "https://www.huangyuan.gov.cn/index.php?c=show&id=1746&s=special",
+    "sourceTitle": "湟源县人民政府 · 丹噶尔古城非遗项目及级别",
+    "verified": "报道",
+    "registry": {
+      "title": "湟源陈醋酿造技艺",
+      "applicant": "湟源县"
+    },
+    "summary": "湟源陈醋以高原粮食做原料。传承人口述中，酿造利用当地温差和日晒，与丹噶尔商路的饮食交流有关。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "湟源陈醋以高原粮食做原料。传承人口述中，酿造利用当地温差和日晒，与丹噶尔商路的饮食交流有关。",
+      "culture": "湟源陈醋把酿醋手艺与青稞等地方原料结合，也出现在介绍丹噶尔古城商贸往来的文旅资料中。",
+      "references": [
+        {
+          "title": "文化和旅游部 · 湟源非遗特色旅游线路",
+          "url": "https://zhuanti.mct.gov.cn/fymstslvxlzs/xl_detail/9704.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "qh-huangyuan-ten-bowls",
+    "name": "湟源十大碗",
+    "province": "青海",
+    "city": "湟源县",
+    "region": "西北",
+    "category": "宴席",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      101.263435,
+      36.684818
+    ],
+    "place": {
+      "code": "630123",
+      "name": "湟源县"
+    },
+    "ingredients": [],
+    "techniques": [],
+    "title": "湟源十大碗制作技艺",
+    "source": "https://www.huangyuan.gov.cn/index.php?c=show&id=1746&s=special",
+    "sourceTitle": "湟源县人民政府 · 丹噶尔古城非遗项目及级别",
+    "verified": "报道",
+    "registry": {
+      "title": "湟源十大碗制作技艺",
+      "applicant": "湟源县"
+    },
+    "summary": "这项技艺涵盖蒸、烧、煮等分道制作方式。同一宴席上按地方习惯安排不同口感和分量的碗菜。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "这项技艺涵盖蒸、烧、煮等分道制作方式。同一宴席上按地方习惯安排不同口感和分量的碗菜。"
+    }
+  },
+  {
+    "id": "qh-huangyuan-black-barley-spirit",
+    "name": "湟源黑大麦蒸馏酒",
+    "province": "青海",
+    "city": "湟源县",
+    "region": "西北",
+    "category": "酿酒",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      101.263435,
+      36.684818
+    ],
+    "place": {
+      "code": "630123",
+      "name": "湟源县"
+    },
+    "ingredients": [
+      "黑大麦"
+    ],
+    "techniques": [
+      "发酵",
+      "蒸馏"
+    ],
+    "title": "黑大麦蒸馏酒酿造技艺",
+    "source": "https://www.sohu.com/a/982025843_121106869",
+    "sourceTitle": "湟源非遗美食线路 · 黑大麦蒸馏酒等级说明",
+    "verified": "报道",
+    "registry": {
+      "title": "黑大麦蒸馏酒酿造技艺",
+      "applicant": "湟源县"
+    },
+    "summary": "选黑大麦加工为发酵原料，随后蒸馏。它是文化和旅游部展示的湟源非遗美食线路项目之一。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "选黑大麦加工为发酵原料，随后蒸馏。它是文化和旅游部展示的湟源非遗美食线路项目之一。",
+      "references": [
+        {
+          "title": "文化和旅游部 · 湟源非遗特色旅游线路",
+          "url": "https://zhuanti.mct.gov.cn/fymstslvxlzs/xl_detail/9704.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "qh-xining-eight-plates",
+    "name": "西宁老八盘",
+    "province": "青海",
+    "city": "西宁市",
+    "region": "西北",
+    "category": "宴席",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      101.778916,
+      36.623178
+    ],
+    "place": {
+      "code": "630100",
+      "name": "西宁市"
+    },
+    "ingredients": [],
+    "techniques": [],
+    "title": "西宁老八盘制作技艺",
+    "source": "https://www.qhnews.com/newscenter/system/2026/01/06/030499670.shtml",
+    "sourceTitle": "青海日报 · 青海家宴里的非遗技艺",
+    "verified": "报道",
+    "registry": {
+      "title": "西宁老八盘制作技艺",
+      "applicant": "西宁市"
+    },
+    "summary": "西宁老八盘有凉菜、热菜分组上桌的地方宴席规制。地方报道记载了切配、蒸烧以及老八盘与节庆团聚之间的关系。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "西宁老八盘有凉菜、热菜分组上桌的地方宴席规制。地方报道记载了切配、蒸烧以及老八盘与节庆团聚之间的关系。"
+    }
+  },
+  {
+    "id": "sn-xian-jiasan-soup-buns",
+    "name": "西安贾三灌汤包子",
+    "province": "陕西",
+    "city": "西安市",
+    "region": "西北",
+    "category": "面点",
+    "level": "国家级",
+    "motif": 0,
+    "position": [
+      108.948024,
+      34.263161
+    ],
+    "place": {
+      "code": "610100",
+      "name": "西安市"
+    },
+    "ingredients": [
+      "面皮",
+      "馅料",
+      "汤汁"
+    ],
+    "techniques": [
+      "制皮",
+      "包馅",
+      "蒸制"
+    ],
+    "title": "传统面食制作技艺（西安贾三灌汤包子制作技艺）",
+    "source": "https://www.ihchina.cn/project_details/23793/",
+    "sourceTitle": "中国非物质文化遗产网 · 西安贾三灌汤包子",
+    "verified": "名录",
+    "registry": {
+      "title": "传统面食制作技艺（西安贾三灌汤包子制作技艺）",
+      "batch": "第五批国家级扩展名录（2021年）",
+      "number": 943,
+      "code": "Ⅷ-160",
+      "applicant": "陕西省"
+    },
+    "summary": "包子用薄皮把馅和汤汁包在一起，蒸后仍能保持包口完整。国家级名录介绍了该技艺与西安回族饮食传统的联系。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "包子用薄皮把馅和汤汁包在一起，蒸后仍能保持包口完整。国家级名录介绍了该技艺与西安回族饮食传统的联系。",
+      "people": [
+        {
+          "name": "贾志亮",
+          "ethnicity": "回族",
+          "detail": "国家级代表性传承人，名录列在西安贾三灌汤包子制作技艺下。"
+        }
+      ],
+      "craft": "包制灌汤包时要让薄面皮同时包住馅料与汤汁，打褶时留出合适的收口，再上笼蒸熟。"
+    }
+  },
+  {
+    "id": "xz-luolong-shuodu-pastry",
+    "name": "硕督点心",
+    "province": "西藏",
+    "city": "洛隆县",
+    "region": "西南",
+    "category": "糕点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      95.823418,
+      30.741947
+    ],
+    "place": {
+      "code": "540329",
+      "name": "洛隆县"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "整形",
+      "熟制"
+    ],
+    "title": "硕督点心制作技艺",
+    "source": "https://wlt.xizang.gov.cn/ztzl_69/zzqjfyccr/202604/t20260417_535462.html",
+    "sourceTitle": "西藏自治区文化和旅游厅 · 洛隆县三项非遗正式入选",
+    "verified": "报道",
+    "registry": {
+      "title": "硕督点心制作技艺",
+      "batch": "西藏第七批自治区级名录（2026年）",
+      "applicant": "昌都市洛隆县",
+      "originalLevel": "自治区级"
+    },
+    "summary": "硕督镇点心的制作结合了藏族和汉族的点心手艺。当地常在节日、待客等场合作为礼食。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "硕督镇点心的制作结合了藏族和汉族的点心手艺。当地常在节日、待客等场合作为礼食。",
+      "modes": [
+        "家族传承",
+        "社区传承"
+      ],
+      "culture": "西藏自治区文旅厅将硕督点心作为当地藏汉饮食交流的代表，记录了它由家庭制作、经邻里相传的方式。",
+      "references": [
+        {
+          "title": "西藏自治区文化和旅游厅 · 藏汉民族团结点心",
+          "url": "https://wlt.xizang.gov.cn/xccx/lytg/202109/t20210922_262333.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "yn-tonghai-doumotang",
+    "name": "通海豆沫糖",
+    "province": "云南",
+    "city": "通海县",
+    "region": "西南",
+    "category": "糖与蜜饯",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      102.760039,
+      24.112205
+    ],
+    "place": {
+      "code": "530423",
+      "name": "通海县"
+    },
+    "ingredients": [],
+    "techniques": [
+      "制糖"
+    ],
+    "title": "传统面食及糕点制作技艺（豆沫糖制作技艺）",
+    "source": "https://www.tonghai.gov.cn/thxzfxxgk/tzgg6772/20230128/1414793.html",
+    "sourceTitle": "通海县人民政府 · 报告确认豆沫糖制作技艺列入省级非遗",
+    "verified": "报道",
+    "registry": {
+      "title": "传统面食及糕点制作技艺（豆沫糖制作技艺）",
+      "applicant": "通海县"
+    },
+    "summary": "豆沫糖在县级名录中列在传统面食及糕点项目下。档案按名录名称收录。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "豆沫糖在县级名录中列在传统面食及糕点项目下。档案按名录名称收录。",
+      "people": [
+        {
+          "name": "许传震",
+          "detail": "通海县人民政府公布的县级代表性传承人。"
+        }
+      ],
+      "references": [
+        {
+          "title": "通海县人民政府 · 县级非遗及代表性传承人公告",
+          "url": "https://www.tonghai.gov.cn/thxzfxxgk/tzfthxzfbgs/20240129/1514614.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "yn-yuanmou-buckwheat-cake",
+    "name": "元谋荞饼",
+    "province": "云南",
+    "city": "元谋县",
+    "region": "西南",
+    "category": "面点",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      101.870837,
+      25.703313
+    ],
+    "place": {
+      "code": "532328",
+      "name": "元谋县"
+    },
+    "ingredients": [
+      "荞麦"
+    ],
+    "techniques": [
+      "制坯",
+      "熟制"
+    ],
+    "title": "传统面食及糕点制作技艺（荞饼制作技艺）",
+    "source": "https://yncxym.gov.cn/info/2249/52793.htm",
+    "sourceTitle": "元谋县人民政府 · 各级代表性项目名录",
+    "verified": "名录",
+    "registry": {
+      "title": "传统面食及糕点制作技艺（荞饼制作技艺）",
+      "batch": "楚雄州州级名录（元谋县）",
+      "applicant": "元谋县"
+    },
+    "summary": "荞麦做成的饼具有可辨识的谷物香气。元谋县公布的名录把荞饼制作技艺列为州级项目。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "荞麦做成的饼具有可辨识的谷物香气。元谋县公布的名录把荞饼制作技艺列为州级项目。"
+    }
+  },
+  {
+    "id": "jl-changbaishan-beef-soup-rice",
+    "name": "长白山小黄牛牛肉汤饭",
+    "province": "吉林",
+    "city": "长白山保护开发区",
+    "region": "东北",
+    "category": "菜肴",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      128.123,
+      42.393
+    ],
+    "place": {
+      "code": "222426",
+      "name": "长白山保护开发区"
+    },
+    "ingredients": [
+      "黄牛肉",
+      "米饭"
+    ],
+    "techniques": [
+      "煮汤",
+      "配饭"
+    ],
+    "title": "长白山小黄牛牛肉汤饭制作技艺",
+    "source": "https://xxgk.changbaishan.gov.cn/szf/zfbgs/xxgkml/202609/t20260910_271752.html",
+    "sourceTitle": "长白山管委会 · 第二批区（市）级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "长白山小黄牛牛肉汤饭制作技艺",
+      "batch": "长白山保护开发区第二批区（市）级名录（2026年）",
+      "number": 4,
+      "applicant": "长白山保护开发区池北区阿里郎小黄牛朝鲜族汤饭馆",
+      "originalLevel": "长白山保护开发区区（市）级"
+    },
+    "summary": "牛肉汤和熟饭搭配，是长白山池北区收录的汤饭做法。米饭浸汤后的口感与肉汤浓淡是出餐时的要点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "牛肉汤和熟饭搭配，是长白山池北区收录的汤饭做法。米饭浸汤后的口感与肉汤浓淡是出餐时的要点。"
+    }
+  },
+  {
+    "id": "jl-changbaishan-sanqing-tea",
+    "name": "长白山满族三清茶",
+    "province": "吉林",
+    "city": "长白山保护开发区",
+    "region": "东北",
+    "category": "茶饮",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      128.123,
+      42.393
+    ],
+    "place": {
+      "code": "222426",
+      "name": "长白山保护开发区"
+    },
+    "ingredients": [],
+    "techniques": [
+      "配茶",
+      "冲泡"
+    ],
+    "title": "长白山满族三清茶制作技艺",
+    "source": "https://xxgk.changbaishan.gov.cn/szf/zfbgs/xxgkml/202609/t20260910_271752.html",
+    "sourceTitle": "长白山管委会 · 第二批区（市）级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "长白山满族三清茶制作技艺",
+      "batch": "长白山保护开发区第二批区（市）级名录（2026年）",
+      "number": 9,
+      "applicant": "长白山保护开发区昱坤茶叶经销有限公司",
+      "originalLevel": "长白山保护开发区区（市）级"
+    },
+    "summary": "档案记录长白山保护开发区传承的满族三清茶做法。名录以传统技艺分类公布。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "档案记录长白山保护开发区传承的满族三清茶做法。名录以传统技艺分类公布。",
+      "ethnicGroups": [
+        "满族"
+      ]
+    }
+  },
+  {
+    "id": "jl-changbaishan-ginseng-chicken",
+    "name": "长白山人参蒸鸡",
+    "province": "吉林",
+    "city": "长白山保护开发区",
+    "region": "东北",
+    "category": "菜肴",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      128.123,
+      42.393
+    ],
+    "place": {
+      "code": "222426",
+      "name": "长白山保护开发区"
+    },
+    "ingredients": [
+      "鸡",
+      "人参"
+    ],
+    "techniques": [
+      "备料",
+      "蒸制"
+    ],
+    "title": "长白山人参蒸鸡制作技艺",
+    "source": "https://xxgk.changbaishan.gov.cn/szf/zfbgs/xxgkml/202609/t20260910_271752.html",
+    "sourceTitle": "长白山管委会 · 第二批区（市）级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "长白山人参蒸鸡制作技艺",
+      "batch": "长白山保护开发区第二批区（市）级名录（2026年）",
+      "number": 16,
+      "applicant": "长白山保护开发区金水鹤温泉国际酒店有限公司",
+      "originalLevel": "长白山保护开发区区（市）级"
+    },
+    "summary": "这一条目保护人参与鸡配合蒸熟的地方做法。蒸锅内水汽加热让食材的汁液汇入同一器皿。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "这一条目保护人参与鸡配合蒸熟的地方做法。蒸锅内水汽加热让食材的汁液汇入同一器皿。"
+    }
+  },
+  {
+    "id": "jl-changbaishan-ciwujia-wine",
+    "name": "长白山刺五加烧锅酒",
+    "province": "吉林",
+    "city": "长白山保护开发区",
+    "region": "东北",
+    "category": "酿酒",
+    "level": "县级",
+    "motif": 0,
+    "position": [
+      128.123,
+      42.393
+    ],
+    "place": {
+      "code": "222426",
+      "name": "长白山保护开发区"
+    },
+    "ingredients": [
+      "刺五加"
+    ],
+    "techniques": [
+      "酿制"
+    ],
+    "title": "长白山刺五加烧锅酒酿造传统技艺",
+    "source": "https://xxgk.changbaishan.gov.cn/szf/zfbgs/xxgkml/202609/t20260910_271752.html",
+    "sourceTitle": "长白山管委会 · 第二批区（市）级名录",
+    "verified": "公告",
+    "registry": {
+      "title": "长白山刺五加烧锅酒酿造传统技艺",
+      "batch": "长白山保护开发区第二批区（市）级名录（2026年）",
+      "number": 13,
+      "applicant": "长白山保护开发区池北泉源酒厂",
+      "originalLevel": "长白山保护开发区区（市）级"
+    },
+    "summary": "本条由池北酒厂申报，名录用刺五加烧锅酒作为项目名称。公开公告未给出配方和酒度。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "本条由池北酒厂申报，名录用刺五加烧锅酒作为项目名称。公开公告未给出配方和酒度。"
+    }
+  },
+  {
+    "id": "sx-dingxiang-steamed-meat",
+    "name": "定襄蒸肉",
+    "province": "山西",
+    "city": "定襄县",
+    "region": "华北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      112.963231,
+      38.484948
+    ],
+    "place": {
+      "code": "140921",
+      "name": "定襄县"
+    },
+    "ingredients": [
+      "肉"
+    ],
+    "techniques": [
+      "制坯",
+      "蒸制",
+      "切配"
+    ],
+    "title": "定襄蒸肉制作技艺",
+    "source": "https://www.sxgp.gov.cn/xwzx_358/szfwj_1327/202305/P020230522324003109029.pdf",
+    "sourceTitle": "山西省人民政府 · 晋政函〔2023〕45号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "定襄蒸肉制作技艺",
+      "batch": "山西省第六批省级名录（2023年）",
+      "number": 33,
+      "code": "Ⅷ-178",
+      "applicant": "忻州市定襄县"
+    },
+    "summary": "蒸肉将制好的肉坯蒸到成形后再切配。定襄的县域技艺以蒸肉制作技艺列入山西省第六批省级名录。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "蒸肉将制好的肉坯蒸到成形后再切配。定襄的县域技艺以蒸肉制作技艺列入山西省第六批省级名录。"
+    }
+  },
+  {
+    "id": "sx-shanxi-noodle-folkways",
+    "name": "山西面食技艺与食俗",
+    "province": "山西",
+    "city": "山西",
+    "region": "华北",
+    "category": "饮食习俗",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      112.549248,
+      37.857014
+    ],
+    "place": {
+      "code": "140000",
+      "name": "山西"
+    },
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "制面",
+      "熟制"
+    ],
+    "title": "山西面食技艺与食俗",
+    "source": "https://www.sxgp.gov.cn/xwzx_358/szfwj_1327/202305/P020230522324003109029.pdf",
+    "sourceTitle": "山西省人民政府 · 晋政函〔2023〕45号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "山西面食技艺与食俗",
+      "batch": "山西省第六批省级名录（2023年）",
+      "number": 27,
+      "code": "Ⅷ-172"
+    },
+    "summary": "此项目保护面食技艺与相关食俗，涵盖日常制面与不同场合的吃面传统，名录没有指定一种面条或单一产地。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "此项目保护面食技艺与相关食俗，涵盖日常制面与不同场合的吃面传统，名录没有指定一种面条或单一产地。"
+    }
+  },
+  {
+    "id": "yn-yuanmou-cold-chicken",
+    "name": "元谋凉鸡",
+    "province": "云南",
+    "city": "元谋县",
+    "region": "西南",
+    "category": "菜肴",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      101.870837,
+      25.703313
+    ],
+    "place": {
+      "code": "532328",
+      "name": "元谋县"
+    },
+    "ingredients": [
+      "鸡"
+    ],
+    "techniques": [
+      "熟制",
+      "切配",
+      "拌味"
+    ],
+    "title": "元谋凉鸡制作技艺",
+    "source": "https://yncxym.gov.cn/info/2249/52793.htm",
+    "sourceTitle": "元谋县人民政府 · 各级代表性项目名录",
+    "verified": "名录",
+    "registry": {
+      "title": "元谋凉鸡制作技艺",
+      "batch": "楚雄州州级名录（元谋县）",
+      "applicant": "元谋县"
+    },
+    "summary": "鸡肉先熟制后晾凉切配，再配佐料完成凉食。以元谋县公布的州级项目名称收录。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "鸡肉先熟制后晾凉切配，再配佐料完成凉食。以元谋县公布的州级项目名称收录。"
+    }
+  },
+  {
+    "id": "yn-yuanmou-red-sugar",
+    "name": "元谋土榨红糖",
+    "province": "云南",
+    "city": "元谋县",
+    "region": "西南",
+    "category": "糖与蜜饯",
+    "level": "市级",
+    "motif": 0,
+    "position": [
+      101.870837,
+      25.703313
+    ],
+    "place": {
+      "code": "532328",
+      "name": "元谋县"
+    },
+    "ingredients": [
+      "甘蔗"
+    ],
+    "techniques": [
+      "压榨",
+      "熬制",
+      "成形"
+    ],
+    "title": "土榨红糖制作技艺",
+    "source": "https://yncxym.gov.cn/info/2249/52793.htm",
+    "sourceTitle": "元谋县人民政府 · 各级代表性项目名录",
+    "verified": "名录",
+    "registry": {
+      "title": "土榨红糖制作技艺",
+      "batch": "楚雄州州级名录（元谋县）",
+      "applicant": "元谋县"
+    },
+    "summary": "土榨红糖把甘蔗汁熬浓后冷却成形。压榨、熬制都与最后的糖香和结块质地有关。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "土榨红糖把甘蔗汁熬浓后冷却成形。压榨、熬制都与最后的糖香和结块质地有关。"
+    }
+  },
+  {
+    "id": "gs-linxia-fazimianchang",
+    "name": "临夏发子面肠",
+    "province": "甘肃",
+    "city": "临夏市",
+    "region": "西北",
+    "category": "菜肴",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.211634,
+      35.59941
+    ],
+    "place": {
+      "code": "622901",
+      "name": "临夏市"
+    },
+    "ingredients": [
+      "肠衣",
+      "面料"
+    ],
+    "techniques": [
+      "灌制",
+      "熟制"
+    ],
+    "title": "临夏发子面肠制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "临夏发子面肠制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 95,
+      "code": "Ⅷ—95",
+      "applicant": "临夏州临夏市"
+    },
+    "summary": "发子与面肠是临夏地方小吃，常切开后配佐料食用。面肠中面料与肠衣的结合是制作观察点。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "发子与面肠是临夏地方小吃，常切开后配佐料食用。面肠中面料与肠衣的结合是制作观察点。"
+    }
+  },
+  {
+    "id": "gs-dongxiang-gaiwan-tea",
+    "name": "东乡族盖碗茶",
+    "province": "甘肃",
+    "city": "东乡族自治县",
+    "region": "西北",
+    "category": "茶饮",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      103.389568,
+      35.66383
+    ],
+    "place": {
+      "code": "622926",
+      "name": "东乡族自治县"
+    },
+    "ingredients": [
+      "茶"
+    ],
+    "techniques": [
+      "配茶",
+      "冲泡"
+    ],
+    "title": "东乡族盖碗茶制作技艺",
+    "source": "https://swt.gansu.gov.cn/swt/c091601/202501/174056494/files/de9e97a51e1446bdab1d1073b2334c85.pdf",
+    "sourceTitle": "甘肃省人民政府 · 甘政发〔2024〕66号名录附件",
+    "verified": "公告",
+    "registry": {
+      "title": "东乡族盖碗茶制作技艺",
+      "batch": "甘肃省第五批省级名录（2024年）",
+      "number": 94,
+      "code": "Ⅷ—94",
+      "applicant": "临夏州东乡族自治县"
+    },
+    "summary": "盖碗既用于浸泡与保温，也用来挡住叶片。东乡族盖碗茶是当地饮茶技艺和待客方式的体现。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "盖碗既用于浸泡与保温，也用来挡住叶片。东乡族盖碗茶是当地饮茶技艺和待客方式的体现。",
+      "ethnicGroups": [
+        "东乡族"
+      ]
+    }
+  },
+  {
+    "id": "xz-gurong-tsampa",
+    "name": "堆龙古荣糌粑",
+    "province": "西藏",
+    "city": "堆龙德庆区",
+    "region": "西南",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      91.002823,
+      29.647347
+    ],
+    "place": {
+      "code": "540103",
+      "name": "堆龙德庆区"
+    },
+    "ingredients": [
+      "青稞"
+    ],
+    "techniques": [
+      "炒制",
+      "水磨"
+    ],
+    "title": "堆龙古荣糌粑制作技艺",
+    "source": "https://www.mct.gov.cn/whzx/bnsj/fwzwhycs/201111/t20111128_765115.html",
+    "sourceTitle": "文化和旅游部 · 西藏第三批自治区级名录公布",
+    "verified": "报道",
+    "registry": {
+      "title": "堆龙古荣糌粑制作技艺",
+      "batch": "西藏第三批自治区级名录",
+      "applicant": "拉萨市堆龙德庆区古荣镇",
+      "originalLevel": "自治区级"
+    },
+    "summary": "古荣糌粑以青稞为原料。地方文旅活动展示了水磨加工，糌粑粉可拌茶与酥油食用。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "古荣糌粑以青稞为原料。地方文旅活动展示了水磨加工，糌粑粉可拌茶与酥油食用。",
+      "ethnicGroups": [
+        "藏族"
+      ],
+      "references": [
+        {
+          "title": "西藏自治区文化和旅游厅 · 古荣糌粑文化节",
+          "url": "https://wlt.xizang.gov.cn/xwzx_69/wlyw/dsdt/202109/t20210930_264124.html"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nm-buryat-buns",
+    "name": "布里亚特包子",
+    "province": "内蒙古",
+    "city": "鄂温克族自治旗",
+    "region": "华北",
+    "category": "面点",
+    "level": "省级",
+    "motif": 0,
+    "position": [
+      119.754041,
+      49.143293
+    ],
+    "place": {
+      "code": "150724",
+      "name": "鄂温克族自治旗"
+    },
+    "ingredients": [
+      "面粉",
+      "牛羊肉"
+    ],
+    "techniques": [
+      "烫面",
+      "切配",
+      "包制",
+      "蒸制"
+    ],
+    "title": "布里亚特包子制作技艺",
+    "source": "https://news.ifeng.com/c/8ykQGIODHY3",
+    "sourceTitle": "布里亚特包子入选自治区级第八批名录的报道",
+    "verified": "报道",
+    "registry": {
+      "title": "布里亚特包子制作技艺",
+      "batch": "内蒙古第八批自治区级名录",
+      "applicant": "呼伦贝尔市鄂温克族自治旗",
+      "originalLevel": "自治区级"
+    },
+    "summary": "布里亚特包子的烫面皮在蒸熟后保有弹性，切配的肉馅能够保留汤汁。成形时常留有可辨识的顶部开口。",
+    "archive": {
+      "category": "传统技艺",
+      "overview": "布里亚特包子的烫面皮在蒸熟后保有弹性，切配的肉馅能够保留汤汁。成形时常留有可辨识的顶部开口。",
+      "ethnicGroups": [
+        "蒙古族布里亚特部"
+      ]
+    }
+  }
 ]
