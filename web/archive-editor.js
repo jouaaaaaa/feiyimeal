@@ -1,4 +1,5 @@
 import { loginLink } from "./account.js";
+import { highlightFlaggedText, renderModerationInlineBadge } from "./admin-danmaku.js";
 import { api, displayDate, esc, formatBytes, pagination, toast, uploadFile, uuid } from "./common.js";
 import { mountDanmakuPlayer } from "./danmaku-player.js";
 import { icon } from "./icons.js";
@@ -327,6 +328,7 @@ function rowsMarkup(data, link, admin = false) {
   return data.rows.length ? `<ul class="submission-list">
     ${data.rows.map(row => `<li><div><a class="text-link" href="${esc(link(row.id))}">${esc(row.name || "未命名档案")}</a>
       <p class="small muted">${row.target ? "编辑档案" : "新建档案"} · ${admin && row.author ? esc(row.author) + " · " : ""}${shownDate(row.updatedAt)}</p>
+      ${admin ? renderModerationInlineBadge(row.moderation) : ""}
       ${row.reviewNote ? `<p class="small">${esc(row.reviewNote)}</p>` : ""}</div>${status(row.status)}</li>`).join("")}
     </ul>${pagination(data)}` : '<p class="muted">这里还没有稿件。</p>';
 }
@@ -765,8 +767,38 @@ export function mountArchiveModeration(root, params, refreshPublic) {
       const row = await api(`${adminEndpoint}/${encodeURIComponent(selected)}`);
       if (!results.isConnected) return;
       const archive = row.data?.archive ?? {};
+      const renderAiAuditCard = mod => {
+        if (!mod) {
+          return `<div class="ops-mod-card" data-sub-ai-box>
+            <div class="ops-mod-card-head"><strong>AI 违禁信息预审</strong>
+              <button type="button" class="button" data-sub-ai-scan>立即 AI 检测</button></div>
+            <p class="small muted" style="margin:0">尚未生成 AI 审核报告，可点击按钮对本稿件全文（含富文本详述与投稿说明）进行违禁检测。</p>
+          </div>`;
+        }
+        const riskText = mod.riskLevel === "high" ? "高风险违禁" : (mod.riskLevel === "suspect" ? "疑似违禁风险" : "安全通过");
+        const cats = (mod.categories || []).map(c => `<span class="ops-risk-cat">${esc(c)}</span>`).join("");
+        const hlBox = (mod.highlights || []).length
+          ? `<div class="ops-mod-excerpt" style="max-height:11rem;overflow:auto">${highlightFlaggedText(mod.content || "", mod.highlights)}</div>`
+          : "";
+        return `<div class="ops-mod-card is-${esc(mod.riskLevel)}" data-sub-ai-box>
+          <div class="ops-mod-card-head">
+            <div class="ops-mod-badges">
+              <span class="ops-risk-pill is-${esc(mod.riskLevel)}">${riskText}</span>
+              ${cats}
+              <span class="small muted">AI 违禁审核结果</span>
+            </div>
+            <div class="actions">
+              ${mod.riskLevel !== "safe" && row.status === "pending" ? '<button type="button" class="button" data-fill-ai-note>填入退回理由</button>' : ""}
+              <button type="button" class="button" data-sub-ai-scan>重新 AI 检测</button>
+            </div>
+          </div>
+          <p class="small" style="margin:0"><strong>审核提示：</strong>${esc(mod.reason || "未检出明显违禁内容")}</p>
+          ${hlBox}
+        </div>`;
+      };
       results.innerHTML = `<article class="submission-review">
         <h2>${esc(row.name || "未命名档案")}</h2><p class="muted small">${esc(row.author)} · ${shownDate(row.updatedAt)} · ${row.target ? "编辑档案" : "新建档案"}</p>
+        <div data-sub-ai-slot>${renderAiAuditCard(row.moderation)}</div>
         <p>${esc(row.changeNote)}</p>
         <p class="small">认定出处 · ${asLink(row.data.source, row.data.sourceTitle)}</p>${status(row.status)}
         ${row.stale && row.status === "pending" ? '<p class="submission-notice">公开档案已更新。请退回稿件，提醒投稿人同步后重新提交。</p>' : ""}
@@ -795,6 +827,30 @@ export function mountArchiveModeration(root, params, refreshPublic) {
         });
       }
       const form = results.querySelector("form");
+      const aiSlot = results.querySelector("[data-sub-ai-slot]");
+      let currentMod = row.moderation || null;
+      aiSlot?.addEventListener("click", async e => {
+        if (e.target.closest("[data-fill-ai-note]") && form && currentMod) {
+          form.elements.note.value = `经 AI 违禁检测与管理员复核，稿件存在以下问题请修改：${currentMod.reason || "包含违禁信息"}`;
+          form.elements.note.focus();
+          return;
+        }
+        const scanBtn = e.target.closest("[data-sub-ai-scan]");
+        if (!scanBtn) return;
+        scanBtn.disabled = true;
+        scanBtn.textContent = "检测中…";
+        try {
+          const res = await api("/api/admin/moderation/scan", { targetType: "submission", targetId: row.id }, { timeout: 30000 });
+          if (!aiSlot.isConnected) return;
+          currentMod = res.item || null;
+          aiSlot.innerHTML = renderAiAuditCard(currentMod);
+          toast(currentMod?.riskLevel === "safe" ? "AI 检测通过，未发现违禁内容" : "AI 检测完成，请留意高亮风险片段");
+        } catch (err) {
+          toast(err.message);
+          scanBtn.disabled = false;
+          scanBtn.textContent = "重新 AI 检测";
+        }
+      });
       let busy = false;
       form?.addEventListener("submit", async event => {
         event.preventDefault();

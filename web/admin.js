@@ -1,6 +1,6 @@
 import { api, displayDate, esc, formatBytes, pagination, toast, uploadFile } from "./common.js";
 import { loginLink } from "./account.js";
-import { mountDanmakuAdmin, mountUploadsAdmin } from "./admin-danmaku.js";
+import { highlightFlaggedText, mountAiModerationAdmin, mountDanmakuAdmin, mountUploadsAdmin, renderModerationInlineBadge } from "./admin-danmaku.js";
 import { mountArchiveModeration } from "./archive-editor.js";
 import { mountDashboard } from "./admin-dashboard.js";
 import { mountDanmakuPlayer } from "./danmaku-player.js";
@@ -11,7 +11,7 @@ import { confirmAction } from "./ui-dialog.js";
 import { methods, stationNames } from "./workshop-tools.js";
 
 const tabs = {
-  overview: "数据总览", dish: "美食图谱", submissions: "档案审核", workshop: "烹饪工坊",
+  overview: "数据总览", dish: "美食图谱", submissions: "档案审核", moderation: "AI 内容审核", workshop: "烹饪工坊",
   danmaku: "弹幕管理", uploads: "上传配置", users: "用户", reviews: "评分与评论", assistant: "笼笼 · AI 设置",
 };
 const uploadSubLinks = [
@@ -24,7 +24,7 @@ const uploadSubLinks = [
 ];
 const menuGroups = [
   ["运营分析", [["overview", "grid"]]],
-  ["内容管理", [["dish", "book"], ["submissions", "shieldCheck"], ["workshop", "flame"]]],
+  ["内容管理", [["dish", "book"], ["submissions", "shieldCheck"], ["moderation", "flag"], ["workshop", "flame"]]],
   ["多媒体与互动", [["danmaku", "danmaku"], ["uploads", "upload"]]],
   ["社区与设置", [["users", "user"], ["reviews", "star"], ["assistant", "sparkles"]]],
 ];
@@ -438,7 +438,8 @@ function mountModeration(root, tab, refreshPublic) {
     </td></tr>`;
   const reviewRow = row => `<tr><th scope="row">${esc(row.username)}<small>
     ${row.kind === "dish" ? "美食图谱" : "烹饪工坊"} · ${esc(row.item)}</small></th>
-    <td>${row.rating ? `<strong>${row.rating} / 5</strong>` : ""}<p class="admin-comment">${esc(row.comment)}</p>
+    <td>${row.rating ? `<strong>${row.rating} / 5</strong>` : ""}<p class="admin-comment">${highlightFlaggedText(row.comment, row.moderation?.highlights)}</p>
+    ${renderModerationInlineBadge(row.moderation)}
     <small>${esc(displayDate(row.updated_at))}</small></td><td class="admin-row-actions">
     ${row.rating ? `<button type="button" class="button" data-id="${row.id}" data-action="rating">移除评分</button>` : ""}
     ${row.comment ? `<button type="button" class="button" data-id="${row.id}" data-action="comment">删除评论</button>` : ""}
@@ -499,7 +500,7 @@ async function mountAssistantSettings(root) {
   const endpoint = "/api/admin/assistant-settings";
   root.innerHTML = `<section class="panel admin-ai" aria-labelledby="admin-ai-title">
     <h2 id="admin-ai-title">对话模型配置</h2>
-    <p class="muted">配置 DeepSeek 官方 API 后，文字提问默认先搜索网页，再结合公开档案作答；无需另开联网。</p>
+    <p class="muted">配置 DeepSeek 或兼容对话模型后，将同时驱动<strong>笼笼美食问答、首页站内随机推荐提问</strong>以及<strong>用户评论 / 视频弹幕 / 档案投稿的 AI 违禁审核</strong>。<a class="text-link" href="#admin?tab=moderation">前往 AI 内容审核 ↗</a></p>
     <div data-ai-form></div><p class="form-message small" role="status">正在读取设置…</p>
   </section>`;
   const slot = root.querySelector("[data-ai-form]");
@@ -645,13 +646,14 @@ export function mountAdmin(main, user, params, refreshPublic) {
             </details>`;
           }
           return `<a href="${key === "overview" ? "#admin" : `#admin?tab=${key}`}" ${key === tab ? 'aria-current="page"' : ""}>
-            ${icon(glyph, { size: 17 })}<span>${tabs[key]}</span></a>`;
+            ${icon(glyph, { size: 17 })}<span>${tabs[key]}</span>${key === "moderation" ? '<span class="ops-nav-badge" data-mod-badge hidden>0</span>' : ""}</a>`;
         }).join("")}</div>`).join("")}</nav>
       <div class="ops-rail-note">${icon("shieldCheck", {size:15})} 管理员工作区</div>
     </aside>
     <div class="ops-main"><header class="ops-head"><div><p class="ops-kicker">运营工作台 <span aria-hidden="true">/</span> ${tab === "overview" ? "数据分析" : "后台管理"}</p>
         <h1>${tabs[tab]}</h1></div>${tab === "overview" ? '<div data-period-control></div>' : ""}</header>
-    <div data-admin-content>${["overview", "submissions", "assistant", "danmaku", "uploads"].includes(tab) ? "" : `<section class="panel admin-section">
+    <div class="ops-mod-live-banner" data-mod-live-banner hidden role="alert"></div>
+    <div data-admin-content>${["overview", "submissions", "moderation", "assistant", "danmaku", "uploads"].includes(tab) ? "" : `<section class="panel admin-section">
       <div class="admin-toolbar">
         ${editingCatalog ? `<input class="input" type="search" aria-label="${placeholder}" placeholder="${placeholder}">
           <button class="button primary" type="button" data-admin-add disabled>新增${tab === "dish" ? "档案" : "关卡"}</button>` :
@@ -665,27 +667,85 @@ export function mountAdmin(main, user, params, refreshPublic) {
   </div>`;
   const menu = main.querySelector(".ops-menu-toggle");
   menu.addEventListener("click", () => menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true")));
+
+  const badgeEl = main.querySelector("[data-mod-badge]");
+  const liveBannerEl = main.querySelector("[data-mod-live-banner]");
+  let prevPending = null;
+  let prevTopId = null;
+  let pollTimer = 0;
+
+  function applyModerationSummary(summary) {
+    if (!summary || !main.isConnected) return;
+    const total = Number(summary.pendingTotal) || 0;
+    if (badgeEl) {
+      badgeEl.hidden = total <= 0;
+      badgeEl.textContent = total > 99 ? "99+" : String(total);
+    }
+    const top = summary.latest?.[0];
+    if (prevPending !== null && (total > prevPending || (top && top.id !== prevTopId && total > 0))) {
+      toast(`⚠ AI 审核发现新的疑似违禁内容（待复核 ${total} 条）`);
+    }
+    prevPending = total;
+    prevTopId = top?.id ?? null;
+
+    if (!liveBannerEl) return;
+    if (total <= 0) {
+      liveBannerEl.hidden = true;
+      liveBannerEl.innerHTML = "";
+      return;
+    }
+    const bt = summary.byType || {};
+    const parts = [
+      bt.review ? `评论 ${bt.review}` : "",
+      bt.danmaku ? `弹幕 ${bt.danmaku}` : "",
+      bt.submission ? `档案 ${bt.submission}` : "",
+    ].filter(Boolean).join(" · ");
+    const snippet = top ? highlightFlaggedText(String(top.content || "").slice(0, 72), top.highlights) : "";
+    liveBannerEl.hidden = false;
+    liveBannerEl.className = `ops-mod-live-banner${summary.highCount > 0 ? " is-high" : ""}`;
+    liveBannerEl.innerHTML = `<div class="ops-mod-live-text">
+        <span class="ops-live-pulse" aria-hidden="true"></span>
+        <div>
+          <strong>AI 实时审核提醒：发现 ${total} 条疑似违禁内容待人工复核</strong>
+          <span class="small">${parts ? `（${parts}）` : ""}${top ? ` · 最新命中：${snippet}` : ""}</span>
+        </div>
+      </div>
+      ${tab === "moderation" ? "" : '<a class="button primary" href="#admin?tab=moderation">立即人工复核 →</a>'}`;
+  }
+
+  async function pollModerationSummary() {
+    if (!main.isConnected) return;
+    try {
+      const summary = await api("/api/admin/moderation/summary");
+      applyModerationSummary(summary);
+    } catch { /* Silent background poll retry on next tick. */ }
+  }
+  pollModerationSummary();
+  pollTimer = setInterval(pollModerationSummary, 15000);
+
+  let tabCleanup = () => {};
   if (tab === "overview") {
     mountDashboard(main.querySelector("[data-admin-content]"), main.querySelector("[data-period-control]"));
-    return () => {};
-  }
-  if (tab === "assistant") {
+  } else if (tab === "assistant") {
     mountAssistantSettings(main.querySelector("[data-admin-content]"));
-    return () => {};
-  }
-  if (tab === "danmaku") {
+  } else if (tab === "danmaku") {
     mountDanmakuAdmin(main.querySelector("[data-admin-content]"), params);
-    return () => {};
-  }
-  if (tab === "uploads") {
+  } else if (tab === "uploads") {
     mountUploadsAdmin(main.querySelector("[data-admin-content]"), params);
-    return () => {};
+  } else if (tab === "moderation") {
+    mountAiModerationAdmin(main.querySelector("[data-admin-content]"), params, {
+      onSummaryChange: applyModerationSummary,
+      refreshPublic,
+    });
+  } else if (tab === "submissions") {
+    tabCleanup = mountArchiveModeration(main.querySelector("[data-admin-content]"), params, refreshPublic) || (() => {});
+  } else {
+    const root = main.querySelector(".admin-section");
+    if (editingCatalog) tabCleanup = mountCatalog(root, tab, refreshPublic) || (() => {});
+    else mountModeration(root, tab, refreshPublic);
   }
-  if (tab === "submissions") {
-    return mountArchiveModeration(main.querySelector("[data-admin-content]"), params, refreshPublic);
-  }
-  const root = main.querySelector(".admin-section");
-  if (editingCatalog) return mountCatalog(root, tab, refreshPublic);
-  mountModeration(root, tab, refreshPublic);
-  return () => {};
+  return () => {
+    clearInterval(pollTimer);
+    tabCleanup?.();
+  };
 }

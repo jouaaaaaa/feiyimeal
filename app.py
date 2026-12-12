@@ -756,19 +756,40 @@ class Handler(BaseHTTPRequestHandler):
 
     def review(self, kind, item, query, writing=False):
         body = self.body() if writing else None
+        audit_target = None
         with database() as db:
             db.execute("BEGIN IMMEDIATE" if writing else "BEGIN")
             user = self.user(db, required=writing)
-            if item not in catalog_snapshot(db, public=True)[kind]:
+            catalog = catalog_snapshot(db, public=True)
+            if item not in catalog[kind]:
                 raise RequestError(404, "未找到该条目")
             existing = writing and db.execute(
-                "SELECT 1 FROM reviews WHERE user_id=? AND kind=? AND item=?", (user["id"], kind, item),
+                "SELECT id FROM reviews WHERE user_id=? AND kind=? AND item=?", (user["id"], kind, item),
             ).fetchone()
             if writing:
                 community.save_review(db, user["id"], kind, item, body)
+                saved_row = db.execute(
+                    "SELECT id, comment FROM reviews WHERE user_id=? AND kind=? AND item=?", (user["id"], kind, item),
+                ).fetchone()
+                if saved_row and (saved_row["comment"] or "").strip():
+                    item_obj = catalog[kind][item]
+                    item_label = item_obj.get("label") or item_obj.get("name") or item
+                    audit_target = (
+                        saved_row["id"],
+                        user["nickname"] or user["username"],
+                        f"{'美食图谱' if kind == 'dish' else '烹饪工坊'} · {item_label}",
+                        saved_row["comment"],
+                    )
+                elif existing:
+                    db.execute("DELETE FROM ai_moderation_items WHERE target_type='review' AND target_id=?", (str(existing["id"]),))
             result = community.reviews(db, kind, item, user, page_number(query))
             if writing and not existing and result["own"] and community.reward_card_review(db, user["id"], kind, item):
                 result["cardReward"] = {"draws": 1}
+        if audit_target:
+            admin_catalog.schedule_content_moderation(
+                database, "review", audit_target[0],
+                author=audit_target[1], subject=audit_target[2], content=audit_target[3],
+            )
         self.json_response(result)
 
     def cards(self, action, writing=False):
@@ -957,6 +978,14 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("BEGIN")
                 result = admin_catalog.danmaku_settings(db)
             return self.json_response(result)
+        if route == "/api/heritage-assistant/prompts":
+            refresh = query.get("refresh", ["0"])[0] in ("1", "true")
+            exclude = [x for x in query.get("exclude", []) if x][:8]
+            with database() as db:
+                db.execute("BEGIN")
+                dishes = catalog_snapshot(db, public=True)["dish"]
+                result = admin_catalog.assistant_welcome_prompts(db, dishes, refresh=refresh, exclude=exclude)
+            return self.json_response(result)
         if route == "/api/danmaku":
             pool = query.get("pool", [""])[0]
             with database() as db:
@@ -1037,6 +1066,26 @@ class Handler(BaseHTTPRequestHandler):
                 self.user(db, admin=True)
                 cfg = admin_catalog.upload_settings(db, include_secrets=True)
             return self.json_response(admin_catalog.test_upload_connection(DATA_DIR, cfg, body))
+        if route == "/api/admin/moderation/scan":
+            body = self.body(4096)
+            with database() as db:
+                db.execute("BEGIN")
+                self.user(db, admin=True)
+                names = {k: v["name"] for k, v in catalog_snapshot(db)["dish"].items()}
+            return self.json_response(admin_catalog.admin_scan_moderation_batch(database, body, dish_names=names))
+        mod_action = re.fullmatch(r"/api/admin/moderation/([1-9][0-9]{0,17})", route)
+        if mod_action:
+            body = self.body(4096)
+            with database() as db:
+                db.execute("BEGIN")
+                admin_user = dict(self.user(db, admin=True))
+                names = {k: v["name"] for k, v in catalog_snapshot(db)["dish"].items()}
+            return self.json_response(
+                admin_catalog.admin_handle_moderation(
+                    database, int(mod_action[1]), body.get("action"), admin_user,
+                    note=body.get("note", ""), dish_names=names,
+                )
+            )
         if route.startswith("/api/admin/"):
             with database() as db:
                 db.execute("BEGIN")
@@ -1154,6 +1203,14 @@ class Handler(BaseHTTPRequestHandler):
                 public = catalog_snapshot(db, public=True)["dish"]
                 dishes = catalog_snapshot(db)["dish"]
                 result = admin_catalog.save_contribution(db, proposal[1], user["id"], body, public, dishes, ARCHIVE_PROVINCES)
+                author_name = user["nickname"] or user["username"]
+            if body.get("action") == "submit" and result.get("status") == "pending":
+                admin_catalog.schedule_content_moderation(
+                    database, "submission", result["id"],
+                    author=author_name,
+                    subject=f"档案投稿 · {result.get('name') or result['id'][:8]}",
+                    content=admin_catalog.extract_submission_moderation_text(result.get("data"), result.get("changeNote", "")),
+                )
             return self.json_response(result)
         if route == "/api/fortune":
             return self.fortune(writing=True)
@@ -1263,6 +1320,14 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("BEGIN IMMEDIATE")
                 user = self.user(db)
                 result = admin_catalog.add_danmaku(db, body, user, self.auth_source())
+                dish_obj = catalog_snapshot(db)["dish"].get(result["item"]["poolId"])
+                dish_name = dish_obj["name"] if dish_obj else result["item"]["poolId"]
+            admin_catalog.schedule_content_moderation(
+                database, "danmaku", result["item"]["id"],
+                author=result["item"]["author"],
+                subject=f"视频弹幕 · {dish_name}",
+                content=result["item"]["text"],
+            )
             return self.json_response(result, 201)
         if route == "/api/danmaku/report":
             body = self.body(4096)
@@ -1278,6 +1343,26 @@ class Handler(BaseHTTPRequestHandler):
                 self.user(db, admin=True)
                 cfg = admin_catalog.upload_settings(db, include_secrets=True)
             return self.json_response(admin_catalog.test_upload_connection(DATA_DIR, cfg, body))
+        if route == "/api/admin/moderation/scan":
+            body = self.body(4096)
+            with database() as db:
+                db.execute("BEGIN")
+                self.user(db, admin=True)
+                names = {k: v["name"] for k, v in catalog_snapshot(db)["dish"].items()}
+            return self.json_response(admin_catalog.admin_scan_moderation_batch(database, body, dish_names=names))
+        mod_action = re.fullmatch(r"/api/admin/moderation/([1-9][0-9]{0,17})", route)
+        if mod_action:
+            body = self.body(4096)
+            with database() as db:
+                db.execute("BEGIN")
+                admin_user = dict(self.user(db, admin=True))
+                names = {k: v["name"] for k, v in catalog_snapshot(db)["dish"].items()}
+            return self.json_response(
+                admin_catalog.admin_handle_moderation(
+                    database, int(mod_action[1]), body.get("action"), admin_user,
+                    note=body.get("note", ""), dish_names=names,
+                )
+            )
         if route.startswith("/api/admin/"):
             limit = 262144 if route.startswith("/api/admin/catalog") else 65536
             body = self.body(limit)
@@ -1345,6 +1430,16 @@ class Handler(BaseHTTPRequestHandler):
             return community.analytics_report(db, int(days[0]))
         if route == "/api/admin/assistant-settings":
             return admin_catalog.assistant_settings(db)
+        if route == "/api/admin/moderation/summary":
+            return admin_catalog.admin_moderation_summary(db)
+        if route == "/api/admin/moderation":
+            return admin_catalog.admin_list_moderation(
+                db, page_number(query),
+                status=query.get("status", ["pending"])[0],
+                target_type=query.get("type", [""])[0],
+                risk=query.get("risk", [""])[0],
+                q=query.get("q", [""])[0],
+            )
         if route == "/api/admin/danmaku/settings":
             return admin_catalog.danmaku_settings(db)
         if route == "/api/admin/danmaku/list":
@@ -1379,7 +1474,11 @@ class Handler(BaseHTTPRequestHandler):
             if row["status"] == "draft":
                 raise RequestError(404, "找不到待审核稿件")
             current = catalog_snapshot(db, public=True)["dish"].get(row["target"])
-            return admin_catalog.contribution_payload(row, detail=True, current=current, admin=True)
+            payload = admin_catalog.contribution_payload(row, detail=True, current=current, admin=True)
+            mod = admin_catalog.moderation_map_for_targets(db, "submission", [key]).get(key)
+            if mod:
+                payload["moderation"] = mod
+            return payload
         if route == "/api/admin/catalog":
             items = catalog_snapshot(db)
             hidden = {(row["kind"], row["id"]) for row in db.execute("SELECT kind,id FROM catalog_entries WHERE hidden=1")}
@@ -1413,6 +1512,12 @@ class Handler(BaseHTTPRequestHandler):
                    WHERE instr(username, ?) > 0 OR instr(item, ?) > 0 OR instr(lower(comment), ?) > 0
                    ORDER BY updated_at DESC, reviews.id DESC LIMIT ? OFFSET ?""", (term, term, term, *limits),
             ).fetchall()
+            paged = community.page_result(rows, page)
+            mod_map = admin_catalog.moderation_map_for_targets(db, "review", [r["id"] for r in paged["rows"]])
+            for r in paged["rows"]:
+                if str(r["id"]) in mod_map:
+                    r["moderation"] = mod_map[str(r["id"])]
+            return paged
         else:
             raise RequestError(404, "接口不存在")
         return community.page_result(rows, page)
@@ -1420,6 +1525,8 @@ class Handler(BaseHTTPRequestHandler):
     def admin_post(self, db, route, body, user):
         if route == "/api/admin/assistant-settings":
             return admin_catalog.save_assistant_settings(db, body)
+        if route == "/api/admin/moderation/settings":
+            return admin_catalog.save_moderation_settings(db, body)
         if route == "/api/admin/danmaku/settings":
             return admin_catalog.save_danmaku_settings(db, body)
         if route == "/api/admin/danmaku/delete":
@@ -1479,6 +1586,12 @@ class Handler(BaseHTTPRequestHandler):
             if action not in ("rating", "comment", "all"):
                 raise RequestError(400, "管理操作无效")
             community.moderate_review(db, int(review[1]), action)
+            if action in ("comment", "all"):
+                db.execute(
+                    """UPDATE ai_moderation_items SET review_status='removed', reviewed_by=?, reviewed_at=?, updated_at=?
+                       WHERE target_type='review' AND target_id=?""",
+                    (user["username"], community.now_text(), community.now_text(), review[1]),
+                )
             return {"ok": True}
         raise RequestError(404, "接口不存在")
 

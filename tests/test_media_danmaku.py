@@ -628,6 +628,152 @@ class MediaDanmakuTests(Api):
         self.request("/api/uploads/abort", {"uploadId": init_abort["uploadId"]}, client=user_a)
         self.status(404, "/api/uploads/complete", {"uploadId": init_abort["uploadId"]}, client=user_a)
 
+    def test_ai_content_moderation_and_mascot_random_prompts(self):
+        admin, member = self.admin(), self.client()
+        self.member("mod_member", member)
+
+        # Non-admin denied on moderation endpoints
+        self.status(403, "/api/admin/moderation/summary", client=member)
+        self.status(403, "/api/admin/moderation", client=member)
+        self.status(403, "/api/admin/moderation/scan", {}, client=member)
+
+        # 1. Mascot prompts fallback (AI disabled) returns 2 live-catalog randomized prompts
+        fallback_prompts = self.request("/api/heritage-assistant/prompts")
+        self.assertEqual(fallback_prompts["source"], "catalog")
+        self.assertEqual(len(fallback_prompts["prompts"]), 2)
+        for p in fallback_prompts["prompts"]:
+            self.assertTrue(p["kind"] and p["label"] and p["question"])
+
+        # Configure synthetic AI provider (never makes real network calls; mocked below)
+        dummy_key = "dummy-ai-moderation-key"
+        self.request("/api/admin/assistant-settings", {
+            "enabled": True,
+            "webEnabled": False,
+            "endpoint": "https://provider.example.com/v1/chat/completions",
+            "model": "demo-chat",
+            "apiKey": dummy_key,
+            "dailyLimit": 500,
+        }, client=admin)
+
+        # Reset prompt pool and test AI-generated randomized prompts
+        with catalog_admin._PROMPT_POOL_LOCK:
+            catalog_admin._PROMPT_POOL.update({"items": [], "generatedAt": 0.0, "fingerprint": "", "refreshing": False})
+        fake_ai_prompts = {
+            "choices": [{"message": {"content": json.dumps([
+                {"kind": "规划路线", "label": "去成都寻味两天怎么逛？", "question": "结合站内四川档案，帮我规划两天成都非遗美食寻味路线。"},
+                {"kind": "了解技艺", "label": "宣威火腿为何久藏不坏？", "question": "结合站内档案介绍宣威火腿的腌制与发酵工艺。"},
+                {"kind": "寻味故事", "label": "聊聊兰州牛肉面的传承", "question": "请结合站内非遗档案讲讲兰州牛肉面拉面技艺的由来。"},
+            ], ensure_ascii=False)}}]
+        }
+        with patch.object(catalog_admin.community, "_guide_post_json", return_value=fake_ai_prompts):
+            ai_prompts = self.request("/api/heritage-assistant/prompts?refresh=1")
+        self.assertEqual(ai_prompts["source"], "ai")
+        self.assertEqual(len(ai_prompts["prompts"]), 2)
+        self.assertNotIn(dummy_key, json.dumps(ai_prompts))
+
+        # 2. Save custom extra keyword & test auto-moderation on comment, danmaku, and submission
+        mod_cfg = self.request("/api/admin/moderation/settings", {
+            "enabled": True, "auditReviews": True, "auditDanmaku": True, "auditSubmissions": True,
+            "extraKeywords": "违禁暗号词",
+        }, client=admin)
+        self.assertEqual(mod_cfg["extraKeywords"], "违禁暗号词")
+
+        # Post a flagged review comment -> instant local pre-scan creates pending alert + attaches to /api/admin/reviews
+        fake_ai_mod = {
+            "choices": [{"message": {"content": json.dumps({
+                "risk": "high",
+                "categories": ["垃圾广告引流"],
+                "reason": "评论包含疑似推广引流与违禁暗号词",
+                "highlights": ["加微信abc9988", "违禁暗号词", "不存在的词"],
+            }, ensure_ascii=False)}}]
+        }
+        with patch.object(catalog_admin.community, "_guide_post_json", return_value=fake_ai_mod):
+            self.request("/api/reviews/dish/luosifen", {
+                "rating": 4, "comment": "味道不错，想买特产请加微信abc9988，包含违禁暗号词！",
+            }, client=member)
+            # Also post a danmaku containing a suspicious phrase (without triggering pbgjz hard-block)
+            self.request("/api/admin/danmaku/settings", {"sendtime": 0, "pbgjz": "禁词"}, client=admin)
+            dm_res = self.request("/api/danmaku", {
+                "poolId": "luosifen", "time": 8.0, "type": "right", "color": "#ffffff", "size": "22px",
+                "text": "私聊加vx123456免费领资料",
+            }, client=member)
+            # Also submit an archive contribution with flagged content inside richContent
+            sub_id = str(uuid4())
+            self.request(f"/api/archive-submissions/{sub_id}", {
+                "action": "submit",
+                "baseRevision": "",
+                "version": 0,
+                "changeNote": "新增测试稿件",
+                "data": {
+                    "name": "测试非遗茶点",
+                    "projectTitle": "测试非遗茶点制作技艺",
+                    "province": "广东",
+                    "city": "广州市",
+                    "category": "糕点",
+                    "level": "省级",
+                    "summary": "传统茶点制作简介。",
+                    "sourceTitle": "示例名录",
+                    "source": "https://example.org/test-ich",
+                    "ingredients": ["面粉"],
+                    "techniques": ["烘烤"],
+                    "registry": {},
+                    "archive": {
+                        "category": "传统技艺",
+                        "richContent": "<p>正文里藏了一个违禁暗号词需要审核。</p>",
+                    },
+                },
+            }, client=member)
+            # Wait briefly for daemon AI moderation threads to settle
+            time.sleep(0.35)
+
+        summary = self.request("/api/admin/moderation/summary", client=admin)
+        self.assertGreaterEqual(summary["pendingTotal"], 3)
+        self.assertTrue(summary["aiReady"])
+        self.assertGreaterEqual(summary["byType"]["review"], 1)
+        self.assertGreaterEqual(summary["byType"]["danmaku"], 1)
+        self.assertGreaterEqual(summary["byType"]["submission"], 1)
+
+        # Inline moderation metadata attached to reviews, danmaku, and submission detail
+        reviews_page = self.request("/api/admin/reviews", client=admin)
+        flagged_rev = next(r for r in reviews_page["rows"] if "abc9988" in r["comment"])
+        self.assertIn("moderation", flagged_rev)
+        self.assertEqual(flagged_rev["moderation"]["riskLevel"], "high")
+        # Non-existent term from AI must be filtered out; real terms kept
+        self.assertIn("违禁暗号词", flagged_rev["moderation"]["highlights"])
+        self.assertNotIn("不存在的词", flagged_rev["moderation"]["highlights"])
+
+        dm_page = self.request("/api/admin/danmaku/list", client=admin)
+        flagged_dm = next(d for d in dm_page["rows"] if d["id"] == dm_res["item"]["id"])
+        self.assertIn("moderation", flagged_dm)
+
+        sub_detail = self.request(f"/api/admin/archive-submissions/{sub_id}", client=admin)
+        self.assertIn("moderation", sub_detail)
+        self.assertIn("违禁暗号词", sub_detail["moderation"]["highlights"])
+
+        # Admin manual review: approve danmaku (误报放行), remove review (删除评论), remove submission (退回稿件)
+        mod_list = self.request("/api/admin/moderation?status=pending", client=admin)["rows"]
+        by_key = {(m["targetType"], m["targetId"]): m for m in mod_list}
+        dm_mod = by_key[("danmaku", str(dm_res["item"]["id"]))]
+        rev_mod = by_key[("review", str(flagged_rev["id"]))]
+        sub_mod = by_key[("submission", sub_id)]
+
+        approved = self.request(f"/api/admin/moderation/{dm_mod['id']}", {"action": "approve"}, client=admin)
+        self.assertEqual(approved["item"]["reviewStatus"], "approved")
+        # Danmaku remains published after approve
+        self.assertTrue(any(i["id"] == dm_res["item"]["id"] for i in self.request("/api/danmaku?pool=luosifen")["items"]))
+
+        removed_rev = self.request(f"/api/admin/moderation/{rev_mod['id']}", {"action": "remove"}, client=admin)
+        self.assertEqual(removed_rev["item"]["reviewStatus"], "removed")
+        # Review comment cleared after remove
+        rev_after = self.request("/api/admin/reviews", client=admin)["rows"]
+        self.assertFalse(any("abc9988" in r["comment"] for r in rev_after))
+
+        removed_sub = self.request(f"/api/admin/moderation/{sub_mod['id']}", {"action": "remove"}, client=admin)
+        self.assertEqual(removed_sub["item"]["reviewStatus"], "removed")
+        sub_after = self.request(f"/api/admin/archive-submissions/{sub_id}", client=admin)
+        self.assertEqual(sub_after["status"], "returned")
+        self.assertTrue(sub_after["reviewNote"])
+
 
 for key in vars(Api):
     if key.startswith("test_"):

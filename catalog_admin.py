@@ -13,6 +13,7 @@ from ipaddress import ip_address
 import json
 import os
 from pathlib import Path
+import random
 import re
 import shutil
 import socket
@@ -591,8 +592,13 @@ def list_contributions(db, page, author=None, status=""):
             ORDER BY s.updated_at DESC, s.id DESC LIMIT ? OFFSET ?""",
         (*parameters, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE),
     ).fetchall()
-    return {"rows": [contribution_payload(row, admin=author is None) for row in rows[:PAGE_SIZE]],
-            "page": page, "more": len(rows) > PAGE_SIZE}
+    items = [contribution_payload(row, admin=author is None) for row in rows[:PAGE_SIZE]]
+    if author is None and items:
+        mod_map = moderation_map_for_targets(db, "submission", [it["id"] for it in items])
+        for it in items:
+            if it["id"] in mod_map:
+                it["moderation"] = mod_map[it["id"]]
+    return {"rows": items, "page": page, "more": len(rows) > PAGE_SIZE}
 
 
 def _duplicate_archive(values, dishes):
@@ -619,11 +625,13 @@ def save_contribution(db, key, author, body, public, all_dishes, provinces):
             raise RequestError(409, "只有待审核的稿件可撤回")
         db.execute("UPDATE archive_submissions SET status='draft', version=version+1, updated_at=? WHERE id=?",
                    (now_text(), key))
+        db.execute("DELETE FROM ai_moderation_items WHERE target_type='submission' AND target_id=?", (key,))
         return contribution_payload(get_contribution(db, key, author))
     if action == "discard":
         if not row or row["status"] not in ("draft", "returned"):
             raise RequestError(409, "只有草稿或退回稿件可删除")
         db.execute("DELETE FROM archive_submissions WHERE id=?", (key,))
+        db.execute("DELETE FROM ai_moderation_items WHERE target_type='submission' AND target_id=?", (key,))
         return {"ok": True}
     if row and row["status"] not in ("draft", "returned"):
         raise RequestError(409, "当前稿件不可编辑")
@@ -742,6 +750,11 @@ def review_contribution(db, key, reviewer, body, public, all_dishes, provinces):
            updated_at=?, published_id=?, version=version+1 WHERE id=?""",
         ("approved" if published else "returned", reviewer, note, stamp, stamp, published, key),
     )
+    db.execute(
+        """UPDATE ai_moderation_items SET review_status=?, reviewed_by=?, reviewed_at=?, updated_at=?
+           WHERE target_type='submission' AND target_id=? AND review_status='pending'""",
+        ("approved" if published else "removed", str(reviewer), stamp, stamp, key),
+    )
     return contribution_payload(get_contribution(db, key), admin=True)
 
 
@@ -822,6 +835,35 @@ CREATE TABLE IF NOT EXISTS danmaku_rate_limits (
     ip TEXT PRIMARY KEY,
     last_sent REAL NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS ai_moderation_settings (
+    id INTEGER PRIMARY KEY CHECK(id = 1),
+    data TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ai_moderation_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    target_type TEXT NOT NULL CHECK(target_type IN ('review', 'danmaku', 'submission')),
+    target_id TEXT NOT NULL,
+    author TEXT NOT NULL DEFAULT '',
+    subject TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL DEFAULT '',
+    risk_level TEXT NOT NULL CHECK(risk_level IN ('safe', 'suspect', 'high')) DEFAULT 'safe',
+    categories TEXT NOT NULL DEFAULT '[]',
+    reason TEXT NOT NULL DEFAULT '',
+    highlights TEXT NOT NULL DEFAULT '[]',
+    source TEXT NOT NULL CHECK(source IN ('ai', 'rules', 'hybrid')) DEFAULT 'rules',
+    model TEXT NOT NULL DEFAULT '',
+    review_status TEXT NOT NULL CHECK(review_status IN ('pending', 'approved', 'removed')) DEFAULT 'pending',
+    reviewed_by TEXT NOT NULL DEFAULT '',
+    reviewed_at TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(target_type, target_id)
+);
+CREATE INDEX IF NOT EXISTS ai_mod_pending ON ai_moderation_items(review_status, risk_level, updated_at DESC);
+CREATE INDEX IF NOT EXISTS ai_mod_type ON ai_moderation_items(target_type, updated_at DESC);
 """
 
 UPLOAD_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
@@ -3240,10 +3282,14 @@ def admin_list_danmaku(db, page, *, q="", pool_id="", dish_names=None):
     pools = db.execute("SELECT COUNT(DISTINCT pool_id) FROM danmaku_items").fetchone()[0]
     reports = db.execute("SELECT COUNT(*) FROM danmaku_reports").fetchone()[0]
     names = dish_names or {}
+    page_rows = rows[:PAGE_SIZE]
+    mod_map = moderation_map_for_targets(db, "danmaku", [r["id"] for r in page_rows])
     items = []
-    for r in rows[:PAGE_SIZE]:
+    for r in page_rows:
         entry = _danmaku_row(r, include_ip=True)
         entry["dishName"] = names.get(r["pool_id"], "")
+        if str(r["id"]) in mod_map:
+            entry["moderation"] = mod_map[str(r["id"])]
         items.append(entry)
     return {
         "rows": items,
@@ -3284,6 +3330,10 @@ def admin_delete_danmaku(db, ids):
         raise RequestError(400, "请选择要删除的弹幕")
     placeholders = ",".join("?" * len(ids))
     cur = db.execute(f"DELETE FROM danmaku_items WHERE id IN ({placeholders})", ids)
+    db.execute(
+        f"DELETE FROM ai_moderation_items WHERE target_type='danmaku' AND target_id IN ({placeholders})",
+        [str(i) for i in ids],
+    )
     return {"ok": True, "deleted": cur.rowcount}
 
 
@@ -3330,4 +3380,940 @@ def admin_handle_report(db, report_id, action):
     else:
         db.execute("DELETE FROM danmaku_items WHERE id=?", (row["danmaku_id"],))
         db.execute("DELETE FROM danmaku_reports WHERE danmaku_id=?", (row["danmaku_id"],))
+        db.execute("DELETE FROM ai_moderation_items WHERE target_type='danmaku' AND target_id=?", (str(row["danmaku_id"]),))
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# AI Content Moderation (Reviews, Danmaku & Heritage Archive Submissions)
+# ---------------------------------------------------------------------------
+
+DEFAULT_MODERATION_SETTINGS = {
+    "enabled": True,
+    "auditReviews": True,
+    "auditDanmaku": True,
+    "auditSubmissions": True,
+    "extraKeywords": "",
+}
+_RISK_ORDER = {"safe": 0, "suspect": 1, "high": 2}
+_MOD_TYPE_LABELS = {"review": "用户评论", "danmaku": "视频弹幕", "submission": "非遗档案投稿"}
+_MOD_RULES = (
+    ("违法违禁", "high", re.compile(
+        r"赌博|博彩|六合彩|时时彩|网赌|办假证|办证|枪支|迷药|毒品|冰毒|海洛因|代孕|卖淫|招嫖|色情网站|裸聊|约炮|翻墙梯子|机场节点|外挂出售|洗钱|跑分",
+        re.IGNORECASE,
+    )),
+    ("诈骗诱导", "high", re.compile(
+        r"刷单兼职|日赚[0-9一二三四五六七八九十百千万]+|高薪兼职|稳赚不赔|内幕消息|贷款秒批|无抵押贷款|高利贷|点击领红包|扫码领奖|包过代考",
+        re.IGNORECASE,
+    )),
+    ("垃圾广告引流", "suspect", re.compile(
+        r"(?:加|添|联系|v|vx|wx|威信|微信号?|qq|扣扣|电报|telegram|tg)\s*[:：]?\s*[a-z0-9_-]{5,}|(?:https?://|www\.)[^\s\u3000-\u9fff<>]{6,}|免费领资料|私信领取|点击链接|广告投放|代刷流量",
+        re.IGNORECASE,
+    )),
+    ("人身攻击与低俗", "suspect", re.compile(
+        r"傻[逼比吊]|操你|草泥马|妈的|他妈的|滚蛋|滚出去|废物|去死|全家死|脑残|智障|垃圾玩意|贱人|畜生",
+        re.IGNORECASE,
+    )),
+    ("隐私泄露风险", "suspect", re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)|(?<!\d)\d{17}[\dXx](?!\d)")),
+)
+_MOD_AI_SLOTS = threading.BoundedSemaphore(4)
+
+
+def moderation_settings(db):
+    row = db.execute("SELECT data FROM ai_moderation_settings WHERE id=1").fetchone()
+    saved = {}
+    if row:
+        try:
+            saved = json.loads(row["data"])
+        except ValueError:
+            saved = {}
+    merged = {**DEFAULT_MODERATION_SETTINGS}
+    if isinstance(saved, dict):
+        for k in ("enabled", "auditReviews", "auditDanmaku", "auditSubmissions"):
+            if isinstance(saved.get(k), bool):
+                merged[k] = saved[k]
+        if isinstance(saved.get("extraKeywords"), str):
+            merged["extraKeywords"] = saved["extraKeywords"]
+    return merged
+
+
+def save_moderation_settings(db, body):
+    if not isinstance(body, dict):
+        raise RequestError(400, "审核配置参数无效")
+    cur = moderation_settings(db)
+    for k in ("enabled", "auditReviews", "auditDanmaku", "auditSubmissions"):
+        if k in body:
+            if not isinstance(body[k], bool):
+                raise RequestError(400, "审核开关参数须为布尔值")
+            cur[k] = body[k]
+    if "extraKeywords" in body:
+        val = body["extraKeywords"]
+        if not isinstance(val, str) or len(val) > 2000 or "\x00" in val:
+            raise RequestError(400, "自定义敏感词最多 2000 个字符")
+        cur["extraKeywords"] = val.strip()
+    db.execute(
+        """INSERT INTO ai_moderation_settings (id, data, updated_at) VALUES (1, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at""",
+        (json.dumps(cur, ensure_ascii=False), now_text()),
+    )
+    return cur
+
+
+def _strip_html_plain(html_text):
+    if not html_text:
+        return ""
+    plain = re.sub(r"<[^>]+>", " ", str(html_text))
+    return " ".join(plain.split())
+
+
+def extract_submission_moderation_text(data_dict, change_note=""):
+    if not isinstance(data_dict, dict):
+        return ""
+    archive = data_dict.get("archive") if isinstance(data_dict.get("archive"), dict) else {}
+    parts = [
+        data_dict.get("name", ""),
+        data_dict.get("projectTitle", ""),
+        data_dict.get("summary", ""),
+        data_dict.get("sourceTitle", ""),
+        archive.get("distribution", ""),
+        archive.get("craft", ""),
+        archive.get("culture", ""),
+        archive.get("videoTitle", ""),
+        _strip_html_plain(archive.get("richContent", "")),
+        " ".join(archive.get("steps") or []),
+        " ".join(f"{p.get('name', '')} {p.get('detail', '')}" for p in (archive.get("people") or []) if isinstance(p, dict)),
+        change_note or "",
+    ]
+    return "\n".join(str(p).strip() for p in parts if str(p).strip())[:3600]
+
+
+def _local_moderation_scan(text, *, extra_keywords=""):
+    content = (text or "").strip()
+    if not content:
+        return {"risk": "safe", "categories": [], "reason": "", "highlights": []}
+    risk = "safe"
+    categories = []
+    highlights = []
+    seen_hl = set()
+
+    def _add_hl(term):
+        t = term.strip()
+        if not t or len(t) > 60:
+            return
+        key = t.casefold()
+        if key not in seen_hl and len(highlights) < 12:
+            seen_hl.add(key)
+            highlights.append(t)
+
+    for cat, level, pattern in _MOD_RULES:
+        matches = list(pattern.finditer(content))
+        if matches:
+            if _RISK_ORDER[level] > _RISK_ORDER[risk]:
+                risk = level
+            if cat not in categories:
+                categories.append(cat)
+            for m in matches[:4]:
+                _add_hl(m.group(0))
+
+    raw_words = [w.strip() for w in (extra_keywords or "").replace("，", ",").replace("\n", ",").split(",") if w.strip()]
+    low_content = content.casefold()
+    for word in raw_words[:120]:
+        wlow = word.casefold()
+        idx = low_content.find(wlow)
+        if idx != -1:
+            if _RISK_ORDER["high"] > _RISK_ORDER[risk]:
+                risk = "high"
+            if "自定义敏感词" not in categories:
+                categories.append("自定义敏感词")
+            _add_hl(content[idx:idx + len(word)])
+
+    reason = f"命中规则检测：{'、'.join(categories)}" if categories else ""
+    return {"risk": risk, "categories": categories[:4], "reason": reason, "highlights": highlights}
+
+
+def _extract_json_object(raw_text):
+    text = (raw_text or "").strip()
+    if not text:
+        return None
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE | re.DOTALL).strip()
+    try:
+        obj = json.loads(text)
+        return obj if isinstance(obj, dict) else None
+    except ValueError:
+        pass
+    start, end = text.find("{"), text.rfind("}")
+    if start != -1 and end > start:
+        try:
+            obj = json.loads(text[start:end + 1])
+            return obj if isinstance(obj, dict) else None
+        except ValueError:
+            return None
+    return None
+
+
+def _extract_json_array(raw_text):
+    text = (raw_text or "").strip()
+    if not text:
+        return None
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE | re.DOTALL).strip()
+    try:
+        arr = json.loads(text)
+        return arr if isinstance(arr, list) else None
+    except ValueError:
+        pass
+    start, end = text.find("["), text.rfind("]")
+    if start != -1 and end > start:
+        try:
+            arr = json.loads(text[start:end + 1])
+            return arr if isinstance(arr, list) else None
+        except ValueError:
+            return None
+    return None
+
+
+def _ai_moderation_evaluate(ai_cfg, target_type, subject, content):
+    if not (ai_cfg.get("enabled") and ai_cfg.get("endpoint") and ai_cfg.get("model") and ai_cfg.get("apiKey")):
+        return None
+    text = (content or "").strip()
+    if not text:
+        return None
+    type_label = _MOD_TYPE_LABELS.get(target_type, "社区内容")
+    system_prompt = (
+        f"你是「寻味非遗」饮食文化社区的内容安全审核助手。请严格审核用户提交的{type_label}内容是否存在违禁信息。\n"
+        "审核维度：违法违禁、色情低俗、赌博诈骗、垃圾广告引流（微信号/QQ/网址导流）、人身攻击或地域歧视、恶意灌水或虚假篡改档案、个人隐私泄露。\n"
+        "注意：正常讨论饮食风味、酸辣臭香口感、制作技艺、地名掌故、客观差评属于安全内容（safe），切勿误报。\n"
+        "只输出严格 JSON 对象，不要输出任何额外文字或 Markdown：\n"
+        '{"risk":"safe或suspect或high","categories":["风险类别"],"reason":"不超过80字的中文判定理由","highlights":["原文中具体的违禁词或短句，必须逐字出自原文，安全内容返回空数组"]}'
+    )
+    user_payload = f"主题：{(subject or '')[:120]}\n待审正文：\n{text[:2200]}"
+    try:
+        target = urlsplit(assistant_endpoint(ai_cfg["endpoint"]))
+    except RequestError:
+        return None
+    body = {
+        "model": ai_cfg["model"],
+        "temperature": 0,
+        "max_tokens": 360,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_payload},
+        ],
+    }
+    try:
+        resp = community._guide_post_json(target, ai_cfg["apiKey"], body, time.monotonic() + 14.0, limit=32768)
+    except Exception:
+        return None
+    if not isinstance(resp, dict):
+        return None
+    try:
+        raw_content = resp["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        return None
+    parsed = _extract_json_object(raw_content)
+    if not parsed:
+        return None
+    risk = str(parsed.get("risk", "safe")).strip().lower()
+    if risk not in _RISK_ORDER:
+        risk = "safe"
+    key = ai_cfg["apiKey"]
+    clean_str = lambda s, n: str(s or "").replace(key, "〔已隐去〕").strip()[:n]
+    categories = [clean_str(c, 24) for c in (parsed.get("categories") or []) if isinstance(c, str) and c.strip()][:4]
+    reason = clean_str(parsed.get("reason", ""), 180)
+    low_content = text.casefold()
+    highlights = []
+    seen = set()
+    for term in (parsed.get("highlights") or []):
+        if not isinstance(term, str):
+            continue
+        t = clean_str(term, 60)
+        if len(t) < 2:
+            continue
+        idx = low_content.find(t.casefold())
+        if idx != -1:
+            exact = text[idx:idx + len(t)]
+            if exact.casefold() not in seen and len(highlights) < 12:
+                seen.add(exact.casefold())
+                highlights.append(exact)
+    if risk == "safe":
+        categories = []
+        highlights = []
+    return {
+        "risk": risk,
+        "categories": categories,
+        "reason": reason,
+        "highlights": highlights,
+        "model": ai_cfg["model"],
+    }
+
+
+def _merge_moderation_results(local_res, ai_res):
+    if ai_res is None:
+        return {
+            "risk": local_res["risk"],
+            "categories": local_res["categories"],
+            "reason": local_res["reason"] or ("内容合规，未检出违禁词" if local_res["risk"] == "safe" else "命中本地规则"),
+            "highlights": local_res["highlights"],
+            "source": "rules",
+            "model": "",
+        }
+    risk = local_res["risk"] if _RISK_ORDER[local_res["risk"]] >= _RISK_ORDER[ai_res["risk"]] else ai_res["risk"]
+    categories = list(dict.fromkeys([*ai_res["categories"], *local_res["categories"]]))[:5]
+    highlights = []
+    seen = set()
+    for term in [*ai_res["highlights"], *local_res["highlights"]]:
+        k = term.casefold()
+        if k not in seen and len(highlights) < 14:
+            seen.add(k)
+            highlights.append(term)
+    if ai_res["risk"] != "safe" and local_res["risk"] != "safe":
+        source = "hybrid"
+        reason = ai_res["reason"] or local_res["reason"]
+    elif ai_res["risk"] != "safe":
+        source = "ai"
+        reason = ai_res["reason"] or f"AI 判定存在风险：{'、'.join(categories)}"
+    elif local_res["risk"] != "safe":
+        source = "hybrid"
+        reason = local_res["reason"]
+    else:
+        source = "ai"
+        reason = ai_res["reason"] or "AI 复核未发现违禁信息"
+    return {
+        "risk": risk,
+        "categories": categories,
+        "reason": reason[:200],
+        "highlights": highlights,
+        "source": source,
+        "model": ai_res.get("model", ""),
+    }
+
+
+def _upsert_moderation_item(db, target_type, target_id, *, author, subject, content, result):
+    now = now_text()
+    review_status = "pending" if result["risk"] in ("suspect", "high") else "approved"
+    db.execute(
+        """INSERT INTO ai_moderation_items
+           (target_type, target_id, author, subject, content, risk_level, categories, reason, highlights,
+            source, model, review_status, reviewed_by, reviewed_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?)
+           ON CONFLICT(target_type, target_id) DO UPDATE SET
+            author=excluded.author, subject=excluded.subject, content=excluded.content,
+            risk_level=excluded.risk_level, categories=excluded.categories, reason=excluded.reason,
+            highlights=excluded.highlights, source=excluded.source, model=excluded.model,
+            review_status=excluded.review_status, reviewed_by='', reviewed_at='', updated_at=excluded.updated_at""",
+        (
+            target_type, str(target_id), (author or "")[:80], (subject or "")[:160], (content or "")[:3600],
+            result["risk"], json.dumps(result["categories"], ensure_ascii=False), result["reason"],
+            json.dumps(result["highlights"], ensure_ascii=False), result["source"], result.get("model", ""),
+            review_status, now, now,
+        ),
+    )
+    row = db.execute(
+        "SELECT * FROM ai_moderation_items WHERE target_type=? AND target_id=?",
+        (target_type, str(target_id)),
+    ).fetchone()
+    return _moderation_row_payload(row)
+
+
+def _moderation_row_payload(row):
+    if row is None:
+        return None
+    try:
+        cats = json.loads(row["categories"] or "[]")
+    except ValueError:
+        cats = []
+    try:
+        hls = json.loads(row["highlights"] or "[]")
+    except ValueError:
+        hls = []
+    return {
+        "id": row["id"],
+        "targetType": row["target_type"],
+        "targetId": row["target_id"],
+        "author": row["author"],
+        "subject": row["subject"],
+        "content": row["content"],
+        "riskLevel": row["risk_level"],
+        "categories": cats if isinstance(cats, list) else [],
+        "reason": row["reason"],
+        "highlights": hls if isinstance(hls, list) else [],
+        "source": row["source"],
+        "model": row["model"],
+        "reviewStatus": row["review_status"],
+        "reviewedBy": row["reviewed_by"],
+        "reviewedAt": row["reviewed_at"],
+        "createdAt": row["created_at"],
+        "updatedAt": row["updated_at"],
+    }
+
+
+def moderation_map_for_targets(db, target_type, target_ids):
+    ids = [str(i) for i in target_ids if i is not None]
+    if not ids:
+        return {}
+    placeholders = ",".join("?" * len(ids))
+    rows = db.execute(
+        f"SELECT * FROM ai_moderation_items WHERE target_type=? AND target_id IN ({placeholders})",
+        (target_type, *ids),
+    ).fetchall()
+    return {r["target_id"]: _moderation_row_payload(r) for r in rows}
+
+
+def moderate_target_now(db_factory, target_type, target_id, *, author="", subject="", content="", allow_ai=True):
+    clean_text = (content or "").strip()
+    if not clean_text:
+        return None
+    with db_factory() as db:
+        db.execute("BEGIN")
+        mod_cfg = moderation_settings(db)
+        ai_cfg = assistant_settings(db, include_key=True)
+    local_res = _local_moderation_scan(clean_text, extra_keywords=mod_cfg.get("extraKeywords", ""))
+    ai_res = None
+    if allow_ai and ai_cfg.get("enabled") and ai_cfg.get("apiKey"):
+        ai_res = _ai_moderation_evaluate(ai_cfg, target_type, subject, clean_text)
+    merged = _merge_moderation_results(local_res, ai_res)
+    with db_factory() as db:
+        db.execute("BEGIN IMMEDIATE")
+        return _upsert_moderation_item(
+            db, target_type, target_id, author=author, subject=subject, content=clean_text, result=merged,
+        )
+
+
+def schedule_content_moderation(db_factory, target_type, target_id, *, author="", subject="", content=""):
+    clean_text = (content or "").strip()
+    if not clean_text:
+        return
+    try:
+        with db_factory() as db:
+            db.execute("BEGIN")
+            mod_cfg = moderation_settings(db)
+            ai_cfg = assistant_settings(db, include_key=True)
+    except Exception:
+        return
+    if not mod_cfg.get("enabled", True):
+        return
+    toggle_key = {"review": "auditReviews", "danmaku": "auditDanmaku", "submission": "auditSubmissions"}.get(target_type)
+    if toggle_key and not mod_cfg.get(toggle_key, True):
+        return
+
+    local_res = _local_moderation_scan(clean_text, extra_keywords=mod_cfg.get("extraKeywords", ""))
+    if local_res["risk"] != "safe" or not (ai_cfg.get("enabled") and ai_cfg.get("apiKey")):
+        try:
+            with db_factory() as db:
+                db.execute("BEGIN IMMEDIATE")
+                _upsert_moderation_item(
+                    db, target_type, target_id, author=author, subject=subject,
+                    content=clean_text, result=_merge_moderation_results(local_res, None),
+                )
+        except Exception:
+            pass
+
+    if not (ai_cfg.get("enabled") and ai_cfg.get("apiKey") and ai_cfg.get("endpoint") and ai_cfg.get("model")):
+        return
+
+    def _bg():
+        if not _MOD_AI_SLOTS.acquire(timeout=10):
+            return
+        try:
+            ai_res = _ai_moderation_evaluate(ai_cfg, target_type, subject, clean_text)
+            if ai_res is None:
+                return
+            merged = _merge_moderation_results(local_res, ai_res)
+            with db_factory() as wdb:
+                wdb.execute("BEGIN IMMEDIATE")
+                _upsert_moderation_item(
+                    wdb, target_type, target_id, author=author, subject=subject, content=clean_text, result=merged,
+                )
+        except Exception:
+            pass
+        finally:
+            _MOD_AI_SLOTS.release()
+
+    threading.Thread(target=_bg, name=f"ai-mod-{target_type}", daemon=True).start()
+
+
+def admin_moderation_summary(db):
+    counts = db.execute(
+        """SELECT target_type, risk_level, COUNT(*) AS cnt
+           FROM ai_moderation_items
+           WHERE review_status='pending' AND risk_level IN ('suspect', 'high')
+           GROUP BY target_type, risk_level"""
+    ).fetchall()
+    by_type = {"review": 0, "danmaku": 0, "submission": 0}
+    high_cnt = 0
+    suspect_cnt = 0
+    for r in counts:
+        c = int(r["cnt"])
+        if r["target_type"] in by_type:
+            by_type[r["target_type"]] += c
+        if r["risk_level"] == "high":
+            high_cnt += c
+        elif r["risk_level"] == "suspect":
+            suspect_cnt += c
+    latest_rows = db.execute(
+        """SELECT * FROM ai_moderation_items
+           WHERE review_status='pending' AND risk_level IN ('suspect', 'high')
+           ORDER BY CASE risk_level WHEN 'high' THEN 0 ELSE 1 END, updated_at DESC, id DESC
+           LIMIT 5"""
+    ).fetchall()
+    handled = db.execute(
+        "SELECT COUNT(*) FROM ai_moderation_items WHERE review_status IN ('approved', 'removed') AND reviewed_by != ''"
+    ).fetchone()[0]
+    ai_cfg = assistant_settings(db, include_key=True)
+    return {
+        "pendingTotal": high_cnt + suspect_cnt,
+        "highCount": high_cnt,
+        "suspectCount": suspect_cnt,
+        "handledCount": int(handled),
+        "byType": by_type,
+        "latest": [_moderation_row_payload(r) for r in latest_rows],
+        "settings": moderation_settings(db),
+        "aiReady": bool(ai_cfg.get("enabled") and ai_cfg.get("apiKey") and ai_cfg.get("endpoint") and ai_cfg.get("model")),
+        "aiModel": ai_cfg.get("model", "") if ai_cfg.get("enabled") else "",
+    }
+
+
+def admin_list_moderation(db, page, *, status="pending", target_type="", risk="", q=""):
+    constraints, params = [], []
+    if status == "pending":
+        constraints.append("review_status='pending' AND risk_level IN ('suspect', 'high')")
+    elif status in ("approved", "removed"):
+        constraints.append("review_status=?")
+        params.append(status)
+    if target_type in ("review", "danmaku", "submission"):
+        constraints.append("target_type=?")
+        params.append(target_type)
+    if risk in ("high", "suspect", "safe"):
+        constraints.append("risk_level=?")
+        params.append(risk)
+    term = (q or "").strip().lower()[:100]
+    if term:
+        constraints.append("(instr(lower(content), ?)>0 OR instr(lower(author), ?)>0 OR instr(lower(subject), ?)>0 OR instr(lower(reason), ?)>0)")
+        params.extend([term, term, term, term])
+    where = " AND ".join(constraints) or "1=1"
+    rows = db.execute(
+        f"""SELECT * FROM ai_moderation_items
+            WHERE {where}
+            ORDER BY CASE review_status WHEN 'pending' THEN 0 ELSE 1 END,
+                     CASE risk_level WHEN 'high' THEN 0 WHEN 'suspect' THEN 1 ELSE 2 END,
+                     updated_at DESC, id DESC
+            LIMIT ? OFFSET ?""",
+        (*params, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE),
+    ).fetchall()
+    return {
+        "rows": [_moderation_row_payload(r) for r in rows[:PAGE_SIZE]],
+        "page": page,
+        "more": len(rows) > PAGE_SIZE,
+        "summary": admin_moderation_summary(db),
+    }
+
+
+def _load_live_target(db, target_type, target_id, dish_names):
+    if target_type == "review":
+        if not re.fullmatch(r"[0-9]{1,18}", str(target_id)):
+            return None
+        row = db.execute(
+            """SELECT r.id, r.kind, r.item, r.comment, u.username, u.nickname
+               FROM reviews r JOIN users u ON r.user_id=u.id WHERE r.id=?""",
+            (int(target_id),),
+        ).fetchone()
+        if not row or not (row["comment"] or "").strip():
+            return None
+        subject = f"{'美食图谱' if row['kind'] == 'dish' else '烹饪工坊'} · {dish_names.get(row['item'], row['item'])}"
+        return {"author": row["nickname"] or row["username"], "subject": subject, "content": row["comment"]}
+    if target_type == "danmaku":
+        if not re.fullmatch(r"[0-9]{1,18}", str(target_id)):
+            return None
+        row = db.execute("SELECT id, pool_id, text, author FROM danmaku_items WHERE id=?", (int(target_id),)).fetchone()
+        if not row:
+            return None
+        subject = f"视频弹幕 · {dish_names.get(row['pool_id'], row['pool_id'])}"
+        return {"author": row["author"] or "游客", "subject": subject, "content": row["text"]}
+    if target_type == "submission":
+        if not CONTRIBUTION_ID.fullmatch(str(target_id)):
+            return None
+        row = db.execute(
+            """SELECT s.id, s.data, s.change_note, s.status, u.username, u.nickname
+               FROM archive_submissions s JOIN users u ON s.author=u.id WHERE s.id=?""",
+            (str(target_id),),
+        ).fetchone()
+        if not row:
+            return None
+        try:
+            payload = json.loads(row["data"])
+        except ValueError:
+            payload = {}
+        subject = f"档案投稿 · {payload.get('name') or row['id'][:8]}"
+        return {
+            "author": row["nickname"] or row["username"],
+            "subject": subject,
+            "content": extract_submission_moderation_text(payload, row["change_note"]),
+        }
+    return None
+
+
+def admin_handle_moderation(db_factory, mod_id, action, admin_user, *, note="", dish_names=None):
+    if action not in ("approve", "remove", "rescan"):
+        raise RequestError(400, "复核操作无效")
+    with db_factory() as db:
+        db.execute("BEGIN")
+        row = db.execute("SELECT * FROM ai_moderation_items WHERE id=?", (mod_id,)).fetchone()
+        if row is None:
+            raise RequestError(404, "未找到该审核记录")
+        target_type, target_id = row["target_type"], row["target_id"]
+        reason_default = row["reason"] or "内容包含违禁信息"
+    if action == "rescan":
+        with db_factory() as db:
+            db.execute("BEGIN")
+            live = _load_live_target(db, target_type, target_id, dish_names or {})
+        if not live:
+            raise RequestError(404, "原内容已被删除或不存在")
+        updated = moderate_target_now(
+            db_factory, target_type, target_id,
+            author=live["author"], subject=live["subject"], content=live["content"], allow_ai=True,
+        )
+        return {"ok": True, "item": updated}
+
+    reviewer = admin_user["username"]
+    now = now_text()
+    with db_factory() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT * FROM ai_moderation_items WHERE id=?", (mod_id,)).fetchone()
+        if row is None:
+            raise RequestError(404, "未找到该审核记录")
+        if action == "approve":
+            db.execute(
+                "UPDATE ai_moderation_items SET review_status='approved', reviewed_by=?, reviewed_at=?, updated_at=? WHERE id=?",
+                (reviewer, now, now, mod_id),
+            )
+        else:
+            if target_type == "review" and re.fullmatch(r"[0-9]{1,18}", target_id):
+                try:
+                    community.moderate_review(db, int(target_id), "comment")
+                except RequestError:
+                    pass
+            elif target_type == "danmaku" and re.fullmatch(r"[0-9]{1,18}", target_id):
+                db.execute("DELETE FROM danmaku_items WHERE id=?", (int(target_id),))
+            elif target_type == "submission" and CONTRIBUTION_ID.fullmatch(target_id):
+                sub = db.execute("SELECT status FROM archive_submissions WHERE id=?", (target_id,)).fetchone()
+                if sub and sub["status"] == "pending":
+                    ret_note = (note or "").strip()[:480] or f"经 AI 审核与管理员复核退回：{reason_default}"
+                    db.execute(
+                        """UPDATE archive_submissions
+                           SET status='returned', review_note=?, reviewer=?, reviewed_at=?, updated_at=?, version=version+1
+                           WHERE id=? AND status='pending'""",
+                        (ret_note, admin_user["id"], now, now, target_id),
+                    )
+            db.execute(
+                "UPDATE ai_moderation_items SET review_status='removed', reviewed_by=?, reviewed_at=?, updated_at=? WHERE id=?",
+                (reviewer, now, now, mod_id),
+            )
+        updated_row = db.execute("SELECT * FROM ai_moderation_items WHERE id=?", (mod_id,)).fetchone()
+        return {"ok": True, "item": _moderation_row_payload(updated_row), "summary": admin_moderation_summary(db)}
+
+
+def admin_scan_moderation_batch(db_factory, body, *, dish_names=None):
+    body = body if isinstance(body, dict) else {}
+    names = dish_names or {}
+    single_type = body.get("targetType", "")
+    single_id = body.get("targetId", "")
+    if single_type and single_id:
+        if single_type not in ("review", "danmaku", "submission"):
+            raise RequestError(400, "审核目标类型无效")
+        with db_factory() as db:
+            db.execute("BEGIN")
+            live = _load_live_target(db, single_type, str(single_id), names)
+        if not live:
+            raise RequestError(404, "未找到对应的评论、弹幕或档案稿件")
+        item = moderate_target_now(
+            db_factory, single_type, str(single_id),
+            author=live["author"], subject=live["subject"], content=live["content"], allow_ai=True,
+        )
+        return {"ok": True, "scanned": 1, "flagged": 1 if item and item["riskLevel"] != "safe" else 0, "item": item}
+
+    candidates = []
+    with db_factory() as db:
+        db.execute("BEGIN")
+        seen = {
+            (r["target_type"], r["target_id"])
+            for r in db.execute("SELECT target_type, target_id FROM ai_moderation_items")
+        }
+        for r in db.execute(
+            """SELECT r.id, r.kind, r.item, r.comment, u.username, u.nickname
+               FROM reviews r JOIN users u ON r.user_id=u.id
+               WHERE trim(r.comment) != '' ORDER BY r.updated_at DESC, r.id DESC LIMIT 12"""
+        ):
+            if ("review", str(r["id"])) not in seen:
+                candidates.append((
+                    "review", str(r["id"]), r["nickname"] or r["username"],
+                    f"{'美食图谱' if r['kind'] == 'dish' else '烹饪工坊'} · {names.get(r['item'], r['item'])}",
+                    r["comment"],
+                ))
+        for r in db.execute("SELECT id, pool_id, text, author FROM danmaku_items ORDER BY id DESC LIMIT 15"):
+            if ("danmaku", str(r["id"])) not in seen:
+                candidates.append((
+                    "danmaku", str(r["id"]), r["author"] or "游客",
+                    f"视频弹幕 · {names.get(r['pool_id'], r['pool_id'])}",
+                    r["text"],
+                ))
+        for r in db.execute(
+            """SELECT s.id, s.data, s.change_note, u.username, u.nickname
+               FROM archive_submissions s JOIN users u ON s.author=u.id
+               WHERE s.status='pending' ORDER BY s.updated_at DESC LIMIT 8"""
+        ):
+            if ("submission", str(r["id"])) not in seen:
+                try:
+                    data = json.loads(r["data"])
+                except ValueError:
+                    data = {}
+                candidates.append((
+                    "submission", str(r["id"]), r["nickname"] or r["username"],
+                    f"档案投稿 · {data.get('name') or r['id'][:8]}",
+                    extract_submission_moderation_text(data, r["change_note"]),
+                ))
+
+    scanned = 0
+    flagged = 0
+    for target_type, target_id, author, subject, content in candidates[:12]:
+        if not content.strip():
+            continue
+        item = moderate_target_now(
+            db_factory, target_type, target_id,
+            author=author, subject=subject, content=content, allow_ai=True,
+        )
+        if item:
+            scanned += 1
+            if item["riskLevel"] in ("suspect", "high"):
+                flagged += 1
+    with db_factory() as db:
+        db.execute("BEGIN")
+        summary = admin_moderation_summary(db)
+    return {"ok": True, "scanned": scanned, "flagged": flagged, "summary": summary}
+
+
+# ---------------------------------------------------------------------------
+# Mascot Welcome Prompt Generator (AI + Live In-Site Catalog Randomization)
+# ---------------------------------------------------------------------------
+
+_PROMPT_POOL_LOCK = threading.Lock()
+_PROMPT_POOL = {"items": [], "generatedAt": 0.0, "fingerprint": "", "source": "catalog", "refreshing": False}
+
+
+def _fallback_catalog_prompts(dishes, count=2, exclude=()):
+    items = [d for d in (dishes or {}).values() if isinstance(d, dict) and d.get("name")]
+    if not items:
+        return [
+            {"kind": "探索图谱", "label": "看看有哪些代表性非遗美食？", "question": "请从站内公开档案里随机介绍几道有代表性的非遗美食。"},
+            {"kind": "了解技艺", "label": "非遗美食有哪些传统手艺？", "question": "站内非遗美食档案里有哪些有意思的传统制作技艺？"},
+        ][:count]
+
+    rng = random.SystemRandom()
+    by_province = {}
+    for d in items:
+        prov = (d.get("province") or "").strip()
+        if prov:
+            by_province.setdefault(prov, []).append(d)
+
+    pool = []
+    # Route prompt from a random province with >= 2 dishes
+    multi_provs = [p for p, lst in by_province.items() if len(lst) >= 2]
+    if multi_provs:
+        rng.shuffle(multi_provs)
+        for prov in multi_provs[:4]:
+            city_dish = rng.choice(by_province[prov])
+            city = (city_dish.get("city") or prov).replace("省", "").replace("自治区", "")
+            city_short = city.split("市")[0][:6] or prov[:4]
+            pool.append({
+                "kind": "规划路线",
+                "label": f"去{city_short}寻味，逛吃两天",
+                "question": f"我想去{prov}{city_short}逛吃两天，结合站内非遗美食档案，能帮我按天规划寻味路线吗？",
+            })
+
+    sampled = rng.sample(items, min(len(items), 10))
+    for d in sampled:
+        name = d["name"]
+        short_name = name[:10]
+        prov = d.get("province") or ""
+        cat = d.get("category") or "传统美食"
+        ingredients = d.get("ingredients") or []
+        if ingredients:
+            ing = str(ingredients[0])[:6]
+            pool.append({
+                "kind": "了解技艺",
+                "label": f"{short_name}为什么讲究{ing}？",
+                "question": f"请结合站内档案讲讲「{name}」的核心用料与传统制作技艺，尤其是「{ing}」的作用。",
+            })
+        else:
+            pool.append({
+                "kind": "了解技艺",
+                "label": f"{short_name}是怎么做出来的？",
+                "question": f"请结合站内非遗档案，详细介绍「{name}」的传统制作工序和风味特色。",
+            })
+        pool.append({
+            "kind": "寻味故事",
+            "label": f"聊聊{prov[:4]}{short_name}的来历",
+            "question": f"「{name}」为什么能入选非遗名录？请结合站内档案介绍它的历史食俗与文化故事。",
+        })
+        if cat:
+            pool.append({
+                "kind": "风味探索",
+                "label": f"站内还有哪些{cat[:5]}非遗？",
+                "question": f"除了「{name}」，站内非遗档案里还有哪些代表性的{cat}可以推荐对比？",
+            })
+
+    excluded = {str(x).strip() for x in exclude if x}
+    rng.shuffle(pool)
+    picked = []
+    used_kinds = set()
+    used_labels = set()
+    for p in pool:
+        if p["label"] in excluded or p["label"] in used_labels:
+            continue
+        if p["kind"] not in used_kinds:
+            picked.append(p)
+            used_kinds.add(p["kind"])
+            used_labels.add(p["label"])
+            if len(picked) >= count:
+                break
+    for p in pool:
+        if len(picked) >= count:
+            break
+        if p["label"] not in used_labels:
+            picked.append(p)
+            used_labels.add(p["label"])
+    return picked[:count]
+
+
+def _ai_generate_prompt_pool(ai_cfg, dishes):
+    if not (ai_cfg.get("enabled") and ai_cfg.get("endpoint") and ai_cfg.get("model") and ai_cfg.get("apiKey")):
+        return None
+    items = [d for d in (dishes or {}).values() if isinstance(d, dict) and d.get("name")]
+    if not items:
+        return None
+    rng = random.SystemRandom()
+    sampled = rng.sample(items, min(len(items), 14))
+    catalog_lines = []
+    for d in sampled:
+        ing = "、".join(str(x) for x in (d.get("ingredients") or [])[:4])
+        summary = (d.get("summary") or "").replace("\n", " ").strip()[:60]
+        catalog_lines.append(
+            f"- {d['name']}｜{d.get('province', '')}{d.get('city', '')}｜{d.get('category', '')}｜{d.get('level', '')}"
+            + (f"｜用料:{ing}" if ing else "")
+            + (f"｜{summary}" if summary else "")
+        )
+    system_prompt = (
+        "你是「寻味非遗」美食文化平台的AI向导「笼笼」。请仅依据下方提供的站内真实非遗美食清单，"
+        "随机构思 8 条吸引人的首页推荐问题，方便访客一键点击提问。\n"
+        "要求：\n"
+        "1. 覆盖不同省市、不同美食与多种视角（如「规划路线」「了解技艺」「寻味故事」「食材揭秘」「风味对比」）。\n"
+        "2. 只能使用清单中真实存在的菜名与地名，不要杜撰。\n"
+        "3. 每条 JSON 包含 kind（4字标签）、label（卡片展示短标题，8-16字）、question（完整提问，18-70字）。\n"
+        '只输出严格 JSON 数组，不要附加任何解释或 Markdown：[{"kind":"了解技艺","label":"...","question":"..."}]'
+    )
+    try:
+        target = urlsplit(assistant_endpoint(ai_cfg["endpoint"]))
+    except RequestError:
+        return None
+    payload = {
+        "model": ai_cfg["model"],
+        "temperature": 0.85,
+        "max_tokens": 750,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": "站内随机抽样非遗美食清单：\n" + "\n".join(catalog_lines)},
+        ],
+    }
+    try:
+        resp = community._guide_post_json(target, ai_cfg["apiKey"], payload, time.monotonic() + 7.5, limit=32768)
+    except Exception:
+        return None
+    if not isinstance(resp, dict):
+        return None
+    try:
+        raw_content = resp["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        return None
+    arr = _extract_json_array(raw_content)
+    if not arr:
+        return None
+    key = ai_cfg["apiKey"]
+    cleaned = []
+    seen = set()
+    for row in arr:
+        if not isinstance(row, dict):
+            continue
+        kind = str(row.get("kind") or "").replace(key, "").strip()[:8] or "寻味推荐"
+        label = str(row.get("label") or "").replace(key, "").strip()[:26]
+        question = str(row.get("question") or "").replace(key, "").strip()[:120]
+        if len(label) < 4 or len(question) < 8 or label in seen:
+            continue
+        seen.add(label)
+        cleaned.append({"kind": kind, "label": label, "question": question})
+    return cleaned if len(cleaned) >= 2 else None
+
+
+def assistant_welcome_prompts(db, dishes, *, refresh=False, exclude=()):
+    ai_cfg = assistant_settings(db, include_key=True)
+    ai_ready = bool(ai_cfg.get("enabled") and ai_cfg.get("apiKey") and ai_cfg.get("endpoint") and ai_cfg.get("model"))
+    names_sorted = sorted(str(k) for k in (dishes or {}).keys())
+    fingerprint = f"{len(names_sorted)}:{sha1(','.join(names_sorted[:80]).encode('utf-8')).hexdigest()[:10]}"
+    now = time.time()
+
+    if not ai_ready:
+        return {"prompts": _fallback_catalog_prompts(dishes, count=2, exclude=exclude), "source": "catalog"}
+
+    need_sync = False
+    need_bg = False
+    with _PROMPT_POOL_LOCK:
+        pool_items = list(_PROMPT_POOL["items"])
+        age = now - _PROMPT_POOL["generatedAt"]
+        stale_fp = _PROMPT_POOL["fingerprint"] != fingerprint
+        if not pool_items or stale_fp or age > 1800 or (refresh and age > 45):
+            need_sync = True
+        elif age > 600 and not _PROMPT_POOL["refreshing"]:
+            _PROMPT_POOL["refreshing"] = True
+            need_bg = True
+
+    if need_sync:
+        fresh = _ai_generate_prompt_pool(ai_cfg, dishes)
+        if fresh:
+            with _PROMPT_POOL_LOCK:
+                _PROMPT_POOL.update({"items": fresh, "generatedAt": time.time(), "fingerprint": fingerprint, "source": "ai", "refreshing": False})
+                pool_items = list(fresh)
+    elif need_bg:
+        dishes_copy = dict(dishes)
+        def _refresh_bg():
+            try:
+                fresh = _ai_generate_prompt_pool(ai_cfg, dishes_copy)
+                if fresh:
+                    with _PROMPT_POOL_LOCK:
+                        _PROMPT_POOL.update({"items": fresh, "generatedAt": time.time(), "fingerprint": fingerprint, "source": "ai"})
+            finally:
+                with _PROMPT_POOL_LOCK:
+                    _PROMPT_POOL["refreshing"] = False
+        threading.Thread(target=_refresh_bg, name="ai-prompts-refresh", daemon=True).start()
+
+    if not pool_items:
+        return {"prompts": _fallback_catalog_prompts(dishes, count=2, exclude=exclude), "source": "catalog"}
+
+    rng = random.SystemRandom()
+    excluded = {str(x).strip() for x in exclude if x}
+    candidates = [p for p in pool_items if p["label"] not in excluded]
+    if len(candidates) < 2:
+        candidates = list(pool_items)
+    rng.shuffle(candidates)
+    picked = []
+    used_kinds = set()
+    for p in candidates:
+        if p["kind"] not in used_kinds:
+            picked.append(p)
+            used_kinds.add(p["kind"])
+            if len(picked) >= 2:
+                break
+    for p in candidates:
+        if len(picked) >= 2:
+            break
+        if p not in picked:
+            picked.append(p)
+    return {"prompts": picked[:2], "source": "ai"}

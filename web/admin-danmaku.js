@@ -37,6 +37,59 @@ const uploadSubTabs = {
   files: "文件管理",
 };
 
+const modTypeLabels = { review: "用户评论", danmaku: "视频弹幕", submission: "非遗档案投稿" };
+const modRiskLabels = { high: "高风险违禁", suspect: "疑似风险", safe: "安全通过" };
+const modStatusLabels = { pending: "待人工复核", approved: "已放行", removed: "已违规处理" };
+const modSourceLabels = { ai: "AI 语义审核", hybrid: "AI + 规则", rules: "规则预检" };
+
+export function highlightFlaggedText(text, highlights = []) {
+  const raw = String(text ?? "");
+  if (!raw) return "";
+  const terms = [...new Set((Array.isArray(highlights) ? highlights : []).map(t => String(t || "").trim()).filter(t => t.length >= 2))]
+    .sort((a, b) => b.length - a.length);
+  if (!terms.length) return esc(raw);
+  const lower = raw.toLowerCase();
+  const ranges = [];
+  for (const term of terms) {
+    const tLow = term.toLowerCase();
+    let idx = 0;
+    while (idx < lower.length) {
+      const hit = lower.indexOf(tLow, idx);
+      if (hit === -1) break;
+      ranges.push([hit, hit + tLow.length]);
+      idx = hit + tLow.length;
+    }
+  }
+  if (!ranges.length) return esc(raw);
+  ranges.sort((a, b) => a[0] - b[0] || (b[1] - b[0]) - (a[1] - a[0]));
+  const merged = [];
+  for (const [s, e] of ranges) {
+    if (!merged.length || s >= merged[merged.length - 1][1]) merged.push([s, e]);
+  }
+  let out = "";
+  let cursor = 0;
+  for (const [s, e] of merged) {
+    if (s > cursor) out += esc(raw.slice(cursor, s));
+    out += `<mark class="ai-hl-risk">${esc(raw.slice(s, e))}</mark>`;
+    cursor = e;
+  }
+  if (cursor < raw.length) out += esc(raw.slice(cursor));
+  return out;
+}
+
+export function renderModerationInlineBadge(mod) {
+  if (!mod || mod.riskLevel === "safe") return "";
+  const isPending = mod.reviewStatus === "pending";
+  const cats = (mod.categories || []).map(c => `<span class="ops-risk-cat">${esc(c)}</span>`).join("");
+  return `<div class="ops-mod-inline-note is-${esc(mod.riskLevel)}${isPending ? "" : " is-resolved"}">
+    <span class="ops-risk-pill is-${esc(mod.riskLevel)}">${esc(modRiskLabels[mod.riskLevel] || mod.riskLevel)}</span>
+    ${cats}
+    <span>${esc(mod.reason || "检测到疑似违禁内容")}</span>
+    ${isPending ? '<a class="text-link" href="#admin?tab=moderation">去复核 ↗</a>'
+      : `<small class="muted">（${esc(modStatusLabels[mod.reviewStatus] || mod.reviewStatus)}）</small>`}
+  </div>`;
+}
+
 function fmtTime(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
   const m = Math.floor(s / 60);
@@ -205,7 +258,9 @@ export function mountDanmakuAdmin(root, params) {
         <tbody>${data.rows.map(r => `<tr>
           <td><input type="checkbox" data-dm-check="${r.id}" aria-label="选择弹幕 ${r.id}"></td>
           <th scope="row">#${r.id}<small>${esc(r.dishName ? `${r.dishName} (${r.poolId})` : r.poolId)}</small></th>
-          <td><p class="admin-comment" style="margin:0">${esc(r.text)}</p><small>${esc(displayDate(r.createdAt))}</small></td>
+          <td><p class="admin-comment" style="margin:0">${highlightFlaggedText(r.text, r.moderation?.highlights)}</p>
+            ${renderModerationInlineBadge(r.moderation)}
+            <small>${esc(displayDate(r.createdAt))}</small></td>
           <td><span class="tag">${esc(dmTypes[r.type] || r.type)}</span>
             <small><span class="ops-color-dot" style="background:${esc(r.color)}"></span>${esc(r.color)} · ${esc(dmSizes[r.size] || r.size)}</small></td>
           <td>${fmtTime(r.time)}</td>
@@ -270,7 +325,9 @@ export function mountDanmakuAdmin(root, params) {
         <thead><tr><th>举报ID / 档案</th><th>被举报弹幕</th><th>举报类型</th><th>发送者 / 举报IP</th><th>操作</th></tr></thead>
         <tbody>${data.rows.map(r => `<tr>
           <th scope="row">#${r.id}<small>${esc(r.dishName ? `${r.dishName} (${r.poolId})` : r.poolId)} · ${fmtTime(r.time)}</small></th>
-          <td><p class="admin-comment" style="margin:0">${esc(r.text)}</p><small>${esc(displayDate(r.createdAt))}</small></td>
+          <td><p class="admin-comment" style="margin:0">${highlightFlaggedText(r.text, r.moderation?.highlights)}</p>
+            ${renderModerationInlineBadge(r.moderation)}
+            <small>${esc(displayDate(r.createdAt))}</small></td>
           <td><span class="tag">${esc(r.reason)}</span></td>
           <td>${esc(r.author)}<small>举报IP：${esc(r.reporterIp)}</small></td>
           <td class="admin-row-actions">
@@ -1003,4 +1060,246 @@ export function mountUploadsAdmin(root, params) {
 
   if (currentSub === "files") renderFiles();
   else renderConfigForm(currentSub);
+}
+
+export function mountAiModerationAdmin(root, params, { onSummaryChange, refreshPublic } = {}) {
+  let statusFilter = ["pending", "all", "approved", "removed"].includes(params?.get("status")) ? params.get("status") : "pending";
+  let typeFilter = ["", "review", "danmaku", "submission"].includes(params?.get("type")) ? params.get("type") : "";
+  let riskFilter = ["", "high", "suspect", "safe"].includes(params?.get("risk")) ? params.get("risk") : "";
+  let q = "";
+  let page = 1;
+  let latestSummary = null;
+
+  root.innerHTML = `<div class="ops-mod-wrap">
+    <dl class="ops-metrics" data-mod-stats>
+      <div class="ops-metric ops-rose"><dt><span class="ops-icon-tile">${icon("flag", { size: 19 })}</span>待人工复核</dt><dd><strong data-ms-pending>-</strong> <span>条</span></dd></div>
+      <div class="ops-metric ops-amber"><dt><span class="ops-icon-tile">${icon("shieldCheck", { size: 19 })}</span>高风险 / 疑似</dt><dd><strong data-ms-split>-</strong></dd></div>
+      <div class="ops-metric ops-blue"><dt><span class="ops-icon-tile">${icon("danmaku", { size: 19 })}</span>评论 / 弹幕 / 档案</dt><dd><strong data-ms-types>-</strong></dd></div>
+      <div class="ops-metric ops-jade"><dt><span class="ops-icon-tile">${icon("sparkles", { size: 19 })}</span>AI 引擎状态</dt><dd><strong data-ms-ai>-</strong></dd></div>
+    </dl>
+
+    <section class="panel admin-section">
+      <div class="ops-mod-head-bar">
+        <div class="actions" role="tablist" aria-label="审核状态筛选" data-mod-status-tabs>
+          ${[["pending", "待人工复核"], ["all", "全部记录"], ["approved", "已放行"], ["removed", "已违规处理"]].map(([k, l]) =>
+            `<button type="button" class="button${k === statusFilter ? " primary" : ""}" data-mstatus="${k}" role="tab" aria-selected="${k === statusFilter}">${l}</button>`
+          ).join("")}
+        </div>
+        <div class="actions">
+          <button type="button" class="button primary" data-mod-scan>${icon("sparkles", { size: 15 })} AI 扫描近期未审内容</button>
+          <a class="button" href="#admin?tab=assistant">AI 模型配置</a>
+        </div>
+      </div>
+
+      <details class="admin-rules ops-mod-settings-box" data-mod-cfg-box>
+        <summary>自动审核范围与自定义敏感词设置</summary>
+        <form class="site-form" data-mod-cfg-form style="margin-top:.75rem">
+          <div class="ops-cfg-checks">
+            <label class="check-label"><input type="checkbox" name="enabled"> 启用内容安全自动审核</label>
+            <label class="check-label"><input type="checkbox" name="auditReviews"> 审核用户评论</label>
+            <label class="check-label"><input type="checkbox" name="auditDanmaku"> 审核视频弹幕</label>
+            <label class="check-label"><input type="checkbox" name="auditSubmissions"> 审核非遗档案投稿</label>
+          </div>
+          <label>自定义违禁词 / 高亮敏感词（以英文逗号或换行隔开，命中即高亮提醒）
+            <textarea class="input" name="extraKeywords" rows="2" maxlength="2000" placeholder="例如：代刷,外挂,广告链接"></textarea>
+          </label>
+          <div class="actions">
+            <button type="submit" class="button primary">保存审核规则</button>
+            <span class="small muted" data-mod-cfg-msg role="status"></span>
+          </div>
+        </form>
+      </details>
+
+      <div class="admin-toolbar" style="margin-top:.9rem">
+        <div class="actions">
+          <select class="input" data-mod-type aria-label="按内容类型筛选">
+            <option value="">全部类型</option>
+            <option value="review" ${typeFilter === "review" ? "selected" : ""}>用户评论</option>
+            <option value="danmaku" ${typeFilter === "danmaku" ? "selected" : ""}>视频弹幕</option>
+            <option value="submission" ${typeFilter === "submission" ? "selected" : ""}>非遗档案投稿</option>
+          </select>
+          <select class="input" data-mod-risk aria-label="按风险等级筛选">
+            <option value="">全部风险</option>
+            <option value="high" ${riskFilter === "high" ? "selected" : ""}>高风险违禁</option>
+            <option value="suspect" ${riskFilter === "suspect" ? "selected" : ""}>疑似风险</option>
+            <option value="safe" ${riskFilter === "safe" ? "selected" : ""}>安全通过</option>
+          </select>
+        </div>
+        <form class="admin-search" data-mod-search style="margin-left:auto">
+          <input class="input" type="search" name="q" value="${esc(q)}" placeholder="搜索正文、作者、条目或理由">
+          <button type="submit" class="button">搜索</button>
+        </form>
+      </div>
+      <p class="small form-message" data-mod-status role="status"></p>
+      <div data-mod-list></div>
+    </section>
+  </div>`;
+
+  const listEl = root.querySelector("[data-mod-list]");
+  const statusEl = root.querySelector("[data-mod-status]");
+  const cfgForm = root.querySelector("[data-mod-cfg-form]");
+  const cfgMsg = root.querySelector("[data-mod-cfg-msg]");
+  const scanBtn = root.querySelector("[data-mod-scan]");
+
+  function paintSummary(summary) {
+    if (!summary) return;
+    latestSummary = summary;
+    root.querySelector("[data-ms-pending]").textContent = String(summary.pendingTotal ?? 0);
+    root.querySelector("[data-ms-split]").textContent = `${summary.highCount ?? 0} / ${summary.suspectCount ?? 0}`;
+    const bt = summary.byType || {};
+    root.querySelector("[data-ms-types]").textContent = `${bt.review ?? 0} / ${bt.danmaku ?? 0} / ${bt.submission ?? 0}`;
+    root.querySelector("[data-ms-ai]").textContent = summary.aiReady ? (summary.aiModel || "已接入") : "仅规则预检";
+    const s = summary.settings || {};
+    cfgForm.elements.enabled.checked = s.enabled !== false;
+    cfgForm.elements.auditReviews.checked = s.auditReviews !== false;
+    cfgForm.elements.auditDanmaku.checked = s.auditDanmaku !== false;
+    cfgForm.elements.auditSubmissions.checked = s.auditSubmissions !== false;
+    if (document.activeElement !== cfgForm.elements.extraKeywords) {
+      cfgForm.elements.extraKeywords.value = s.extraKeywords || "";
+    }
+    if (typeof onSummaryChange === "function") onSummaryChange(summary);
+  }
+
+  function renderCard(row) {
+    const isPending = row.reviewStatus === "pending";
+    const cats = (row.categories || []).map(c => `<span class="ops-risk-cat">${esc(c)}</span>`).join("");
+    const hlTerms = (row.highlights || []).map(t => `<mark class="ai-hl-risk">${esc(t)}</mark>`).join(" ");
+    const removeLabel = row.targetType === "submission" ? "退回违规稿件" : (row.targetType === "danmaku" ? "删除违规弹幕" : "删除违规评论");
+    const subLink = row.targetType === "submission"
+      ? `<a class="button" href="#admin?tab=submissions&status=pending&submission=${encodeURIComponent(row.targetId)}">打开完整稿件 ↗</a>`
+      : "";
+    return `<article class="ops-mod-card is-${esc(row.riskLevel)}${isPending ? " is-pending" : ""}">
+      <header class="ops-mod-card-head">
+        <div class="ops-mod-badges">
+          <span class="ops-risk-pill is-${esc(row.riskLevel)}">${esc(modRiskLabels[row.riskLevel] || row.riskLevel)}</span>
+          <span class="tag">${esc(modTypeLabels[row.targetType] || row.targetType)}</span>
+          ${cats}
+          <span class="small muted">${esc(modSourceLabels[row.source] || row.source)}${row.model ? ` (${esc(row.model)})` : ""}</span>
+        </div>
+        <span class="small muted">${esc(modStatusLabels[row.reviewStatus] || row.reviewStatus)}${row.reviewedBy ? ` · 复核人 ${esc(row.reviewedBy)}` : ""}</span>
+      </header>
+      <div class="ops-mod-meta small muted">
+        <strong>${esc(row.author || "匿名用户")}</strong> · ${esc(row.subject || `${row.targetType}#${row.targetId}`)} · ${esc(displayDate(row.updatedAt))}
+      </div>
+      <div class="ops-mod-excerpt">${highlightFlaggedText(row.content, row.highlights)}</div>
+      <div class="ops-mod-reason small">
+        <strong>审核提示：</strong>${esc(row.reason || "未检出明显违禁词")}
+        ${hlTerms ? `<span class="ops-mod-hl-terms">命中片段：${hlTerms}</span>` : ""}
+      </div>
+      <footer class="ops-mod-actions">
+        ${isPending ? `<button type="button" class="button" data-mod-act="approve" data-mod-id="${row.id}">放行 / 误报</button>
+          <button type="button" class="button primary" data-mod-act="remove" data-mod-id="${row.id}" data-mod-type="${esc(row.targetType)}">${removeLabel}</button>` : ""}
+        <button type="button" class="button" data-mod-act="rescan" data-mod-id="${row.id}">重新 AI 复检</button>
+        ${subLink}
+      </footer>
+    </article>`;
+  }
+
+  async function load() {
+    statusEl.textContent = "正在加载 AI 审核队列…";
+    try {
+      const qs = new URLSearchParams({
+        page: String(page), status: statusFilter, type: typeFilter, risk: riskFilter, q,
+      });
+      const data = await api(`/api/admin/moderation?${qs}`);
+      if (!root.isConnected) return;
+      statusEl.textContent = "";
+      paintSummary(data.summary);
+      listEl.innerHTML = data.rows.length
+        ? `<div class="ops-mod-list">${data.rows.map(renderCard).join("")}</div>${pagination(data)}`
+        : `<p class="muted">${statusFilter === "pending" ? "当前没有待人工复核的疑似违禁内容。" : "没有符合筛选条件的审核记录。"}</p>`;
+    } catch (error) {
+      if (statusEl.isConnected) statusEl.textContent = error.message;
+    }
+  }
+
+  root.querySelector("[data-mod-status-tabs]").addEventListener("click", e => {
+    const btn = e.target.closest("[data-mstatus]");
+    if (!btn) return;
+    statusFilter = btn.dataset.mstatus;
+    page = 1;
+    for (const b of root.querySelectorAll("[data-mstatus]")) {
+      const active = b.dataset.mstatus === statusFilter;
+      b.classList.toggle("primary", active);
+      b.setAttribute("aria-selected", String(active));
+    }
+    load();
+  });
+  root.querySelector("[data-mod-type]").addEventListener("change", e => { typeFilter = e.target.value; page = 1; load(); });
+  root.querySelector("[data-mod-risk]").addEventListener("change", e => { riskFilter = e.target.value; page = 1; load(); });
+  root.querySelector("[data-mod-search]").addEventListener("submit", e => {
+    e.preventDefault();
+    q = e.currentTarget.elements.q.value.trim();
+    page = 1;
+    load();
+  });
+
+  cfgForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    cfgMsg.textContent = "正在保存…";
+    try {
+      const saved = await api("/api/admin/moderation/settings", {
+        enabled: cfgForm.elements.enabled.checked,
+        auditReviews: cfgForm.elements.auditReviews.checked,
+        auditDanmaku: cfgForm.elements.auditDanmaku.checked,
+        auditSubmissions: cfgForm.elements.auditSubmissions.checked,
+        extraKeywords: cfgForm.elements.extraKeywords.value,
+      });
+      if (latestSummary) latestSummary.settings = saved;
+      cfgMsg.textContent = "审核规则已保存并立即生效。";
+      toast("AI 审核规则已保存");
+    } catch (error) {
+      cfgMsg.textContent = error.message;
+    }
+  });
+
+  scanBtn.addEventListener("click", async () => {
+    const orig = scanBtn.innerHTML;
+    scanBtn.disabled = true;
+    scanBtn.textContent = "正在扫描分析…";
+    statusEl.textContent = "正在调用 AI 与违禁规则批量检测近期评论、弹幕与待审档案…";
+    try {
+      const res = await api("/api/admin/moderation/scan", {}, { timeout: 60000 });
+      if (!root.isConnected) return;
+      paintSummary(res.summary);
+      toast(`已扫描 ${res.scanned} 条内容，检出 ${res.flagged} 条风险项`);
+      await load();
+    } catch (error) {
+      if (statusEl.isConnected) statusEl.textContent = error.message;
+    } finally {
+      scanBtn.disabled = false;
+      scanBtn.innerHTML = orig;
+    }
+  });
+
+  listEl.addEventListener("click", async e => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    if (btn.dataset.page) { page = Number(btn.dataset.page); load(); return; }
+    const act = btn.dataset.modAct;
+    const id = Number(btn.dataset.modId);
+    if (!act || !id) return;
+    if (act === "remove") {
+      const targetType = btn.dataset.modType;
+      const msg = targetType === "submission"
+        ? "确认违规后将把该档案投稿退回修改，并附上 AI 审核说明。"
+        : "确认违规后将立即从公开页面永久删除该条内容。";
+      if (!await confirmAction({ title: "确认人工复核为违规并处理？", message: msg, action: "确认处理", trigger: btn })) return;
+    }
+    btn.disabled = true;
+    try {
+      const res = await api(`/api/admin/moderation/${id}`, { action: act }, { timeout: 30000 });
+      if (res.summary) paintSummary(res.summary);
+      if (act === "remove" && typeof refreshPublic === "function") {
+        try { await refreshPublic(); } catch { /* ignore */ }
+      }
+      toast(act === "approve" ? "已人工放行" : (act === "remove" ? "已处理违规内容" : "已完成重新 AI 复检"));
+      await load();
+    } catch (error) {
+      statusEl.textContent = error.message;
+      btn.disabled = false;
+    }
+  });
+
+  load();
 }

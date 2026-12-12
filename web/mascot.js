@@ -213,17 +213,75 @@ function appendGuideAnswer(parent, text, cite) {
     const intro = node("section", "xw-chat-intro");
     intro.append(node("h3", "", "今天想去哪里寻味？"),
       node("p", "", "告诉我你从哪儿出发、有几天时间，或者说一道你想了解的美食。我会从站内非遗档案里帮你找线索。"));
+    const promptBar = node("div", "xw-chat-prompt-bar");
+    const promptTag = node("small", "xw-chat-prompt-tag", "站内灵感提问");
+    const refreshPromptsBtn = button("xw-chat-refresh", "换一批");
+    promptBar.append(promptTag, refreshPromptsBtn);
     const prompts = node("div", "xw-chat-prompts");
-    for (const [kind, label, question] of [
-      ["规划路线", "从柳州出发，逛吃两天", "我想从柳州出发，在广西用两天尝几种非遗美食。可以按天规划路线，并按天列出对应档案和有来源的代表性店铺或品牌吗？"],
-      ["了解技艺", "螺蛳粉的酸香从哪来？", "柳州螺蛳粉的酸香来自什么？请结合档案讲讲它的制作技艺。"],
-    ]) {
-      const prompt = button("xw-chat-prompt", "");
-      prompt.append(node("small", "", kind), node("span", "", label));
-      prompt.addEventListener("click", () => { input.value = question; updateSend(); input.focus(); });
-      prompts.append(prompt);
+    intro.append(promptBar, prompts);
+
+    let promptItems = [];
+    let promptLoading = false;
+    let promptGen = 0;
+
+    function renderPromptCards(list, source = "catalog") {
+      prompts.replaceChildren();
+      promptItems = Array.isArray(list) ? list : [];
+      promptTag.textContent = source === "ai" ? "AI 结合站内内容随机推荐" : "站内非遗随机提问";
+      for (const item of promptItems.slice(0, 2)) {
+        if (!item?.label || !item?.question) continue;
+        const prompt = button("xw-chat-prompt", "");
+        prompt.append(node("small", "", item.kind || "寻味推荐"), node("span", "", item.label));
+        prompt.addEventListener("click", () => { input.value = item.question; updateSend(); input.focus(); });
+        prompts.append(prompt);
+      }
     }
-    intro.append(prompts);
+
+    async function loadWelcomePrompts({ refresh = false } = {}) {
+      if (promptLoading && !refresh) return;
+      const ticket = ++promptGen;
+      promptLoading = true;
+      refreshPromptsBtn.disabled = true;
+      refreshPromptsBtn.textContent = "生成中…";
+      if (!promptItems.length) {
+        prompts.innerHTML = '<div class="xw-chat-prompt-loading">笼笼正在翻阅站内档案为你出题…</div>';
+      }
+      try {
+        const qs = new URLSearchParams();
+        if (refresh) qs.set("refresh", "1");
+        for (const it of promptItems) {
+          if (it?.label) qs.append("exclude", it.label);
+        }
+        const res = await fetch(`/api/heritage-assistant/prompts${qs.toString() ? `?${qs}` : ""}`, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(10000),
+        });
+        const data = await res.json().catch(() => null);
+        if (ticket !== promptGen) return;
+        if (res.ok && Array.isArray(data?.prompts) && data.prompts.length) {
+          renderPromptCards(data.prompts, data.source);
+        } else if (!promptItems.length) {
+          renderPromptCards([
+            { kind: "探索图谱", label: "看看站内有哪些非遗美食？", question: "请结合站内公开档案，随机介绍几道有代表性的非遗美食。" },
+            { kind: "了解技艺", label: "非遗传统美食讲究什么手艺？", question: "站内非遗美食档案里有哪些代表性的传统制作技艺？" },
+          ], "catalog");
+        }
+      } catch {
+        if (ticket === promptGen && !promptItems.length) {
+          renderPromptCards([
+            { kind: "探索图谱", label: "看看站内有哪些非遗美食？", question: "请结合站内公开档案，随机介绍几道有代表性的非遗美食。" },
+            { kind: "了解技艺", label: "非遗传统美食讲究什么手艺？", question: "站内非遗美食档案里有哪些代表性的传统制作技艺？" },
+          ], "catalog");
+        }
+      } finally {
+        if (ticket === promptGen) {
+          promptLoading = false;
+          refreshPromptsBtn.disabled = false;
+          refreshPromptsBtn.textContent = "换一批";
+        }
+      }
+    }
+    refreshPromptsBtn.addEventListener("click", () => loadWelcomePrompts({ refresh: true }));
     const log = node("div", "xw-chat-log");
     log.setAttribute("role", "log");
     log.setAttribute("aria-label", "对话记录");
@@ -244,7 +302,7 @@ function appendGuideAnswer(parent, text, cite) {
     input.placeholder = "输入目的地、菜名或你的问题…";
     const send = button("xw-chat-send", "发送");
     send.type = "submit";
-    const note = node("p", "xw-chat-note", "配置 DeepSeek 后，文字提问默认先联网搜索。请勿发送联系方式或隐私资料。菜品照片确认发送后才交给 DeepSeek 识别，请勿选含人脸或证件的照片。");
+    const note = node("p", "xw-chat-note", "笼笼是一款AI工具，其回答未必正确无误。");
     note.id = "xw-chat-notice";
     const tools = node("div", "xw-chat-attach");
     const addPhoto = button("xw-chat-file-btn", "");
@@ -603,6 +661,7 @@ function appendGuideAnswer(parent, text, cite) {
       intro.hidden = false;
       clear.hidden = true;
       updateSend();
+      loadWelcomePrompts();
       input.focus();
     });
 
@@ -637,6 +696,7 @@ function appendGuideAnswer(parent, text, cite) {
         input.autofocus = !close.autofocus;
         dialog.showModal();
         analytics.assistant(true);
+        if (!intro.hidden) loadWelcomePrompts();
         if (unread) { reveal(unread); unread = null; }
       },
       isOpen: () => dialog.open,
