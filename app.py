@@ -1568,9 +1568,9 @@ class Handler(BaseHTTPRequestHandler):
                       admin_catalog.workshop_details(item, body, catalog, original))
             admin_catalog.save_entry(db, kind, item, record)
             return {"id": item}
-        user = re.fullmatch(r"/api/admin/users/([1-9][0-9]{0,17})", route)
-        if user:
-            user_id = int(user[1])
+        user_match = re.fullmatch(r"/api/admin/users/([1-9][0-9]{0,17})", route)
+        if user_match:
+            user_id = int(user_match[1])
             active = body.get("active")
             if type(active) is not bool:
                 raise RequestError(400, "账号状态无效")
