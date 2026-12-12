@@ -14,8 +14,10 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import socket
 import ssl
+import threading
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urlsplit
@@ -845,6 +847,7 @@ ALLOWED_UPLOADS = {
     "mov": ("video", "video/mp4", UPLOAD_MAX_VIDEO_MB * 1024 * 1024),
     "webm": ("video", "video/webm", UPLOAD_MAX_VIDEO_MB * 1024 * 1024),
     "ogv": ("video", "video/ogg", UPLOAD_MAX_VIDEO_MB * 1024 * 1024),
+    "flv": ("video", "video/x-flv", UPLOAD_MAX_VIDEO_MB * 1024 * 1024),
     "m3u8": ("video", "application/vnd.apple.mpegurl", 4 * 1024 * 1024),
     "mp3": ("audio", "audio/mpeg", 30 * 1024 * 1024),
     "wav": ("audio", "audio/wav", 30 * 1024 * 1024),
@@ -1234,7 +1237,9 @@ def _validate_magic(ext, data):
     if ext == "gif":
         return head.startswith((b"GIF87a", b"GIF89a"))
     if ext in ("mp4", "m4v", "mov", "m4a"):
-        return len(data) >= 12 and (data[4:8] == b"ftyp" or b"ftyp" in data[:64])
+        return len(data) >= 12 and (data[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip") or b"ftyp" in data[:64])
+    if ext == "flv":
+        return head.startswith(b"FLV\x01")
     if ext == "webm":
         return head.startswith(b"\x1a\x45\xdf\xa3")
     if ext in ("ogg", "ogv"):
@@ -1993,7 +1998,7 @@ def _ftp_run_with_recovery(ftp_cfg, operation):
         raise RequestError(502, _format_ftp_error(stage, first_exc, ftp_cfg, used_tls=used_tls)) from first_exc
 
 
-def _upload_ftp(cfg, storage_name, data):
+def _upload_ftp(cfg, storage_name, data=None, *, file_path=None, on_progress=None):
     ftp_cfg = cfg["ftp"]
     if not (ftp_cfg["host"] and ftp_cfg["username"]):
         raise RequestError(503, "远程 FTP 尚未完成配置，请在后台「上传配置 → FTP模式」补全参数")
@@ -2001,6 +2006,25 @@ def _upload_ftp(cfg, storage_name, data):
         raise RequestError(503, "使用 FTP 模式时，请先在「上传设置」填写「本地或 FTP 访问地址」")
 
     def _do_upload(client, _meta):
+        if file_path is not None:
+            if on_progress:
+                on_progress(0)
+            sock = getattr(client, "sock", None)
+            if sock is not None and hasattr(sock, "settimeout"):
+                try:
+                    sock.settimeout(60)
+                    client.timeout = 60
+                except Exception:
+                    pass
+            sent = 0
+            def _on_block(block):
+                nonlocal sent
+                sent += len(block)
+                if on_progress:
+                    on_progress(sent)
+            with Path(file_path).open("rb") as fh:
+                client.storbinary(f"STOR {storage_name}", fh, blocksize=65536, callback=_on_block)
+            return True
         client.storbinary(f"STOR {storage_name}", io.BytesIO(data))
         return True
 
@@ -2353,6 +2377,378 @@ def save_upload(db, data_dir, user, filename, data, *, allowed_categories=None):
     plan = prepare_upload(db, user, filename, data, allowed_categories=allowed_categories)
     stored = store_upload_bytes(data_dir, plan, data)
     return record_upload(db, user, plan, stored)
+
+
+CHUNK_SESSION_ID = re.compile(r"[0-9a-f]{32}")
+CHUNK_DEFAULT_SIZE = 2 * 1024 * 1024
+CHUNK_MAX_SIZE = 8 * 1024 * 1024
+_CHUNK_WRITE_LOCK = threading.Lock()
+_UPLOAD_JOBS_LOCK = threading.Lock()
+_UPLOAD_JOBS = {}
+
+
+def _chunks_dir(data_dir):
+    cdir = (Path(data_dir) / "uploads" / ".chunks").resolve()
+    cdir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return cdir
+
+
+def _prune_stale_chunks(cdir):
+    now = time.time()
+    try:
+        for entry in cdir.iterdir():
+            try:
+                if now - entry.stat().st_mtime > 7200:
+                    entry.unlink(missing_ok=True)
+            except OSError:
+                pass
+    except OSError:
+        pass
+    with _UPLOAD_JOBS_LOCK:
+        stale = [k for k, v in _UPLOAD_JOBS.items() if now - v.get("updatedAt", 0) > 3600]
+        for k in stale:
+            _UPLOAD_JOBS.pop(k, None)
+
+
+def _job_snapshot(job):
+    return {
+        "uploadId": job["uploadId"],
+        "status": job["status"],
+        "mode": job["mode"],
+        "transferred": job["transferred"],
+        "total": job["total"],
+        "percent": job["percent"],
+        "file": job["file"],
+        "error": job["error"],
+    }
+
+
+def _store_upload_file(data_dir, plan, part_path, *, on_progress=None):
+    cfg = plan["cfg"]
+    mode = cfg["mode"]
+    storage_name = plan["storage_name"]
+    mime = plan["mime"]
+    remote_url = ""
+    storage_dir_text = ""
+    saved_target = None
+
+    if mode == "local":
+        uploads_dir = Path(cfg["localDir"]).resolve() if cfg["localDir"] else (Path(data_dir) / "uploads").resolve()
+        try:
+            uploads_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        except OSError as cause:
+            raise RequestError(503, f"无法创建本地存储目录：{cause}") from cause
+        target = (uploads_dir / storage_name).resolve()
+        if not target.is_relative_to(uploads_dir):
+            raise RequestError(400, "文件路径无效")
+        try:
+            shutil.move(str(part_path), str(target))
+        except OSError as cause:
+            raise RequestError(503, "保存上传文件失败，请稍后重试") from cause
+        saved_target = target
+        storage_dir_text = str(uploads_dir) if cfg["localDir"] else ""
+        if cfg["publicBaseUrl"]:
+            remote_url = f"{cfg['publicBaseUrl'].rstrip('/')}/{storage_name}"
+        if on_progress:
+            on_progress(plan["size"])
+    elif mode == "ftp":
+        remote_url, storage_name = _upload_ftp(cfg, storage_name, file_path=part_path, on_progress=on_progress)
+    elif mode == "cos":
+        if on_progress:
+            on_progress(max(1, plan["size"] // 5))
+        remote_url, storage_name = _upload_cos(cfg, storage_name, mime, Path(part_path).read_bytes())
+        if on_progress:
+            on_progress(plan["size"])
+    elif mode == "oss":
+        if on_progress:
+            on_progress(max(1, plan["size"] // 5))
+        remote_url, storage_name = _upload_oss(cfg, storage_name, mime, Path(part_path).read_bytes())
+        if on_progress:
+            on_progress(plan["size"])
+    elif mode == "qiniu":
+        if on_progress:
+            on_progress(max(1, plan["size"] // 5))
+        remote_url, storage_name = _upload_qiniu(cfg, storage_name, mime, Path(part_path).read_bytes())
+        if on_progress:
+            on_progress(plan["size"])
+    else:
+        raise RequestError(400, "不支持的上传模式")
+
+    return {
+        "mode": mode,
+        "storage_name": storage_name,
+        "remote_url": remote_url,
+        "storage_dir_text": storage_dir_text,
+        "saved_target": saved_target,
+    }
+
+
+def init_chunked_upload(db, data_dir, user, body, *, allowed_categories=None):
+    if not isinstance(body, dict):
+        raise RequestError(400, "上传初始化参数无效")
+    filename = body.get("filename")
+    size = body.get("size")
+    if not isinstance(filename, str) or not filename.strip() or len(filename) > 300:
+        raise RequestError(400, "文件名无效")
+    if type(size) is not int or size <= 0:
+        raise RequestError(400, "上传文件大小无效")
+
+    cfg = upload_settings(db, include_secrets=True)
+    raw_ext = Path(filename.replace("\\", "/")).suffix.lower().lstrip(".")
+    if raw_ext not in ALLOWED_UPLOADS:
+        raise RequestError(400, f"不支持的文件格式 .{raw_ext or '未知'}；支持常见图片、视频、音频和办公文档")
+    category, mime, _default_max = ALLOWED_UPLOADS[raw_ext]
+    if category not in UPLOAD_TYPE_LIMITS.get(cfg["typeLimit"], UPLOAD_TYPE_LIMITS["all"]):
+        raise RequestError(400, "当前站点的上传类型限制不允许上传此类型文件")
+    if allowed_categories and category not in allowed_categories:
+        raise RequestError(400, "当前入口不支持此类文件类型")
+    max_mb = cfg["maxImageMb"] if category == "image" else (cfg["maxMediaMb"] if category in ("video", "audio") else cfg["maxOtherMb"])
+    max_size = max_mb * 1024 * 1024
+    if size > max_size:
+        raise RequestError(413, f"文件大小超出限制（当前允许最大 {max_mb} MB）")
+    if user["role"] != "admin":
+        count = db.execute("SELECT COUNT(*) FROM uploaded_files WHERE uploader=?", (user["id"],)).fetchone()[0]
+        if count >= 200:
+            raise RequestError(409, "单个账号最多保留 200 个上传文件，请先清理旧文件")
+
+    cdir = _chunks_dir(data_dir)
+    _prune_stale_chunks(cdir)
+    upload_id = uuid4().hex
+    storage_ext = "jpg" if raw_ext == "jpeg" else raw_ext
+    meta = {
+        "uploadId": upload_id,
+        "uploader": user["id"],
+        "filename": filename,
+        "rawExt": raw_ext,
+        "category": category,
+        "mime": mime,
+        "storageExt": storage_ext,
+        "size": size,
+        "received": 0,
+        "createdAt": time.time(),
+    }
+    part_path = cdir / f"{upload_id}.part"
+    meta_path = cdir / f"{upload_id}.meta"
+    try:
+        part_path.write_bytes(b"")
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    except OSError as cause:
+        part_path.unlink(missing_ok=True)
+        meta_path.unlink(missing_ok=True)
+        raise RequestError(503, f"初始化分片上传失败：{cause}") from cause
+    return {"uploadId": upload_id, "chunkSize": CHUNK_DEFAULT_SIZE, "maxBytes": max_size}
+
+
+def append_upload_chunk(data_dir, user, upload_id, offset, chunk_bytes):
+    if not CHUNK_SESSION_ID.fullmatch(upload_id or ""):
+        raise RequestError(404, "上传任务不存在或已过期，请重新上传")
+    if not chunk_bytes or len(chunk_bytes) > CHUNK_MAX_SIZE:
+        raise RequestError(400, "分片大小无效")
+    if type(offset) is not int or offset < 0:
+        raise RequestError(400, "分片偏移量无效")
+
+    cdir = _chunks_dir(data_dir)
+    part_path = cdir / f"{upload_id}.part"
+    meta_path = cdir / f"{upload_id}.meta"
+    with _CHUNK_WRITE_LOCK:
+        if not meta_path.is_file() or not part_path.is_file():
+            raise RequestError(404, "上传任务不存在或已过期，请重新上传")
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise RequestError(404, "上传任务已损坏，请重新上传") from None
+        if meta.get("uploader") != user["id"]:
+            raise RequestError(403, "无权写入此上传任务")
+        total = int(meta["size"])
+        received = int(meta["received"])
+        if offset > received:
+            raise RequestError(409, "分片顺序不一致，请重试上传")
+        end_pos = offset + len(chunk_bytes)
+        if end_pos > total:
+            raise RequestError(413, "上传字节数超出声明的文件大小")
+        try:
+            with part_path.open("r+b") as fh:
+                fh.seek(offset)
+                fh.write(chunk_bytes)
+            if end_pos > received:
+                meta["received"] = end_pos
+                tmp_meta = cdir / f"{upload_id}.meta.tmp"
+                tmp_meta.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+                tmp_meta.replace(meta_path)
+        except OSError as cause:
+            raise RequestError(503, f"写入上传分片失败：{cause}") from cause
+        return {"uploadId": upload_id, "received": meta["received"], "total": total}
+
+
+def complete_chunked_upload(db_factory, data_dir, user, upload_id):
+    if not CHUNK_SESSION_ID.fullmatch(upload_id or ""):
+        raise RequestError(404, "上传任务不存在或已过期，请重新上传")
+    cdir = _chunks_dir(data_dir)
+    part_path = cdir / f"{upload_id}.part"
+    meta_path = cdir / f"{upload_id}.meta"
+    with _CHUNK_WRITE_LOCK:
+        if not meta_path.is_file() or not part_path.is_file():
+            raise RequestError(404, "上传任务不存在或已过期，请重新上传")
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise RequestError(404, "上传任务已损坏，请重新上传") from None
+        if meta.get("uploader") != user["id"]:
+            raise RequestError(403, "无权完成此上传任务")
+        total = int(meta["size"])
+        if int(meta["received"]) != total or part_path.stat().st_size != total:
+            raise RequestError(400, "文件分片尚未上传完整，请重试")
+        meta_path.unlink(missing_ok=True)
+
+    try:
+        with part_path.open("rb") as fh:
+            head = fh.read(4096)
+        if not _validate_magic(meta["rawExt"], head):
+            part_path.unlink(missing_ok=True)
+            raise RequestError(400, "文件内容与扩展名不匹配或文件已损坏")
+        hasher = sha256()
+        with part_path.open("rb") as fh:
+            while True:
+                blk = fh.read(65536)
+                if not blk:
+                    break
+                hasher.update(blk)
+        digest = hasher.hexdigest()
+    except RequestError:
+        raise
+    except OSError as cause:
+        part_path.unlink(missing_ok=True)
+        raise RequestError(503, f"读取临时上传文件失败：{cause}") from cause
+
+    with db_factory() as db:
+        db.execute("BEGIN")
+        cfg = upload_settings(db, include_secrets=True)
+        if meta["category"] not in UPLOAD_TYPE_LIMITS.get(cfg["typeLimit"], UPLOAD_TYPE_LIMITS["all"]):
+            part_path.unlink(missing_ok=True)
+            raise RequestError(400, "当前站点的上传类型限制不允许上传此类型文件")
+        if user["role"] != "admin":
+            count = db.execute("SELECT COUNT(*) FROM uploaded_files WHERE uploader=?", (user["id"],)).fetchone()[0]
+            if count >= 200:
+                part_path.unlink(missing_ok=True)
+                raise RequestError(409, "单个账号最多保留 200 个上传文件，请先清理旧文件")
+
+    file_id = str(uuid4())
+    storage_ext = meta["storageExt"]
+    storage_name = f"{file_id}.{storage_ext}"
+    plan = {
+        "cfg": cfg,
+        "file_id": file_id,
+        "clean_name": _clean_display_name(meta["filename"], storage_ext),
+        "category": meta["category"],
+        "mime": meta["mime"],
+        "storage_ext": storage_ext,
+        "storage_name": storage_name,
+        "size": total,
+        "digest": digest,
+    }
+    mode = cfg["mode"]
+
+    if mode == "local":
+        try:
+            stored = _store_upload_file(data_dir, plan, part_path)
+            with db_factory() as wdb:
+                wdb.execute("BEGIN IMMEDIATE")
+                payload = record_upload(wdb, user, plan, stored)
+            return 201, {**payload, "status": "done", "file": payload}
+        except Exception:
+            part_path.unlink(missing_ok=True)
+            raise
+
+    user_copy = {"id": user["id"], "role": user["role"]}
+    job = {
+        "uploadId": upload_id,
+        "uploader": user_copy["id"],
+        "status": "transferring",
+        "mode": mode,
+        "transferred": 0,
+        "total": total,
+        "percent": 0,
+        "file": None,
+        "error": "",
+        "updatedAt": time.time(),
+    }
+    with _UPLOAD_JOBS_LOCK:
+        _UPLOAD_JOBS[upload_id] = job
+        snap = _job_snapshot(job)
+
+    def _on_progress(transferred_bytes):
+        pct = min(99, int((transferred_bytes / total) * 100)) if total > 0 else 99
+        with _UPLOAD_JOBS_LOCK:
+            cur_job = _UPLOAD_JOBS.get(upload_id)
+            if cur_job:
+                cur_job["transferred"] = min(total, int(transferred_bytes))
+                cur_job["percent"] = max(0, pct)
+                cur_job["updatedAt"] = time.time()
+
+    def _worker():
+        try:
+            stored = _store_upload_file(data_dir, plan, part_path, on_progress=_on_progress)
+            with db_factory() as wdb:
+                wdb.execute("BEGIN IMMEDIATE")
+                payload = record_upload(wdb, user_copy, plan, stored)
+            with _UPLOAD_JOBS_LOCK:
+                cur_job = _UPLOAD_JOBS.get(upload_id)
+                if cur_job:
+                    cur_job["status"] = "done"
+                    cur_job["transferred"] = total
+                    cur_job["percent"] = 100
+                    cur_job["file"] = payload
+                    cur_job["updatedAt"] = time.time()
+        except RequestError as err:
+            with _UPLOAD_JOBS_LOCK:
+                cur_job = _UPLOAD_JOBS.get(upload_id)
+                if cur_job:
+                    cur_job["status"] = "error"
+                    cur_job["error"] = err.message
+                    cur_job["updatedAt"] = time.time()
+        except Exception as err:
+            with _UPLOAD_JOBS_LOCK:
+                cur_job = _UPLOAD_JOBS.get(upload_id)
+                if cur_job:
+                    cur_job["status"] = "error"
+                    cur_job["error"] = f"远程转存失败：{err}"
+                    cur_job["updatedAt"] = time.time()
+        finally:
+            part_path.unlink(missing_ok=True)
+
+    threading.Thread(target=_worker, name=f"upload-{upload_id[:8]}", daemon=True).start()
+    return 202, snap
+
+
+def get_upload_job_status(user, upload_id):
+    if not CHUNK_SESSION_ID.fullmatch(upload_id or ""):
+        raise RequestError(404, "找不到此上传任务")
+    with _UPLOAD_JOBS_LOCK:
+        job = _UPLOAD_JOBS.get(upload_id)
+        if job is None:
+            raise RequestError(404, "上传任务不存在或已过期")
+        if job["uploader"] != user["id"] and user["role"] != "admin":
+            raise RequestError(403, "无权查看此上传任务")
+        return _job_snapshot(job)
+
+
+def abort_chunked_upload(data_dir, user, upload_id):
+    if not CHUNK_SESSION_ID.fullmatch(upload_id or ""):
+        return {"ok": True}
+    cdir = _chunks_dir(data_dir)
+    part_path = cdir / f"{upload_id}.part"
+    meta_path = cdir / f"{upload_id}.meta"
+    with _CHUNK_WRITE_LOCK:
+        if meta_path.is_file():
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                if meta.get("uploader") != user["id"] and user["role"] != "admin":
+                    raise RequestError(403, "无权取消此上传任务")
+            except (OSError, ValueError):
+                pass
+            meta_path.unlink(missing_ok=True)
+            part_path.unlink(missing_ok=True)
+    return {"ok": True}
 
 
 def get_upload(db, data_dir, file_id):

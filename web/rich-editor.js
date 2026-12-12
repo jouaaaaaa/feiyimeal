@@ -297,6 +297,7 @@ export function mountRichEditor(host, {
       <span data-upload-label>正在上传…</span>
       <progress max="100" value="0" data-upload-progress></progress>
     </div>
+    <div class="re-upload-bar" data-upload-error hidden role="alert" style="background:#fff3f2;color:#96261d;border-bottom:1px solid #e9a7a1"></div>
     <div class="re-workspace${tocEnabled ? " has-toc" : ""}" data-workspace>
       <aside class="re-toc-pane" data-toc-pane ${tocEnabled ? "" : "hidden"}>
         <p class="re-toc-title">实时目录 (H1 / H2)</p>
@@ -330,6 +331,7 @@ export function mountRichEditor(host, {
   const uploadBar = shell.querySelector("[data-upload-bar]");
   const uploadLabel = shell.querySelector("[data-upload-label]");
   const uploadProgress = shell.querySelector("[data-upload-progress]");
+  const uploadErrorEl = shell.querySelector("[data-upload-error]");
   const workspace = shell.querySelector("[data-workspace]");
   const tocPane = shell.querySelector("[data-toc-pane]");
   const tocList = shell.querySelector("[data-toc-list]");
@@ -591,12 +593,27 @@ export function mountRichEditor(host, {
     }
   }
 
+  function showUploadError(msg) {
+    if (uploadErrorEl) {
+      uploadErrorEl.textContent = msg;
+      uploadErrorEl.hidden = !msg;
+    }
+    if (msg) toast(msg);
+  }
+
   async function withUploadProgress(label, work) {
+    showUploadError("");
     uploadBar.hidden = false;
     uploadLabel.textContent = label;
-    uploadProgress.value = 10;
+    uploadProgress.value = 1;
     try {
-      return await work(pct => { uploadProgress.value = pct; });
+      return await work((pct, info) => {
+        uploadProgress.value = pct;
+        if (info?.text) uploadLabel.textContent = `${label} · ${info.text}`;
+      });
+    } catch (error) {
+      showUploadError(`上传失败：${error.message}`);
+      throw error;
     } finally {
       uploadBar.hidden = true;
       uploadProgress.value = 0;
@@ -610,12 +627,12 @@ export function mountRichEditor(host, {
     for (let i = 0; i < batch.length; i++) {
       const file = batch[i];
       try {
-        const saved = await withUploadProgress(`正在上传图片 (${i + 1}/${batch.length})：${file.name}`, pct =>
-          uploadFile(file, { scope: "image", onProgress: pct })
+        const saved = await withUploadProgress(`图片 (${i + 1}/${batch.length}) ${file.name}`, onProg =>
+          uploadFile(file, { scope: "image", onProgress: onProg })
         );
         insertBlockElement(`<figure class="re-figure" data-size="large"><img src="${esc(saved.url)}" alt="${esc(saved.filename)}" loading="lazy"><figcaption>${esc(saved.filename.replace(/\.[^.]+$/, ""))}</figcaption></figure>`);
-      } catch (error) {
-        toast(error.message);
+      } catch {
+        // Error banner & toast already shown by withUploadProgress.
       }
     }
   }
@@ -623,8 +640,8 @@ export function mountRichEditor(host, {
   async function uploadAndInsertAttachment(file) {
     if (!file) return;
     try {
-      const saved = await withUploadProgress(`正在上传附件：${file.name}`, pct =>
-        uploadFile(file, { onProgress: pct })
+      const saved = await withUploadProgress(`附件 ${file.name}`, onProg =>
+        uploadFile(file, { onProgress: onProg })
       );
       const sizeText = formatBytes(saved.size);
       insertBlockElement(`<div class="re-attachment-card" data-attachment="1" data-file-url="${esc(saved.url)}" data-file-name="${esc(saved.filename)}" data-file-size="${esc(sizeText)}" data-file-type="${esc(saved.ext)}" contenteditable="false">
@@ -634,8 +651,8 @@ export function mountRichEditor(host, {
           <span class="re-card-badge">下载附件</span>
         </a></div>`);
       toast("附件已插入正文");
-    } catch (error) {
-      toast(error.message);
+    } catch {
+      // Error banner & toast already shown by withUploadProgress.
     }
   }
 
@@ -751,17 +768,25 @@ export function mountRichEditor(host, {
             const f = fileVideo.files?.[0];
             fileVideo.value = "";
             if (!f) return;
-            hint.textContent = "正在上传视频…";
+            hint.className = "small muted";
+            hint.textContent = `正在上传视频：${f.name} (${formatBytes(f.size)})…`;
             try {
-              const saved = await withUploadProgress(`正在上传视频：${f.name}`, pct =>
-                uploadFile(f, { scope: "video", onProgress: pct })
+              const saved = await withUploadProgress(`视频 ${f.name}`, onProg =>
+                uploadFile(f, {
+                  scope: "video",
+                  onProgress: (pct, info) => {
+                    onProg(pct, info);
+                    hint.textContent = info?.text || `上传中 ${pct}%`;
+                  },
+                })
               );
               uploadedUrl = saved.url;
               form.elements.url.value = saved.url;
               if (!form.elements.title.value) form.elements.title.value = saved.filename.replace(/\.[^.]+$/, "");
               hint.textContent = `已上传：${saved.filename} (${formatBytes(saved.size)})`;
             } catch (error) {
-              hint.textContent = error.message;
+              hint.className = "small form-message";
+              hint.textContent = `上传失败：${error.message}`;
             }
           };
           fileVideo.click();

@@ -125,6 +125,7 @@ function formMarkup(record, options, { changeNote = "", photoCredit = "" } = {})
             <progress max="100" value="0"></progress>
           </span>
         </div>
+        <p class="small form-message" data-video-feedback role="status" style="margin:0"></p>
         <div class="submission-video-preview" data-video-preview hidden></div>
       </div>
     </details>
@@ -538,23 +539,32 @@ function mountForm(work, record, options, setCleanup) {
       const progWrap = editor.querySelector("[data-video-progress]");
       const progLabel = editor.querySelector("[data-video-progress-label]");
       const progBar = progWrap.querySelector("progress");
+      const vidFeedback = editor.querySelector("[data-video-feedback]");
       progWrap.hidden = false;
-      progLabel.textContent = `正在上传视频：${file.name}`;
-      progBar.value = 8;
+      progLabel.textContent = `正在上传视频：${file.name} (${formatBytes(file.size)})`;
+      progBar.value = 1;
+      if (vidFeedback) vidFeedback.textContent = "";
       encoding = true;
       try {
         const saved = await uploadFile(file, {
           scope: "video",
-          onProgress: pct => { progBar.value = pct; progLabel.textContent = `上传中 ${pct}%`; },
+          onProgress: (pct, info) => {
+            progBar.value = pct;
+            progLabel.textContent = info?.text || `上传中 ${pct}%`;
+          },
         });
         if (!form.isConnected) return;
         form.elements.videoUrl.value = saved.url;
         if (!form.elements.videoTitle.value.trim()) {
           form.elements.videoTitle.value = saved.filename.replace(/\.[^.]+$/, "");
         }
-        toast(`视频已上传 (${formatBytes(saved.size)})，已填入视频播放地址`);
+        const okText = `已上传：${saved.filename} (${formatBytes(saved.size)})，已自动填入视频播放地址。`;
+        if (vidFeedback) vidFeedback.textContent = okText;
+        toast(okText);
       } catch (error) {
+        if (vidFeedback) vidFeedback.textContent = `视频上传失败：${error.message}`;
         message.textContent = error.message;
+        toast(`上传失败：${error.message}`);
       } finally {
         encoding = false;
         progWrap.hidden = true;

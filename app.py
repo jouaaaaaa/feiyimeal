@@ -545,6 +545,34 @@ class Handler(BaseHTTPRequestHandler):
             self.connection.settimeout(old_timeout)
         return admin_catalog.parse_multipart_file(content_type, b"".join(chunks))
 
+    def raw_chunk_body(self, max_size):
+        origin = self.headers.get("Origin")
+        if (self.headers.get("Sec-Fetch-Site") == "cross-site" or
+                (origin and urlsplit(origin).netloc != self.headers.get("Host"))):
+            raise RequestError(403, "此接口仅接受同站请求")
+        if self.headers.get("Transfer-Encoding"):
+            raise RequestError(415, "不支持分块编码传输")
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            raise RequestError(400, "请求长度无效") from None
+        if not 0 < size <= max_size:
+            raise RequestError(413, "上传分片大小超出限制")
+        old_timeout = self.connection.gettimeout()
+        self.connection.settimeout(60)
+        try:
+            chunks = []
+            remaining = size
+            while remaining > 0:
+                chunk = self.rfile.read(min(262144, remaining))
+                if not chunk:
+                    raise RequestError(400, "分片连接中断，请重试")
+                chunks.append(chunk)
+                remaining -= len(chunk)
+        finally:
+            self.connection.settimeout(old_timeout)
+        return b"".join(chunks)
+
     def json_response(self, value, status=200, cookie=None, *, compress_public=False):
         self.respond(status, json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
                      "application/json; charset=utf-8", cookie=cookie, compress_public=compress_public)
@@ -935,6 +963,41 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("BEGIN")
                 result = admin_catalog.list_pool_danmaku(db, pool)
             return self.json_response(result)
+        if route == "/api/uploads/init":
+            body = self.body(4096)
+            scope = body.get("scope", "") if isinstance(body.get("scope"), str) else ""
+            allowed = {"image": {"image"}, "video": {"video", "audio"}, "media": {"image", "video", "audio"}}.get(scope)
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+                result = admin_catalog.init_chunked_upload(db, DATA_DIR, user, body, allowed_categories=allowed)
+            return self.json_response(result, 201)
+        if route == "/api/uploads/chunk":
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+            upload_id = query.get("id", [""])[0]
+            raw_offset = query.get("offset", [""])[0]
+            if not re.fullmatch(r"[0-9]{1,15}", raw_offset):
+                raise RequestError(400, "分片偏移量无效")
+            chunk_bytes = self.raw_chunk_body(admin_catalog.CHUNK_MAX_SIZE)
+            result = admin_catalog.append_upload_chunk(DATA_DIR, user, upload_id, int(raw_offset), chunk_bytes)
+            return self.json_response(result)
+        if route == "/api/uploads/complete":
+            body = self.body(4096)
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+            upload_id = body.get("uploadId", "")
+            status_code, result = admin_catalog.complete_chunked_upload(database, DATA_DIR, user, upload_id)
+            return self.json_response(result, status_code)
+        if route == "/api/uploads/abort":
+            body = self.body(4096)
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+            result = admin_catalog.abort_chunked_upload(DATA_DIR, user, body.get("uploadId", ""))
+            return self.json_response(result)
         if route == "/api/uploads":
             with database() as db:
                 db.execute("BEGIN")
@@ -946,6 +1009,12 @@ class Handler(BaseHTTPRequestHandler):
                     uploader=user["id"],
                 )
             return self.json_response(result)
+        if route == "/api/uploads/status":
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+            upload_id = query.get("id", [""])[0]
+            return self.json_response(admin_catalog.get_upload_job_status(user, upload_id))
         uploaded = re.fullmatch(r"/api/uploads/([0-9a-f-]+)(?:\.[a-z0-9]{1,8})?", route)
         if uploaded:
             with database() as db:
@@ -1026,7 +1095,9 @@ class Handler(BaseHTTPRequestHandler):
             VISION_SLOTS.release()
 
     def post(self):
-        route = urlsplit(self.path).path
+        parsed = urlsplit(self.path)
+        route = parsed.path
+        query = parse_qs(parsed.query)
         if route == "/api/analytics":
             body = self.body(384)
             if self.headers.get("DNT") == "1" or self.headers.get("Sec-GPC") == "1":
@@ -1119,6 +1190,41 @@ class Handler(BaseHTTPRequestHandler):
         review = re.fullmatch(r"/api/reviews/(dish|workshop)/([A-Za-z0-9-]{1,60})", route)
         if review:
             return self.review(*review.groups(), {}, writing=True)
+        if route == "/api/uploads/init":
+            body = self.body(4096)
+            scope = body.get("scope", "") if isinstance(body.get("scope"), str) else ""
+            allowed = {"image": {"image"}, "video": {"video", "audio"}, "media": {"image", "video", "audio"}}.get(scope)
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+                result = admin_catalog.init_chunked_upload(db, DATA_DIR, user, body, allowed_categories=allowed)
+            return self.json_response(result, 201)
+        if route == "/api/uploads/chunk":
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+            upload_id = query.get("id", [""])[0]
+            raw_offset = query.get("offset", [""])[0]
+            if not re.fullmatch(r"[0-9]{1,15}", raw_offset):
+                raise RequestError(400, "分片偏移量无效")
+            chunk_bytes = self.raw_chunk_body(admin_catalog.CHUNK_MAX_SIZE)
+            result = admin_catalog.append_upload_chunk(DATA_DIR, user, upload_id, int(raw_offset), chunk_bytes)
+            return self.json_response(result)
+        if route == "/api/uploads/complete":
+            body = self.body(4096)
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+            upload_id = body.get("uploadId", "")
+            status_code, result = admin_catalog.complete_chunked_upload(database, DATA_DIR, user, upload_id)
+            return self.json_response(result, status_code)
+        if route == "/api/uploads/abort":
+            body = self.body(4096)
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+            result = admin_catalog.abort_chunked_upload(DATA_DIR, user, body.get("uploadId", ""))
+            return self.json_response(result)
         if route == "/api/uploads":
             with database() as db:
                 db.execute("BEGIN")

@@ -246,14 +246,22 @@ function mountCatalog(root, kind, refreshPublic) {
         const f = vidFile.files?.[0];
         vidFile.value = "";
         if (!f) return;
-        vidStatus.textContent = "正在上传视频…";
+        vidStatus.className = "small muted";
+        vidStatus.textContent = `正在上传视频：${f.name} (${formatBytes(f.size)})…`;
         try {
-          const saved = await uploadFile(f, { scope: "video", onProgress: p => { vidStatus.textContent = `上传 ${p}%`; } });
+          const saved = await uploadFile(f, {
+            scope: "video",
+            onProgress: (p, info) => { vidStatus.textContent = info?.text || `上传 ${p}%`; },
+          });
           form.elements.archiveVideoUrl.value = saved.url;
           if (!form.elements.archiveVideoTitle.value.trim()) form.elements.archiveVideoTitle.value = saved.filename.replace(/\.[^.]+$/, "");
           vidStatus.textContent = `已上传：${saved.filename} (${formatBytes(saved.size)})`;
           toast("视频已上传并填入视频播放地址");
-        } catch (error) { vidStatus.textContent = error.message; }
+        } catch (error) {
+          vidStatus.className = "small form-message";
+          vidStatus.textContent = `上传失败：${error.message}`;
+          toast(`视频上传失败：${error.message}`);
+        }
       });
       form.querySelector("[data-admin-preview-video]")?.addEventListener("click", () => {
         const url = safeUrl(form.elements.archiveVideoUrl.value);
@@ -277,11 +285,25 @@ function mountCatalog(root, kind, refreshPublic) {
         const f = covFile.files?.[0];
         covFile.value = "";
         if (!f) return;
+        const covBtn = form.querySelector("[data-admin-upload-cover]");
+        const origText = covBtn?.textContent;
+        if (covBtn) { covBtn.disabled = true; covBtn.textContent = "上传中…"; }
         try {
-          const saved = await uploadFile(f, { scope: "image" });
+          const saved = await uploadFile(f, {
+            scope: "image",
+            onProgress: (p, info) => {
+              if (covBtn) covBtn.textContent = info?.phase === "transfer" ? `转存 ${info.phasePct}%` : `上传 ${p}%`;
+            },
+          });
           form.elements.archiveCoverUrl.value = saved.url;
           toast("封面图片已上传");
-        } catch (error) { toast(error.message); }
+        } catch (error) {
+          vidStatus.className = "small form-message";
+          vidStatus.textContent = `封面上传失败：${error.message}`;
+          toast(`封面上传失败：${error.message}`);
+        } finally {
+          if (covBtn) { covBtn.disabled = false; covBtn.textContent = origText; }
+        }
       });
     }
     form.addEventListener("submit", async event => {

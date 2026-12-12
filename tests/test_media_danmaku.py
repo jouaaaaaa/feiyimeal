@@ -2,6 +2,7 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import time
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -512,6 +513,120 @@ class MediaDanmakuTests(Api):
         # Local diagnostic endpoint
         local_diag = self.request("/api/admin/upload-settings/test", {"section": "local"}, client=admin)
         self.assertTrue(local_diag["ok"])
+
+    def _send_chunk(self, upload_id, offset, data, client):
+        req = Request(
+            f"{self.base}/api/uploads/chunk?id={upload_id}&offset={offset}",
+            data=data,
+            method="POST",
+            headers={
+                "Origin": self.base,
+                "Content-Type": "application/octet-stream",
+            },
+        )
+        with client.open(req, timeout=5) as resp:
+            return resp.status, json.loads(resp.read())
+
+    def test_chunked_upload_local_and_async_ftp_progress(self):
+        admin = self.admin()
+        user_a, user_b = self.client(), self.client()
+        self.member("chunk_user_a", user_a)
+        self.member("chunk_user_b", user_b)
+
+        # 1. Local multi-chunk MP4 upload + ownership isolation
+        mp4_data = b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isommp41" + (b"V" * 150000)
+        init = self.request("/api/uploads/init", {
+            "filename": "craft_demo.mp4", "size": len(mp4_data), "scope": "video",
+        }, client=user_a)
+        uid = init["uploadId"]
+
+        # Another user cannot write to user_a's upload
+        with self.assertRaises(HTTPError) as err:
+            self._send_chunk(uid, 0, mp4_data[:1024], user_b)
+        self.assertEqual(err.exception.code, 403)
+        err.exception.close()
+
+        # Upload in 3 chunks + verify idempotent retry of chunk 1
+        st1, r1 = self._send_chunk(uid, 0, mp4_data[:50000], user_a)
+        self.assertEqual(st1, 200)
+        self.assertEqual(r1["received"], 50000)
+        st1_retry, r1_retry = self._send_chunk(uid, 0, mp4_data[:50000], user_a)
+        self.assertEqual(st1_retry, 200)
+        self.assertEqual(r1_retry["received"], 50000)
+        self._send_chunk(uid, 50000, mp4_data[50000:100000], user_a)
+        self._send_chunk(uid, 100000, mp4_data[100000:], user_a)
+
+        done_local = self.request("/api/uploads/complete", {"uploadId": uid}, client=user_a)
+        self.assertEqual(done_local["status"], "done")
+        self.assertEqual(done_local["file"]["size"], len(mp4_data))
+        self.assertEqual(done_local["file"]["storageMode"], "local")
+
+        # Verify streamed file bytes match exactly
+        with urlopen(f"{self.base}{done_local['file']['url']}", timeout=5) as resp:
+            self.assertEqual(resp.read(), mp4_data)
+
+        # 2. Async FTP streaming transfer with progress callback & status polling
+        self.request("/api/admin/upload-settings", {
+            "section": "ftp",
+            "activateMode": True,
+            "publicBaseUrl": "https://img.example.com/uploads/",
+            "ftp": {
+                "host": "198.51.100.20", "port": 21, "username": "ftpuser",
+                "password": "secret", "rootDir": "/app", "passive": True,
+                "useTls": False, "appendRootDir": True,
+            },
+        }, client=admin)
+
+        init_ftp = self.request("/api/uploads/init", {
+            "filename": "remote_demo.mp4", "size": len(mp4_data), "scope": "video",
+        }, client=user_a)
+        ftp_uid = init_ftp["uploadId"]
+        self._send_chunk(ftp_uid, 0, mp4_data[:80000], user_a)
+        self._send_chunk(ftp_uid, 80000, mp4_data[80000:], user_a)
+
+        uploaded_blobs = []
+        fake_ftp = MagicMock()
+        fake_ftp.pwd.return_value = "/app"
+        def _fake_stor(cmd, fp, blocksize=8192, callback=None):
+            buf = bytearray()
+            while True:
+                blk = fp.read(blocksize)
+                if not blk:
+                    break
+                buf.extend(blk)
+                if callback:
+                    callback(blk)
+            uploaded_blobs.append((cmd, bytes(buf)))
+            return "226 Transfer complete"
+        fake_ftp.storbinary.side_effect = _fake_stor
+
+        with patch.object(catalog_admin.ftplib, "FTP", return_value=fake_ftp):
+            complete_res = self.request("/api/uploads/complete", {"uploadId": ftp_uid}, client=user_a)
+            self.assertEqual(complete_res["status"], "transferring")
+            # Other user cannot view transfer status
+            self.status(403, f"/api/uploads/status?id={ftp_uid}", client=user_b)
+            # Poll until worker completes
+            final = None
+            for _ in range(50):
+                st = self.request(f"/api/uploads/status?id={ftp_uid}", client=user_a)
+                if st["status"] in ("done", "error"):
+                    final = st
+                    break
+                time.sleep(0.05)
+        self.assertIsNotNone(final)
+        self.assertEqual(final["status"], "done", final.get("error"))
+        self.assertEqual(final["percent"], 100)
+        self.assertEqual(final["file"]["storageMode"], "ftp")
+        self.assertTrue(final["file"]["url"].startswith("https://img.example.com/uploads/app/"))
+        self.assertEqual(len(uploaded_blobs), 1)
+        self.assertEqual(uploaded_blobs[0][1], mp4_data)
+
+        # 3. Abort cleans up temp chunk session
+        init_abort = self.request("/api/uploads/init", {
+            "filename": "cancel_me.mp4", "size": len(mp4_data), "scope": "video",
+        }, client=user_a)
+        self.request("/api/uploads/abort", {"uploadId": init_abort["uploadId"]}, client=user_a)
+        self.status(404, "/api/uploads/complete", {"uploadId": init_abort["uploadId"]}, client=user_a)
 
 
 for key in vars(Api):

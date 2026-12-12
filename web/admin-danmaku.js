@@ -123,7 +123,10 @@ function wireInlineUpload(container, inputName, scope) {
     const orig = btn.textContent;
     btn.textContent = "上传中…";
     try {
-      const saved = await uploadFile(file, { scope, onProgress: p => { btn.textContent = `上传 ${p}%`; } });
+      const saved = await uploadFile(file, {
+        scope,
+        onProgress: (p, info) => { btn.textContent = info?.phase === "transfer" ? `转存 ${info.phasePct}%` : `上传 ${p}%`; },
+      });
       const target = container.querySelector(`[name="${inputName}"]`);
       if (target) target.value = saved.url;
       toast(`已上传：${saved.filename}`);
@@ -918,10 +921,15 @@ export function mountUploadsAdmin(root, params) {
       const errors = [];
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
-        upLabel.textContent = `正在上传 (${i + 1}/${files.length})：${f.name}`;
-        upProg.value = 5;
+        upLabel.textContent = `正在上传 (${i + 1}/${files.length})：${f.name} (${formatBytes(f.size)})`;
+        upProg.value = 1;
         try {
-          await uploadFile(f, { onProgress: p => { upProg.value = p; } });
+          await uploadFile(f, {
+            onProgress: (p, info) => {
+              upProg.value = p;
+              upLabel.textContent = `(${i + 1}/${files.length}) ${f.name} · ${info?.text || `${p}%`}`;
+            },
+          });
           ok++;
         } catch (error) {
           errors.push(`${f.name}：${error.message}`);
@@ -947,10 +955,10 @@ export function mountUploadsAdmin(root, params) {
     dropzone.addEventListener("drop", e => {
       e.preventDefault();
       dropzone.classList.remove("is-over");
-      handleFiles(e.dataTransfer?.files);
+      handleFiles([...(e.dataTransfer?.files || [])]);
     });
     fileInput.addEventListener("change", () => {
-      const files = fileInput.files;
+      const files = [...(fileInput.files || [])];
       fileInput.value = "";
       handleFiles(files);
     });

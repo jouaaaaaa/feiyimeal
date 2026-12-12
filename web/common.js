@@ -128,7 +128,51 @@ export async function api(path, body, { timeout = 12000 } = {}) {
   return result;
 }
 
-export function uploadFile(file, { scope = "", endpoint = "/api/uploads", onProgress } = {}) {
+const CHUNK_THRESHOLD = 768 * 1024;
+const CHUNK_MIN_SIZE = 512 * 1024;
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function sendChunkXhr(url, blob, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    xhr.setRequestHeader("X-Account", accountId ?? "guest");
+    xhr.timeout = 90000;
+    if (typeof onProgress === "function") {
+      xhr.upload.addEventListener("progress", event => {
+        if (event.lengthComputable) onProgress(event.loaded, event.total);
+      });
+    }
+    xhr.addEventListener("load", () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText || "{}"); } catch { /* ignore */ }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data);
+      } else {
+        const error = new Error(data.error || `分片上传失败（HTTP ${xhr.status}）`);
+        error.status = xhr.status;
+        reject(error);
+      }
+    });
+    xhr.addEventListener("error", () => {
+      const error = new Error("网络中断，分片上传失败");
+      error.status = 0;
+      reject(error);
+    });
+    xhr.addEventListener("timeout", () => {
+      const error = new Error("分片上传超时，请重试");
+      error.status = 408;
+      reject(error);
+    });
+    xhr.send(blob);
+  });
+}
+
+function uploadDirect(file, { scope = "", endpoint = "/api/uploads", onProgress } = {}) {
   return new Promise((resolve, reject) => {
     const form = new FormData();
     form.append("file", file, file.name || "upload.bin");
@@ -139,27 +183,162 @@ export function uploadFile(file, { scope = "", endpoint = "/api/uploads", onProg
     xhr.timeout = 120000;
     if (typeof onProgress === "function") {
       xhr.upload.addEventListener("progress", event => {
-        if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+        if (!event.lengthComputable) return;
+        const rawPct = Math.round((event.loaded / event.total) * 100);
+        if (rawPct >= 100) {
+          onProgress(92, {
+            phase: "transfer", phasePct: 50, loaded: file.size, total: file.size,
+            text: "已发送至服务器，正在保存到存储…",
+          });
+        } else {
+          const pct = Math.max(1, Math.min(90, Math.round(rawPct * 0.9)));
+          onProgress(pct, {
+            phase: "upload", phasePct: rawPct, loaded: event.loaded, total: event.total,
+            text: `上传中 ${rawPct}% (${formatBytes(event.loaded)} / ${formatBytes(event.total)})`,
+          });
+        }
       });
     }
     xhr.addEventListener("load", () => {
       let data = {};
       try { data = JSON.parse(xhr.responseText || "{}"); } catch { /* ignore */ }
       if (xhr.status >= 200 && xhr.status < 300) {
+        if (typeof onProgress === "function") {
+          onProgress(100, { phase: "done", phasePct: 100, loaded: file.size, total: file.size, text: "上传完成" });
+        }
         resolve(data);
       } else {
         let fallback = `文件上传失败（HTTP ${xhr.status}）`;
-        if (xhr.status === 413) fallback = "文件超出服务器上传大小限制（HTTP 413），请检查后台大小限制或宝塔 Nginx 的 client_max_body_size";
-        else if (xhr.status === 502 || xhr.status === 504) fallback = `上传网关异常或超时（HTTP ${xhr.status}），请检查远程存储连接后重试`;
+        if (xhr.status === 413) fallback = "文件超出服务器单次上传限制（HTTP 413）";
+        else if (xhr.status === 502 || xhr.status === 504) fallback = `上传网关异常或超时（HTTP ${xhr.status}），请稍后重试`;
         const error = new Error(data.error || fallback);
         error.status = xhr.status;
         reject(error);
       }
     });
-    xhr.addEventListener("error", () => reject(new Error("网络异常，文件上传失败")));
-    xhr.addEventListener("timeout", () => reject(new Error("上传超时，请稍后重试")));
+    xhr.addEventListener("error", () => {
+      const error = new Error("网络异常或被服务器中断，文件上传失败");
+      error.status = 0;
+      reject(error);
+    });
+    xhr.addEventListener("timeout", () => {
+      const error = new Error("上传超时，请稍后重试");
+      error.status = 408;
+      reject(error);
+    });
     xhr.send(form);
   });
+}
+
+async function uploadChunked(file, { scope = "", onProgress, initialChunkSize } = {}) {
+  const emit = (pct, info) => {
+    if (typeof onProgress === "function") onProgress(pct, info);
+  };
+  emit(1, { phase: "upload", phasePct: 0, loaded: 0, total: file.size, text: `准备分片上传（${formatBytes(file.size)}）…` });
+  const init = await api("/api/uploads/init", {
+    filename: file.name || "upload.bin",
+    size: file.size,
+    scope,
+  }, { timeout: 20000 });
+  const uploadId = init.uploadId;
+  let step = Math.min(initialChunkSize || init.chunkSize || 2 * 1024 * 1024, 2 * 1024 * 1024);
+  let offset = 0;
+
+  try {
+    while (offset < file.size) {
+      const end = Math.min(file.size, offset + step);
+      const blob = file.slice(offset, end);
+      let attempt = 0;
+      let sentOk = false;
+      while (!sentOk) {
+        try {
+          await sendChunkXhr(
+            `/api/uploads/chunk?id=${encodeURIComponent(uploadId)}&offset=${offset}`,
+            blob,
+            loaded => {
+              const cur = Math.min(file.size, offset + loaded);
+              const phasePct = Math.min(100, Math.round((cur / file.size) * 100));
+              const overall = Math.max(1, Math.min(85, Math.round((cur / file.size) * 85)));
+              emit(overall, {
+                phase: "upload", phasePct, loaded: cur, total: file.size,
+                text: `上传至服务器 ${phasePct}% (${formatBytes(cur)} / ${formatBytes(file.size)})`,
+              });
+            },
+          );
+          sentOk = true;
+        } catch (err) {
+          if ((err.status === 413 || err.status === 0) && step > CHUNK_MIN_SIZE) {
+            step = CHUNK_MIN_SIZE;
+            break;
+          }
+          attempt++;
+          if (attempt <= 2 && (err.status === 0 || err.status === 408 || err.status >= 500)) {
+            await sleep(600 * attempt);
+            continue;
+          }
+          throw err;
+        }
+      }
+      if (sentOk) offset = end;
+    }
+
+    emit(86, { phase: "transfer", phasePct: 0, loaded: 0, total: file.size, text: "已上传至服务器，正在校验并转存…" });
+    const done = await api("/api/uploads/complete", { uploadId }, { timeout: 30000 });
+    if (done.status === "done") {
+      emit(100, { phase: "done", phasePct: 100, loaded: file.size, total: file.size, text: "上传完成" });
+      return done.file || done;
+    }
+
+    const deadline = Date.now() + 15 * 60 * 1000;
+    let pollFailures = 0;
+    while (Date.now() < deadline) {
+      await sleep(550);
+      let st;
+      try {
+        st = await api(`/api/uploads/status?id=${encodeURIComponent(uploadId)}`, undefined, { timeout: 15000 });
+        pollFailures = 0;
+      } catch (err) {
+        pollFailures++;
+        if (pollFailures >= 5 || (err.status && err.status >= 400 && err.status < 500)) throw err;
+        continue;
+      }
+      if (st.status === "done") {
+        emit(100, { phase: "done", phasePct: 100, loaded: file.size, total: file.size, text: "上传完成" });
+        return st.file;
+      }
+      if (st.status === "error") {
+        throw new Error(st.error || "远程存储转存失败");
+      }
+      const tp = Math.max(0, Math.min(99, Number(st.percent) || 0));
+      const overall = Math.min(99, 86 + Math.round((tp / 100) * 13));
+      const modeName = st.mode === "ftp" ? "远程 FTP" : (st.mode ? st.mode.toUpperCase() : "远程存储");
+      emit(overall, {
+        phase: "transfer", phasePct: tp, loaded: st.transferred || 0, total: st.total || file.size,
+        text: `正在转存至${modeName} ${tp}% (${formatBytes(st.transferred || 0)} / ${formatBytes(st.total || file.size)})`,
+      });
+    }
+    throw new Error("远程存储转存超时，请稍后在文件管理中检查或重试");
+  } catch (err) {
+    if (offset < file.size) {
+      api("/api/uploads/abort", { uploadId }, { timeout: 5000 }).catch(() => {});
+    }
+    throw err;
+  }
+}
+
+export async function uploadFile(file, { scope = "", endpoint = "/api/uploads", onProgress } = {}) {
+  if (!file || !file.size) throw new Error("请选择非空文件");
+  if (endpoint === "/api/uploads" && file.size > CHUNK_THRESHOLD) {
+    return uploadChunked(file, { scope, onProgress });
+  }
+  try {
+    return await uploadDirect(file, { scope, endpoint, onProgress });
+  } catch (err) {
+    if (endpoint === "/api/uploads" && (err.status === 413 || (err.status === 0 && file.size > 256 * 1024))) {
+      return uploadChunked(file, { scope, onProgress, initialChunkSize: CHUNK_MIN_SIZE });
+    }
+    throw err;
+  }
 }
 
 export function formatBytes(bytes) {
