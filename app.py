@@ -819,7 +819,7 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/kitchen/leaderboard":
             with database() as db:
                 db.execute("BEGIN")
-                result = community.kitchen_leaderboard(db)
+                result = community.kitchen_leaderboard(db, shop=query.get("mode") == ["shop"])
                 catalog = catalog_snapshot(db)
                 for row in result["rows"]:
                     recipe = catalog["workshop"].get(row["dish"], {})
@@ -968,6 +968,17 @@ class Handler(BaseHTTPRequestHandler):
         card_action = re.fullmatch(r"/api/cards/(draw|battle|deck|share|accept-share|daily|sell|guide)", route)
         if card_action:
             return self.cards(card_action[1], writing=True)
+        if route == "/api/kitchen/shop":
+            body = self.body(65536)
+            dish = body.get("dish")
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                user = self.user(db)
+                player = community.account_player(user["id"]) if user else self.browser_player()
+                if not isinstance(dish, str) or dish not in catalog_snapshot(db, public=True)["workshop"]:
+                    raise RequestError(404, "找不到这道招牌菜")
+                result = community.run_shop(db, player, user["id"] if user else None, dish, body)
+            return self.json_response(result)
         if route in ("/api/kitchen/start", "/api/kitchen/sell"):
             body = self.body()
             with database() as db:

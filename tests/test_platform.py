@@ -570,6 +570,53 @@ class Api(unittest.TestCase):
         self.assertEqual(board["seconds"], 90)
         self.assertEqual([(row["name"], row["revenue"]) for row in board["rows"]], [("counter_cook", revenue)])
 
+    def test_five_day_shop_replays_only_valid_orders_and_credits_cash_once(self):
+        cook = self.client()
+        self.member("shop_owner", cook)
+        path = "/api/kitchen/shop"
+        def shop(action, revision="", **extra):
+            return self.request(path, {"dish": "mapo", "action": action, "revision": revision, **extra}, client=cook)
+
+        before = self.request("/api/cards/profile", client=cook)["profile"]["points"]
+        with patch("community.secrets.randbelow", return_value=0):
+            state = shop("start")
+        self.assertEqual(shop("view"), state)
+        self.assertEqual((state["day"], len(state["upgrades"]), state["plan"]["duration"]), (1, 8, 180000))
+        finish = {"dish": "mapo", "revision": state["revision"], "action": "finish"}
+        self.status(409, path, {**finish, "elapsed": 0, "events": []})
+        self.status(422, path, {**finish, "elapsed": 1, "events": [[1, "serve", 0]]}, client=cook)
+        self.status(422, path, {**finish, "elapsed": 1, "events": [[0, "pick", 0], [1, "pack", 0]]}, client=cook)
+        self.status(400, path, {**finish, "elapsed": 180000, "events": []}, client=cook)
+
+        events = []
+        for i, order in enumerate(state["orders"]):
+            time, item = order["at"], order["item"]
+            if item == 0 and i > 2:
+                events.append([time, "fill", item])
+            events.extend([[time, "pick", item], [time, "cook", 0], [time + 2400, "pack", 0],
+                           [time + 2400, "serve", i]])
+            if i < len(state["orders"]) - 1:
+                events.append([time + 2450, "cash", 0])
+        expected = sum(state["plan"]["prices"][order["item"]] for order in state["orders"][:-1])
+        with patch("community.time.time", return_value=state["opened"] / 1000 + 180):
+            request = {**finish, "events": events, "elapsed": 180000, "revenue": 99999}
+            result = self.request(path, request, client=cook)
+            self.assertEqual(result, self.request(path, request, client=cook))
+        bill = result["receipt"]
+        self.assertEqual((bill["sold"], bill["revenue"], bill["stolen"], bill["credited"]), (18, expected, 10, 120))
+        self.assertEqual(self.request("/api/cards/profile", client=cook)["profile"]["points"], before + 120)
+        rows = self.request("/api/kitchen/leaderboard?mode=shop")["rows"]
+        self.assertEqual([(row["name"], row["revenue"]) for row in rows], [("shop_owner", expected)])
+        next_day = shop("next", result["revision"])
+        self.assertEqual(next_day["day"], 2)
+        buy = {"dish": "mapo", "action": "buy", "revision": next_day["revision"]}
+        self.status(422, path, {**buy, "upgrade": "pack"}, client=cook)
+        upgraded = shop("buy", next_day["revision"], upgrade="start")
+        self.assertGreater(upgraded["plan"]["count"], next_day["plan"]["count"])
+        self.assertEqual(upgraded["coins"], expected - upgraded["upgrades"]["start"]["price"])
+        self.status(409, path, {**buy, "upgrade": "start"}, client=cook)
+
+
     def test_admin_catalog_updates_preserve_history(self):
         admin = self.admin()
         dish = self.request("/api/admin/catalog/dish/luosifen", client=admin)

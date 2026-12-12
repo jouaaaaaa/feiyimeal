@@ -1073,6 +1073,17 @@ CREATE TABLE IF NOT EXISTS kitchen_sales (
     day TEXT NOT NULL, credited INTEGER NOT NULL, price INTEGER CHECK (price > 0),
     PRIMARY KEY (shift_id, ticket)
 );
+CREATE TABLE IF NOT EXISTS kitchen_shops (
+    player TEXT NOT NULL, dish TEXT NOT NULL, state TEXT NOT NULL,
+    PRIMARY KEY (player, dish)
+);
+CREATE TABLE IF NOT EXISTS kitchen_shop_days (
+    id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+    dish TEXT NOT NULL, closes INTEGER NOT NULL, sold INTEGER NOT NULL,
+    revenue INTEGER NOT NULL, day TEXT NOT NULL, credited INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS kitchen_shop_board ON kitchen_shop_days(closes, user_id);
+CREATE INDEX IF NOT EXISTS kitchen_shop_rewards ON kitchen_shop_days(user_id, day);
 """
 
 
@@ -1148,15 +1159,7 @@ def sell_kitchen_order(db, user_id, body):
     present = requested.intersection(name for name, _ in plate)
     prepared = requested.intersection(name for name, action in plate if method == "put" or method == action)
     price = max(1, order["price"] * (len(present) + len(prepared)) // (2 * len(requested)))
-    day = _card_day()
-    already = db.execute(
-        """SELECT coalesce(sum(s.credited), 0) FROM kitchen_sales s
-           JOIN kitchen_shifts k ON k.id=s.shift_id WHERE k.user_id=? AND s.day=?""",
-        (user_id, day),
-    ).fetchone()[0]
-    credited = min(price, max(0, KITCHEN_DAILY_REWARD - already))
-    if credited:
-        _change_card_points(db, user_id, credited)
+    day, credited = _credit_kitchen(db, user_id, price)
     db.execute("INSERT INTO kitchen_sales (shift_id, ticket, day, credited, price) VALUES (?, ?, ?, ?, ?)",
                (shift, ticket, day, credited, price))
     row = db.execute("UPDATE kitchen_shifts SET sold=sold+1, revenue=revenue+? WHERE id=? RETURNING *",
@@ -1164,22 +1167,235 @@ def sell_kitchen_order(db, user_id, body):
     return {"shift": _kitchen_shift_view(db, row, now), "credited": credited, "price": price}
 
 
-def kitchen_leaderboard(db):
+def _credit_kitchen(db, user_id, price):
+    day = _card_day()
+    already = db.execute(
+        """SELECT coalesce(sum(s.credited), 0) FROM kitchen_sales s
+           JOIN kitchen_shifts k ON k.id=s.shift_id WHERE k.user_id=? AND s.day=?""",
+        (user_id, day),
+    ).fetchone()[0]
+    already += db.execute(
+        "SELECT coalesce(sum(credited), 0) FROM kitchen_shop_days WHERE user_id=? AND day=?",
+        (user_id, day),
+    ).fetchone()[0]
+    credited = min(price, max(0, KITCHEN_DAILY_REWARD - already))
+    if credited:
+        _change_card_points(db, user_id, credited)
+    return day, credited
+
+
+def kitchen_leaderboard(db, shop=False):
     today = datetime.now(CARD_REWARD_TIMEZONE)
     monday = (today - timedelta(days=today.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
     now = int(time.time())
+    if shop:
+        source = "kitchen_shop_days WHERE closes>=? AND revenue>0"
+        params = (int(monday.timestamp()),)
+    else:
+        source = "kitchen_shifts WHERE opened>=? AND (closes<=? OR sold=?) AND revenue>0"
+        params = (int(monday.timestamp()), now, KITCHEN_ORDERS_PER_SHIFT)
     rows = db.execute(
-        """WITH best AS (
+        f"""WITH best AS (
                SELECT user_id, dish, revenue, sold,
                       row_number() OVER(PARTITION BY user_id ORDER BY revenue DESC, sold DESC, closes) AS choice
-               FROM kitchen_shifts WHERE opened>=? AND (closes<=? OR sold=?) AND revenue>0
+               FROM {source}
            )
            SELECT coalesce(nullif(u.nickname, ''), u.username) AS name, dish, revenue, sold
            FROM best JOIN users u ON u.id=best.user_id
            WHERE choice=1 AND u.active=1 ORDER BY revenue DESC, sold DESC, u.id LIMIT 30""",
-        (int(monday.timestamp()), now, KITCHEN_ORDERS_PER_SHIFT),
+        params,
     )
-    return {"seconds": KITCHEN_SHIFT_SECONDS, "rows": [dict(row) for row in rows]}
+    return {"seconds": SHOP_SECONDS if shop else KITCHEN_SHIFT_SECONDS, "rows": [dict(row) for row in rows]}
+
+
+# The five-day shop plays locally. Only a replay against the issued tickets can
+# mint coins, credit the shared wallet or submit a score.
+SHOP_SECONDS = 180
+SHOP_CORE = ("start", "fast", "pack")
+SHOP_UPGRADES = {
+    "start": {"name": "自动灶台", "price": 55, "effect": "取料后自动开工，少点一次灶台"},
+    "fast": {"name": "快火炉芯", "price": 95, "effect": "每份制作从 2.4 秒缩短到 1 秒"},
+    "pack": {"name": "自动装盘机", "price": 125, "requires": "start", "effect": "出锅后自动装盘，空盘就能接下一份"},
+    "bin": {"name": "双层料箱", "price": 50, "effect": "每格从 3 份扩到 7 份，减少补货"},
+    "tea": {"name": "随餐茶饮", "price": 90, "effect": "每份搭配一杯茶，多收 3 金币"},
+    "set": {"name": "招牌套餐", "price": 195, "requires": "tea", "effect": "加送点心，每份再多收 5 金币"},
+    "restock": {"name": "备料伙计", "price": 135, "requires": "bin", "effect": "食材用完立即补满，免去手动补货"},
+    "cashier": {"name": "收银掌柜", "price": 190, "effect": "成交立刻收钱，免去收款和防盗"},
+}
+
+
+def _shop_plan(state):
+    day, owned = state["day"], state["owned"]
+    labor = len(set(owned) - {"tea", "set"})
+    # Only labour-saving purchases raise the traffic ceiling.
+    count = 18 + min(labor * 3, (day - 1) * 4)
+    extra = 3 * ("tea" in owned) + 5 * ("set" in owned)
+    prices = [base + day - 1 + extra for base in (10, 8, 9)]
+    return {"duration": SHOP_SECONDS * 1000, "count": count, "prices": prices,
+            "missing": [key for key in SHOP_CORE if key not in owned],
+            "target": count * prices[1] * (45 + 5 * day) // 100,
+            "capacity": 7 if "bin" in owned else 3, "cookMs": 1000 if "fast" in owned else 2400}
+
+
+def _shop_orders(plan, day):
+    # Stagger arrivals in small waves. The previous occupant must leave before
+    # their counter position is reused, even when no orders were delivered.
+    interval = (plan["duration"] - 12000) / (plan["count"] - 1)
+    arrivals = [int((i - (0, .55, .35)[i % 3]) * interval) for i in range(plan["count"])]
+    orders = []
+    for index, at in enumerate(arrivals):
+        slot = index % 3
+        limit = arrivals[index + 3] - 500 if index + 3 < len(arrivals) else plan["duration"]
+        item = index if index < 3 else secrets.randbelow(3)
+        patience = min(26000 - 2200 * (day - 1) - secrets.randbelow(3500), limit - at)
+        orders.append({"at": at, "patience": patience, "slot": slot, "item": item,
+                       "risk": secrets.randbelow(100) < 30 + day * 7})
+    return orders
+
+
+def _shop_receipt(state, events, elapsed):
+    plan, owned = state["plan"], state["owned"]
+    orders = state["orders"]
+    if (type(elapsed) is not int or not 0 <= elapsed <= plan["duration"]
+            or elapsed > int(time.time() * 1000) - state["opened"] + 1000
+            or not isinstance(events, list) or len(events) > 2048):
+        raise RequestError(400, "营业时间或记录有误")
+    stock = [plan["capacity"]] * 3
+    pan = tray = ready = threat = None
+    pending = collected = stolen = sold = last = 0
+    resolved = set()
+    arrivals = [order["at"] for order in orders]
+
+    def waiting(index, now):
+        return index not in resolved and arrivals[index] <= now < arrivals[index] + orders[index]["patience"]
+
+    def check(condition):
+        if not condition:
+            raise RequestError(422, "营业记录与客单不符，请重新进入小店")
+
+    for entry in events:
+        check(isinstance(entry, list) and len(entry) == 3)
+        now, action, key = entry
+        check(type(now) is int and last <= now <= elapsed and now < plan["duration"]
+              and type(key) is int and 0 <= key < len(orders))
+        last = now
+        if threat is not None and now >= threat + 4000:
+            stolen += pending
+            pending, threat = 0, None
+        if "pack" in owned and tray is None and ready is not None and now >= ready:
+            tray, pan, ready = pan, None, None
+        if action == "pick":
+            check(key < 3 and pan is None and stock[key] > 0)
+            stock[key] -= 1
+            if not stock[key] and "restock" in owned:
+                stock[key] = plan["capacity"]
+            pan = key
+            if "start" in owned:
+                ready = now + plan["cookMs"]
+        elif action == "fill":
+            check(key < 3 and stock[key] < plan["capacity"])
+            stock[key] = plan["capacity"]
+        elif action == "cook":
+            check(pan is not None and ready is None)
+            ready = now + plan["cookMs"]
+        elif action == "pack":
+            check(ready is not None and now >= ready and tray is None)
+            tray, pan, ready = pan, None, None
+        elif action == "clear":
+            item = tray if tray is not None else pan
+            check(item is not None)
+            stock[item] = min(plan["capacity"], stock[item] + 1)
+            if tray is not None:
+                tray = None
+            else:
+                pan = ready = None
+        elif action == "invite":
+            check(not any(waiting(i, now) for i in range(len(orders))))
+            check(key == next((i for i, at in enumerate(arrivals) if at > now), None))
+            arrivals[key] = now
+        elif action == "serve":
+            check(tray is not None and waiting(key, now))
+            resolved.add(key)
+            order = orders[key]
+            if order["item"] == tray:
+                sold += 1
+                price = plan["prices"][tray]
+                if "cashier" in owned:
+                    collected += price
+                else:
+                    pending += price
+                    if order["risk"] and threat is None:
+                        threat = now + 2500
+                tray = None
+        elif action == "cash":
+            check(pending > 0)
+            collected += pending
+            pending, threat = 0, None
+        elif action == "guard":
+            check(threat is not None and now >= threat)
+            threat = None
+        else:
+            raise RequestError(400, "未知的营业操作")
+    if threat is not None and elapsed >= threat + 4000:
+        stolen += pending
+        pending = 0
+    visitors = sum(at <= elapsed for at in arrivals)
+    complete = state["day"] < 5 or not plan["missing"]
+    return {"revenue": collected, "sold": sold, "lost": visitors - sold,
+            "unclaimed": pending, "stolen": stolen, "credited": 0, "goal": plan["target"],
+            "passed": complete and collected >= plan["target"]}
+
+
+def run_shop(db, player, user_id, dish, body):
+    row = db.execute("SELECT state FROM kitchen_shops WHERE player=? AND dish=?", (player, dish)).fetchone()
+    initial = {"day": 1, "coins": 0, "owned": [], "phase": "prep", "revision": "", "total": 0}
+    state = json.loads(row[0]) if row else initial.copy()
+    action = body.get("action")
+    retry = action == "finish" and state["phase"] == "summary" and body.get("revision") == state["receipt"]["id"]
+    if action == "view" or retry:
+        return {**state, "plan": state.get("plan") or _shop_plan(state), "upgrades": SHOP_UPGRADES}
+    if body.get("revision") != state["revision"]:
+        raise RequestError(409, "小店进度已更新，请重新载入")
+    if action == "start" and state["phase"] == "prep":
+        plan = _shop_plan(state)
+        state.update(phase="service", opened=int(time.time() * 1000), plan=plan,
+                     orders=_shop_orders(plan, state["day"]))
+    elif action == "finish" and state["phase"] == "service":
+        bill = _shop_receipt(state, body.get("events"), body.get("elapsed"))
+        bill["id"] = state["revision"]
+        if user_id and bill["revenue"]:
+            day, bill["credited"] = _credit_kitchen(db, user_id, bill["revenue"])
+            db.execute("""INSERT INTO kitchen_shop_days (id, user_id, dish, closes, sold, revenue, day, credited)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                       (bill["id"], user_id, dish, int(time.time()), bill["sold"], bill["revenue"], day, bill["credited"]))
+        state["coins"] += bill["revenue"]
+        state["total"] += bill["revenue"]
+        state.update(phase="summary", receipt=bill)
+        for key in ("orders", "opened", "plan"):
+            del state[key]
+    elif action == "buy" and state["phase"] == "prep":
+        key = body.get("upgrade")
+        node = SHOP_UPGRADES.get(key) if isinstance(key, str) else None
+        if not node or key in state["owned"] or (node.get("requires") and node["requires"] not in state["owned"]):
+            raise RequestError(422, "升级条件未满足")
+        if state["coins"] < node["price"]:
+            raise RequestError(422, "店里金币不足")
+        state["owned"].append(key)
+        state["coins"] -= node["price"]
+    elif action == "next" and state["phase"] == "summary":
+        if state["day"] < 5:
+            state["day"] += 1
+        elif state["receipt"]["passed"]:
+            state = initial.copy()
+        state.pop("receipt", None)
+        state["phase"] = "prep"
+    else:
+        raise RequestError(409, "当前营业阶段已变化，请重新载入")
+    state["revision"] = secrets.token_hex(16)
+    db.execute("""INSERT INTO kitchen_shops (player, dish, state) VALUES (?, ?, ?)
+                  ON CONFLICT(player, dish) DO UPDATE SET state=excluded.state""",
+               (player, dish, json.dumps(state)))
+    return {**state, "plan": state.get("plan") or _shop_plan(state), "upgrades": SHOP_UPGRADES}
 
 
 # One scored three-stop route per account and Beijing day. Only the latest day's

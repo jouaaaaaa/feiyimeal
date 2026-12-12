@@ -791,7 +791,10 @@ function kitchen(host = main) {
     return rank(a) - rank(b);
   });
   host.innerHTML = page("烹饪工坊", `${entries.length} 道菜的操作演练，可跟着学，也可自由探索。`,
-    `<div class="kitchen-discovery">
+    `${catalog.recipes.mapo ? `<a class="shop-entry" href="#cook/mapo?mode=business">
+        <span><strong>寻味小馆</strong><small>经营五天，升级灶台，招募伙计</small></span>
+        <b>开店营业 ${icon("arrowRight")}</b></a>` : ""}
+     <div class="kitchen-discovery">
        <label class="kitchen-search">搜索关卡<span class="search-field">${icon("search", { size: 16 })}<input class="input" type="search" placeholder="菜名、项目或地区"></span></label>
        <button class="button" type="button" data-share-play="kitchen">${icon("share", { size: 16 })} 分享烹饪工坊</button>
      </div>
@@ -823,9 +826,9 @@ function fun(tab, params) {
   else { panel.innerHTML = funOverview(byId); mountProgramList(panel); }
 }
 
-function cook(item, recipe, id) {
+function cook(item, recipe, id, openShop) {
   const title = recipe.label ?? item.name;
-  const modeBadge = { free: "开放工作台", guided: "步骤引导", business: "90 秒挑战" };
+  const modeBadge = { free: "开放工作台", guided: "步骤引导", business: "五天经营" };
   main.innerHTML = `<div class="wrap page game">
     <a href="#kitchen" class="text-link back">${icon("chevronLeft", { size: 15 })} 返回烹饪工坊</a>
     <header class="cook-overview">
@@ -860,10 +863,10 @@ function cook(item, recipe, id) {
           <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}开店营业</strong>
           <span class="kitchen-mode-badge">${modeBadge.business}</span>
         </div>
-        <span>接客单、选食材入锅、按食谱烹饪装盘卖给客人，简单上手赚积分。</span>
+        <span>用这道菜当招牌，接单出餐、收金币、雇伙计，日结赚寻味积分。</span>
       </button>
     </div>
-    <p class="scope-note">选择模式后进入横屏厨房。实做时间请参考菜谱。</p>
+    <p class="scope-note">开店营业适合竖屏单手玩，自由下厨和跟着学使用横屏工作台。</p>
     <dialog class="cook-player" aria-labelledby="cook-player-title">
       <div class="cook-player-shell">
         <div class="cook-player-surface">
@@ -896,7 +899,7 @@ function cook(item, recipe, id) {
     try {
       await shell.requestFullscreen({ navigationUI: "hide" });
       if (!player.open) leaveFullscreen();
-      else if (navigator.maxTouchPoints > 0) await orientation?.lock?.("landscape");
+      else if (navigator.maxTouchPoints > 0 && selected !== "business") await orientation?.lock?.("landscape");
     } catch {
       // The dialog also provides a viewport-sized landscape layout.
     }
@@ -921,6 +924,7 @@ function cook(item, recipe, id) {
     mounted?.();
     mounted = undefined;
     stage.replaceChildren();
+    if (selected === "business" && openShop) history.replaceState(history.state, "", `#cook/${id}`);
     selectors.find(button => button.dataset.mode === selected)?.focus({ preventScroll: true });
     selected = undefined;
     for (const button of selectors) {
@@ -942,8 +946,9 @@ function cook(item, recipe, id) {
       const badge = button.querySelector(".kitchen-mode-badge");
       if (badge) badge.textContent = pressed ? "进行中" : modeBadge[button.dataset.mode];
     }
+    player.classList.toggle("is-shop", mode === "business");
     if (!player.open) player.showModal();
-    enterFullscreen();
+    if (mode !== "business") enterFullscreen();
     stage.innerHTML = `<div class="mascot-loading" role="status">
       <span class="mascot-loading-art" aria-hidden="true"></span>
       <span>笼笼正在努力加载厨房…</span>
@@ -954,7 +959,7 @@ function cook(item, recipe, id) {
         (await import("./kitchen.js")).mountKitchen;
       if (active && player.open && current === generation) {
         mounted = mode === "business" ?
-          mount(stage, id, recipe, { title, user }) :
+          mount(stage, id, recipe, { title, user, recipes: catalog.recipes, byId }) :
           mount(stage, id, recipe, mode, { title, user });
         if (mode !== "business") analytics.action("cooking_start", user);
         animateEntrance(stage, { distance: 8, duration: 260 });
@@ -972,6 +977,7 @@ function cook(item, recipe, id) {
   }
 
   for (const button of selectors) button.addEventListener("click", () => start(button.dataset.mode));
+  if (openShop) start("business");
   dispose = () => {
     active = false;
     eventScope.abort();
@@ -1046,7 +1052,7 @@ function render(navigating = false) {
     case "cook": {
       const recipe = Object.hasOwn(catalog.recipes, id) && catalog.recipes[id];
       const item = recipe && byId.get(recipe.dishId ?? id);
-      if (item) cook(item, recipe, id); else notFound();
+      if (item) cook(item, recipe, id, new URLSearchParams(query).get("mode") === "business"); else notFound();
       break;
     }
     case "account":

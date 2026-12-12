@@ -94,7 +94,7 @@ export async function api(path, body) {
   if (!["/api/catalog", "/api/session", "/api/login", "/api/register"].includes(endpoint)) {
     headers["X-Account"] = accountId ?? "guest";
   }
-  if (endpoint === "/api/import-browser" || (!accountId && ["/api/history", "/api/score", "/api/comment"].includes(endpoint))) {
+  if (endpoint === "/api/import-browser" || (!accountId && ["/api/history", "/api/score", "/api/comment", "/api/kitchen/shop"].includes(endpoint))) {
     let player = stored("xunwei-player");
     if (!player) {
       player = uuid();

@@ -510,7 +510,9 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   const destination = requestedReturn === "#saved" ? "#account?tab=favorites" : requestedReturn;
   const accountReturn = /^#(?:(?:dish|cook)\/[A-Za-z0-9_-]+|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|guess|home|account(?:\?tab=(?:recent|favorites|reviews|history))?)$/;
   const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|trail|battle|market|rank)(?:&card=[A-Za-z0-9_-]+(?:%3[Aa]|:)[BAS])?(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
-  const safeReturn = accountReturn.test(destination) || cardsReturn.test(destination) ? destination : "#account";
+  const shopReturn = /^#cook\/[A-Za-z0-9_-]+\?mode=business$/;
+  const safeReturn = accountReturn.test(destination) || cardsReturn.test(destination) || shopReturn.test(destination)
+    ? destination : "#account";
   const alternate = registering ? loginLink(safeReturn) : `#register?return=${encodeURIComponent(safeReturn)}`;
   main.innerHTML = `<div class="account-page fieldguide folio-auth">
     <div class="museum-auth-layout">

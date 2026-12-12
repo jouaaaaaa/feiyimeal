@@ -2,6 +2,64 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {counterShelf, practiceTicket, techniquePuzzle, ticketPlate, ticketPrice, updateOrderStreak} from "../web/business-orders.js";
+import {advance, customers, isDone, openDay, operate} from "../web/shop-day.js";
+
+const shop = {
+  plan: {capacity: 3, cookMs: 2400, prices: [10, 8, 9], duration: 180000},
+  orders: [{at: 0, item: 0, risk: true, patience: 21000}, {at: 4500, item: 1, patience: 18000}],
+  owned: [], revision: "day1",
+};
+
+test("手动装盘，送错餐保留成品，回收恢复库存", () => {
+  const day = openDay(shop);
+  operate(day, "pick", 1);
+  operate(day, "cook");
+  assert.ok(operate(day, "pack"));
+  advance(day, 2400);
+  operate(day, "pack");
+  operate(day, "serve", 0);
+  assert.deepEqual([day.tray, day.lost, day.sold, day.pending], [1, 1, 0, 0]);
+  operate(day, "clear");
+  assert.deepEqual(day.stock, [3,3,3]);
+  operate(day, "invite", 1);
+  assert.equal(customers(day)[0].id, 1);
+  advance(day, 21000);
+  assert.equal(day.lost, 2);
+  assert.ok(isDone(day));
+});
+
+test("恢复时保留柜台金币与小偷倒计时，赶走小偷后仍需收款", () => {
+  const shift = {...shop, owned: ["start","pack"]};
+  const day = openDay(shift);
+  operate(day, "pick", 0);
+  advance(day, 2500);
+  operate(day, "serve", 0);
+  advance(day, 5000);
+  const copy = openDay(shift, {id: shift.revision, elapsed: day.now, events: day.events});
+  assert.deepEqual(copy, day);
+  advance(copy, 9000);
+  assert.deepEqual([copy.pending, copy.stolen, copy.revenue], [0, 10, 0]);
+  operate(day, "guard");
+  advance(day, 10000);
+  assert.equal(day.revenue, 0);
+  operate(day, "cash");
+  assert.equal(day.revenue, 10);
+});
+
+test("装盘机等待空盘，伙计自动收钱补货", () => {
+  const day = openDay({...shop, plan: {...shop.plan, capacity: 1}, owned: ["start","pack","cashier","restock"]});
+  operate(day, "pick", 0);
+  advance(day, 2600);
+  operate(day, "pick", 1);
+  advance(day, 5200);
+  assert.deepEqual([day.pan, day.tray], [1, 0]);
+  operate(day, "serve", 0);
+  assert.deepEqual([day.pan, day.tray], [null, 1]);
+  operate(day, "serve", 1);
+  assert.deepEqual([day.pending, day.threat, day.revenue, day.sold], [0, null, 18, 2]);
+  assert.deepEqual(day.stock, [1,1,1]);
+  assert.ok(isDone(day));
+});
 
 const data = JSON.parse(readFileSync(new URL("../data/workshops.json",import.meta.url)));
 test("every built-in shop can offer a recipe-specific, playable trial", () => {

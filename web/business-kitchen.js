@@ -1,611 +1,648 @@
 import { analytics } from "./analytics.js";
-import { announceCardActivity, api, esc } from "./common.js";
+import { announceCardActivity, api, esc, forget, store, stored } from "./common.js";
 import { loginLink } from "./account.js";
+import { icon } from "./icons.js";
 import { foodSprite, recipeDishSprite, toolSprite } from "./kitchen-sprites.js";
-import { stationNames, usesHeat } from "./workshop-tools.js";
-import { counterShelf, practiceTicket, techniquePuzzle, ticketPlate, ticketPrice, updateOrderStreak } from "./business-orders.js";
+import { usesHeat } from "./workshop-tools.js";
+import { advance, customers, isDone, nextOrder, openDay, operate } from "./shop-day.js";
 
-const actionCopy = {
-  bake: { label: "烤制", cta: "入炉烤制", busy: "炉火烘烤中…", boost: "翻烤上色" },
-  boil: { label: "煮制", cta: "下锅煮制", busy: "滚水煮制中…", boost: "搅动加火" },
-  brush: { label: "刷匀", cta: "刷匀酱料", busy: "细刷入味中…", boost: "再刷一层" },
-  cut: { label: "切配", cta: "切配备料", busy: "利落切配中…", boost: "快刀切好" },
-  dry: { label: "摊晾", cta: "摊晾收水", busy: "摊晾舒展中…", boost: "抖散摊匀" },
-  filter: { label: "滤出", cta: "细筛滤出", busy: "过滤提纯中…", boost: "轻摇滤净" },
-  flip: { label: "翻炒", cta: "颠锅翻炒", busy: "猛火翻炒中…", boost: "颠锅翻炒" },
-  fry: { label: "煎炸", cta: "热油煎炸", busy: "滋滋煎炸中…", boost: "翻面炸酥" },
-  grind: { label: "研磨", cta: "细细研磨", busy: "石磨研磨中…", boost: "加快研磨" },
-  knead: { label: "揉制", cta: "揉匀起劲", busy: "用力揉面中…", boost: "加力揉匀" },
-  mix: { label: "拌匀", cta: "拌匀调味", busy: "翻拌入味中…", boost: "多拌几下" },
-  pound: { label: "捶打", cta: "捶打起香", busy: "节奏捶打中…", boost: "再捶一下" },
-  pour: { label: "淋入", cta: "淋入汤汁", busy: "淋汁入味中…", boost: "浇匀汤汁" },
-  press: { label: "压制", cta: "压制定型", busy: "压模成形中…", boost: "压实定型" },
-  pull: { label: "拉伸", cta: "拉伸成形", busy: "拉出筋道中…", boost: "拉得更匀" },
-  put: { label: "装盘", cta: "装碗组合", busy: "摆盘组合中…", boost: "快速装好" },
-  roll: { label: "擀开", cta: "擀开面皮", busy: "均匀擀开中…", boost: "再擀几下" },
-  shake: { label: "抖散", cta: "抖散翻香", busy: "抖散散发香气…", boost: "轻抖散香" },
-  simmer: { label: "熬煮", cta: "文火熬煮", busy: "慢火熬香中…", boost: "添火熬浓" },
-  steam: { label: "蒸制", cta: "上笼蒸制", busy: "热气腾腾蒸制…", boost: "旺火催蒸" },
-  wrap: { label: "包好", cta: "巧手包裹", busy: "细致包制中…", boost: "捏紧收口" },
+const dayNames = ["初开张", "熟客来", "赶早集", "满堂客", "灯市夜"];
+const paths = {
+  sound: '<path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
+  mute: '<path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/>',
+  pot: '<path d="M3 11h18M4 11l1 6q0 3 3 3h8q3 0 3-3l1-6M5 8q7-7 14 0M12 5V3M2 14h2m16 0h2"/>',
+  staff: '<path d="M3 21v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M16 5a4 4 0 0 1 0 7m2 3q4 1 4 6"/><circle cx="9.5" cy="7.5" r="4"/>',
+  trophy: '<path d="M6 3h12v5c0 10-12 10-12 0zM6 5H2q0 7 6 7m10-7h4q0 7-6 7M12 16v5m-5 0h10"/>',
+  pause: '<path stroke-width="4" d="M8 5v14M16 5v14"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  return: '<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>',
 };
 
-const guestLines = [
-  "老板，来一份现做的！",
-  "听说这道手艺很地道，来一份！",
-  "刚出锅的最香，麻烦做一份~",
-  "好馋这口老味道，拜托啦！",
-  "路过闻着太香了，给我来一碗！",
-  "要地道做法哦，辛苦掌柜！",
-];
-
-const happyLines = [
-  "香喷喷的，太地道了！",
-  "火候刚刚好，下次还来！",
-  "正是这个老味道，满分！",
-  "手艺真稳，吃得太满足啦！",
-];
-
-const flameSvg = '<svg class="biz-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.4 3.2c.4 2.7-1.7 4.4-2.8 6-.9 1.3-1.2 2.9-.7 4.4-1.2-.5-2-1.8-2.1-3.2-1.5 1.3-2.3 3.3-2.1 5.4.4 3.1 3.2 5.4 7.3 5.4 4.2 0 7.3-3 7.3-6.8 0-4.4-3-8.1-6.8-11.2z"/></svg>';
-const craftSvg = '<svg class="biz-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6.3 6.3l2.1 2.1m7.2 7.2 2.1 2.1m0-11.4-2.1 2.1M8.4 15.6l-2.1 2.1"/></svg>';
-const bellSvg = '<svg class="biz-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18M5 18a7 7 0 0 1 14 0M12 7V5m-2 0h4"/></svg>';
-
-function metaOf(action) {
-  return actionCopy[action] || { label: "制作", cta: "开始制作", busy: "精心制作中…", boost: "加快制作" };
+function symbol(name, size = 21) {
+  if (!paths[name]) return icon(name, { size });
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true">${paths[name]}</svg>`;
 }
 
-function setGuestFace(el, index) {
-  const k = ((index % 8) + 8) % 8;
-  el.style.setProperty("--guest-x", (k % 4) * 100 / 3 + "%");
-  el.style.setProperty("--guest-y", k < 4 ? "0%" : "100%");
-}
+const coin = '<i class="stall-coin" aria-hidden="true"></i>';
+const steam = '<span class="cook-steam" aria-hidden="true"><i></i><i></i><i></i></span>';
+const thief = `<svg viewBox="0 0 72 62" width="54" aria-hidden="true">
+  <path fill="#292533" stroke="#fff1bd" stroke-width="2" d="M10 56V31Q10 7 35 7T62 31V56Z"/>
+  <path fill="#43394a" d="M12 32Q2 29 1 19q10-1 14 8Q15 12 7 12Z"/>
+  <rect x="14" y="26" width="44" height="15" rx="7" fill="#ffdc93"/>
+  <path stroke="#32242b" stroke-width="4" stroke-linecap="round" d="M23 30l6 4m14 0 6-4"/>
+  <path fill="#ea4934" d="M11 48q23 8 50-3v7q-27 10-50 3Z"/>
+</svg>`;
 
-export function mountBusinessKitchen(stage, dishId, recipe, { user, title } = {}) {
-  title = title || recipe.label || "本店招牌";
-  const events = new AbortController();
-  const { signal } = events;
-  const art = recipeDishSprite(dishId, title, recipe);
-  const ticket = () => shift?.orders[shift.sold];
-  const remaining = () => shift ? Math.max(0, Math.ceil((deadline - performance.now()) / 1000)) : 0;
-  const live = () => Boolean(ticket() && (demo || remaining() > 0));
-  const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    document.documentElement.dataset.backgroundMotion === "off";
-
-  let shift, deadline = 0, shiftTotal = 90, busy = false, demo = false;
-  let cooking = false, cooked = false, perfectCook = false, lastLive = false;
-  let cookProgress = 0, cookLast = 0, cookFrame = 0;
-  let missedTechnique = false;
-  let streak = { current: 0, best: 0 };
-  let popTimer = 0, guestBubble = "", lastPopup = "";
-  const selected = new Set();
-
-  stage.classList.add("biz-kitchen");
-  stage.innerHTML = `<div class="biz-shell">
-    <header class="biz-rail">
-      <div class="biz-sign"><span>寻味食肆</span><em>${esc(title)}</em><strong data-biz-badge>待开张</strong></div>
-      <div class="biz-meters" hidden>
-        <div class="biz-clock-chip" data-biz-clock-wrap>
-          <span data-biz-clock></span>
-          <i class="biz-clock-bar" aria-hidden="true"><b data-biz-clock-fill></b></i>
-        </div>
-        <span class="biz-sales-chip" data-biz-sales></span>
-        <span class="biz-streak" data-biz-streak hidden></span>
-      </div>
-      <button type="button" class="biz-rank" data-biz-rank>本周营业榜</button>
-    </header>
-
-    <section class="biz-service-deck" aria-label="出餐窗口与客单">
-      <div class="biz-window-stage">
-        <div class="biz-queue" aria-hidden="true">
-          <span class="biz-waiter counter-guest-art" data-biz-waiter="1"></span>
-          <span class="biz-waiter counter-guest-art" data-biz-waiter="2"></span>
-        </div>
-        <button type="button" class="biz-customer-slot" data-biz-window aria-label="客人出餐窗口">
-          <span class="biz-speech" data-biz-speech hidden></span>
-          <span class="biz-guest counter-guest-art" data-biz-guest aria-hidden="true"></span>
-          <span class="biz-popup" data-biz-popup hidden></span>
-          <span class="biz-window-sill">出餐窗口</span>
-        </button>
-      </div>
-      <aside class="biz-ticket-clip" aria-label="当前客人小票">
-        <span class="biz-clip-metal" aria-hidden="true"></span>
-        <div class="biz-ticket-head">
-          <small data-biz-number>今日招牌</small>
-          <span class="biz-ticket-price-tag" data-biz-price></span>
-        </div>
-        <div class="biz-order" data-biz-order></div>
-      </aside>
-    </section>
-
-    <section class="biz-counter-deck" aria-label="料理操作台">
-      <ol class="biz-steps-bar" aria-label="制作步骤">
-        <li data-biz-step="1"><i>1</i><span>选料入锅</span></li>
-        <li data-biz-step="2"><i>2</i><span>按方烹饪</span></li>
-        <li data-biz-step="3"><i>3</i><span>端给客人</span></li>
-      </ol>
-      <div class="biz-stations" data-biz-stations>
-        <section class="biz-zone biz-pantry-zone" aria-label="第一步：选食材">
-          <header class="biz-zone-head"><span>① 食材备料台</span><small data-biz-pantry-count></small></header>
-          <div class="biz-shelf" data-biz-shelf></div>
-        </section>
-        <section class="biz-zone biz-cook-zone" aria-label="第二步：烹饪工位">
-          <header class="biz-zone-head"><span data-biz-tool-name>② 料理工位</span><small data-biz-cook-hint></small></header>
-          <div class="biz-cook-stage" data-biz-cook-stage>
-            <button type="button" class="biz-pot-surface" data-biz-pot aria-label="料理用具">
-              <span class="biz-burner" aria-hidden="true"></span>
-              <span class="biz-tool-art" data-biz-tool-art></span>
-              <span class="biz-pot-foods" data-biz-pot-foods></span>
-              <span class="biz-steam" aria-hidden="true"><i></i><i></i><i></i></span>
-            </button>
-            <div class="biz-gauge" data-biz-gauge hidden>
-              <div class="biz-gauge-track" aria-hidden="true">
-                <span class="biz-gauge-sweet"></span>
-                <span class="biz-gauge-fill" data-biz-gauge-fill></span>
-              </div>
-              <div class="biz-gauge-row">
-                <small data-biz-gauge-label>火候渐起…</small>
-                <button type="button" class="biz-boost-btn" data-biz-boost></button>
-              </div>
-            </div>
-            <div class="biz-techniques" role="group" aria-label="选择制作方式" data-biz-techniques hidden></div>
-          </div>
-        </section>
-        <section class="biz-zone biz-serve-zone" aria-label="第三步：装盘出餐">
-          <header class="biz-zone-head"><span>③ 成品出餐台</span><small data-biz-serve-hint></small></header>
-          <div class="biz-tray-area" data-biz-tray-area>
-            <button type="button" class="biz-tray" data-biz-tray disabled>
-              <span class="biz-tray-art" data-biz-tray-art></span>
-              <span class="biz-tray-aroma" aria-hidden="true"><i></i><i></i></span>
-              <span class="biz-tray-tag" data-biz-tray-tag>待出锅装盘</span>
-            </button>
-            <button type="button" class="button primary biz-serve-btn" data-biz-go hidden></button>
-          </div>
-        </section>
-      </div>
-      <div class="biz-lobby" data-biz-lobby hidden>
-        <div class="biz-lobby-plate">${art}</div>
-        <div class="biz-lobby-copy">
-          <small data-biz-lobby-kicker>寻味食肆 · 快捷经营</small>
-          <h3 data-biz-lobby-title>准备开张啦</h3>
-          <p data-biz-lobby-desc></p>
-          <div class="biz-lobby-flow" aria-hidden="true">
-            <span><b>①</b> 点选小票食材</span>
-            <span><b>②</b> 下锅烹饪出锅</span>
-            <span><b>③</b> 端给客人收银</span>
-          </div>
-          <div class="biz-lobby-actions">
-            <button type="button" class="button primary biz-start-btn" data-biz-start></button>
-            ${user ? "" : `<a class="text-link" href="${esc(loginLink())}">登录正式营业（赚积分冲榜）</a>`}
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="biz-status" role="status" aria-live="polite" data-biz-status></div>
-    <dialog class="action-dialog biz-leaderboard" aria-labelledby="biz-board-title">
-      <form method="dialog"><h3 id="biz-board-title">本周营业榜</h3><button class="button">关闭</button></form>
-      <div data-biz-rows></div>
-    </dialog>
-  </div>`;
-
-  const q = s => stage.querySelector(s);
-  const badge = q("[data-biz-badge]"), meters = q(".biz-meters");
-  const clock = q("[data-biz-clock]"), clockWrap = q("[data-biz-clock-wrap]"), clockFill = q("[data-biz-clock-fill]");
-  const salesEl = q("[data-biz-sales]"), combo = q("[data-biz-streak]");
-  const guest = q("[data-biz-guest]"), waiter1 = q('[data-biz-waiter="1"]'), waiter2 = q('[data-biz-waiter="2"]');
-  const speech = q("[data-biz-speech]"), popup = q("[data-biz-popup]"), windowBtn = q("[data-biz-window]");
-  const num = q("[data-biz-number]"), priceTag = q("[data-biz-price]"), orderHost = q("[data-biz-order]");
-  const stationsEl = q("[data-biz-stations]"), lobbyEl = q("[data-biz-lobby]");
-  const pantryCount = q("[data-biz-pantry-count]"), shelf = q("[data-biz-shelf]");
-  const toolName = q("[data-biz-tool-name]"), cookHint = q("[data-biz-cook-hint]");
-  const potBtn = q("[data-biz-pot]"), toolArt = q("[data-biz-tool-art]"), potFoods = q("[data-biz-pot-foods]");
-  const gauge = q("[data-biz-gauge]"), gaugeFill = q("[data-biz-gauge-fill]"), gaugeLabel = q("[data-biz-gauge-label]"), boostBtn = q("[data-biz-boost]");
-  const techniques = q("[data-biz-techniques]");
-  const serveHint = q("[data-biz-serve-hint]"), trayBtn = q("[data-biz-tray]"), trayArt = q("[data-biz-tray-art]"), trayTag = q("[data-biz-tray-tag]");
-  const serveBtn = q("[data-biz-go]"), startBtn = q("[data-biz-start]");
-  const note = q("[data-biz-status]"), rank = q("dialog"), tab = q("[data-biz-rank]");
-  const stepItems = [...stage.querySelectorAll("[data-biz-step]")];
-
-  const say = message => { note.textContent = message; };
-
-  function stopCookingLoop() {
-    if (cookFrame) { cancelAnimationFrame(cookFrame); cookFrame = 0; }
-  }
-
-  function showPopup(text, bubble) {
-    clearTimeout(popTimer);
-    lastPopup = text;
-    if (bubble) guestBubble = bubble;
-    popup.textContent = text;
-    popup.hidden = !text;
-    popup.classList.remove("is-pop");
-    void popup.offsetWidth;
-    if (text) popup.classList.add("is-pop");
-    if (guestBubble) { speech.textContent = guestBubble; speech.hidden = false; }
-    popTimer = setTimeout(() => { popup.hidden = true; lastPopup = ""; }, 1600);
-  }
-
-  function flashWrong(el) {
-    if (!el) return;
-    el.classList.remove("is-wrong");
-    void el.offsetWidth;
-    el.classList.add("is-wrong");
-    setTimeout(() => el.classList.remove("is-wrong"), 420);
-  }
-
-  function bouncePot() {
-    potBtn.classList.remove("is-toss");
-    void potBtn.offsetWidth;
-    potBtn.classList.add("is-toss");
-  }
-
-  function updateClockUI() {
-    if (!shift) return;
-    const sec = remaining();
-    clock.textContent = demo ? "试玩 · 不限时" : !live() ? "本轮结束" : `${sec} 秒`;
-    const pct = demo ? 100 : Math.max(0, Math.min(100, (sec / Math.max(1, shiftTotal)) * 100));
-    clockFill.style.width = `${pct}%`;
-    clockWrap.classList.toggle("is-urgent", !demo && live() && sec <= 15);
-  }
-
-  function updateGaugeUI() {
-    const o = ticket();
-    if (!o || !cooking) return;
-    const pct = Math.min(100, Math.round(cookProgress * 100));
-    gaugeFill.style.width = `${pct}%`;
-    const inSweet = cookProgress >= 0.66;
-    gauge.classList.toggle("is-sweet", inSweet);
-    const meta = metaOf(o.action);
-    gaugeLabel.textContent = inSweet ? "火候绝佳！点按钮趁热起锅" : meta.busy;
-    boostBtn.textContent = inSweet ? "✨ 趁热起锅" : meta.boost;
-  }
-
-  function finishCooking(earlyPerfect = false) {
-    stopCookingLoop();
-    const o = ticket();
-    if (!o || !live()) return;
-    cooking = false;
-    cooked = true;
-    perfectCook = earlyPerfect;
-    cookProgress = 1;
-    const price = ticketPrice(o, selected);
-    say(earlyPerfect
-      ? (demo ? "完美火候！成品已装盘，点击「端给客人」出餐！" : `完美火候！成品已装盘，预计营业额 ${price}，点击「端给客人」出餐！`)
-      : (demo ? "做好装盘啦！点击「端给客人」交给顾客。" : `做好装盘啦！预计营业额 ${price}，端给客人即可收银。`));
-    paint();
-    serveBtn.focus({ preventScroll: true });
-  }
-
-  function startCooking() {
-    const o = ticket();
-    if (!o || cooking || cooked || !live()) return;
-    cooking = true;
-    cooked = false;
-    perfectCook = false;
-    cookProgress = 0;
-    cookLast = performance.now();
-    const duration = reducedMotion() ? 450 : 1850;
-    say(`${metaOf(o.action).busy} 可以连点灶台加速，亮金区直接起锅！`);
-    paint();
-    boostBtn.focus({ preventScroll: true });
-
-    function tick(now) {
-      if (!cooking || signal.aborted || !live()) { stopCookingLoop(); return; }
-      const dt = Math.min(100, Math.max(0, now - cookLast));
-      cookLast = now;
-      cookProgress = Math.min(1, cookProgress + dt / duration);
-      updateGaugeUI();
-      if (cookProgress >= 1) {
-        finishCooking(false);
-        return;
-      }
-      cookFrame = requestAnimationFrame(tick);
-    }
-    cookFrame = requestAnimationFrame(tick);
-  }
-
-  function paintPotContents(o) {
-    const chosen = [...selected];
-    potFoods.innerHTML = chosen.length
-      ? chosen.map((name, i) => `<span class="biz-pot-item" style="--i:${i}" title="${esc(name)}">${foodSprite(name)}</span>`).join("")
-      : `<span class="biz-pot-empty">点左侧食材放入${esc(stationNames[o.tool] || "用具")}</span>`;
-  }
-
-  function paintTicketChecklist(o, puzzle) {
-    const meta = metaOf(o.action);
-    const tool = stationNames[o.tool] || "料理台";
-    orderHost.innerHTML = `<ul class="biz-checklist">${o.ingredients.map(name => {
-      const done = selected.has(name);
-      return `<li class="${done ? "is-done" : ""}">${foodSprite(name)}<span>${esc(name)}</span><i aria-hidden="true">${done ? "✓" : ""}</i></li>`;
-    }).join("")}</ul>
-    <div class="biz-ticket-foot">
-      <span class="biz-ticket-tool">${toolSprite(o.tool)}<span>${esc(tool)}</span></span>
-      <span class="biz-ticket-clue">${esc(puzzle.clue || meta.cta)}</span>
-    </div>`;
-  }
-
-  function paintSteps(phase) {
-    const activeStep = phase === "ready" ? 3 : phase === "cooking" ? 2 : (selected.size > 0 ? 2 : 1);
-    stepItems.forEach((el, idx) => {
-      const n = idx + 1;
-      el.classList.toggle("is-active", n === activeStep && (phase === "prep" || phase === "cooking" || phase === "ready"));
-      el.classList.toggle("is-done", (n === 1 && (selected.size > 0 || cooking || cooked)) || (n === 2 && cooked));
+function shopMenu(id, title, recipe, recipes, byId) {
+  const items = [];
+  for (const key of new Set([id, "mapo", "luosifen", "book-355", "duck", "shaxian", ...Object.keys(recipes)])) {
+    const dish = key === id ? recipe : recipes[key];
+    if (!dish) continue;
+    const name = (key === id ? title : dish.label || byId.get(dish.dishId || key)?.name)?.replace(/练习$/, "");
+    if (!name || items.some(item => item.name === name)) continue;
+    const step = dish.workshop.find(usesHeat) || dish.workshop.find(s => s.action !== "put") || dish.workshop[0];
+    const ingredient = /小笼|汤包/.test(name) ? "小笼包" : dish.amounts[0]?.name || step.ingredients[0];
+    const method = { boil: "煮制", simmer: "炖煮", flip: "翻炒", fry: "煎炸", steam: "蒸制", bake: "烤制" };
+    items.push({
+      name, art: recipeDishSprite(key, name, dish), material: foodSprite(ingredient),
+      tool: toolSprite(step.tool), action: method[step.action] || "加工",
     });
+    if (items.length === 3) return items;
+  }
+  // The public catalogue can be curated down to fewer than three workshops.
+  for (const [name, ingredient, tool] of [["锅包肉", "猪里脊肉", "wok"], ["潮州蚝烙", "鲜蚝", "skillet"], ["葱油面", "面条", "stockpot"]]) {
+    if (items.some(item => item.name === name)) continue;
+    items.push({ name, material: foodSprite(ingredient), art: recipeDishSprite("", name, {}), tool: toolSprite(tool), action: "烹饪" });
+    if (items.length === 3) return items;
+  }
+}
+
+function clock(ms) {
+  const seconds = Math.ceil(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function setText(node, value) {
+  if (node.textContent !== String(value)) node.textContent = value;
+}
+
+function swap(node, key, html) {
+  if (node.dataset.view === key) return;
+  node.dataset.view = key;
+  node.innerHTML = html();
+}
+
+export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recipes, byId }) {
+  const scope = new AbortController();
+  const { signal } = scope;
+  const player = stage.closest(".cook-player");
+  const menu = shopMenu(dishId, title, recipe, recipes, byId);
+  const saveKey = `xunwei-shop:${user?.id ?? "guest"}:${dishId}`;
+  const q = selector => stage.querySelector(selector);
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    document.documentElement.dataset.backgroundMotion === "off";
+  let shop, day, origin, dragging, audio, noticeTimer, messageUntil = 0;
+  let sound = stored("xunwei-shop-sound", true);
+  let busy = false, running = false, page = "", lastSave = 0;
+  let retry;
+  stage.classList.add("biz-kitchen");
+  stage.innerHTML = `<div class="stall">
+    <div class="stall-body">
+      <div class="stall-head">
+        <button data-do="exit" aria-label="退出厨房">${symbol("chevronLeft", 24)}</button>
+        <div class="stall-wallet" aria-label="店铺金币">${coin}<b data-wallet>0</b></div>
+        <div class="stall-time"></div>
+        <button data-do="sound"></button>
+        <button data-do="expand" aria-label="切换全屏" ${document.fullscreenEnabled ? "" : "hidden"}>${symbol("expand",19)}</button>
+      </div>
+      <div class="stall-scene"><span class="stall-loading" role="status">小店备料中…</span></div>
+      <nav class="stall-nav" aria-label="店铺管理"></nav>
+    </div>
+    <div class="stall-toast" role="status" hidden></div>
+    <div class="stall-layer" hidden><section role="dialog" aria-modal="true" aria-labelledby="stall-title" class="stall-sheet"></section></div>
+  </div>`;
+  const root = q(".stall"), scene = q(".stall-scene"), bar = q(".stall-nav");
+  const layer = q(".stall-layer"), sheet = q(".stall-sheet"), toast = q(".stall-toast");
+  const wallet = q("[data-wallet]"), timer = q(".stall-time");
+  const button = name => q(`[data-do="${name}"]`);
+
+  function updateSound() {
+    button("sound").innerHTML = symbol(sound ? "sound" : "mute");
+    button("sound").setAttribute("aria-label", sound ? "关闭音效" : "开启音效");
   }
 
-  function paint() {
-    const o = ticket(), active = live(), sold = shift?.sold || 0;
-    lastLive = active;
-    const phase = !active ? (shift ? "closed" : "idle") : cooked ? "ready" : cooking ? "cooking" : "prep";
-    stage.dataset.state = phase;
-    stage.dataset.heat = o && usesHeat(o) ? "hot" : "craft";
-
-    badge.textContent = demo ? "试营业" : active ? "营业中" : shift ? "已打烊" : "待开张";
-    meters.hidden = !shift;
-    updateClockUI();
-    salesEl.textContent = demo ? "游客试玩" : `已售 ${sold}/${shift?.orders?.length || 6} · 营业额 ${shift?.revenue || 0}`;
-    combo.hidden = demo || !shift || !streak.current;
-    combo.textContent = `好评连单 ×${streak.current}`;
-
-    setGuestFace(guest, sold);
-    setGuestFace(waiter1, sold + 1);
-    setGuestFace(waiter2, sold + 2);
-    waiter1.hidden = !active || sold + 1 >= shift.orders.length;
-    waiter2.hidden = !active || sold + 2 >= shift.orders.length;
-
-    stationsEl.hidden = !active;
-    lobbyEl.hidden = active;
-    windowBtn.disabled = !active || !cooked || busy;
-
-    if (!active) {
-      stopCookingLoop();
-      paintSteps(phase);
-      speech.hidden = true;
-      num.textContent = shift ? "本轮结算小票" : "今日招牌菜";
-      priceTag.textContent = user ? "90 秒 · 6 单" : "免登录试玩";
-      orderHost.innerHTML = `<div class="biz-ticket-summary">
-        <strong>${esc(title)}</strong>
-        <p>${shift ? (demo ? "本单试玩完成！登录后可赚积分、冲本周营业榜。" : `已售 ${sold} 份 · 营业额 ${shift.revenue} · 最高连单 ×${streak.best}`) : "照小票选料、按做法烹饪，成品装盘即售卖。"}</p>
-      </div>`;
-      q("[data-biz-lobby-kicker]").textContent = shift ? (demo ? "试营业小票" : "打烊结算") : "寻味食肆 · 经营工坊";
-      q("[data-biz-lobby-title]").textContent = shift ? (demo ? "第一单顺利出餐！" : `本轮收工 · 营业额 ${shift.revenue}`) : `欢迎光临「${title}」小馆`;
-      q("[data-biz-lobby-desc]").textContent = shift
-        ? (demo ? "手感很顺吧？登录账号就能开启 90 秒 6 单正式营业，营业额可兑寻味积分。" : `共服务 ${sold} 位客人，最高好评连单 ×${streak.best}。`)
-        : (user ? "每轮 90 秒、最多接待 6 位客人。食材放齐、一次选对做法，就能连拿好评！" : "先来试做 1 单熟悉灶台，不限时，做完立即可看成品出餐！");
-      startBtn.textContent = user ? (shift ? "再开一轮营业" : "开门营业") : (shift ? "再试一单" : "试玩一单");
-      startBtn.disabled = busy;
-      return;
-    }
-
-    const meta = metaOf(o.action);
-    const tool = stationNames[o.tool] || "料理台";
-    const puzzle = techniquePuzzle(o, recipe, sold);
-    const allPicked = selected.size >= o.ingredients.length;
-
-    paintSteps(phase);
-    num.textContent = `${demo ? "试玩单" : "客单"} #${sold + 1} / ${shift.orders.length}`;
-    priceTag.textContent = demo ? "试玩练习" : `满额 ${o.price} 分`;
-    paintTicketChecklist(o, puzzle);
-
-    if (!lastPopup) {
-      speech.textContent = cooked
-        ? "哇，闻着真香，快端上来吧！"
-        : cooking ? "好期待这口现做的美味…" : guestLines[sold % guestLines.length];
-      speech.hidden = false;
-    }
-
-    // Left Zone: Pantry
-    pantryCount.textContent = `${selected.size} / ${o.ingredients.length} 样`;
-    const options = counterShelf(o, recipe, sold);
-    shelf.innerHTML = options.map((name, i) => {
-      const picked = selected.has(name);
-      return `<button class="biz-food" type="button" data-biz-pick="${i}" aria-pressed="${picked}" ${cooking || cooked || busy ? "disabled" : ""}>
-        ${foodSprite(name)}<span>${esc(name)}</span>
-      </button>`;
-    }).join("");
-
-    // Center Zone: Cooking Station
-    toolName.textContent = `② ${tool}`;
-    cookHint.textContent = cooked ? `${meta.label}完成` : cooking ? (usesHeat(o) ? "开火制作中" : "手工制作中") : (allPicked ? "材料已齐，选做法！" : "先点左侧食材入锅");
-    toolArt.innerHTML = toolSprite(o.tool);
-    paintPotContents(o);
-    potBtn.disabled = !cooking;
-
-    techniques.hidden = cooking || cooked;
-    gauge.hidden = !cooking;
-    if (!cooking && !cooked) {
-      techniques.innerHTML = puzzle.choices.map(action => {
-        const m = metaOf(action);
-        const icon = usesHeat({ action, tool: o.tool }) ? flameSvg : craftSvg;
-        return `<button class="button biz-technique" type="button" data-biz-technique="${esc(action)}"
-          ${busy || !selected.size ? "disabled" : ""}>${icon}<span>${esc(m.cta)}</span></button>`;
-      }).join("");
-    } else if (cooking) {
-      updateGaugeUI();
-    }
-
-    // Right Zone: Serving Tray
-    serveHint.textContent = cooked ? (perfectCook ? "✨ 完美火候" : "成品已装盘") : "等待出锅";
-    trayBtn.disabled = !cooked || busy;
-    trayBtn.classList.toggle("is-ready", cooked);
-    trayArt.innerHTML = cooked ? art : `<span class="biz-tray-empty">${toolSprite("plate")}</span>`;
-    trayTag.textContent = cooked ? (busy ? "正在端给客人…" : `${title} · 趁热出餐`) : "做好自动装盘";
-    serveBtn.hidden = !cooked;
-    serveBtn.disabled = busy;
-    serveBtn.innerHTML = `${bellSvg}<span>${busy ? "正在收银…" : `端给客人${demo ? "" : ` (+${ticketPrice(o, selected)})`}`}</span>`;
-  }
-
-  function resetOrder() {
-    stopCookingLoop();
-    selected.clear();
-    cooking = false;
-    cooked = false;
-    perfectCook = false;
-    cookProgress = 0;
-    missedTechnique = false;
-  }
-
-  async function start() {
-    if (busy || live()) return;
-    busy = true;
-    startBtn.disabled = true;
+  function chime(hz = 520, finish = 730) {
+    if (!sound || !window.AudioContext) return;
     try {
-      if (user) {
-        const fresh = await api("/api/kitchen/start", { dish: dishId });
-        if (signal.aborted) return;
-        shift = fresh;
-        shiftTotal = Math.max(1, fresh.remaining || 90);
-        deadline = performance.now() + fresh.remaining * 1000;
-      } else {
-        const order = practiceTicket(recipe);
-        if (!order) throw Error("这道菜暂无可试做的客单。");
-        demo = true;
-        shift = { sold: 0, revenue: 0, orders: [order] };
-      }
-      analytics.action("shop_start", user);
-      resetOrder();
-      streak = { current: 0, best: 0 };
-      guestBubble = "";
-      say("第一位客人来啦！点左侧食材入锅，再点中间做法按钮即可开做。");
-    } catch (error) {
-      if (!signal.aborted) say(error.message);
-    } finally {
-      busy = false;
-      if (!signal.aborted) {
-        paint();
-        if (live()) shelf.querySelector("button")?.focus({ preventScroll: true });
-      }
-    }
+      audio ??= new AudioContext();
+      if (audio.state === "suspended") audio.resume().catch(() => {});
+      const tone = audio.createOscillator(), volume = audio.createGain(), at = audio.currentTime;
+      tone.frequency.setValueAtTime(hz, at);
+      tone.frequency.exponentialRampToValueAtTime(finish, at + .09);
+      volume.gain.setValueAtTime(.045, at);
+      volume.gain.exponentialRampToValueAtTime(.0001, at + .18);
+      tone.connect(volume).connect(audio.destination);
+      tone.start(at);
+      tone.stop(at + .2);
+    } catch { /* Visual feedback still works without Web Audio. */ }
   }
 
-  async function sell() {
-    if (busy || !live() || !cooked) return;
-    const order = ticket(), plate = ticketPlate(order, selected, cooked);
-    if (!plate.length) return;
-    busy = true;
-    trayBtn.classList.add("is-serving");
-    serveBtn.disabled = true;
-    try {
-      if (demo) {
-        shift.sold = 1;
-        showPopup("完成试玩！", happyLines[0]);
-        say("客人吃得很开心！登录后可以正式开店赚积分。");
-      } else {
-        const result = await api("/api/kitchen/sell", { shift: shift.id, ticket: shift.sold, plate });
-        announceCardActivity(user.id);
-        if (signal.aborted) return;
-        shift = result.shift;
-        deadline = Math.min(deadline, performance.now() + shift.remaining * 1000);
-        const fullPrice = result.price >= order.price;
-        streak = updateOrderStreak(streak, { fullPrice, firstTry: !missedTechnique });
-        const praise = happyLines[shift.sold % happyLines.length];
-        showPopup(`${fullPrice ? "完美 +" : "成交 +"}${result.price}${streak.current > 1 ? ` · 连单×${streak.current}` : ""}`, fullPrice ? praise : "味道不错，下次料放齐更香哦！");
-        say(`${fullPrice ? "满额成交" : "折价成交"} ${result.price} · ${result.credited ? `积分 +${result.credited}` : "今日可兑积分已达上限"}。${live() ? "下一位客人到窗前啦！" : "本轮营业圆满收工！"}`);
-      }
-      resetOrder();
-    } catch (error) {
-      if (!signal.aborted) say(error.message);
-    } finally {
-      busy = false;
-      trayBtn.classList.remove("is-serving");
-      if (!signal.aborted) {
-        paint();
-        (shelf.querySelector("button") || startBtn).focus({ preventScroll: true });
-      }
-    }
+  function notice(text) {
+    clearTimeout(noticeTimer);
+    toast.textContent = text;
+    toast.hidden = false;
+    noticeTimer = setTimeout(() => { toast.hidden = true; }, 1750);
+  }
+
+  function save() {
+    if (!day) return;
+    store(saveKey, { id: shop.revision, events: day.events, elapsed: day.now });
+    lastSave = day.now;
+  }
+
+  function pause() {
+    if (!running) return;
+    running = false;
+    advance(day, performance.now() - origin);
+    save();
+    cancelDrag();
+  }
+
+  function resume() {
+    closeSheet();
+    origin = performance.now() - day.now;
+    running = true;
+    tick();
+  }
+
+  function closeSheet() {
+    page = "";
+    layer.hidden = true;
+    q(".stall-body").inert = false;
+    sheet.replaceChildren();
+  }
+
+  function showSheet(name, heading, html, locked = false) {
+    pause();
+    toast.hidden = true;
+    page = name;
+    layer.hidden = false;
+    q(".stall-body").inert = true;
+    sheet.innerHTML = `<header><h3 id="stall-title">${heading}</h3>
+      ${locked ? "" : `<button data-do="back" aria-label="关闭">${symbol("close", 24)}</button>`}
+      </header>${html}`;
+    sheet.scrollTop = 0;
+    sheet.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+  }
+
+  function goBack() {
+    if (page === "error") return;
+    if (day && page !== "pause") pauseSheet();
+    else if (day) resume();
+    else closeSheet();
+  }
+
+  function pauseSheet() {
+    showSheet("pause", "营业暂停", `<p>第 ${shop.day} 天 · 已收 ${day.revenue} 金币 · 剩余 ${clock(day.plan.duration - day.now)}</p>
+      <button class="stall-primary" data-do="resume">继续营业</button>
+      <button class="stall-option" data-do="help">玩法说明</button>
+      <button class="stall-option" data-do="stop">提前打烊</button>
+      <button class="stall-option" data-do="exit">保存并退出</button>`);
+  }
+
+  function help() {
+    showSheet("help", "小馆手记", `<ol class="stall-guide">
+      <li><b>看客单，点料篮</b>每道菜对应一篮食材。先做耐心条快变红的那单，空篮再点一下就能补满。</li>
+      <li><b>点灶台，再点空盘</b>做好后点盘子装盘。可以同时备下一份，空档时点门口的客单提前招客。</li>
+      <li><b>点客人，或把菜拖给他</b>送错会流失这位客人。菜可以留给下一位，也可以回收补回一份食材。</li>
+      <li><b>点柜台金币收钱</b>看到小偷就点他或赶紧收钱，打烊时未收的金币会丢失。</li>
+      <li><b>每天打烊后升级</b>买齐自动灶台、快火炉芯和自动装盘机，第五天达到营收目标即可通关。未通关可保留金币和设备重试。</li>
+      </ol><p>登录后，日结实收可兑换寻味积分，每天最多 120 分。每道招牌菜单独存档。</p>`);
+  }
+
+  function upgrades(kind) {
+    const staff = kind === "staff";
+    const canBuy = shop.phase === "prep";
+    const rows = Object.entries(shop.upgrades).filter(([key]) => ["cashier", "restock"].includes(key) === staff);
+    showSheet(kind, staff ? "招募伙计" : "小店升级", `<p class="stall-balance">${coin} ${shop.coins + (day?.revenue || 0)} 金币 · ${canBuy ? "升级后立即生效" : "开门前可购买"}</p>
+      <div class="stall-upgrades">${rows.map(([key, node]) => {
+        const owned = shop.owned.includes(key);
+        const requires = node.requires && !shop.owned.includes(node.requires);
+        const locked = owned || requires || !canBuy || shop.coins < node.price;
+        const face = staff ? `<span class="counter-guest-art" style="--guest-x:${key === "cashier" ? "100%" : "33.3333%"}"></span>` :
+          toolSprite(({ start:"wok", fast:"claypot", pack:"plate", bin:"basket", tea:"cup", set:"steamer" })[key]);
+        return `<div class="stall-upgrade">${face}<span><b>${esc(node.name)}</b>
+          <small>${esc(node.effect)}</small>${requires ? `<em>需要先买${esc(shop.upgrades[node.requires].name)}</em>` : shop.plan.missing.includes(key) ? "<em>通关设备</em>" : ""}</span>
+          <button data-do="buy" data-key="${key}" ${locked ? "disabled" : ""} aria-label="${esc(node.name)} ${node.price} 金币">
+          ${owned ? symbol("check") + "已购" : coin + node.price}</button></div>`;
+      }).join("")}</div>`);
   }
 
   async function board() {
-    if (!rank.open) rank.showModal();
-    const output = q("[data-biz-rows]");
-    output.textContent = "正在加载…";
+    showSheet("board", "本周营业榜", '<p>按单日实收金币排名，每位掌柜取最高纪录。</p><div data-board>正在加载…</div>');
+    const output = q("[data-board]");
     try {
-      const { rows } = await api("/api/kitchen/leaderboard");
-      if (signal.aborted) return;
-      output.innerHTML = "<p>按本周单轮最高营业额排名。</p>" + (rows.length
-        ? `<ol>${rows.map(row => `<li><strong>${esc(row.name)}</strong> · ${row.sold} 份 · 营业额 ${row.revenue}</li>`).join("")}</ol>`
-        : "<p>本周暂无记录。</p>");
-    } catch (e) {
-      if (!signal.aborted) output.textContent = e.message;
-    }
+      const { rows } = await api("/api/kitchen/leaderboard?mode=shop");
+      output.innerHTML = rows.length ? `<ol class="stall-rank">${rows.map(row =>
+        `<li><span>${esc(row.name)}<small>${esc(row.dish)} · ${row.sold} 单</small></span><b>${coin}${row.revenue}</b></li>`).join("")}</ol>` : "本周还没有营业记录。";
+    } catch (error) { output.textContent = error.message; }
   }
 
-  function boostCooking() {
-    if (!cooking || !live()) return;
-    if (cookProgress >= 0.66) {
-      finishCooking(true);
-      return;
-    }
-    cookProgress = Math.min(0.95, cookProgress + 0.24);
-    bouncePot();
-    updateGaugeUI();
-    if (cookProgress >= 0.66) {
-      say("火候正旺！现在点击「✨ 趁热起锅」就能完美出锅！");
-    }
+  function nav() {
+    const options = [["pot","设备"],["staff","伙计"],["trophy","营业榜"],day ? ["pause","暂停"] : ["book","玩法"]];
+    bar.innerHTML = options.map(([key, label]) =>
+      `<button data-do="${key}">${symbol(key, 22)}<span>${label}</span></button>`).join("");
   }
 
-  tab.addEventListener("click", board, { signal });
-  startBtn.addEventListener("click", () => {
-    if (busy) return;
-    if (!live()) start();
-  }, { signal });
-  serveBtn.addEventListener("click", sell, { signal });
-  trayBtn.addEventListener("click", sell, { signal });
-  windowBtn.addEventListener("click", sell, { signal });
-  potBtn.addEventListener("click", boostCooking, { signal });
-  boostBtn.addEventListener("click", boostCooking, { signal });
+  function landing() {
+    const { plan, receipt, coins, day: number } = shop;
+    const won = receipt?.passed && number === 5;
+    const affordable = Object.entries(shop.upgrades).filter(([key, node]) => !shop.owned.includes(key) &&
+      (!node.requires || shop.owned.includes(node.requires)) && node.price <= coins);
+    const goal = receipt ? receipt.goal : plan.target;
+    const missingCore = number === 5 && plan.missing.length > 0;
+    const points = receipt?.revenue && !receipt.credited ? "今日积分已达上限" : "寻味积分 +" + (receipt?.credited || 0);
+    const sign = receipt ? won ? "五日圆满" : "今日打烊" : "寻味小馆";
+    let action = "开门营业";
+    if (receipt) action = number === 5 ? "再战第五天" : "筹备第 " + (number + 1) + " 天";
+    if (won) action = "新一轮 · 从头经营";
+    const result = receipt && `<div class="stall-result">
+      <div><span>实收金币</span><strong>${coin}${receipt.revenue}</strong></div>
+      <b>${missingCore ? "还差 " + plan.missing.length + " 件设备" : (receipt.passed ? "达成目标" : "未达目标") + " · " + goal}</b></div>
+      <div class="stall-stats">${[["完成",receipt.sold],["流失",receipt.lost],["未收",receipt.unclaimed],["被偷",receipt.stolen]].map(([key, value]) =>
+        `<div><small>${key}</small><b>${value}</b></div>`).join("")}</div>
+      <p>累计实收 ${shop.total} 金币 · ${user ? points : "游客试营业"}</p>`;
+    let tip = shop.owned.length ? "已启用 " + shop.owned.length + " 项升级" : "点料篮取料，做好菜交给客人，别忘了收钱";
+    if (number >= 4 && plan.missing.length) tip = "通关还需 " + plan.missing.length + " 件设备";
+    const suggested = plan.missing.find(key => shop.upgrades[key].price <= coins) || affordable[0]?.[0];
+    if (suggested) tip = affordable.length + " 项可升级 · " + shop.upgrades[suggested].name;
+    if (missingCore) tip = "通关还需 " + plan.missing.length + " 件设备 · 查看";
+    const section = ["restock", "cashier"].includes(suggested) && !missingCore ? "staff" : "pot";
+    const prep = `<div class="stall-stats">
+      <div><small>目标金币</small><b>${coin}${goal}</b></div>
+      <div><small>预计客流</small><b>${plan.count} <em>位</em></b></div>
+      <div><small>营业时长</small><b>3 <em>分钟</em></b></div>
+      </div>${suggested || missingCore ? `<button class="stall-suggest" data-do="${section}">${esc(tip)} ${symbol("chevronRight", 16)}</button>` :
+        `<p>${esc(tip)}</p>`}`;
+    scene.innerHTML = `<section class="stall-front">
+      <div class="stall-sign"><h2>${sign}</h2><span>第 ${number} 天 · ${dayNames[number - 1]}</span></div>
+      <div class="stall-specials">${[1,0,2].map(i =>
+        `<div><div class="stall-dish">${menu[i].art}${steam}</div><span>${esc(menu[i].name)}</span></div>`).join("")}</div>
+      <div class="stall-paper">
+        <div class="stall-days" aria-label="第 ${number} 天，共 5 天">${dayNames.map((_, i) =>
+          `<i class="${i < number ? "lit" : ""}"></i>`).join("")}</div>
+        ${result || prep}
+        <button data-do="${receipt ? "next" : "start"}" class="stall-primary">${action}${symbol("arrowRight",20)}</button>
+        ${user ? "" : `<a class="stall-login" href="${esc(loginLink("#cook/" + dishId + "?mode=business"))}">游客存档 · 登录赚积分、上周榜</a>`}
+      </div></section>`;
+  }
 
-  stage.addEventListener("click", event => {
-    const pick = event.target.closest("[data-biz-pick]");
-    if (busy || !pick || cooking || cooked || !live()) return;
-    const order = ticket(), name = counterShelf(order, recipe, shift.sold)[Number(pick.dataset.bizPick)];
-    if (!name) return;
-    if (!order.ingredients.includes(name)) {
-      flashWrong(pick);
-      say(`小票上没有「${name}」，照上方小票选食材哦。`);
-      return;
-    }
-    if (selected.has(name)) selected.delete(name);
-    else selected.add(name);
-    bouncePot();
+  function service() {
+    timer.innerHTML = `<span>第 ${shop.day} 天</span> <b></b>`;
+    scene.innerHTML = `<div class="stall-goal"><span data-earned></span><span class="stall-track"><i></i></span><span data-count></span></div>
+      <div class="stall-guests"></div>
+      <div class="stall-work">
+        <output class="stall-hint" aria-live="polite"></output>
+        <button data-do="guard" class="stall-guard" hidden>${thief}<span>赶走小偷</span></button>
+        <div class="stall-stations">
+          <button data-do="pan" class="stall-pan"></button>
+          <button data-do="tray" class="stall-tray"></button>
+          <button data-do="cash" class="stall-cash"></button>
+        </div>
+        <div class="stall-foods">${menu.map((item, i) =>
+          `<button data-do="pick" data-key="${i}">
+            <span class="stall-basket">${toolSprite("mixbowl")}${item.material}<b></b></span>
+            <span class="stall-tag">${esc(item.name)}</span>
+          </button>`).join("")}</div>
+        <button data-do="clear" class="stall-recycle">${symbol("return", 16)} 回收</button>
+      </div>`;
     paint();
-    say(selected.size === order.ingredients.length
-      ? "材料放齐啦！点击中间的制作按钮开始烹饪！"
-      : selected.size ? `已放入 ${selected.size} / ${order.ingredients.length} 样食材，放齐拿满额。` : "照上方小票点选食材入锅。");
-  }, { signal });
+  }
 
-  techniques.addEventListener("click", event => {
-    const choice = event.target.closest("[data-biz-technique]");
-    if (!choice || busy || cooking || cooked || !live() || !selected.size) return;
-    if (choice.dataset.bizTechnique !== ticket().action) {
-      missedTechnique = true;
-      flashWrong(choice);
-      say("换一种做法试试！看看小票底部的手艺提示，食材还在锅里。");
+  function hint(waiting, next) {
+    if (day.threat !== null && day.now >= day.threat) return "小偷来了！快收钱或点他赶走";
+    if (day.tray !== null) return waiting.some(o => o.item === day.tray) ? "点对应的客人，或把成品拖给他" : "可以留给下位客人，或回收补回食材";
+    if (day.pan !== null) {
+      if (day.ready === null) return "点左边的灶台开始" + menu[day.pan].action;
+      if (day.now >= day.ready) return "做好了！点中间的盘子装盘";
+      if (!day.pending) return menu[day.pan].name + "制作中…";
+    }
+    if (day.pending) return "点右侧金币收款，打烊时未收的会丢失";
+    if (!waiting.length) return next ? "可以先备菜，点门口的客单提前招客" : "今日客单已完成";
+    const target = waiting[0].item;
+    return day.stock[target] ? "点下方的「" + menu[target].name + "」料篮取料" : "点空料篮，补充" + menu[target].name + "食材";
+  }
+
+  function paintGuests(waiting, next) {
+    const host = q(".stall-guests");
+    // Keep each customer under the same fingertip while adjacent orders change.
+    const ids = new Set(waiting.map(o => String(o.id)));
+    for (const el of host.querySelectorAll("[data-do=serve]")) {
+      if (!ids.has(el.dataset.key)) el.remove();
+    }
+    for (const order of waiting) {
+      let el = host.querySelector(`[data-key="${order.id}"][data-do=serve]`);
+      if (!el) {
+        button("invite")?.remove();
+        const face = (shop.day + order.id * 3 - 1) % 8;
+        el = document.createElement("button");
+        el.dataset.do = "serve";
+        el.dataset.key = order.id;
+        el.style.gridColumn = [2, 1, 3][order.slot];
+        el.setAttribute("aria-label", "交付" + menu[order.item].name + "，" + day.plan.prices[order.item] + "金币");
+        el.innerHTML = `<span class="stall-ticket"><span class="stall-order-art">${menu[order.item].art}</span>
+          <span>${esc(menu[order.item].name)}</span><b>${coin}${day.plan.prices[order.item]}</b>
+          <span class="stall-track"><i></i></span></span>
+          <span class="counter-guest-art" style="--guest-x:${(face % 4) * 100 / 3}%;--guest-y:${face < 4 ? 0 : 100}%"></span>`;
+        host.append(el);
+      }
+      const ratio = 1 - (day.now - order.at) / order.patience;
+      el.querySelector(".stall-track i").style.transform = `scaleX(${ratio})`;
+      el.dataset.mood = ratio < .24 ? "rush" : ratio < .52 ? "wait" : "happy";
+      el.classList.toggle("match", day.tray === order.item);
+    }
+    if (!waiting.length && next) {
+      if (!button("invite")) host.innerHTML = `<button class="stall-invite" data-do="invite" data-key="${next.id}">
+        <span class="stall-order-art">${menu[next.item].art}</span>
+        <span>下一单 · ${esc(menu[next.item].name)}<small></small></span>${symbol("chevronRight")}</button>`;
+      setText(host.querySelector("small"), Math.ceil((next.at - day.now) / 1000) + " 秒后到店 · 提前招客");
+    }
+  }
+
+  function paint() {
+    const { now, pan, tray, ready, pending, revenue, plan } = day;
+    const waiting = customers(day).sort((a,b) => a.at + a.patience - b.at - b.patience);
+    const next = nextOrder(day);
+    setText(wallet, shop.coins + revenue);
+    setText(timer.querySelector("b"), clock(plan.duration - now));
+    setText(q("[data-earned]"), `实收 ${revenue} / ${plan.target}`);
+    q(".stall-goal i").style.transform = `scaleX(${Math.min(1, revenue / plan.target)})`;
+    setText(q("[data-count]"), `已售 ${day.sold} 单`);
+    paintGuests(waiting, next);
+    if (now >= messageUntil) setText(q(".stall-hint"), hint(waiting, next));
+    const done = ready !== null && now >= ready;
+    const dish = menu[pan ?? waiting[0]?.item ?? next?.item ?? 0];
+    const cooking = ready !== null && !done;
+    swap(button("pan"), [pan, dish.name, cooking, done].join("/"), () =>
+      `<span class="stall-tool ${cooking ? "hot" : ""}">${dish.tool}
+        ${pan === null ? "" : dish.material}${steam}</span>
+        <span class="stall-tag">${pan === null ? "灶台" : done ? "已做好" : dish.action + (cooking ? "中" : "")}</span>
+        ${cooking ? '<span class="stall-track"><i></i></span>' : ""}`);
+    if (cooking) {
+      button("pan").querySelector(".stall-track i").style.transform = `scaleX(${1 - (ready - now) / plan.cookMs})`;
+    }
+    swap(button("tray"), String(tray), () =>
+      `<span class="stall-tool">${tray === null ? toolSprite("plate") : menu[tray].art}</span>
+      <span class="stall-tag">${tray === null ? "装盘" : esc(menu[tray].name)}</span>`);
+    button("tray").classList.toggle("stall-ready", tray !== null || done);
+    button("pan").classList.toggle("stall-ready", pan !== null && ready === null);
+    swap(button("cash"), String(pending), () => `<span class="stall-money">${toolSprite("tray")}${pending ? coin.repeat(3) : coin}</span>
+      <span class="stall-tag">${pending ? "收 " + pending : shop.owned.includes("cashier") ? "自动收银" : "收钱"}</span>`);
+    button("cash").classList.toggle("has-money", pending > 0);
+    button("guard").hidden = day.threat === null || now < day.threat;
+    if (!button("guard").hidden) setText(button("guard").querySelector("span"), "点这里赶走小偷 · " + Math.ceil((day.threat + 4000 - now) / 1000) + " 秒");
+    button("clear").disabled = tray === null && pan === null;
+    for (const el of q(".stall-foods").children) {
+      const i = Number(el.dataset.key);
+      const empty = day.stock[i] === 0;
+      setText(el.querySelector("b"), empty ? "补货" : day.stock[i]);
+      el.classList.toggle("empty", empty);
+      el.classList.toggle("needed", pan === null && tray === null && waiting.some(o => o.item === i));
+      const label = (empty ? "补货" : "取料") + menu[i].name + "，余" + day.stock[i] + "份";
+      if (el.getAttribute("aria-label") !== label) el.setAttribute("aria-label", label);
+    }
+  }
+
+
+  function tick() {
+    if (!running) return;
+    const prevLost = day.lost, prevStolen = day.stolen;
+    const wasReady = day.ready !== null && day.now < day.ready;
+    const safe = day.threat === null || day.now < day.threat;
+    advance(day, performance.now() - origin);
+    if (day.stolen > prevStolen) notice("小偷偷走了 " + (day.stolen - prevStolen) + " 金币");
+    if (day.lost > prevLost) notice("等得太久，客人离开了");
+    if (safe && day.threat !== null && day.now >= day.threat) {
+      messageUntil = 0;
+      chime(370, 140);
+    } else if (wasReady && (day.ready === null || day.now >= day.ready)) chime(700, 1050);
+    if (isDone(day)) {
+      finish();
       return;
     }
-    startCooking();
-  }, { signal });
+    if (day.now - lastSave >= 1000) save();
+    paint();
+  }
 
-  const timer = setInterval(() => {
-    if (!lastLive || demo) return;
-    if (!live()) {
-      stopCookingLoop();
-      paint();
-      if (!busy) say("打烊啦！已售订单已结算，可以再开一轮。");
-    } else {
-      updateClockUI();
+  function finish() {
+    pause();
+    closeSheet();
+    notice("正在结算…");
+    sync("finish", { events: day.events, elapsed: day.now });
+  }
+
+  async function sync(action, fields = {}) {
+    if (busy || signal.aborted) return;
+    busy = true;
+    const revision = shop?.revision;
+    root.setAttribute("aria-busy", "true");
+    try {
+      const result = await api("/api/kitchen/shop", { dish: dishId, action, revision, ...fields });
+      if (action === "finish" && result.receipt?.credited) announceCardActivity(user?.id);
+      if (signal.aborted) return;
+      shop = result;
+      const previousPage = page;
+      closeSheet();
+      toast.hidden = true;
+      day = null;
+      timer.replaceChildren();
+      root.dataset.phase = shop.phase;
+      root.dataset.day = shop.day;
+      setText(wallet, shop.coins);
+      if (shop.phase === "service") {
+        day = openDay(shop, stored(saveKey, null));
+        lastSave = day.now;
+        messageUntil = 0;
+        service();
+        if (action === "start") {
+          analytics.action("shop_start", user);
+          resume();
+        } else if (isDone(day)) {
+          // A prior settlement may have been interrupted by closing the tab.
+          queueMicrotask(finish);
+        } else pauseSheet();
+      } else {
+        forget(saveKey);
+        landing();
+        if (action === "buy") {
+          upgrades(previousPage);
+          notice("已启用" + shop.upgrades[fields.upgrade].name);
+          chime(630, 1320);
+        }
+        if (action === "finish") chime(440, 1100);
+      }
+      nav();
+    } catch (error) {
+      if (signal.aborted) return;
+      toast.hidden = true;
+      retry = error.status && error.status < 500 ? () => sync("view") : () => sync(action, fields);
+      showSheet("error", "小店同步", `<p>${esc(error.status ? error.message : "连接中断，进度已留在本机。")}</p>
+        <button class="stall-primary" data-do="retry">重新载入</button>
+        <button class="stall-option" data-do="exit">退出厨房</button>`, true);
+    } finally {
+      busy = false;
+      root.removeAttribute("aria-busy");
     }
-  }, 250);
+  }
 
-  paint();
-  say("点击「试玩一单」或「开门营业」，体验一选料、二烹饪、三出餐的古风食肆！");
+  function fly(html, source, target) {
+    if (reduced() || !source || !target) return;
+    const start = source.getBoundingClientRect(), end = target.getBoundingClientRect();
+    const sprite = document.createElement("span");
+    sprite.className = "stall-flight";
+    sprite.innerHTML = html;
+    root.append(sprite);
+    const at = rect => `translate(${rect.x + rect.width / 2}px,${rect.y + rect.height / 2}px)`;
+    sprite.animate([{ transform: at(start) }, { transform: at(end) + " scale(.65)" }],
+      { duration: 260, easing: "cubic-bezier(.18,.65,.26,1)" }).onfinish = () => sprite.remove();
+  }
+
+  function play(action, key, el) {
+    if (!running) return;
+    tick();
+    if (!running) return;
+    if (action === "pick" && !day.stock[key]) action = "fill";
+    if (action === "pan") action = day.ready !== null && day.now >= day.ready ? "pack" : "cook";
+    if (action === "tray") {
+      if (day.tray !== null) {
+        const guest = q("[data-do=serve].match");
+        if (!guest) return notice("还没人点这道菜，可以留着或回收");
+        return play("serve", Number(guest.dataset.key), guest);
+      }
+      action = "pack";
+    }
+    const { pan, tray, sold, pending } = day;
+    const error = operate(day, action, key);
+    if (error) {
+      notice(error);
+      chime(275, 170);
+      return;
+    }
+    save();
+    toast.hidden = true;
+    messageUntil = 0;
+    if (action === "pick") fly(menu[key].material, el, button("pan"));
+    if (action === "pack") fly(menu[pan].art, button("pan"), button("tray"));
+    if (action === "cash") {
+      fly(coin, el, wallet);
+      notice("已收 " + pending + " 金币");
+    }
+    if (action === "serve") {
+      if (day.sold > sold) {
+        fly(menu[tray].art, button("tray"), el);
+        fly(coin, el, shop.owned.includes("cashier") ? wallet : button("cash"));
+        messageUntil = day.now + 1100;
+        setText(q(".stall-hint"), day.pending ? "客人付款了，点右侧金币收钱" : "已自动收款 +" + day.plan.prices[tray]);
+      } else notice("送错了，客人离开了。菜还在盘里");
+    }
+    if (action === "guard") notice("小偷被赶跑了");
+    if (action === "clear") notice("已回收食材");
+    if (action === "fill") notice("料篮已补满");
+    if (action === "cash" || day.sold > sold) chime(760, 1280);
+    else chime(380, 510);
+    paint();
+    if (isDone(day)) finish();
+  }
+
+  function handle(event) {
+    const el = event.target.closest("[data-do]");
+    if (!el || el.disabled || busy || (event.detail && performance.now() < swallowClick)) return;
+    const action = el.dataset.do;
+    switch (action) {
+      case "exit": pause(); player.close(); break;
+      case "expand": player.querySelector("[data-cook-fullscreen]").click(); break;
+      case "sound": sound = !sound; store("xunwei-shop-sound", sound); updateSound(); chime(); break;
+      case "book": case "help": help(); break;
+      case "pot": case "staff": upgrades(action); break;
+      case "trophy": board(); break;
+      case "buy": sync("buy", { upgrade: el.dataset.key }); break;
+      case "start": chime(); sync("start"); break;
+      case "next": sync("next"); break;
+      case "back": goBack(); break;
+      case "pause": pauseSheet(); break;
+      case "resume": resume(); break;
+      case "stop":
+        showSheet("stop", "现在打烊？", `<p>实收 ${day.revenue} 金币。柜台还有 ${day.pending} 金币，打烊后将清零，等待中的顾客会离开。</p>
+          <button data-do="finish" class="stall-primary">确认结算</button>
+          <button class="stall-option" data-do="resume">继续营业</button>`);
+        break;
+      case "finish": finish(); break;
+      case "retry": retry(); break;
+      default: play(action, Number(el.dataset.key || 0), el);
+    }
+  }
+
+  let swallowClick = 0;
+  function cancelDrag() {
+    dragging?.ghost?.remove();
+    dragging?.target?.classList.remove("drop-here");
+    dragging = null;
+  }
+
+  function onDown(event) {
+    swallowClick = 0;
+    if (!running || !event.isPrimary || event.button !== 0) return;
+    const el = event.target.closest("[data-do=pick],[data-do=pan],[data-do=tray]");
+    if (!el) return;
+    const from = el.dataset.do;
+    const key = Number(el.dataset.key || 0);
+    if (from === "tray" && day.tray === null || from === "pan" && day.pan === null) return;
+    if (from === "pick" && !day.stock[key]) return;
+    el.setPointerCapture(event.pointerId);
+    dragging = { from, el, key, pointer: event.pointerId, x: event.clientX, y: event.clientY };
+  }
+
+  function onMove(event) {
+    const drag = dragging;
+    if (!drag || event.pointerId !== drag.pointer) return;
+    const { clientX: x, clientY: y } = event;
+    if (!drag.ghost && Math.hypot(x - drag.x, y - drag.y) < 8) return;
+    if (!drag.ghost) {
+      drag.ghost = document.createElement("span");
+      drag.ghost.className = "stall-flight";
+      drag.ghost.innerHTML = drag.from === "pick" ? menu[drag.key].material : menu[day.tray ?? day.pan]?.art || "";
+      root.append(drag.ghost);
+    }
+    drag.ghost.style.transform = `translate(${x}px,${y - 22}px)`;
+    drag.target?.classList.remove("drop-here");
+    const target = document.elementFromPoint(x,y)?.closest("[data-do]");
+    const allowed = { pick: ["pan"], pan: ["tray", "clear"], tray: ["serve", "clear"] };
+    drag.target = allowed[drag.from].includes(target?.dataset.do) ? target : null;
+    drag.target?.classList.add("drop-here");
+  }
+
+  function onUp(event) {
+    if (event.pointerId !== dragging?.pointer) return;
+    onMove(event);
+    const { ghost, target, from, key, el } = dragging;
+    cancelDrag();
+    if (!ghost) return;
+    swallowClick = performance.now() + 350;
+    if (!target) return;
+    if (from === "pick") play("pick", key, el);
+    else if (from === "pan" && target.dataset.do === "clear" && day.tray !== null) notice("先处理已经装盘的菜");
+    else if (from === "pan" && target.dataset.do === "tray") play("pack", 0, el);
+    else play(target.dataset.do, Number(target.dataset.key || 0), target);
+  }
+
+  stage.addEventListener("pointerdown", onDown, { signal });
+  stage.addEventListener("pointermove", onMove, { signal });
+  stage.addEventListener("pointerup", onUp, { signal });
+  stage.addEventListener("pointercancel", cancelDrag, { signal });
+  stage.addEventListener("click", handle, { signal });
+  layer.addEventListener("click", e => { if (e.target === layer && !busy) goBack(); }, { signal });
+  player.addEventListener("cancel", event => {
+    if (running || page || busy) {
+      event.preventDefault();
+      if (!busy) running ? pauseSheet() : goBack();
+    }
+  }, { signal });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && running) pauseSheet();
+  }, { signal });
+  window.addEventListener("pagehide", pause, { signal });
+  window.addEventListener("pageshow", () => {
+    if (day && !running && !page && !busy) pauseSheet();
+  }, { signal });
+  updateSound();
+  sync("view");
+  const loop = setInterval(tick, 80);
   return () => {
-    events.abort();
-    clearInterval(timer);
-    clearTimeout(popTimer);
-    stopCookingLoop();
-    if (rank.open) rank.close();
+    pause();
+    scope.abort();
+    clearInterval(loop);
+    clearTimeout(noticeTimer);
+    audio?.close().catch(() => {});
     stage.classList.remove("biz-kitchen");
-    delete stage.dataset.state;
-    delete stage.dataset.heat;
   };
 }
