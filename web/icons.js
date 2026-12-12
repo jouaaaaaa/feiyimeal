@@ -21,6 +21,7 @@ const PATHS = {
   starFill: '<path fill="currentColor" stroke="currentColor" d="M12 3.3l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8L12 3.3z"/>',
   star: '<path d="M12 3.3l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8L12 3.3z"/>',
   expand: '<path d="M14.5 4.5h5v5M9.5 19.5h-5v-5M19.5 4.5l-6 6M4.5 19.5l6-6"/>',
+  shrink: '<path d="M19.5 10.5h-6v-6m0 6 6-6M4.5 13.5h6v6m0-6-6 6"/>',
   zoomIn: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5M10.5 7.8v5.4M7.8 10.5h5.4"/>',
   zoomOut: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5M7.8 10.5h5.4"/>',
   grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',

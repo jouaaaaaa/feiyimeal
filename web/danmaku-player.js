@@ -105,6 +105,126 @@ function openReportModal(dm) {
   });
 }
 
+// Keep the same video element and danmaku layer mounted across both fullscreen modes.
+function setupFullscreen(root, video, signal, wakeControls) {
+  const host = root.parentElement;
+  const fullBtn = root.querySelector("[data-fullscreen]");
+  const webBtn = root.querySelector("[data-webfull]");
+  const systemBtn = root.querySelector("[data-system-fullscreen]");
+  const viewport = window.visualViewport;
+  const inNative = () => (document.fullscreenElement || document.webkitFullscreenElement) === root;
+  const inWeb = () => root.classList.contains("is-webfull");
+  let previousHeight;
+  let pending = 0;
+
+  function fitViewport() {
+    if (!viewport) return;
+    // Mobile keyboards can pan and resize the visual viewport independently.
+    if (inWeb()) {
+      root.style.top = viewport.offsetTop + "px";
+      root.style.height = viewport.height + "px";
+    } else if (inNative()) {
+      // Native fullscreen fixes the element's dimensions. Lift just the controls.
+      const inset = Math.max(0, root.clientHeight - viewport.height - viewport.offsetTop);
+      root.style.setProperty("--ay-keyboard", inset + "px");
+    }
+  }
+
+  function setWebFull(enabled) {
+    if (enabled === inWeb()) return;
+    if (enabled) {
+      previousHeight = host.style.minHeight;
+      host.style.minHeight = root.offsetHeight + "px";
+    } else {
+      host.style.minHeight = previousHeight;
+      root.style.removeProperty("top");
+      root.style.removeProperty("height");
+    }
+    root.classList.toggle("is-webfull", enabled);
+    fitViewport();
+  }
+
+  function sync() {
+    if (signal.aborted) return;
+    clearTimeout(pending);
+    pending = 0;
+    if (inNative()) setWebFull(false);
+    const active = inNative() || inWeb();
+    if (!active && !root.classList.contains("is-fullscreen")) return;
+    root.classList.toggle("is-fullscreen", active);
+    if (!active) root.style.removeProperty("--ay-keyboard");
+    fullBtn.title = active ? "退出全屏" : "全屏";
+    fullBtn.setAttribute("aria-label", fullBtn.title);
+    fullBtn.setAttribute("aria-pressed", String(active));
+    fullBtn.innerHTML = icon(active ? "shrink" : "expand", { size: 20 });
+    webBtn.hidden = inNative();
+    webBtn.setAttribute("aria-pressed", String(inWeb()));
+    webBtn.title = inWeb() ? "退出网页全屏" : "网页全屏";
+    webBtn.setAttribute("aria-label", webBtn.title);
+    if (active && !root.contains(document.activeElement)) root.focus({ preventScroll: true });
+    if (!active) {
+      // Rotating the screen can reflow the archive above the player.
+      requestAnimationFrame(() => {
+        if (signal.aborted || !root.isConnected) return;
+        const box = root.getBoundingClientRect();
+        if (box.bottom < 64 || box.top > innerHeight - 64) {
+          root.scrollIntoView({ block: "center", behavior: "instant" });
+        }
+      });
+    }
+    wakeControls();
+  }
+
+  function fallback() {
+    if (signal.aborted || !root.isConnected || !pending) return;
+    setWebFull(!inNative());
+    sync();
+  }
+
+  async function toggle(webOnly = false) {
+    if (pending) return;
+    if (inNative()) {
+      const exit = document.fullscreenElement === root ? document.exitFullscreen : document.webkitExitFullscreen;
+      try { await exit.call(document); } catch { sync(); }
+    } else if (inWeb() || webOnly) {
+      setWebFull(!inWeb());
+      sync();
+    } else {
+      // Older WebKit may return void and never send a change or error event.
+      pending = setTimeout(fallback, 1000);
+      if (!(root.requestFullscreen || root.webkitRequestFullscreen) ||
+          (document.fullscreenEnabled ?? document.webkitFullscreenEnabled) === false) {
+        fallback();
+        return;
+      }
+      try {
+        if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: "hide" });
+        else await root.webkitRequestFullscreen();
+        if (inNative()) sync();
+      } catch { fallback(); }
+    }
+  }
+
+  // iPhone's video-only system player cannot render our HTML overlays.
+  // Offer it explicitly while keeping danmaku available via the main button.
+  systemBtn.hidden = typeof video.webkitEnterFullscreen !== "function";
+  for (const name of ["fullscreenchange", "webkitfullscreenchange"]) {
+    document.addEventListener(name, sync, { signal });
+  }
+  for (const name of ["fullscreenerror", "webkitfullscreenerror"]) {
+    root.addEventListener(name, fallback, { signal });
+  }
+  viewport?.addEventListener("resize", fitViewport, { signal });
+  viewport?.addEventListener("scroll", fitViewport, { signal });
+  signal.addEventListener("abort", () => {
+    clearTimeout(pending);
+    setWebFull(false);
+    root.classList.remove("is-fullscreen");
+    if (inNative()) toggle();
+  }, { once: true });
+  return toggle;
+}
+
 export function mountDanmakuPlayer(host, {
   poolId,
   videoUrl,
@@ -154,7 +274,7 @@ export function mountDanmakuPlayer(host, {
 
   host.innerHTML = `<div class="ay-player is-paused" data-ay-player tabindex="0">
     <div class="ay-stage" data-ay-stage>
-      <video class="ay-video" playsinline preload="metadata" ${poster ? `poster="${esc(poster)}"` : ""}></video>
+      <video class="ay-video" playsinline webkit-playsinline preload="metadata" ${poster ? `poster="${esc(poster)}"` : ""}></video>
       <div class="ay-topbar">
         <div class="ay-title-wrap">
           <img class="ay-logo" data-ay-logo src="/assets/logo.svg" alt="" hidden>
@@ -209,7 +329,7 @@ export function mountDanmakuPlayer(host, {
             <button type="button" class="ay-ctrl-btn" data-toggle-mute aria-label="静音切换">${icon("volume", { size: 17 })}</button>
             <input type="range" class="ay-vol-slider" data-volume min="0" max="1" step="0.05" value="0.85" aria-label="音量">
           </div>
-          <span class="ay-time" data-time-display>00:00 / 00:00</span>
+          <span class="ay-time"><span data-time-current>00:00</span> <span data-time-duration>/ 00:00</span></span>
         </div>
 
         <div class="ay-dm-bar" data-dm-bar>
@@ -217,6 +337,7 @@ export function mountDanmakuPlayer(host, {
           <div class="ay-pop-anchor">
             <button type="button" class="ay-ctrl-btn" data-pop-btn="dm-style" aria-label="弹幕样式与显示设置" title="弹幕设置">${icon("danmaku", { size: 17 })}</button>
             <div class="ay-popover" data-pop="dm-style" hidden>
+              <button type="button" class="ay-dm-rule-btn" data-dm-rules>弹幕礼仪</button>
               <div class="ay-pop-row">
                 <span>海量弹幕</span>
                 <input type="checkbox" class="ay-toggle-input" data-dm-unlimited ${dmUnlimited ? "checked" : ""}>
@@ -251,7 +372,7 @@ export function mountDanmakuPlayer(host, {
             </div>
           </div>
           <div class="ay-dm-input-wrap">
-            <input type="text" class="ay-dm-input" data-dm-input maxlength="120" placeholder="${previewOnly ? "预览模式 · 保存档案后可发弹幕" : "发个弹幕见证当下"}" ${previewOnly ? "disabled" : ""}>
+            <input type="text" class="ay-dm-input" data-dm-input aria-label="弹幕内容" enterkeyhint="send" maxlength="120" placeholder="${previewOnly ? "预览模式" : "发个弹幕见证当下"}" ${previewOnly ? "disabled" : ""}>
             <button type="button" class="ay-dm-rule-btn" data-dm-rules>弹幕礼仪</button>
             <button type="button" class="ay-dm-send" data-dm-send ${previewOnly ? "disabled" : ""}>发送</button>
           </div>
@@ -264,10 +385,11 @@ export function mountDanmakuPlayer(host, {
               `<button type="button" class="ay-speed-opt" data-speed="${s}" aria-pressed="${s === 1}">${s === 1 ? "正常" : `${s}x`}</button>`
             ).join("")}</div>
           </div>
-          <button type="button" class="ay-ctrl-btn" data-toggle-drawer aria-pressed="false" title="弹幕列表">${icon("list", { size: 17 })}</button>
+          <button type="button" class="ay-ctrl-btn" data-toggle-drawer aria-pressed="false" title="弹幕列表" ${previewOnly ? "hidden" : ""}>${icon("list", { size: 17 })}</button>
           <div class="ay-pop-anchor">
             <button type="button" class="ay-ctrl-btn" data-pop-btn="more" aria-label="播放设置" title="播放设置">${icon("settings", { size: 17 })}</button>
             <div class="ay-popover is-right" data-pop="more" hidden>
+              <button type="button" class="ay-speed-opt" data-system-fullscreen hidden>系统全屏（无弹幕）</button>
               <div class="ay-pop-row">
                 <span>洗脑循环</span>
                 <input type="checkbox" class="ay-toggle-input" data-opt-loop>
@@ -288,8 +410,8 @@ export function mountDanmakuPlayer(host, {
               </div>
             </div>
           </div>
-          <button type="button" class="ay-ctrl-btn" data-webfull title="网页全屏" aria-label="网页全屏">${icon("compare", { size: 17 })}</button>
-          <button type="button" class="ay-ctrl-btn" data-fullscreen title="全屏" aria-label="全屏">${icon("expand", { size: 17 })}</button>
+          <button type="button" class="ay-ctrl-btn" data-webfull title="网页全屏" aria-label="网页全屏" aria-pressed="false">${icon("compare", { size: 17 })}</button>
+          <button type="button" class="ay-ctrl-btn" data-fullscreen title="全屏" aria-label="全屏" aria-pressed="false">${icon("expand", { size: 20 })}</button>
         </div>
       </div>
     </div>
@@ -320,7 +442,9 @@ export function mountDanmakuPlayer(host, {
   const playBtn = root.querySelector("[data-toggle-play]");
   const muteBtn = root.querySelector("[data-toggle-mute]");
   const volSlider = root.querySelector("[data-volume]");
-  const timeDisplay = root.querySelector("[data-time-display]");
+  const currentTime = root.querySelector("[data-time-current]");
+  const totalTime = root.querySelector("[data-time-duration]");
+  const controls = root.querySelector(".ay-controls");
   const dmBar = root.querySelector("[data-dm-bar]");
   const dmToggleBtn = root.querySelector("[data-dm-toggle]");
   const dmInput = root.querySelector("[data-dm-input]");
@@ -402,10 +526,10 @@ export function mountDanmakuPlayer(host, {
 
   function shootDanmaku(item, { isSelf = false } = {}) {
     if (!config.danmuon || !dmVisible || isBlockedLocally(item.text)) return;
-    const stageH = Math.max(180, layer.clientHeight || 360);
-    const stageW = Math.max(320, layer.clientWidth || 640);
+    const stageH = layer.clientHeight || 360;
+    const stageW = layer.clientWidth || 640;
     const lineH = Math.max(26, parseInt(item.size, 10) + 10 || 32);
-    const maxTracks = Math.max(3, Math.floor((stageH - 12) / lineH));
+    const maxTracks = Math.max(1, Math.floor((stageH - 12) / lineH));
 
     const el = document.createElement("span");
     el.className = `ay-dm-item${isSelf ? " is-self" : ""}`;
@@ -417,7 +541,7 @@ export function mountDanmakuPlayer(host, {
 
     if (item.type === "top" || item.type === "bottom") {
       const tracks = item.type === "top" ? topTrackEnds : bottomTrackEnds;
-      const track = allocTrack(tracks, Math.max(2, Math.floor(maxTracks / 2)), 4200);
+      const track = allocTrack(tracks, Math.max(1, Math.floor(maxTracks / 2)), 4200);
       if (track < 0 && !isSelf) return;
       const idx = Math.max(0, track);
       el.classList.add("is-fixed");
@@ -568,6 +692,7 @@ export function mountDanmakuPlayer(host, {
 
   function updatePlayUI() {
     const paused = video.paused;
+    wakeControls();
     root.classList.toggle("is-paused", paused);
     centerPlay.hidden = !paused || !errorEl.hidden || !prerollEl.hidden;
     playBtn.innerHTML = icon(paused ? "play" : "pause", { size: 18 });
@@ -657,7 +782,8 @@ export function mountDanmakuPlayer(host, {
     }
   }, { signal });
   video.addEventListener("loadedmetadata", () => {
-    timeDisplay.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+    currentTime.textContent = formatTime(video.currentTime);
+    totalTime.textContent = "/ " + formatTime(video.duration);
     const prev = Number(stored(memKey, 0)) || 0;
     if (prev > 5 && video.duration && prev < video.duration - 5) {
       memoryEl.querySelector("[data-mem-text]").textContent = `上次看到 ${formatTime(prev)}`;
@@ -680,7 +806,8 @@ export function mountDanmakuPlayer(host, {
   video.addEventListener("timeupdate", () => {
     const cur = video.currentTime || 0;
     const dur = video.duration || 0;
-    timeDisplay.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+    currentTime.textContent = formatTime(cur);
+    totalTime.textContent = "/ " + formatTime(dur);
     if (dur > 0) {
       const pct = Math.min(100, (cur / dur) * 100);
       progPlay.style.width = `${pct}%`;
@@ -705,40 +832,70 @@ export function mountDanmakuPlayer(host, {
 
   // Progress bar scrub
   let scrubbing = false;
-  const seekAtClientX = clientX => {
-    const rect = progWrap.getBoundingClientRect();
+  const track = progWrap.querySelector(".ay-progress-track");
+  const scrub = clientX => {
+    if (!video.duration || !Number.isFinite(video.duration)) return;
+    const rect = track.getBoundingClientRect();
     const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    if (video.duration) video.currentTime = frac * video.duration;
+    progTip.textContent = formatTime(frac * video.duration);
+    progTip.style.left = `clamp(2rem, ${frac * 100}%, 100% - 2rem)`;
+    progTip.hidden = false;
+    if (scrubbing) video.currentTime = frac * video.duration;
   };
   progWrap.addEventListener("pointerdown", e => {
     scrubbing = true;
     progWrap.setPointerCapture(e.pointerId);
-    seekAtClientX(e.clientX);
+    scrub(e.clientX);
   }, { signal });
-  progWrap.addEventListener("pointermove", e => {
-    const rect = progWrap.getBoundingClientRect();
-    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    if (video.duration) {
-      progTip.textContent = formatTime(frac * video.duration);
-      progTip.style.left = `${frac * 100}%`;
-      progTip.hidden = false;
-    }
-    if (scrubbing) seekAtClientX(e.clientX);
+  progWrap.addEventListener("pointermove", e => scrub(e.clientX), { signal });
+  progWrap.addEventListener("lostpointercapture", () => {
+    scrubbing = false;
+    progTip.hidden = true;
+    wakeControls();
   }, { signal });
-  progWrap.addEventListener("pointerup", () => { scrubbing = false; }, { signal });
   progWrap.addEventListener("pointerleave", () => { progTip.hidden = true; }, { signal });
 
-  // Stage idle cursor hide & click play
+  // Keep menus inside the player and comments over the picture in portrait mode.
+  function updateLayout() {
+    root.classList.toggle("is-compact", root.clientWidth < 740);
+    root.style.setProperty("--ay-controls-height", controls.offsetHeight + "px");
+    root.style.setProperty("--ay-panel-height", (root.clientHeight - controls.offsetHeight) + "px");
+    if (video.videoWidth) {
+      const pictureHeight = stage.clientWidth * video.videoHeight / video.videoWidth;
+      layer.style.setProperty("--ay-letterbox", Math.max(0, (stage.clientHeight - pictureHeight) / 2) + "px");
+    }
+  }
+  // Changing between one and two control rows also resizes the observed player.
+  let layoutFrame;
+  const layout = new ResizeObserver(() => {
+    cancelAnimationFrame(layoutFrame);
+    layoutFrame = requestAnimationFrame(updateLayout);
+  });
+  updateLayout();
+  layout.observe(root);
+  layout.observe(controls);
+  video.addEventListener("resize", updateLayout, { signal });
+
   const wakeControls = () => {
     root.classList.remove("is-idle");
     clearTimeout(idleTimer);
-    if (!video.paused) idleTimer = setTimeout(() => root.classList.add("is-idle"), 3000);
+    if (!video.paused) idleTimer = setTimeout(() => {
+      if (scrubbing || !drawer.hidden || !dmMenu.hidden || root.querySelector("[data-pop]:not([hidden]), input:focus")) return;
+      root.classList.add("is-idle");
+    }, 3000);
   };
-  stage.addEventListener("pointermove", wakeControls, { signal });
+  const toggleFullscreen = setupFullscreen(root, video, signal, wakeControls);
+  root.addEventListener("pointermove", e => { if (e.pointerType === "mouse") wakeControls(); }, { signal });
+  controls.addEventListener("pointerdown", wakeControls, { signal });
+  controls.addEventListener("focusin", wakeControls, { signal });
+  controls.addEventListener("focusout", wakeControls, { signal });
   stage.addEventListener("click", event => {
     if (event.target.closest(".ay-drawer, .ay-dm-menu, .ay-memory, .ay-pause-ad, .ay-ad-overlay, .ay-error, .ay-dm-item")) return;
+    const reveal = root.matches(".is-fullscreen.is-idle");
+    const dismiss = root.querySelector("[data-pop]:not([hidden])") || !dmMenu.hidden;
+    wakeControls();
     closePopovers();
-    togglePlay();
+    if (!reveal && !dismiss) togglePlay();
   }, { signal });
 
   // Click / contextmenu on flying danmaku
@@ -782,6 +939,7 @@ export function mountDanmakuPlayer(host, {
 
   // Controls delegation
   root.addEventListener("click", async event => {
+    wakeControls();
     const popBtn = event.target.closest("[data-pop-btn]");
     if (popBtn) {
       const target = root.querySelector(`[data-pop="${popBtn.dataset.popBtn}"]`);
@@ -790,8 +948,8 @@ export function mountDanmakuPlayer(host, {
       target.hidden = !wasHidden;
       return;
     }
+    if (!event.target.closest("[data-pop], .ay-dm-menu")) closePopovers();
     if (event.target.closest("[data-toggle-play]")) {
-      closePopovers();
       togglePlay();
     } else if (event.target.closest("[data-toggle-mute]")) {
       video.muted = !video.muted;
@@ -806,6 +964,7 @@ export function mountDanmakuPlayer(host, {
     } else if (event.target.closest("[data-dm-send]")) {
       sendDanmaku();
     } else if (event.target.closest("[data-dm-rules]")) {
+      closePopovers();
       if (config.dmrule) window.open(config.dmrule, "_blank", "noopener,noreferrer");
       else openRulesModal();
     } else if (event.target.closest("[data-toggle-drawer]")) {
@@ -815,12 +974,15 @@ export function mountDanmakuPlayer(host, {
     } else if (event.target.closest("[data-close-drawer]")) {
       drawer.hidden = true;
       root.querySelector("[data-toggle-drawer]").setAttribute("aria-pressed", "false");
-    } else if (event.target.closest("[data-webfull]")) {
-      const wf = root.classList.toggle("is-webfull");
-      event.target.closest("[data-webfull]").setAttribute("aria-pressed", String(wf));
-    } else if (event.target.closest("[data-fullscreen]")) {
-      if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
-      else root.requestFullscreen?.().catch(() => {});
+    } else if (event.target.closest("[data-fullscreen], [data-webfull]")) {
+      toggleFullscreen(Boolean(event.target.closest("[data-webfull]")));
+    } else if (event.target.closest("[data-system-fullscreen]")) {
+      closePopovers();
+      try { await video.webkitEnterFullscreen(); }
+      catch {
+        if (!root.classList.contains("is-fullscreen")) toggleFullscreen(true);
+        showNotice("当前无法使用系统全屏，已保留弹幕全屏");
+      }
     } else if (event.target.closest("[data-ay-retry]")) {
       attachMediaSource(videoUrl);
     } else if (event.target.closest("[data-mem-jump]")) {
@@ -865,7 +1027,7 @@ export function mountDanmakuPlayer(host, {
     muteBtn.innerHTML = icon(video.muted ? "volumeMute" : "volume", { size: 17 });
   }, { signal });
   dmInput.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); sendDanmaku(); }
+    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sendDanmaku(); }
   }, { signal });
   root.querySelector("[data-dm-unlimited]").addEventListener("change", e => {
     dmUnlimited = e.target.checked;
@@ -893,17 +1055,16 @@ export function mountDanmakuPlayer(host, {
 
   // Keyboard shortcuts when player is focused
   root.addEventListener("keydown", e => {
+    if (e.key === "Escape" && root.classList.contains("is-webfull")) {
+      toggleFullscreen();
+      return;
+    }
     if (document.activeElement === dmInput || e.target.tagName === "INPUT") return;
     if (e.key === " ") { e.preventDefault(); togglePlay(); }
     else if (e.key === "ArrowRight") { e.preventDefault(); video.currentTime = Math.min(video.duration || 0, video.currentTime + 5); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); video.currentTime = Math.max(0, video.currentTime - 5); }
     else if (e.key.toLowerCase() === "m") { video.muted = !video.muted; }
-    else if (e.key.toLowerCase() === "f") {
-      if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
-      else root.requestFullscreen?.().catch(() => {});
-    } else if (e.key === "Escape" && root.classList.contains("is-webfull")) {
-      root.classList.remove("is-webfull");
-    }
+    else if (e.key.toLowerCase() === "f" && !e.repeat) toggleFullscreen();
   }, { signal });
 
   // Initial load of config, danmaku pool, and video source
@@ -922,6 +1083,8 @@ export function mountDanmakuPlayer(host, {
   return () => {
     destroyed = true;
     abort.abort();
+    layout.disconnect();
+    cancelAnimationFrame(layoutFrame);
     clearTimeout(idleTimer);
     clearTimeout(noticeTimer);
     clearInterval(adTimer);

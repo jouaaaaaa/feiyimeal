@@ -4,7 +4,7 @@
 .submission-page { max-width: 72rem; }
 .submission-page .page-head { margin-bottom: 1.5rem; }
 .submission-form,
-.submission-form [data-edit-fields] { display: grid; gap: 1.1rem; }
+.submission-form [data-edit-fields] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 .submission-form > div:empty { display: none; }
 .submission-section { padding: clamp(1rem, 2.7vw, 1.65rem); }
 .submission-section > :last-child { margin-bottom: 0; }
@@ -89,6 +89,7 @@
 
 .submission-video-box {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: .85rem;
 }
 .submission-video-tools {
