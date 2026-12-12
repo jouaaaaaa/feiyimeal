@@ -132,6 +132,50 @@ function appendGuideAnswer(parent, text, cite) {
     morphChibi: ["变回软萌形态啦~", "小小只的我也很能干的！"],
   };
 
+  /* ---------- 台词语音映射（/assets/voice/ 下的克隆音色片段；键=气泡原文，值=音频文件） ---------- */
+  const VOICE = {
+    "欢迎来到寻味非遗~": "greet-0.mp3",
+    "嗨~今天想吃点什么呀？": "greet-1.mp3",
+    "从一味，识一方。跟我来！": "greet-2.mp3",
+    "美食地图上有好多非遗味道哦~": "greet-3.mp3",
+    "你觉得我的犄角可爱吗？": "greet-4.mp3",
+    "刚出炉的非遗点心，趁热~": "treat-0.mp3",
+    "小心烫，先吹一吹~": "treat-1.mp3",
+    "一笼点心，一段老手艺的故事。": "treat-2.mp3",
+    "虾饺、烧卖、豆沙包，先吃哪个？": "treat-3.mp3",
+    "手艺人的心意，都在蒸笼里啦~": "treat-4.mp3",
+    "嘿嘿，被你抓到了~": "poke-0.mp3",
+    "再戳我就要害羞啦！": "poke-1.mp3",
+    "想让我表演就点下面的按钮呀~": "poke-2.mp3",
+    "嘻嘻，好痒~": "poke-3.mp3",
+    "看我的弹跳~": "hop-0.mp3",
+    "龙跃云津！": "hop-1.mp3",
+    "变身！云游仙子，登场~": "morphFairy-0.mp3",
+    "仙气模式，启动✦": "morphFairy-1.mp3",
+    "变回软萌形态啦~": "morphChibi-0.mp3",
+    "小小只的我也很能干的！": "morphChibi-1.mp3",
+    "先看今天的风味，再去地图里找它的家乡。": "chapter-home.mp3",
+    "想从哪座城出发？点地图上的味道，咱们一起串条路线。": "chapter-map.mp3",
+    "今天的一票，想留给哪道家乡美食？": "chapter-atlas.mp3",
+    "分享家乡美食的海报，邀朋友一起为它打榜。": "chapter-support.mp3",
+    "先看看它从哪里来，再翻翻手艺人是怎么做的。": "chapter-dish.mp3",
+    "发现家乡的味道了？把线索和出处一起记下来吧。": "chapter-contribute.mp3",
+    "这里可以核对各地档案的收录范围。": "chapter-coverage.mp3",
+    "猜菜、下厨还是翻卡册？今天换你掌勺。": "chapter-fun.mp3",
+    "想试一道新菜，还是开张迎客？我在灶边等你。": "chapter-kitchen.mp3",
+    "先认一认这道菜的食材和用具，再动手。": "chapter-cook.mp3",
+    "先看地名，再看食材。我先不剧透！": "chapter-guess.mp3",
+    "看看卡面上是哪道菜，再选三张搭个队。": "chapter-cards.mp3",
+    "绑定家乡美食，看看它今天排在第几名。": "chapter-account.mp3",
+    "欢迎回来。登录后就能继续翻自己的寻味手记。": "chapter-login.mp3",
+    "很高兴认识你！给自己的寻味手记起个名字吧。": "chapter-register.mp3",
+    "看笼笼转一圈！": "spin.mp3",
+    "张开手，跑起来喽！": "runGo.mp3",
+    "笼笼跑累啦，待会儿再试试。": "runTired.mp3",
+    "这套装扮还没准备好，再试一次吧。": "morphFail.mp3",
+    "动作已暂停，笼笼在这里陪你。": "motionOff.mp3",
+  };
+
   const STORE_KEY = "xw-mascot";
   // A first-time visitor meets the local guide for each chapter. A hand-picked
   // form always wins, including choices saved by older versions of the site.
@@ -705,7 +749,7 @@ function appendGuideAnswer(parent, text, cite) {
 
   function start() {
     /* ---------- 状态 ---------- */
-    const state = { form: CHAPTERS[chapter()]?.[0] || "chibi", autoForm: true, min: !hash.startsWith("#xw-"), pos: null };
+    const state = { form: CHAPTERS[chapter()]?.[0] || "chibi", autoForm: true, min: !hash.startsWith("#xw-"), pos: null, voice: true };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
       if ((saved.form === "fairy" || saved.form === "chibi") && saved.autoForm !== true) {
@@ -713,6 +757,7 @@ function appendGuideAnswer(parent, text, cite) {
         state.autoForm = false;
       }
       if (saved.min === true) state.min = true;
+      if (saved.voice === false) state.voice = false;
       if (saved.pos && Number.isFinite(saved.pos.x) && Number.isFinite(saved.pos.y)) state.pos = saved.pos;
     } catch { /* 忽略损坏的本地存储 */ }
     if (hash.includes("xw-fairy")) state.form = "fairy";
@@ -793,6 +838,8 @@ function appendGuideAnswer(parent, text, cite) {
     mkBtn("treat", "请吃点心", "捧出蒸笼点心");
     mkBtn("spin", "转圈圈", "让笼笼开心转一圈");
     mkBtn("run", "跑一跑", "让笼笼张开手跑几步");
+    const voiceButton = mkBtn("voice", state.voice ? "🔊" : "🔇", state.voice ? "关闭笼笼的语音" : "开启笼笼的语音");
+    voiceButton.setAttribute("aria-pressed", String(state.voice));
     mkBtn("min", "收起", "收起吉祥物");
 
     const minBtn = el("button", "xw-min", root);
@@ -814,10 +861,27 @@ function appendGuideAnswer(parent, text, cite) {
     let blinkTimer = 0;
     let idleTimer = 0;
 
+    /* ---------- 语音：say 时按台词播放克隆音色片段；被浏览器拦截/文件缺失则静默降级 ---------- */
+    let currentVoice = null;
+    function playVoice(text) {
+      if (!state.voice) return;
+      const file = VOICE[text];
+      if (!file) return;
+      try {
+        const audio = new Audio(`/assets/voice/${file}`);
+        audio.volume = 0.85;
+        currentVoice?.pause();
+        currentVoice = audio;
+        audio.play().catch(() => { if (currentVoice === audio) currentVoice = null; });
+        audio.addEventListener("ended", () => { if (currentVoice === audio) currentVoice = null; }, {once: true});
+      } catch { /* 无音频支持的环境 */ }
+    }
+
     function say(text, ms = 2800) {
       if (assistant.isOpen() || root.classList.contains("is-min") || chapter() === "admin") return;
       bubble.textContent = text;
       bubble.classList.add("is-show");
+      playVoice(text);
       clearTimeout(bubbleTimer);
       bubbleTimer = setTimeout(() => bubble.classList.remove("is-show"), ms);
     }
@@ -1120,6 +1184,13 @@ function appendGuideAnswer(parent, text, cite) {
       else if (name === "treat") treat();
       else if (name === "spin") spin();
       else if (name === "run") runTogether();
+      else if (name === "voice") {
+        state.voice = !state.voice; save();
+        voiceButton.textContent = state.voice ? "🔊" : "🔇";
+        voiceButton.title = state.voice ? "关闭笼笼的语音" : "开启笼笼的语音";
+        voiceButton.setAttribute("aria-pressed", String(state.voice));
+        if (!state.voice) { currentVoice?.pause(); currentVoice = null; }
+      }
       else if (name === "min") {
         state.min = true; save(); compact(); syncMotion();
         minBtn.focus({preventScroll: true});
