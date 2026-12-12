@@ -790,7 +790,8 @@ export function mountDanmakuPlayer(host, {
       target.hidden = !wasHidden;
       return;
     }
-    if (event.target.closest("[data-toggle-play]") || event.target.closest("[data-center-play]")) {
+    if (event.target.closest("[data-toggle-play]")) {
+      closePopovers();
       togglePlay();
     } else if (event.target.closest("[data-toggle-mute]")) {
       video.muted = !video.muted;
