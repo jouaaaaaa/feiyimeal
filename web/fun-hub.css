@@ -145,15 +145,20 @@
   background: radial-gradient(ellipse at 52% 37%, #ebf5f3, #b5d3d1);
 }
 [data-theme="dark"] .fun-art-kitchen {
-  --art-ring: #ffe4bf24;
-  --art-halo: #ecc09d0c;
-  background: radial-gradient(ellipse at 44% 42%, #806048, #452c24);
+  --art-ring: rgba(216, 184, 140, 0.14);
+  --art-halo: rgba(216, 184, 140, 0.04);
+  background: radial-gradient(ellipse at 44% 42%, #3a3027, #1e1a17);
 }
 [data-theme="dark"] .fun-art-cards {
-  --art-ring: #b8e7df24;
-  --art-halo: #c4eee50a;
-  background: radial-gradient(ellipse at 52% 37%, #3c6668, #203a42);
+  --art-ring: rgba(154, 198, 192, 0.14);
+  --art-halo: rgba(154, 198, 192, 0.04);
+  background: radial-gradient(ellipse at 52% 37%, #253638, #162124);
 }
+[data-theme="dark"] .fun-art-card {
+  border-color: rgba(191, 161, 117, 0.28);
+  background: linear-gradient(155deg, #322d27 30%, #221f1c);
+}
+[data-theme="dark"] .fun-art-card-face { background: #26231f; }
 .fun-art-counter {
   display: grid;
   grid-template-columns: 1.1fr .72fr .82fr;
@@ -275,10 +280,15 @@
   background: radial-gradient(ellipse at 52% 38%, #fff0cf, #d7ad70);
 }
 [data-theme="dark"] .fun-art-guess {
-  --art-ring: #f3d89c38;
-  --art-halo: #fee4a016;
-  color: #f3dab3;
-  background: radial-gradient(ellipse at 52% 38%, #745236, #45301f);
+  --art-ring: rgba(214, 186, 134, 0.16);
+  --art-halo: rgba(214, 186, 134, 0.04);
+  color: #cbb694;
+  background: radial-gradient(ellipse at 52% 38%, #362d24, #1e1a16);
+}
+[data-theme="dark"] .fun-guess-plate {
+  background: #282420;
+  border: 1px solid rgba(191, 161, 117, 0.26);
+  box-shadow: 0 .65rem 1.1rem rgba(0, 0, 0, 0.45);
 }
 .fun-guess-plate {
   display: grid;

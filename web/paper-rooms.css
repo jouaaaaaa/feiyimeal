@@ -8,11 +8,11 @@
   --rooms-serif:var(--serif);
 }
 :root[data-theme=dark]{
-  --rooms-back:#201a16;--rooms-paper:#302820;--rooms-card:#302820;--rooms-tint:#3d3328;
-  --rooms-text:#f5ecd9;--rooms-muted:#d9cab6;--rooms-line:#665643;--rooms-wood:#6b513b;
-  --rooms-brown-hover:#765b43;
+  --rooms-back:#141413;--rooms-paper:#201f1d;--rooms-card:#1c1b1a;--rooms-tint:#262522;
+  --rooms-text:#e2ddd5;--rooms-muted:#a39c92;--rooms-line:#2d2b28;--rooms-wood:#6b533b;
+  --rooms-on-wood:#f3ede4;--rooms-brown-hover:#7c6146;
 }
-:root body:is([data-museum-view=map],[data-museum-view=atlas],[data-museum-view=dish],[data-museum-view=fun],[data-museum-view=kitchen],[data-museum-view=cards],[data-museum-view=guess],[data-museum-view=account],[data-museum-view=login],[data-museum-view=register],[data-museum-view=contribute],[data-museum-view=coverage],[data-museum-view=cook]){
+:root body:is([data-museum-view=map],[data-museum-view=atlas],[data-museum-view=dish],[data-museum-view=fun],[data-museum-view=kitchen],[data-museum-view=cards],[data-museum-view=guess],[data-museum-view=account],[data-museum-view=settings],[data-museum-view=login],[data-museum-view=register],[data-museum-view=contribute],[data-museum-view=coverage],[data-museum-view=cook]){
   background:var(--rooms-back);
 }
 :root body[data-museum-view]:not([data-museum-view=admin]) :is(.site-header,.footer){
@@ -22,11 +22,15 @@
 :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a[aria-current=page]{
   color:var(--rooms-text);background:var(--rooms-tint);
 }
-:root #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.account-page,.account-home,.museum-page){
+:root #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.account-page,.account-home,.settings-page,.museum-page){
   --ink:var(--rooms-text);--muted:var(--rooms-muted);--line:var(--rooms-line);
   --panel:var(--rooms-card);--panel-control:var(--rooms-card);--bg-sunken:var(--rooms-tint);
   --rust:var(--rooms-wood);--rust-dark:var(--rooms-text);--rust-soft:var(--rooms-tint);
   --radius-card:var(--rooms-rad);--radius-button:var(--rooms-button);color:var(--rooms-text);
+}
+:root[data-theme=dark] #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.account-page,.account-home,.settings-page,.museum-page){
+  --panel-control:#242321;--bg-sunken:#171615;
+  --rust:#d88b7a;--rust-dark:#e2a193;--rust-soft:rgba(216,139,122,.13);
 }
 :root #main :is(.map-page,.museum-atlas,.dish-detail-page,.fun-page,.account-page,.account-home,.museum-page)
   :is(.button,.input,.search-field,.chip,.guess-choice){border-radius:var(--rooms-button);}
@@ -58,7 +62,8 @@
   mask-image:linear-gradient(90deg,transparent,#000 22%);
 }
 :root[data-theme=dark] #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header)::before{
-  opacity:.27;mix-blend-mode:normal;mask-image:linear-gradient(90deg,transparent,#0009 45%,#000);
+  opacity:.2;mix-blend-mode:normal;filter:brightness(.68) contrast(1.06) saturate(.86);
+  mask-image:linear-gradient(90deg,transparent,#0009 48%,#000);
 }
 :root .map-heading.museum-mast{--room-art:url("/assets/paper-room-map.webp");}
 :root .museum-atlas-mast,.guess-page .guess-header,.taste-heading{--room-art:url("/assets/paper-room-atlas.webp");}
@@ -77,12 +82,19 @@
 :root #main .dish-detail-page :is(.dish-figure,.dish-media){border-radius:var(--rooms-button);}
 :root #main .museum-auth-cover{background:var(--rooms-paper);border:1px solid var(--rooms-line);border-radius:var(--rooms-rad);}
 :root #main .museum-auth-cover img{object-fit:contain;mix-blend-mode:multiply;}
-:root[data-theme=dark] #main .museum-auth-cover img{mix-blend-mode:normal;opacity:.68;}
+:root[data-theme=dark] #main .museum-auth-cover img{mix-blend-mode:normal;opacity:.48;filter:brightness(.76) saturate(.9);}
 :root #main .folio-auth :is(.folio-kicker,.folio-mast,.folio-auth-head p){color:var(--rooms-muted);}
 :root #main .account-home :is(.expo-profile-strip>*,.account-tablist,.ref-record){border-color:var(--rooms-line);}
 :root #main .account-home .expo-profile-strip>*{background:var(--rooms-card);color:var(--rooms-text);}
 :root #main .account-home .account-tablist{background:var(--rooms-tint);}
 :root #xw-assistant{--panel:var(--rooms-card);--line:var(--rooms-line);--ink:var(--rooms-text);--muted:var(--rooms-muted);--rust:var(--rooms-wood);--rust-soft:var(--rooms-tint);background:var(--rooms-card);color:var(--rooms-text);border-color:var(--rooms-line);}
+:root[data-theme=dark] #xw-assistant{
+  --panel:#1c1b1a;--panel-control:#242321;--field:#252422;--field-hover:#2f2d2a;
+  --line:#2d2b28;--control-line:#3f3c37;--ink:#e2ddd5;--muted:#a39c92;
+  --rust:#d88b7a;--rust-dark:#e2a193;--rust-soft:rgba(216,139,122,.13);
+  --focus:#c4a36e;--focus-ring:rgba(196,163,110,.34);
+  --primary-fill:#9a4133;--primary-label:#f4ede6;
+}
 :root #xw-assistant :is(.xw-chat-head,.xw-chat-intro){border-color:var(--rooms-line);}
 :root #xw-assistant .xw-chat-send{background:var(--rooms-wood);color:var(--rooms-on-wood);}
 @media(max-width:760px){
@@ -94,7 +106,7 @@
     inset-inline-start:38%;opacity:.72;background-size:cover;
     mask-image:linear-gradient(90deg,transparent,#000 38%);
   }
-  :root[data-theme=dark] #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header)::before{opacity:.29;}
+  :root[data-theme=dark] #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header)::before{opacity:.22;}
   :root #main .map-heading.museum-mast{align-items:start;flex-wrap:wrap;}
 }
 :root #main .folio-auth{
@@ -237,10 +249,23 @@
   --grade-s:#654013;--grade-s-bg:#fff0bf;
 }
 :root[data-theme=dark] #main .taste-page{
-  --grade-b:#bcdfff;--grade-b-bg:#233a56;
-  --grade-a:#edc9ff;--grade-a-bg:#493359;
-  --grade-s:#ffe4a6;--grade-s-bg:#50391e;
+  --grade-b:#9ac2e6;--grade-b-bg:#1c2c3d;
+  --grade-a:#cbb0e6;--grade-a-bg:#2e233a;
+  --grade-s:#dfc082;--grade-s-bg:#33281a;
 }
+:root[data-theme=dark] #main .taste-page .taste-pack{
+  border-color:#8a6534;color:#f3e5cb;
+  background:
+    linear-gradient(159deg,rgba(235,204,136,.22),transparent 36% 68%,rgba(64,38,18,.48)),
+    linear-gradient(115deg,#4f3318 2%,#7e5728 20%,#a67a3e 36%,#6f4a22 52%,#926932 72%,#5c3c1d 90%,#3c2512);
+  box-shadow:inset 0 0 0 1px rgba(240,214,158,.24),inset 0 0 1.4rem rgba(24,14,6,.55),.5rem .9rem 1.8rem rgba(0,0,0,.48);
+  text-shadow:0 1px 2px rgba(20,12,6,.55);
+}
+:root[data-theme=dark] #main .taste-page .taste-pack img{
+  filter:brightness(0) saturate(100%) invert(91%) sepia(18%) saturate(380%) hue-rotate(355deg) brightness(96%) contrast(90%);
+}
+:root[data-theme=dark] #main .taste-page .taste-pack-rim{border-color:rgba(222,190,130,.32);}
+:root[data-theme=dark] #main .taste-page .taste-pack-orbit{border-color:rgba(222,190,130,.28);outline-color:rgba(222,190,130,.14);}
 :root #main .taste-odds .grade-b{--grade-text:var(--grade-b);--grade-surface:var(--grade-b-bg);}
 :root #main .taste-odds .grade-a{--grade-text:var(--grade-a);--grade-surface:var(--grade-a-bg);}
 :root #main .taste-odds .grade-s{--grade-text:var(--grade-s);--grade-surface:var(--grade-s-bg);}

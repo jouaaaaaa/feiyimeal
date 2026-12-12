@@ -219,7 +219,40 @@ function appendGuideAnswer(parent, text, cite) {
     return link;
   }
 
-  /* ---------- 笼笼寻味手记：同源 API，记录仅留在当前页面 ---------- */
+  /* ---------- 笼笼寻味手记：同源 API，支持历史对话查看与管理 ---------- */
+  function chatPlayerId() {
+    const KEY = "xunwei-player";
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(parsed)) {
+          return parsed;
+        }
+      }
+    } catch { /* ignore */ }
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    const hex = [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+    const id = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+    try { localStorage.setItem(KEY, JSON.stringify(id)); } catch { /* ignore */ }
+    return id;
+  }
+
+  function formatChatTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const diff = (Date.now() - d.getTime()) / 1000;
+    if (diff >= 0 && diff < 60) return "刚刚";
+    if (diff >= 60 && diff < 3600) return `${Math.floor(diff / 60)} 分钟前`;
+    try {
+      return new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d);
+    } catch { return iso.slice(0, 16).replace("T", " "); }
+  }
+
   function createAssistant(trigger, getForm) {
     const node = (tag, cls, text) => {
       const n = D.createElement(tag);
@@ -247,85 +280,29 @@ function appendGuideAnswer(parent, text, cite) {
     const title = node("h2", "", "笼笼");
     title.id = "xw-assistant-title";
     heading.append(node("small", "", "寻味手记 · 非遗美食向导"), title);
-    const clear = button("xw-chat-clear", "清空对话");
+    const historyBtn = button("xw-chat-history-btn", "历史记录");
+    historyBtn.setAttribute("aria-pressed", "false");
+    const clear = button("xw-chat-clear", "新对话");
     clear.hidden = true;
     const close = button("xw-chat-close", "×");
     close.setAttribute("aria-label", "关闭对话");
-    header.append(portrait, heading, clear, close);
+    header.append(portrait, heading, historyBtn, clear, close);
 
     const scroll = node("div", "xw-chat-scroll");
     const intro = node("section", "xw-chat-intro");
     intro.append(node("h3", "", "今天想去哪里寻味？"),
       node("p", "", "告诉我你从哪儿出发、有几天时间，或者说一道你想了解的美食。我会从站内非遗档案里帮你找线索。"));
-    const promptBar = node("div", "xw-chat-prompt-bar");
-    const promptTag = node("small", "xw-chat-prompt-tag", "站内灵感提问");
-    const refreshPromptsBtn = button("xw-chat-refresh", "换一批");
-    promptBar.append(promptTag, refreshPromptsBtn);
     const prompts = node("div", "xw-chat-prompts");
-    intro.append(promptBar, prompts);
-
-    let promptItems = [];
-    let promptLoading = false;
-    let promptGen = 0;
-
-    function renderPromptCards(list, source = "catalog") {
-      prompts.replaceChildren();
-      promptItems = Array.isArray(list) ? list : [];
-      promptTag.textContent = source === "ai" ? "AI 结合站内内容随机推荐" : "站内非遗随机提问";
-      for (const item of promptItems.slice(0, 2)) {
-        if (!item?.label || !item?.question) continue;
-        const prompt = button("xw-chat-prompt", "");
-        prompt.append(node("small", "", item.kind || "寻味推荐"), node("span", "", item.label));
-        prompt.addEventListener("click", () => { input.value = item.question; updateSend(); input.focus(); });
-        prompts.append(prompt);
-      }
+    for (const [kind, label, question] of [
+      ["规划路线", "从柳州出发，逛吃两天", "我想从柳州出发，在广西用两天尝几种非遗美食。可以按天规划路线，并按天列出对应档案和有来源的代表性店铺或品牌吗？"],
+      ["了解技艺", "螺蛳粉的酸香从哪来？", "柳州螺蛳粉的酸香来自什么？请结合档案讲讲它的制作技艺。"],
+    ]) {
+      const prompt = button("xw-chat-prompt", "");
+      prompt.append(node("small", "", kind), node("span", "", label));
+      prompt.addEventListener("click", () => { input.value = question; updateSend(); input.focus(); });
+      prompts.append(prompt);
     }
-
-    async function loadWelcomePrompts({ refresh = false } = {}) {
-      if (promptLoading && !refresh) return;
-      const ticket = ++promptGen;
-      promptLoading = true;
-      refreshPromptsBtn.disabled = true;
-      refreshPromptsBtn.textContent = "生成中…";
-      if (!promptItems.length) {
-        prompts.innerHTML = '<div class="xw-chat-prompt-loading">笼笼正在翻阅站内档案为你出题…</div>';
-      }
-      try {
-        const qs = new URLSearchParams();
-        if (refresh) qs.set("refresh", "1");
-        for (const it of promptItems) {
-          if (it?.label) qs.append("exclude", it.label);
-        }
-        const res = await fetch(`/api/heritage-assistant/prompts${qs.toString() ? `?${qs}` : ""}`, {
-          cache: "no-store",
-          signal: AbortSignal.timeout(10000),
-        });
-        const data = await res.json().catch(() => null);
-        if (ticket !== promptGen) return;
-        if (res.ok && Array.isArray(data?.prompts) && data.prompts.length) {
-          renderPromptCards(data.prompts, data.source);
-        } else if (!promptItems.length) {
-          renderPromptCards([
-            { kind: "探索图谱", label: "看看站内有哪些非遗美食？", question: "请结合站内公开档案，随机介绍几道有代表性的非遗美食。" },
-            { kind: "了解技艺", label: "非遗传统美食讲究什么手艺？", question: "站内非遗美食档案里有哪些代表性的传统制作技艺？" },
-          ], "catalog");
-        }
-      } catch {
-        if (ticket === promptGen && !promptItems.length) {
-          renderPromptCards([
-            { kind: "探索图谱", label: "看看站内有哪些非遗美食？", question: "请结合站内公开档案，随机介绍几道有代表性的非遗美食。" },
-            { kind: "了解技艺", label: "非遗传统美食讲究什么手艺？", question: "站内非遗美食档案里有哪些代表性的传统制作技艺？" },
-          ], "catalog");
-        }
-      } finally {
-        if (ticket === promptGen) {
-          promptLoading = false;
-          refreshPromptsBtn.disabled = false;
-          refreshPromptsBtn.textContent = "换一批";
-        }
-      }
-    }
-    refreshPromptsBtn.addEventListener("click", () => loadWelcomePrompts({ refresh: true }));
+    intro.append(prompts);
     const log = node("div", "xw-chat-log");
     log.setAttribute("role", "log");
     log.setAttribute("aria-label", "对话记录");
@@ -335,6 +312,43 @@ function appendGuideAnswer(parent, text, cite) {
     scroll.setAttribute("role", "region");
     scroll.setAttribute("aria-label", "寻味对话内容");
     scroll.append(intro, log);
+
+    /* ---------- 历史对话查看与管理面板 ---------- */
+    const historyPanel = node("section", "xw-chat-history-panel");
+    historyPanel.hidden = true;
+    historyPanel.setAttribute("aria-label", "历史对话记录");
+    const histHead = node("div", "xw-chat-hist-head");
+    const histTitle = node("strong", "", "历史对话记录");
+    const histActs = node("div", "xw-chat-hist-acts");
+    const histNewBtn = button("xw-chat-hist-btn is-primary", "新建对话");
+    const histClearBtn = button("xw-chat-hist-btn", "清空全部");
+    const histBackBtn = button("xw-chat-hist-btn", "返回");
+    histActs.append(histNewBtn, histClearBtn, histBackBtn);
+    histHead.append(histTitle, histActs);
+
+    const histConfirm = node("div", "xw-chat-hist-confirm");
+    histConfirm.hidden = true;
+    const histConfirmText = node("span", "", "确认清空全部历史对话记录？");
+    const histConfirmOk = button("xw-chat-hist-btn is-danger", "确认清空");
+    const histConfirmCancel = button("xw-chat-hist-btn", "取消");
+    histConfirm.append(histConfirmText, histConfirmOk, histConfirmCancel);
+
+    const histSearchWrap = node("form", "xw-chat-hist-search");
+    const histSearchInput = node("input", "xw-chat-hist-input");
+    histSearchInput.type = "search";
+    histSearchInput.maxLength = 80;
+    histSearchInput.placeholder = "搜索历史对话标题或内容…";
+    histSearchInput.setAttribute("aria-label", "搜索历史对话");
+    const histSearchBtn = button("xw-chat-hist-btn", "搜索");
+    histSearchBtn.type = "submit";
+    histSearchWrap.append(histSearchInput, histSearchBtn);
+
+    const histStatus = node("p", "xw-chat-hist-status");
+    histStatus.setAttribute("role", "status");
+    const histList = node("div", "xw-chat-hist-list");
+    const histMoreBtn = button("xw-chat-hist-more", "加载更多");
+    histMoreBtn.hidden = true;
+    historyPanel.append(histHead, histConfirm, histSearchWrap, histStatus, histList, histMoreBtn);
 
     const composer = node("form", "xw-chat-compose");
     const row = node("div", "xw-chat-row");
@@ -370,15 +384,32 @@ function appendGuideAnswer(parent, text, cite) {
     tools.append(photoInput, selected, fileStatus);
     row.append(addPhoto, input, send);
     composer.append(tools, row, note);
-    dialog.append(header, scroll, composer);
+    dialog.append(header, scroll, historyPanel, composer);
     D.body.append(dialog);
 
     let history = [];
+    let activeSessionId = null;
+    let sessionList = [];
+    let sessionTotal = 0;
+    let sessionPage = 1;
+    let sessionMore = false;
+    let sessionQuery = "";
+    let historyOpen = false;
     let pending = null;
     let lastRetry = null;
     let unread = null;
     let attachment = null, fileLoading = false, fileGeneration = 0;
     let imageRequest = false;
+    const chatHeaders = (json = false) => {
+      const h = { "X-Player": chatPlayerId() };
+      if (json) h["Content-Type"] = "application/json";
+      return h;
+    };
+    function updateHistoryBadge() {
+      historyBtn.textContent = sessionTotal > 0 ? `历史 (${sessionTotal > 99 ? "99+" : sessionTotal})` : "历史记录";
+      histTitle.textContent = sessionTotal > 0 ? `历史对话记录（${sessionTotal}）` : "历史对话记录";
+      histClearBtn.hidden = sessionTotal <= 0;
+    }
     function updateSend() {
       const photo = Boolean(attachment);
       send.disabled = Boolean(pending) || fileLoading || (!photo && !input.value.trim());
@@ -492,7 +523,7 @@ function appendGuideAnswer(parent, text, cite) {
     }
 
     function citationLink(external, index, label, sources) {
-      if (!Array.isArray(sources) || index < 1 || index > (external ? 8 : sources.length)) return null;
+      if (!Array.isArray(sources) || index < 1 || index > (external ? 12 : sources.length)) return null;
       const item = sources[index - 1];
       const url = external ? sourceUrl(item) : null;
       if (external ? !url || typeof item.title !== "string" || !item.title.trim() : !archiveItem(item)) return null;
@@ -539,7 +570,7 @@ function appendGuideAnswer(parent, text, cite) {
 
     function addShops(turn, shops, sources, status, missingDays, landmarks) {
       const group = node("ul", "xw-chat-shops");
-      if (Array.isArray(shops)) for (const shop of shops.slice(0, 8)) {
+      if (Array.isArray(shops)) for (const shop of shops.slice(0, 10)) {
         if (!Number.isInteger(shop?.day) || shop.day < 1 || !Number.isInteger(shop.sourceIndex) ||
             typeof shop.name !== "string" || typeof shop.area !== "string" || typeof shop.note !== "string") continue;
         const candidates = shop.sourceKind === "landmark" ? landmarks : sources;
@@ -553,6 +584,7 @@ function appendGuideAnswer(parent, text, cite) {
         link.setAttribute("aria-label", `核对${shop.name}的来源`);
         li.append(node("small", "", `第${shop.day}天 · ${shop.area}`),
           node("strong", "", shop.name), node("p", "", shop.note), link);
+        li.style.setProperty("--xw-stagger", String(group.childElementCount));
         group.append(li);
       }
       if (group.childElementCount) {
@@ -570,7 +602,7 @@ function appendGuideAnswer(parent, text, cite) {
     function addWebSources(turn, items, curated = false) {
       if (!Array.isArray(items)) return false;
       const list = node("ul", "xw-chat-sources xw-chat-web-sources"), seen = new Set();
-      for (const [index, item] of items.slice(0, 8).entries()) {
+      for (const [index, item] of items.slice(0, 12).entries()) {
         if (typeof item?.url !== "string" || typeof item?.title !== "string" || !item.title.trim()) continue;
         const url = sourceUrl(item);
         if (!url || seen.has(url.href)) continue;
@@ -588,8 +620,495 @@ function appendGuideAnswer(parent, text, cite) {
       return true;
     }
 
+    const searchNotes = new Map([
+      ["disabled", "未联网：后台未配置 DeepSeek，以下为站内档案。"],
+      ["unconfigured", "未联网：后台未配置 DeepSeek，以下为站内档案。"],
+      ["unsupported", "未联网：当前 API 地址或模型不支持 DeepSeek 联网搜索。"],
+      ["privacy", "未联网：为保护隐私，这轮没有搜索。请去掉个人信息后重试。"],
+      ["not_called", "未联网：已提供搜索工具，但 DeepSeek 这轮没有调用。"],
+      ["no_sources", "已搜索，但没有返回可用的网页资料。"],
+      ["search_failed", "本轮未能取得 DeepSeek 联网结果，可能是请求失败或超时。"],
+      ["model_failed", "已联网检索，但 DeepSeek 未返回有效答案。以下根据站内档案回答。"],
+      ["model_truncated", "已联网检索，但模型回复被截断。以下根据站内档案回答。"],
+      ["no_verified_answer", "已联网检索，但答案未能对应到来源。以下根据站内档案回答。"],
+    ]);
+
+    function finalizeAssistantTurn(turn, data, { onVision, thoughtEl } = {}) {
+      turn.classList.remove("is-streaming");
+      const by = turn.querySelector(".xw-chat-by");
+      let message = turn.querySelector(".xw-chat-answer");
+      if (!message) {
+        message = node("div", "xw-chat-text xw-chat-answer");
+        turn.append(message);
+      }
+      message.classList.remove("is-streaming");
+      message.hidden = false;
+      message.replaceChildren();
+      appendGuideAnswer(message, data.answer || data.content || "", (external, index, label) =>
+        citationLink(external, index, label, external ? data.webSources : data.sources));
+      if (by) by.textContent = "笼笼";
+      if (data.mode === "vision") {
+        if (by) by.textContent = "笼笼 · 图片识别与档案比对";
+        if (onVision) onVision();
+      }
+      if (data.mode === "archive" && by) by.textContent = "笼笼 · 仅检索站内档案";
+      const searchNote = searchNotes.get(data.webStatus);
+      if (searchNote && by) {
+        const anchor = thoughtEl && thoughtEl.parentElement === turn ? thoughtEl : by;
+        anchor.after(node("p", "xw-chat-store-note", searchNote));
+      }
+      addShops(turn, data.shops, data.webSources, data.shopsStatus, data.shopsMissingDays, data.landmarkSources);
+      addSources(turn, data.sources);
+      if (addWebSources(turn, data.webSources, data.mode === "archive") && data.mode !== "archive" && by) {
+        by.textContent = Array.isArray(data.sources) && data.sources.length
+          ? "笼笼 · 站内档案与联网来源" : "笼笼 · 联网来源";
+      }
+      return turn;
+    }
+
+    function renderAssistantTurn(data, { onVision } = {}) {
+      const turn = addTurn("assistant", data.answer || data.content || "", data.sources, data.webSources);
+      return finalizeAssistantTurn(turn, data, { onVision });
+    }
+
+    function resetConversation({ focusInput = true } = {}) {
+      const old = pending;
+      pending = null;
+      imageRequest = false;
+      old?.abort();
+      portrait.classList.remove("is-thinking");
+      history = [];
+      activeSessionId = null;
+      lastRetry = null;
+      unread = null;
+      log.replaceChildren();
+      input.value = "";
+      releasePhoto();
+      intro.hidden = false;
+      clear.hidden = true;
+      setHistoryOpen(false);
+      updateSend();
+      if (focusInput && dialog.open) input.focus();
+    }
+
+    function setHistoryOpen(open) {
+      historyOpen = Boolean(open);
+      historyPanel.hidden = !historyOpen;
+      scroll.hidden = historyOpen;
+      composer.hidden = historyOpen;
+      historyBtn.setAttribute("aria-pressed", String(historyOpen));
+      histConfirm.hidden = true;
+      if (historyOpen) {
+        loadSessions({ reset: true });
+      }
+    }
+
+    function modeTagText(mode) {
+      if (mode === "ai") return "AI 深度回答";
+      if (mode === "vision") return "看图识菜";
+      if (mode === "archive") return "站内档案";
+      return "";
+    }
+
+    function renderSessionList() {
+      histList.replaceChildren();
+      histMoreBtn.hidden = !sessionMore;
+      if (!sessionList.length) {
+        histList.append(node("p", "xw-chat-hist-empty",
+          sessionQuery ? "没有找到匹配的历史对话。" : "还没有保存的历史对话，向笼笼提问后会自动记录在这里。"));
+        return;
+      }
+      for (const item of sessionList) {
+        const card = node("article", "xw-chat-session-item" + (item.id === activeSessionId ? " is-active" : ""));
+        const main = button("xw-chat-session-main", "");
+        const top = node("div", "xw-chat-session-top");
+        const titleEl = node("strong", "xw-chat-session-title", item.title || "未命名对话");
+        const metaParts = [`${item.turnCount || 0} 轮`, formatChatTime(item.updatedAt)].filter(Boolean);
+        const modeTxt = modeTagText(item.lastMode);
+        if (modeTxt) metaParts.push(modeTxt);
+        top.append(titleEl, node("small", "xw-chat-session-meta", metaParts.join(" · ")));
+        main.append(top);
+        if (item.lastPreview) main.append(node("p", "xw-chat-session-preview", item.lastPreview));
+        main.addEventListener("click", () => openSavedSession(item.id));
+
+        const ops = node("div", "xw-chat-session-ops");
+        const renameBtn = button("xw-chat-session-op", "重命名");
+        const delBtn = button("xw-chat-session-op is-danger", "删除");
+
+        renameBtn.addEventListener("click", () => {
+          ops.hidden = true;
+          main.hidden = true;
+          const form = node("form", "xw-chat-session-rename");
+          const inp = node("input", "xw-chat-hist-input");
+          inp.type = "text";
+          inp.maxLength = 60;
+          inp.value = item.title || "";
+          inp.setAttribute("aria-label", "修改对话标题");
+          const saveBtn = button("xw-chat-hist-btn is-primary", "保存");
+          saveBtn.type = "submit";
+          const cancelBtn = button("xw-chat-hist-btn", "取消");
+          form.append(inp, saveBtn, cancelBtn);
+          card.append(form);
+          inp.focus();
+          inp.select();
+          const closeRename = () => { form.remove(); main.hidden = false; ops.hidden = false; };
+          cancelBtn.addEventListener("click", closeRename);
+          form.addEventListener("submit", async e => {
+            e.preventDefault();
+            const nextTitle = inp.value.trim();
+            if (!nextTitle) { histStatus.textContent = "请输入对话标题。"; return; }
+            saveBtn.disabled = true;
+            try {
+              const res = await fetch(`/api/heritage-assistant/sessions/${encodeURIComponent(item.id)}`, {
+                method: "POST", headers: chatHeaders(true),
+                body: JSON.stringify({ action: "rename", title: nextTitle }),
+                cache: "no-store",
+              });
+              const data = await res.json().catch(() => null);
+              if (!res.ok) throw new Error(data?.error || "重命名失败");
+              item.title = data?.session?.title || nextTitle;
+              histStatus.textContent = "";
+              renderSessionList();
+            } catch (err) {
+              histStatus.textContent = err.message;
+              saveBtn.disabled = false;
+            }
+          });
+        });
+
+        let armed = false;
+        delBtn.addEventListener("click", async () => {
+          if (!armed) {
+            armed = true;
+            delBtn.textContent = "确认删除";
+            setTimeout(() => { if (armed && delBtn.isConnected) { armed = false; delBtn.textContent = "删除"; } }, 3500);
+            return;
+          }
+          delBtn.disabled = true;
+          try {
+            const res = await fetch(`/api/heritage-assistant/sessions/${encodeURIComponent(item.id)}`, {
+              method: "POST", headers: chatHeaders(true),
+              body: JSON.stringify({ action: "delete" }),
+              cache: "no-store",
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) throw new Error(data?.error || "删除失败");
+            sessionList = sessionList.filter(s => s.id !== item.id);
+            sessionTotal = Math.max(0, sessionTotal - 1);
+            if (activeSessionId === item.id) {
+              activeSessionId = null;
+              history = [];
+              log.replaceChildren();
+              intro.hidden = false;
+              clear.hidden = true;
+            }
+            updateHistoryBadge();
+            renderSessionList();
+          } catch (err) {
+            histStatus.textContent = err.message;
+            delBtn.disabled = false;
+          }
+        });
+
+        ops.append(renameBtn, delBtn);
+        card.append(main, ops);
+        histList.append(card);
+      }
+    }
+
+    async function loadSessions({ reset = true, silent = false } = {}) {
+      if (!silent) histStatus.textContent = "正在加载历史对话…";
+      const page = reset ? 1 : sessionPage + 1;
+      try {
+        const qs = new URLSearchParams({ page: String(page) });
+        if (sessionQuery) qs.set("q", sessionQuery);
+        const res = await fetch(`/api/heritage-assistant/sessions?${qs}`, {
+          headers: chatHeaders(false), cache: "no-store",
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.error || "暂时无法读取历史记录");
+        const rows = Array.isArray(data?.rows) ? data.rows : [];
+        sessionPage = page;
+        sessionMore = Boolean(data?.more);
+        if (!sessionQuery) sessionTotal = Number(data?.total ?? rows.length);
+        sessionList = reset ? rows : [...sessionList, ...rows];
+        updateHistoryBadge();
+        if (!silent) {
+          histStatus.textContent = "";
+          renderSessionList();
+        }
+      } catch (err) {
+        if (!silent) histStatus.textContent = err.message;
+      }
+    }
+
+    async function openSavedSession(sessionId) {
+      if (pending) return;
+      histStatus.textContent = "正在打开对话记录…";
+      try {
+        const res = await fetch(`/api/heritage-assistant/sessions/${encodeURIComponent(sessionId)}`, {
+          headers: chatHeaders(false), cache: "no-store",
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.error || "无法打开该历史对话");
+        activeSessionId = data.session.id;
+        log.replaceChildren();
+        lastRetry = null;
+        unread = null;
+        const rebuilt = [];
+        for (const msg of (data.messages || [])) {
+          if (msg.role === "user") {
+            addTurn("user", msg.content || "");
+            rebuilt.push({ role: "user", content: Array.from(msg.content || "").slice(0, 1000).join("") });
+          } else if (msg.role === "assistant") {
+            renderAssistantTurn(msg);
+            rebuilt.push({ role: "assistant", content: Array.from(msg.content || "").slice(0, 1600).join("") });
+          }
+        }
+        history = rebuilt.slice(-6);
+        intro.hidden = log.childElementCount > 0;
+        clear.hidden = log.childElementCount === 0;
+        histStatus.textContent = "";
+        setHistoryOpen(false);
+        scrollEnd();
+        input.focus();
+      } catch (err) {
+        histStatus.textContent = err.message;
+      }
+    }
+
+    historyBtn.addEventListener("click", () => setHistoryOpen(!historyOpen));
+    histBackBtn.addEventListener("click", () => setHistoryOpen(false));
+    histNewBtn.addEventListener("click", () => resetConversation({ focusInput: true }));
+    histClearBtn.addEventListener("click", () => { histConfirm.hidden = false; });
+    histConfirmCancel.addEventListener("click", () => { histConfirm.hidden = true; });
+    histConfirmOk.addEventListener("click", async () => {
+      histConfirmOk.disabled = true;
+      try {
+        const res = await fetch("/api/heritage-assistant/sessions/clear", {
+          method: "POST", headers: chatHeaders(true), body: "{}", cache: "no-store",
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.error || "清空失败");
+        sessionList = [];
+        sessionTotal = 0;
+        sessionMore = false;
+        activeSessionId = null;
+        history = [];
+        log.replaceChildren();
+        intro.hidden = false;
+        clear.hidden = true;
+        histConfirm.hidden = true;
+        updateHistoryBadge();
+        renderSessionList();
+      } catch (err) {
+        histStatus.textContent = err.message;
+      } finally {
+        histConfirmOk.disabled = false;
+      }
+    });
+    histSearchWrap.addEventListener("submit", e => {
+      e.preventDefault();
+      sessionQuery = histSearchInput.value.trim();
+      loadSessions({ reset: true });
+    });
+    histSearchInput.addEventListener("search", () => {
+      if (!histSearchInput.value.trim() && sessionQuery) {
+        sessionQuery = "";
+        loadSessions({ reset: true });
+      }
+    });
+    histMoreBtn.addEventListener("click", () => loadSessions({ reset: false }));
+
+    function nearBottom() {
+      return !dialog.open || (scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight) < 88;
+    }
+
+    function createLiveTurn(initialStatus) {
+      const turn = node("div", "xw-chat-turn xw-chat-guide is-streaming");
+      const by = node("small", "xw-chat-by", "笼笼 · 正在准备");
+      const stage = node("div", "xw-chat-stage");
+      const stageRow = node("div", "xw-chat-stage-row");
+      const dots = node("span", "xw-chat-dots");
+      dots.setAttribute("aria-hidden", "true");
+      dots.append(D.createElement("i"), D.createElement("i"), D.createElement("i"));
+      const stageText = node("span", "xw-chat-stage-text", initialStatus);
+      const timerEl = node("small", "xw-chat-stage-timer", "0.0s");
+      stageRow.append(dots, stageText, timerEl);
+      const shimmer = node("div", "xw-chat-shimmer");
+      shimmer.setAttribute("aria-hidden", "true");
+      stage.append(stageRow, shimmer);
+
+      const thought = node("details", "xw-chat-thought");
+      thought.hidden = true;
+      thought.open = true;
+      const thoughtSum = node("summary", "xw-chat-thought-sum");
+      const thoughtTitle = node("span", "", "深度思考中");
+      const thoughtTime = node("small", "xw-chat-thought-time", "");
+      thoughtSum.append(thoughtTitle, thoughtTime);
+      const thoughtBody = node("div", "xw-chat-thought-body");
+      thought.append(thoughtSum, thoughtBody);
+
+      const message = node("div", "xw-chat-text xw-chat-answer is-streaming");
+      message.hidden = true;
+      const caret = node("span", "xw-chat-caret");
+      caret.setAttribute("aria-hidden", "true");
+
+      turn.append(by, stage, thought, message);
+      log.append(turn);
+
+      const startedAt = performance.now();
+      let thoughtStart = 0;
+      let thoughtSeconds = 0;
+      let userToggledThought = false;
+      thoughtSum.addEventListener("click", () => { userToggledThought = true; });
+      const tick = setInterval(() => {
+        const sec = ((performance.now() - startedAt) / 1000).toFixed(1);
+        timerEl.textContent = `${sec}s`;
+        if (thoughtStart && !thoughtSeconds) {
+          thoughtTime.textContent = `${((performance.now() - thoughtStart) / 1000).toFixed(1)}s`;
+        }
+      }, 200);
+
+      let streamText = "";
+      let thoughtText = "";
+      let rafId = 0;
+      let dirty = false;
+
+      function paintStream() {
+        rafId = 0;
+        if (!dirty) return;
+        dirty = false;
+        const stick = nearBottom();
+        message.hidden = false;
+        message.replaceChildren();
+        appendGuideAnswer(message, streamText, () => null);
+        const tail = message.lastElementChild;
+        if (tail && /^(P|LI|H3|H4)$/.test(tail.tagName)) tail.append(caret);
+        else message.append(caret);
+        if (stick && dialog.open) scrollEnd();
+      }
+
+      return {
+        turn,
+        thought,
+        setStatus(text, stageKey) {
+          if (text) stageText.textContent = text;
+          if (stageKey === "web") by.textContent = "笼笼 · 联网检索中";
+          else if (stageKey === "thinking") by.textContent = "笼笼 · 深度思考中";
+          else if (stageKey === "answer") by.textContent = "笼笼 · 正在回复";
+          else if (stageKey === "shops") by.textContent = "笼笼 · 整理标志性店铺";
+        },
+        appendReasoning(delta) {
+          if (!delta) return;
+          if (!thoughtStart) {
+            thoughtStart = performance.now();
+            thought.hidden = false;
+            by.textContent = "笼笼 · 深度思考中";
+          }
+          thoughtText += delta;
+          thoughtBody.textContent = thoughtText;
+          thoughtBody.scrollTop = thoughtBody.scrollHeight;
+          if (nearBottom() && dialog.open) scrollEnd();
+        },
+        appendContent(delta) {
+          if (!delta) return;
+          if (thoughtStart && !thoughtSeconds) {
+            thoughtSeconds = (performance.now() - thoughtStart) / 1000;
+            thoughtTitle.textContent = "深度思考过程";
+            thoughtTime.textContent = `用时 ${thoughtSeconds.toFixed(1)}s`;
+            if (!userToggledThought) thought.open = false;
+          }
+          streamText += delta;
+          dirty = true;
+          if (!rafId) rafId = W.requestAnimationFrame(paintStream);
+        },
+        hasStreamed() { return streamText.length > 0; },
+        async typewriter(fullText, signal) {
+          if (!fullText || !motionAllowed()) return;
+          const chars = Array.from(fullText);
+          if (chars.length < 4) return;
+          const totalMs = Math.min(820, Math.max(240, chars.length * 4));
+          const begin = performance.now();
+          stageText.textContent = "正在展开站内档案…";
+          await new Promise(resolve => {
+            function frame(now) {
+              if (signal.aborted) { resolve(); return; }
+              const ratio = Math.min(1, (now - begin) / totalMs);
+              const count = Math.max(1, Math.floor(chars.length * ratio));
+              streamText = chars.slice(0, count).join("");
+              dirty = true;
+              paintStream();
+              if (ratio < 1) W.requestAnimationFrame(frame);
+              else resolve();
+            }
+            W.requestAnimationFrame(frame);
+          });
+        },
+        cleanup(removeTurn = false) {
+          clearInterval(tick);
+          if (rafId) { W.cancelAnimationFrame(rafId); rafId = 0; }
+          caret.remove();
+          stage.remove();
+          if (thoughtStart && !thoughtSeconds) {
+            thoughtSeconds = (performance.now() - thoughtStart) / 1000;
+            thoughtTitle.textContent = "深度思考过程";
+            thoughtTime.textContent = `用时 ${thoughtSeconds.toFixed(1)}s`;
+          }
+          if (!thoughtText) thought.remove();
+          else if (!userToggledThought) thought.open = false;
+          if (removeTurn) turn.remove();
+        },
+      };
+    }
+
+    async function readAssistantStream(response, live, signal) {
+      const ctype = (response.headers.get("content-type") || "").toLowerCase();
+      if (!ctype.includes("text/event-stream") || !response.body?.getReader) {
+        return await response.json().catch(() => null);
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+      let finalData = null;
+      let streamError = null;
+      const processBlock = block => {
+        const lines = block.split(/\r?\n/);
+        const dataLines = [];
+        for (const line of lines) {
+          if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+        }
+        if (!dataLines.length) return;
+        let evt;
+        try { evt = JSON.parse(dataLines.join("\n")); } catch { return; }
+        if (!evt || typeof evt !== "object") return;
+        if (evt.type === "status") live.setStatus(evt.text, evt.stage);
+        else if (evt.type === "reasoning") live.appendReasoning(evt.delta);
+        else if (evt.type === "delta") live.appendContent(evt.text);
+        else if (evt.type === "done") finalData = evt.data;
+        else if (evt.type === "error") streamError = evt.error || "服务暂时不可用，请稍后再试。";
+      };
+      try {
+        while (!signal.aborted) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split(/\r?\n\r?\n/);
+          buffer = blocks.pop() || "";
+          for (const block of blocks) processBlock(block);
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) processBlock(buffer);
+      } finally {
+        try { reader.releaseLock(); } catch { /* ignore */ }
+      }
+      if (streamError) throw new Error(streamError);
+      return finalData;
+    }
+
     async function ask(message, retry = false, photo = null) {
       if (pending || (!message && !photo)) return;
+      if (historyOpen) setHistoryOpen(false);
       if (lastRetry) { lastRetry.remove(); lastRetry = null; }
       intro.hidden = true;
       clear.hidden = false;
@@ -597,62 +1116,61 @@ function appendGuideAnswer(parent, text, cite) {
         addTurn("user", photo ? "已选择菜品照片" + (message ? "\n" + message : "") : message);
         input.value = "";
       }
-      const waiting = node("p", "xw-chat-wait", photo ? "笼笼正在辨认菜品，查找相关档案…" : "笼笼正在查找资料和档案…");
-      log.append(waiting);
+      const live = createLiveTurn(photo ? "笼笼正在辨认菜品，查找相关档案…" : "笼笼正在翻阅站内非遗档案…");
       const controller = new AbortController();
       pending = controller;
       imageRequest = Boolean(photo);
+      portrait.classList.add("is-thinking");
       updateSend();
       scrollEnd();
-      const timeout = setTimeout(() => controller.abort(), 60000);
+      const timeout = setTimeout(() => controller.abort(), 180000);
       let latest = null;
+      let succeeded = false;
       try {
-        const body = photo ? {image: await readData(photo.blob), question: message} : { message, history };
+        const body = photo
+          ? { image: await readData(photo.blob), question: message, ...(activeSessionId ? { sessionId: activeSessionId } : {}) }
+          : { message, history, ...(activeSessionId ? { sessionId: activeSessionId } : {}) };
         if (controller.signal.aborted) return;
-        const response = await fetch(photo ? "/api/heritage-image" : "/api/heritage-assistant", {
-          method: "POST", headers: { "Content-Type": "application/json" },
+        const response = await fetch(photo ? "/api/heritage-image" : "/api/heritage-assistant/stream", {
+          method: "POST", headers: chatHeaders(true),
           body: JSON.stringify(body), signal: controller.signal,
           cache: "no-store", redirect: "error",
         });
-        const data = await response.json().catch(() => null);
         if (!response.ok) {
-          throw new Error(typeof data?.error === "string" && data.error.trim() ? data.error :
+          const errData = await response.json().catch(() => null);
+          throw new Error(typeof errData?.error === "string" && errData.error.trim() ? errData.error :
             response.status === 429 ? "提问有点频繁，请稍后再试。" : "服务暂时不可用，请稍后再试。");
         }
+        const data = photo
+          ? await response.json().catch(() => null)
+          : await readAssistantStream(response, live, controller.signal);
         if (typeof data?.answer !== "string" || !data.answer.trim()) throw new Error("暂未收到回答，请再试一次。");
         if (pending !== controller) return;
-        const turn = addTurn("assistant", data.answer, data.sources, data.webSources);
-        if (data.mode === "vision") {
-          turn.querySelector(".xw-chat-by").textContent = "笼笼 · 图片识别与档案比对";
-          releasePhoto();
+        if (!live.hasStreamed()) {
+          await live.typewriter(data.answer, controller.signal);
+          if (pending !== controller) return;
         }
-        if (data.mode === "archive") turn.querySelector(".xw-chat-by").textContent = "笼笼 · 仅检索站内档案";
-        const searchNotes = new Map([
-          ["disabled", "未联网：后台未配置 DeepSeek，以下为站内档案。"],
-          ["unconfigured", "未联网：后台未配置 DeepSeek，以下为站内档案。"],
-          ["unsupported", "未联网：当前 API 地址或模型不支持 DeepSeek 联网搜索。"],
-          ["privacy", "未联网：为保护隐私，这轮没有搜索。请去掉个人信息后重试。"],
-          ["not_called", "未联网：已提供搜索工具，但 DeepSeek 这轮没有调用。"],
-          ["no_sources", "已搜索，但没有返回可用的网页资料。"],
-          ["search_failed", "本轮未能取得 DeepSeek 联网结果，可能是请求失败或超时。"],
-          ["model_failed", "已联网检索，但 DeepSeek 未返回有效答案。以下根据站内档案回答。"],
-          ["model_truncated", "已联网检索，但模型回复被截断。以下根据站内档案回答。"],
-          ["no_verified_answer", "已联网检索，但答案未能对应到来源。以下根据站内档案回答。"],
-        ]);
-        const searchNote = searchNotes.get(data.webStatus);
-        if (searchNote) turn.querySelector(".xw-chat-by").after(node("p", "xw-chat-store-note", searchNote));
-        addShops(turn, data.shops, data.webSources, data.shopsStatus, data.shopsMissingDays, data.landmarkSources);
-        addSources(turn, data.sources);
-        if (addWebSources(turn, data.webSources, data.mode === "archive") && data.mode !== "archive") {
-          turn.querySelector(".xw-chat-by").textContent = Array.isArray(data.sources) && data.sources.length
-            ? "笼笼 · 站内档案与联网来源" : "笼笼 · 联网来源";
+        if (typeof data.sessionId === "string" && data.sessionId) {
+          const isNew = activeSessionId !== data.sessionId;
+          activeSessionId = data.sessionId;
+          if (isNew) {
+            sessionTotal += 1;
+            updateHistoryBadge();
+          }
         }
+        live.cleanup(false);
+        const turn = finalizeAssistantTurn(live.turn, data, {
+          onVision: releasePhoto,
+          thoughtEl: live.thought.isConnected ? live.thought : null,
+        });
+        succeeded = true;
         latest = turn;
         history = [...history, {role: "user", content: message || "请识别我上传的菜品照片。"},
           {role: "assistant", content: Array.from(data.answer).slice(0, 1600).join("")}].slice(-6);
       } catch (error) {
         if (pending !== controller) return;
-        const reason = controller.signal.aborted ? "这次等待较久，没有收到回答。" :
+        live.cleanup(true);
+        const reason = controller.signal.aborted ? "这次深度思考耗时较久，暂未收到回答。" :
           error instanceof TypeError ? "暂时连不上笼笼，请检查网络后重试。" : error.message;
         const failed = node("div", "xw-chat-failed");
         const again = button("xw-chat-retry", "重新发送");
@@ -667,16 +1185,14 @@ function appendGuideAnswer(parent, text, cite) {
         lastRetry = failed;
         latest = failed;
       } finally {
-        // Follow new answers from their start, not the end of a long itinerary.
-        // Don't take someone away from earlier messages they scrolled up to read.
-        const follow = !dialog.open || waiting.getBoundingClientRect().top <= scroll.getBoundingClientRect().bottom + 50;
         clearTimeout(timeout);
-        waiting.remove();
+        if (!succeeded && live.turn.isConnected) live.cleanup(true);
         if (pending === controller) {
           pending = null;
           imageRequest = false;
+          portrait.classList.remove("is-thinking");
           updateSend();
-          if (follow && latest) reveal(latest);
+          if (latest && nearBottom()) reveal(latest);
         }
       }
     }
@@ -691,23 +1207,7 @@ function appendGuideAnswer(parent, text, cite) {
     });
     composer.addEventListener("submit", e => { e.preventDefault(); if (!send.disabled) ask(input.value.trim(), false, attachment); });
     close.addEventListener("click", () => dialog.close());
-    clear.addEventListener("click", () => {
-      const old = pending;
-      pending = null;
-      imageRequest = false;
-      old?.abort();
-      history = [];
-      lastRetry = null;
-      unread = null;
-      log.replaceChildren();
-      input.value = "";
-      releasePhoto();
-      intro.hidden = false;
-      clear.hidden = true;
-      updateSend();
-      loadWelcomePrompts();
-      input.focus();
-    });
+    clear.addEventListener("click", () => resetConversation({ focusInput: true }));
 
     // 在软键盘挤占一半屏幕时，仍让输入框和发送键留在可见区域。
     function sizeToViewport() {
@@ -740,7 +1240,7 @@ function appendGuideAnswer(parent, text, cite) {
         input.autofocus = !close.autofocus;
         dialog.showModal();
         analytics.assistant(true);
-        if (!intro.hidden) loadWelcomePrompts();
+        loadSessions({ reset: true, silent: !historyOpen });
         if (unread) { reveal(unread); unread = null; }
       },
       isOpen: () => dialog.open,

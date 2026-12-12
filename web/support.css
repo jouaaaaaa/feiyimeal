@@ -11,10 +11,11 @@
 }
 :root #main .support-entry {margin-top:.85rem;position:relative;z-index:1;}
 :root #main .support-status {display:inline-block;margin:.55rem 0 0 .6rem;font-size:.81rem;color:var(--focus-note);}
-:root #main .rally-link {color:var(--focus-seal);padding:.4rem .16rem;background:none;border:0;}
+:root #main .rally-link {color:var(--focus-seal-text,var(--focus-seal));padding:.4rem .16rem;background:none;border:0;}
 :root #main .rally-share.icon-only {padding:0;width:40px;color:var(--focus-note);background:none;border:0;}
 :root #main .support-vote:disabled {background:var(--focus-wash);color:var(--focus-note);opacity:1;cursor:default;}
-:root #main .support-vote.is-voted {color:var(--focus-seal);background:var(--focus-seal-wash);}
+:root #main .support-vote.is-voted {color:var(--focus-seal-text,var(--focus-seal));background:var(--focus-seal-wash);border-color:color-mix(in srgb,var(--focus-seal-text,var(--focus-seal)) 38%,transparent);}
+:root #main .support-vote.is-voted:not(:disabled):hover {background:var(--focus-seal);color:var(--focus-on-seal);border-color:var(--focus-seal);}
 :root #main .support-vote span {font-variant-numeric:tabular-nums;}
 :root #main .card .support-card {
   position:absolute;z-index:2;top:.56rem;right:.56rem;min-height:35px;padding:.42rem .7rem;
@@ -26,7 +27,7 @@
 :root #main .is-list-view .card .support-card {right:auto;left:.48rem;}
 :root #main .rally-actions,:root #main .rally-meta {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;}
 :root #main .rally-meta {justify-content:space-between;margin:0 0 .74rem;font-size:.94rem;gap:.35rem;}
-:root #main .rally-meta a {color:var(--focus-seal);display:inline-flex;align-items:center;font-weight:650;gap:.16rem;}
+:root #main .rally-meta a {color:var(--focus-seal-text,var(--focus-seal));display:inline-flex;align-items:center;font-weight:650;gap:.16rem;}
 :root #main .dish-rally:not(:empty) {border-top:1px solid var(--focus-line);padding-top:1rem;margin-top:1rem;}
 :root #main .dish-rally>small {display:block;margin-top:.6rem;color:var(--focus-note);}
 :root body[data-museum-view=support] {background:var(--focus-page);}
@@ -48,9 +49,9 @@
   background:url("/assets/paper-room-map.webp") center 54% / cover no-repeat;
   mask-image:linear-gradient(to right,transparent,black 45%);mix-blend-mode:multiply;
 }
-:root[data-theme=dark] #main .rally-hero::before {mix-blend-mode:normal;opacity:.42;}
+:root[data-theme=dark] #main .rally-hero::before {mix-blend-mode:normal;opacity:.22;filter:brightness(.68) saturate(.86);}
 :root #main .rally-hero p {margin:0;font-size:1rem;color:var(--focus-note);}
-:root #main p.rally-kicker {font-size:.79rem;color:var(--focus-seal);font-weight:720;letter-spacing:.11em;margin:0 0 .6rem;}
+:root #main p.rally-kicker {font-size:.79rem;color:var(--focus-seal-text,var(--focus-seal));font-weight:720;letter-spacing:.11em;margin:0 0 .6rem;}
 :root #main :is(.rally-hero h1,.rally-list h2,.rally-picker h2) {
   font-family:var(--mist-serif,serif);font-weight:700;color:var(--focus-ink);
   font-size:clamp(1.25rem,2.25vw,1.65rem);margin:0;line-height:1.32;
@@ -63,7 +64,7 @@
 }
 :root #main .rally-home {margin:1rem 0;padding:1.24rem 1.55rem;flex-wrap:wrap;}
 :root #main .rally-empty {flex-wrap:nowrap;}
-:root #main .rally-empty>svg {color:var(--focus-seal);flex:none;}
+:root #main .rally-empty>svg {color:var(--focus-seal-text,var(--focus-seal));flex:none;}
 :root #main .rally-empty>div {flex:1;}
 :root #main .rally-focus {flex:1;min-width:min(16rem,100%);}
 :root #main .rally-invite {border-color:var(--heritage-brass);background:linear-gradient(120deg,var(--focus-sheet),var(--focus-wash));}
@@ -97,8 +98,8 @@
 :root #main .rally-rank {
   text-align:center;color:var(--focus-note);font-size:1.25rem;font-family:var(--mist-serif,serif);font-weight:650;
 }
-:root #main .rally-lead {color:var(--focus-seal);font-size:1.65rem;}
-:root #main .rally-tally {font-size:1.18rem;color:var(--focus-seal);font-weight:720;margin:0 1rem 0 auto;white-space:nowrap;}
+:root #main .rally-lead {color:var(--focus-seal-text,var(--focus-seal));font-size:1.65rem;}
+:root #main .rally-tally {font-size:1.18rem;color:var(--focus-seal-text,var(--focus-seal));font-weight:720;margin:0 1rem 0 auto;white-space:nowrap;}
 :root #main .rally-tally small {display:inline;font-weight:500;font-size:.84rem;margin-left:.3em;color:var(--focus-note);}
 :root #main .rally-more {display:flex;margin:1rem auto;}
 :root #main .rally-message {text-align:center;font-size:.94rem;margin:1.5rem auto;color:var(--focus-note);}
@@ -111,11 +112,11 @@
 :root #main .rally-choice {
   display:flex;align-items:center;text-align:left;gap:.82rem;width:100%;
   padding:.72rem .32rem;background:none;border:0;border-top:1px solid var(--focus-line);
-  color:var(--focus-seal);font-size:.9rem;border-radius:0;
+  color:var(--focus-seal-text,var(--focus-seal));font-size:.9rem;border-radius:0;
 }
 :root #main .rally-choice span:nth-child(2) {flex:1;min-width:0;}
 :root #main .rally-choice .rally-thumb {width:45px;}
-:root #main .rally-current {color:var(--focus-seal);font-size:.92rem;}
+:root #main .rally-current {color:var(--focus-seal-text,var(--focus-seal));font-size:.92rem;}
 :root #main .rally-history {border-top:1px solid var(--focus-line);padding:.75rem 0;font-size:.9rem;}
 :root #main .rally-history a {flex:1;}
 :root #main .account-home .rally-home {padding:1rem;background:var(--focus-wash);border-radius:12px;box-shadow:none;}
@@ -126,8 +127,8 @@
   :root #main :is(.support-vote,.support-entry,.rally-hero .rally-share):hover:not(:disabled) {
     background:var(--focus-seal-hover);color:var(--focus-on-seal);
   }
-  :root #main :is(.rally-share,.rally-choice,.rally-more):hover:not(:disabled) {background:var(--focus-wash);color:var(--focus-seal);}
-  :root #main .rally-dish:hover strong {color:var(--focus-seal);}
+  :root #main :is(.rally-share,.rally-choice,.rally-more):hover:not(:disabled) {background:var(--focus-wash);color:var(--focus-seal-text,var(--focus-seal));}
+  :root #main .rally-dish:hover strong {color:var(--focus-seal-text,var(--focus-seal));}
 }
 @media (prefers-reduced-motion:no-preference) {
   :root #main :is(.rally-share,.support-vote,.support-entry):active:not(:disabled) {transform:scale(.96);}

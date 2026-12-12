@@ -230,8 +230,8 @@
     row-gap: var(--home-stack-gap);
   }
   :root[data-theme=dark] #main .cab-home {
-    --exhibit-cta: #f3a893;
-    --exhibit-cta-hover: #ffc0ad;
+    --exhibit-cta: #9a4133;
+    --exhibit-cta-hover: #ad4c3d;
   }
   :root #main .cab-home .cab-intro {
     min-height: clamp(13.25rem, 18.5vw, 16.5rem);

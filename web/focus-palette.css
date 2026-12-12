@@ -11,6 +11,7 @@
   --focus-note:#6b5d4f;
   --focus-seal:#9a3b2e;
   --focus-seal-hover:#7d2e23;
+  --focus-seal-text:var(--focus-seal);
   --focus-on-seal:#fffaf4;
   --focus-seal-wash:#ece2d0;
   --focus-seal-ink:#4c3827;
@@ -18,6 +19,7 @@
 
   --heritage-wood:#5b4633;
   --heritage-wood-hover:#453425;
+  --heritage-accent:var(--heritage-wood);
   --heritage-wood-bar:linear-gradient(90deg,#6c533c 0%,#58422f 50%,#6c533c 100%);
   --heritage-brass:#c5a673;
   --heritage-tile:#efe6d4;
@@ -36,32 +38,34 @@
   --rooms-brown-hover:var(--heritage-wood-hover);
 }
 :root[data-theme=dark] {
-  --focus-page:#191614;
-  --focus-sheet:#25211d;
-  --focus-wash:#2c2621;
-  --focus-control:#383029;
-  --focus-line:#4c4138;
-  --focus-edge:#8c7a67;
-  --focus-ink:#f5ece0;
-  --focus-note:#c7b8a6;
-  --focus-seal:#e89683;
-  --focus-seal-hover:#f5b09f;
-  --focus-on-seal:#2f1914;
-  --focus-seal-wash:#3f342b;
-  --focus-seal-ink:#f3dec2;
-  --focus-ring:#d8b37b;
+  --focus-page:#141413;
+  --focus-sheet:#1c1b1a;
+  --focus-wash:#21201e;
+  --focus-control:#262522;
+  --focus-line:#2d2b28;
+  --focus-edge:#3f3c37;
+  --focus-ink:#e2ddd5;
+  --focus-note:#a39c92;
+  --focus-seal:#9a4133;
+  --focus-seal-hover:#ad4c3d;
+  --focus-seal-text:#d88b7a;
+  --focus-on-seal:#f4ede6;
+  --focus-seal-wash:rgba(191,161,117,.14);
+  --focus-seal-ink:#ece3d5;
+  --focus-ring:#c4a36e;
 
-  --heritage-wood:#c6a374;
-  --heritage-wood-hover:#d9ba8e;
-  --heritage-wood-bar:linear-gradient(90deg,#4c3a2b 0%,#3c2d21 50%,#4c3a2b 100%);
-  --heritage-brass:#c9ac7a;
-  --heritage-tile:#342c24;
-  --heritage-shadow:0 8px 28px rgba(0, 0, 0, 0.28);
-  --heritage-shadow-lg:0 14px 36px rgba(0, 0, 0, 0.38);
+  --heritage-wood:#6b533b;
+  --heritage-wood-hover:#7c6146;
+  --heritage-accent:#bfa175;
+  --heritage-wood-bar:linear-gradient(90deg,#2e2721 0%,#26211c 50%,#2e2721 100%);
+  --heritage-brass:#9c8460;
+  --heritage-tile:#252422;
+  --heritage-shadow:0 6px 24px rgba(0, 0, 0, 0.24);
+  --heritage-shadow-lg:0 12px 32px rgba(0, 0, 0, 0.36);
 
-  --rooms-wood:#d6b88e;
-  --rooms-on-wood:#241b14;
-  --rooms-brown-hover:#e8cfa9;
+  --rooms-wood:#6b533b;
+  --rooms-on-wood:#f3ede4;
+  --rooms-brown-hover:#7c6146;
 }
 :root body[data-museum-view=home] {background:var(--focus-page);}
 :root[data-theme=dark] body[data-museum-view=home] {background:var(--focus-page);}
@@ -86,7 +90,7 @@
   inset:auto 22% 4px;
   height:2.5px;
   border-radius:999px;
-  background:var(--heritage-wood);
+  background:var(--heritage-accent);
 }
 @media (max-width: 62rem) {
   :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav {
@@ -109,7 +113,7 @@
   :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a[aria-current=page]::after {
     inset:2px 36% auto;
     height:2.5px;
-    background:var(--heritage-wood);
+    background:var(--heritage-accent);
   }
   :root body[data-museum-view]:not([data-museum-view=admin]) .site-header .nav a[aria-current=page] .nav-icon {
     stroke-width:2.15;
@@ -145,6 +149,7 @@
 :root #main .cab-home .cab-stage::before {opacity:.32;}
 :root[data-theme=dark] #main .cab-home .cab-stage::before {opacity:.12;}
 :root #main .cab-home .cab-card:not([aria-pressed=true])::before {border-color:#d3bf9d;opacity:.5;}
+:root[data-theme=dark] #main .cab-home .cab-card:not([aria-pressed=true])::before {border-color:rgba(156, 132, 96, 0.3);opacity:.65;}
 :root #main .cab-home .cab-stage-caption [data-cab-level] {color:var(--focus-note);}
 :root #main .cab-home .cab-actions [data-cab-archive] {
   background:var(--focus-seal);border-color:var(--focus-seal);color:var(--focus-on-seal);
@@ -197,8 +202,11 @@
 :root #main :is(.cab-home .guess-sheet,.guess-page .guess-sheet) :is([data-guess-next],[data-guess-practice]).button.primary,
 :root #main :is(.ref-journal,.folio-auth) :is([data-account-sign-in],.folio-submit).folio-pill,
 :root #main .taste-page :is(.taste-draw-actions .button.primary,[data-reveal].primary,[data-start-battle].primary),
-:root #xw-assistant .xw-chat-send {
+:root #xw-assistant .xw-chat-send:not(:disabled) {
   background:var(--focus-seal);color:var(--focus-on-seal);border-color:var(--focus-seal);
+}
+:root #xw-assistant .xw-chat-send:disabled {
+  background:var(--field);color:var(--tertiary,var(--muted));border-color:var(--line);opacity:1;
 }
 :root #main :is(.cab-home .guess-sheet,.guess-page .guess-sheet) :is([data-guess-next],[data-guess-practice]).button.primary:enabled:hover,
 :root #main :is(.ref-journal,.folio-auth) :is([data-account-sign-in],.folio-submit).folio-pill:hover,
@@ -260,7 +268,7 @@
   border-color: color-mix(in srgb, var(--heritage-brass) 34%, var(--focus-line));
 }
 :root[data-theme=dark] #main > .cab-home .cab-intro {
-  background: linear-gradient(112deg, #27211c 0%, #2d2620 55%, #241e19 100%);
+  background: linear-gradient(112deg, #1d1c1a 0%, #22201d 56%, #1a1918 100%);
   border-color: var(--focus-line);
 }
 :root #main .cab-intro .cab-search {
@@ -288,7 +296,7 @@
   height: 2.35rem;
   border-radius: .68rem;
   background: var(--heritage-tile);
-  color: var(--heritage-wood);
+  color: var(--heritage-accent);
   border: 1px solid color-mix(in srgb, var(--heritage-brass) 32%, transparent);
   transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
@@ -365,7 +373,23 @@
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.65) 26%, rgba(0,0,0,.9) 82%, rgba(0,0,0,.35) 100%);
   mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.65) 26%, rgba(0,0,0,.9) 82%, rgba(0,0,0,.35) 100%);
 }
-:root[data-theme=dark] #main .cab-home .cab-stage::before { opacity: .16; }
+:root[data-theme=dark] #main .cab-home .cab-stage::before { opacity: .09; filter: brightness(.72); }
+:root[data-theme=dark] #main .cab-home .cab-card::before {
+  border-color: rgba(186, 158, 114, 0.36);
+  box-shadow: inset 0 0 0 3px rgba(20, 18, 16, 0.56);
+}
+:root[data-theme=dark] #main .cab-home .cab-card-art,
+:root[data-theme=dark] #main .dish-media,
+:root[data-theme=dark] #main .ref-record-pic,
+:root[data-theme=dark] #main .dish-figure .dish-media {
+  filter: brightness(.88) contrast(1.03);
+  transition: filter 180ms ease;
+}
+:root[data-theme=dark] #main .cab-home .cab-card[aria-pressed=true] .cab-card-art,
+:root[data-theme=dark] #main .card:hover .dish-media,
+:root[data-theme=dark] #main .ref-record:hover .ref-record-pic {
+  filter: brightness(.95) contrast(1.02);
+}
 
 :root #main .cab-home .cab-card {
   --cut: .75rem;
@@ -448,7 +472,7 @@
 }
 :root[data-theme=dark] #main .ref-journal .folio-cover {
   background:
-    linear-gradient(180deg, rgba(34, 28, 24, 0.55) 0%, rgba(34, 28, 24, 0.85) 100%),
+    linear-gradient(180deg, rgba(22, 21, 20, 0.68) 0%, rgba(22, 21, 20, 0.92) 100%),
     url("/assets/reference-ink-mountains.webp") center 48% / cover no-repeat;
 }
 :root #main .ref-journal .account-avatar {
@@ -457,7 +481,7 @@
   border: 3px solid var(--focus-sheet);
   box-shadow: 0 6px 18px rgba(56, 40, 22, 0.14);
   background: var(--heritage-tile);
-  color: var(--heritage-wood);
+  color: var(--heritage-accent);
 }
 :root #main .ref-journal .folio-cover-links .folio-pill {
   border-radius: 999px;
@@ -469,7 +493,8 @@
 :root #main .ref-journal .folio-cover-links .folio-pill:hover {
   background: var(--heritage-wood-hover);
 }
-:root #main .ref-journal .folio-cover-links .ledger-open {
+:root #main .ref-journal .folio-cover-links .ledger-open,
+:root #main .ref-journal .folio-cover-links .folio-settings-btn {
   border-radius: 999px;
   padding-inline: 1rem;
   background: color-mix(in srgb, var(--focus-sheet) 90%, transparent);
@@ -504,7 +529,7 @@
   background: color-mix(in srgb, var(--heritage-tile) 55%, transparent);
 }
 :root #main .ref-journal .expo-profile-strip svg {
-  color: var(--heritage-wood);
+  color: var(--heritage-accent);
 }
 
 /* Reference Screen 7 signature: 5 warm-parchment squircle icon tiles */
@@ -546,7 +571,7 @@
   padding: .56rem;
   border-radius: .72rem;
   background: var(--heritage-tile);
-  color: var(--heritage-wood);
+  color: var(--heritage-accent);
   border: 1px solid color-mix(in srgb, var(--heritage-brass) 30%, transparent);
   transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
@@ -600,7 +625,7 @@
   border-color: color-mix(in srgb, var(--heritage-brass) 35%, var(--focus-line));
 }
 :root[data-theme=dark] #main .museum-play .expo-play-lead {
-  background: linear-gradient(110deg, #27211c 0%, #2d2620 60%, #241e19 100%);
+  background: linear-gradient(110deg, #1d1c1a 0%, #22201d 60%, #1a1918 100%);
   border-color: var(--focus-line);
 }
 
@@ -615,8 +640,12 @@
   box-shadow: var(--heritage-shadow);
 }
 :root[data-theme=dark] #main .museum-play :is(.fun-shortcuts, .fun-loop) {
-  background: linear-gradient(180deg, #2b241e 0%, #25201b 100%);
+  background: linear-gradient(180deg, #1e1d1b 0%, #1a1918 100%);
   border-color: var(--focus-line);
+  border-block-end-color: #3f3c37;
+}
+:root[data-theme=dark] #main .museum-play :is(.fun-shortcuts, .fun-loop) > h2 {
+  color: #e4ddd2;
 }
 :root #main .museum-play :is(.fun-shortcuts, .fun-loop) > h2 {
   background: var(--heritage-wood-bar);
@@ -642,7 +671,7 @@
 }
 :root #main .museum-play .fun-loop-icon {
   background: var(--heritage-tile);
-  color: var(--heritage-wood);
+  color: var(--heritage-accent);
 }
 
 /* Reference Screen 8 signature: soft beige pill active tab + framed rounded thumbnail cards + walnut pill CTAs */
@@ -704,13 +733,17 @@
   background: var(--focus-seal-wash);
   color: var(--focus-ink);
   border-color: color-mix(in srgb, var(--heritage-brass) 50%, var(--focus-line));
-  box-shadow: inset 0 -2px 0 var(--heritage-wood);
+  box-shadow: inset 0 -2px 0 var(--heritage-accent);
   font-weight: 740;
 }
 :root #main .map-page :is(.atlas-place,.place-entry)[aria-pressed=true] {
   background: var(--focus-seal-wash);
   color: var(--focus-ink);
-  box-shadow: inset 3px 0 0 var(--heritage-wood);
+  box-shadow: inset 3px 0 0 var(--heritage-accent);
+}
+:root[data-theme=dark] #main #live-map,
+:root[data-theme=dark] #main #live-map #map-status {
+  background: #151514;
 }
 
 @media (prefers-reduced-motion: reduce) {

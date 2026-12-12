@@ -104,7 +104,8 @@
   opacity:.58;
 }
 :root[data-theme=dark] #main :is(.museum-mast,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header,.museum-play .expo-play-lead)::before {
-  opacity:.26;
+  opacity:.18;
+  filter:brightness(.68) contrast(1.06) saturate(.86);
 }
 @media (min-width:1000px) {
   :root #main .museum-mast:has(> .dragon-banner) { --inset:15%; }
@@ -135,7 +136,7 @@
     opacity:.42;
     mix-blend-mode:multiply;
   }
-  :root[data-theme=dark] .cab-intro .cab-illustration { mix-blend-mode:normal; opacity:.22; }
+  :root[data-theme=dark] .cab-intro .cab-illustration { mix-blend-mode:normal; opacity:.18; filter:brightness(.7) saturate(.86); }
   :root #main .map-heading.museum-mast { --banner-space:var(--rr-panel); }
   .map-heading .subtitle { padding-inline-end:var(--peek); }
   .map-heading h1,.expo-play-lead h2,.rally-hero h1 { text-wrap:balance; }

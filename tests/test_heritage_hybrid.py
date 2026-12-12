@@ -97,7 +97,9 @@ class HybridGuide(unittest.TestCase):
             result = guide.heritage_answer(question, [], app.BY_ID, MODEL, self.budget)
         search, compose = [x.args[2] for x in post.call_args_list]
         self.assertIn("酸笋 发酵", search["query"])
-        self.assertEqual(compose["thinking"], {"type": "disabled"})
+        self.assertEqual(compose["thinking"], {"type": "enabled"})
+        self.assertEqual(compose["reasoning_effort"], "max")
+        self.assertGreaterEqual(compose["max_tokens"], 32768)
         self.assertEqual(compose["response_format"], {"type": "json_object"})
         self.assertEqual(result["mode"], "ai")
         self.assertTrue(result["answer"].startswith("**酸香来自"))

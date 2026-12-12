@@ -5,7 +5,7 @@ import { homeDetailsMarkup } from "./home-details.js";
 import { analytics } from "./analytics.js";
 import { animateEntrance, animateFeedback, api, esc, setAccount, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
-import { browserFavorites, mountAccount } from "./account.js";
+import { browserFavorites, mountAccount, mountSettings } from "./account.js";
 import { supportButton, supportBoard, mountSupport } from "./support.js";
 import { mountAdmin } from "./admin.js";
 import { mountArchiveHistory, mountContributions } from "./archive-editor.js";
@@ -119,7 +119,7 @@ function atlas(params) {
       <h1 id="museum-atlas-title">美食图谱</h1>
       <p>按地方、食材和技法，翻看各地的风味档案。</p>
       <a class="support-entry" href="#support">${icon("heartFill", {size: 16})} 家乡美食支持榜 ${icon("arrowRight", {size: 16})}</a>
-      <span class="support-status" data-support-status>每个账号每天 1 票</span>
+      <span class="support-status" data-support-status>每个账号每天 10 票</span>
     </header>
     <div class="museum-atlas-body">
       <aside class="filters museum-atlas-filters" aria-label="筛选档案">
@@ -1062,9 +1062,10 @@ function render(navigating = false) {
   route = view || "home";
   document.body.dataset.museumView = route;
   const activeNav = ["dish", "contribute", "support"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
-    route === "coverage" ? "map" : ["login", "register", "admin"].includes(route) ? "account" : route;
+    route === "coverage" ? "map" : ["login", "register", "admin", "settings"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
-    if (element.dataset.nav === activeNav) element.setAttribute("aria-current", "page");
+    const isCurrent = element.dataset.nav === activeNav || (route === "contribute" && element.dataset.nav === "contribute");
+    if (isCurrent) element.setAttribute("aria-current", "page");
     else element.removeAttribute("aria-current");
   }
   switch (route) {
@@ -1087,6 +1088,7 @@ function render(navigating = false) {
     case "account":
     case "register":
     case "login": mountAccount(main, user, route, new URLSearchParams(query), useProfile, { catalog, favorites, card, refreshCatalog }); break;
+    case "settings": dispose = mountSettings(main, user, useProfile); break;
     case "admin": dispose = mountAdmin(main, user, new URLSearchParams(query), refreshCatalog); break;
     case "coverage": coverage(); break;
     default: notFound();
@@ -1096,6 +1098,7 @@ function render(navigating = false) {
   const unloadLedger = visitLedger(main, route, user);
   dispose = () => { unloadSupport?.(); unloadLedger(); unloadPage?.(); };
   document.title = route === "support" ? "家乡美食支持榜 · 寻味非遗" :
+    route === "settings" ? "设置 · 寻味非遗" :
     route === "map" ? "中国非遗美食地图 · 寻味非遗" : "寻味非遗 · 从一味，识一方";
   // Count actual page transitions, not filter changes or a re-render of the same dish.
   const subject = route === "dish" ? byId.get(id) :
@@ -1181,7 +1184,7 @@ async function navigate() {
   if (view === "support" || (view === "dish" && (!byId.has(item) || ["contribute", "admin"].includes(route)))) {
     try { await refreshCatalog(); } catch { /* Existing cached archives remain available. */ }
   }
-  if (user && ["account", "saved", "login", "register", "admin", "cards", "guess", "fun", "contribute"].includes(view)) {
+  if (user && ["account", "settings", "saved", "login", "register", "admin", "cards", "guess", "fun", "contribute"].includes(view)) {
     try {
       const profile = await api("/api/session");
       if (step === navigation) useProfile(profile);

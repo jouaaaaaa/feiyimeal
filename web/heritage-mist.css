@@ -15,16 +15,16 @@
   --shadow:0 3px 12px #30251912;
 }
 :root[data-theme="dark"] {
-  --mist-paper:#22221f; --mist-white:#292925; --mist-rule:#554d42;
-  --mist-ink:#f4ebda; --mist-muted:#ccc0ad; --mist-action:#dec7a8;
-  --bg:var(--mist-paper); --panel:var(--mist-white); --panel-elevated:#2e2e28;
-  --panel-control:#31312c; --bg-sunken:#3b372e; --field:#39362f; --field-hover:#48443b;
-  --ink:var(--mist-ink); --muted:var(--mist-muted); --tertiary:#bdb19c;
-  --line:var(--mist-rule); --control-line:#887d69; --rust:#f6b4a4; --rust-dark:#f5c4b5; --rust-soft:#503831;
-  --primary-fill:var(--mist-action); --primary-grad:var(--mist-action); --primary-hover:#ebd5b8; --primary-label:#2a241c;
-  --focus:#a6c7df; --focus-ring:#a6c7df55; --header-glass:#292925; --header-glass-scrolled:#292925;
-  --glass-capsule:#33322b; --glass-pill-active:#484234; --glass-capsule-border:#544c3f; --glass-popover:#2b2925;
-  --map-area:#39372f; --map-border:#847967; --map-hover:#515044; --map-pin:#efa692; --map-label:#eee2cb;
+  --mist-paper:#141413; --mist-white:#1c1b1a; --mist-rule:#2d2b28;
+  --mist-ink:#e2ddd5; --mist-muted:#a39c92; --mist-action:#6b533b;
+  --bg:var(--mist-paper); --panel:var(--mist-white); --panel-elevated:#242321;
+  --panel-control:#252422; --bg-sunken:#181716; --field:#252422; --field-hover:#2f2d2a;
+  --ink:var(--mist-ink); --muted:var(--mist-muted); --tertiary:#8c857c;
+  --line:var(--mist-rule); --control-line:#3f3c37; --rust:#d88b7a; --rust-dark:#e2a193; --rust-soft:rgba(216,139,122,.13);
+  --primary-fill:var(--mist-action); --primary-grad:var(--mist-action); --primary-hover:#7c6146; --primary-label:#f3ede4;
+  --focus:#c4a36e; --focus-ring:rgba(196,163,110,.34); --header-glass:#1a1918; --header-glass-scrolled:#1a1918;
+  --glass-capsule:#242321; --glass-pill-active:#2f2d2a; --glass-capsule-border:#383531; --glass-popover:#21201e;
+  --map-area:#252422; --map-border:#4f4a43; --map-hover:#35312c; --map-pin:#c96f5b; --map-label:#e5dfd6;
 }
 :root body::before, :root[data-theme="dark"] body::before {background:none;}
 :root .site-header,:root .site-header.is-scrolled,:root[data-theme="dark"] .site-header.is-scrolled {

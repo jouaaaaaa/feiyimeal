@@ -1,6 +1,6 @@
 import { api, displayDate, esc, formatBytes, pagination, toast, uploadFile } from "./common.js";
 import { loginLink } from "./account.js";
-import { highlightFlaggedText, mountAiModerationAdmin, mountDanmakuAdmin, mountUploadsAdmin, renderModerationInlineBadge } from "./admin-danmaku.js";
+import { highlightFlaggedText, mountAiChatsAdmin, mountAiModerationAdmin, mountDanmakuAdmin, mountUploadsAdmin, renderModerationInlineBadge } from "./admin-danmaku.js";
 import { mountArchiveModeration } from "./archive-editor.js";
 import { mountDashboard } from "./admin-dashboard.js";
 import { mountDanmakuPlayer } from "./danmaku-player.js";
@@ -12,7 +12,7 @@ import { methods, stationNames } from "./workshop-tools.js";
 
 const tabs = {
   overview: "数据总览", dish: "美食图谱", submissions: "档案审核", moderation: "AI 内容审核", workshop: "烹饪工坊",
-  danmaku: "弹幕管理", uploads: "上传配置", users: "用户", reviews: "评分与评论", assistant: "笼笼 · AI 设置",
+  danmaku: "弹幕管理", uploads: "上传配置", users: "用户", reviews: "评分与评论", chats: "AI 对话记录", assistant: "笼笼 · AI 设置",
 };
 const uploadSubLinks = [
   ["general", "上传设置", "sliders"],
@@ -26,7 +26,7 @@ const menuGroups = [
   ["运营分析", [["overview", "grid"]]],
   ["内容管理", [["dish", "book"], ["submissions", "shieldCheck"], ["moderation", "flag"], ["workshop", "flame"]]],
   ["多媒体与互动", [["danmaku", "danmaku"], ["uploads", "upload"]]],
-  ["社区与设置", [["users", "user"], ["reviews", "star"], ["assistant", "sparkles"]]],
+  ["社区与设置", [["users", "user"], ["reviews", "star"], ["chats", "messageCircle"], ["assistant", "sparkles"]]],
 ];
 const levels = ["国家级", "省级", "市级", "县级", "相关示例"];
 const catalogEndpoint = "/api/admin/catalog";
@@ -500,7 +500,7 @@ async function mountAssistantSettings(root) {
   const endpoint = "/api/admin/assistant-settings";
   root.innerHTML = `<section class="panel admin-ai" aria-labelledby="admin-ai-title">
     <h2 id="admin-ai-title">对话模型配置</h2>
-    <p class="muted">配置 DeepSeek 或兼容对话模型后，将同时驱动<strong>笼笼美食问答、首页站内随机推荐提问</strong>以及<strong>用户评论 / 视频弹幕 / 档案投稿的 AI 违禁审核</strong>。<a class="text-link" href="#admin?tab=moderation">前往 AI 内容审核 ↗</a></p>
+    <p class="muted">配置 DeepSeek 或兼容对话模型后，将同时驱动<strong>笼笼深度思考美食问答（已开启 Max 深度推理与路线标志性店铺推荐）</strong>以及<strong>用户评论 / 视频弹幕 / 档案投稿的 AI 违禁审核</strong>。<a class="text-link" href="#admin?tab=chats">查看 AI 对话记录 ↗</a> · <a class="text-link" href="#admin?tab=moderation">前往 AI 内容审核 ↗</a></p>
     <div data-ai-form></div><p class="form-message small" role="status">正在读取设置…</p>
   </section>`;
   const slot = root.querySelector("[data-ai-form]");
@@ -651,10 +651,10 @@ export function mountAdmin(main, user, params, refreshPublic) {
       <div class="ops-rail-note">${icon("shieldCheck", {size:15})} 管理员工作区</div>
     </aside>
     <div class="ops-main"><header class="ops-head"><div class="dragon-row">
-        <span class="dragon-mini" data-dragon="${tab === "reviews" ? "listen" : tab === "overview" ? "abacus" : "book"}" aria-hidden="true"></span><div><p class="ops-kicker">运营工作台 <span aria-hidden="true">/</span> ${tab === "overview" ? "数据分析" : "后台管理"}</p>
+        <span class="dragon-mini" data-dragon="${tab === "reviews" || tab === "chats" ? "listen" : tab === "overview" ? "abacus" : "book"}" aria-hidden="true"></span><div><p class="ops-kicker">运营工作台 <span aria-hidden="true">/</span> ${tab === "overview" ? "数据分析" : "后台管理"}</p>
         <h1>${tabs[tab]}</h1></div></div>${tab === "overview" ? '<div data-period-control></div>' : ""}</header>
     <div class="ops-mod-live-banner" data-mod-live-banner hidden role="alert"></div>
-    <div data-admin-content>${["overview", "submissions", "moderation", "assistant", "danmaku", "uploads"].includes(tab) ? "" : `<section class="panel admin-section">
+    <div data-admin-content>${["overview", "submissions", "moderation", "chats", "assistant", "danmaku", "uploads"].includes(tab) ? "" : `<section class="panel admin-section">
       <div class="admin-toolbar">
         ${editingCatalog ? `<input class="input" type="search" aria-label="${placeholder}" placeholder="${placeholder}">
           <button class="button primary" type="button" data-admin-add disabled>新增${tab === "dish" ? "档案" : "关卡"}</button>` :
@@ -727,6 +727,8 @@ export function mountAdmin(main, user, params, refreshPublic) {
   let tabCleanup = () => {};
   if (tab === "overview") {
     mountDashboard(main.querySelector("[data-admin-content]"), main.querySelector("[data-period-control]"));
+  } else if (tab === "chats") {
+    mountAiChatsAdmin(main.querySelector("[data-admin-content]"), params);
   } else if (tab === "assistant") {
     mountAssistantSettings(main.querySelector("[data-admin-content]"));
   } else if (tab === "danmaku") {

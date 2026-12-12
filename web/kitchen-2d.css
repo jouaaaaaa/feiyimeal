@@ -22,8 +22,8 @@
 }
 [data-theme="dark"] .kitchen-view[data-renderer="sprites"] {
   background:
-    repeating-linear-gradient(0deg, #f6c39512 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(0deg, #140b0470 0 2px, transparent 2px 4.75rem), #5c4336;
+    repeating-linear-gradient(0deg, rgba(235, 200, 160, 0.05) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(12, 8, 5, 0.45) 0 2px, transparent 2px 4.75rem), #362a22;
 }
 .cook-countertop { position: absolute; inset: 3rem 0 .25rem; }
 .cook-board, .cook-pass {
@@ -397,6 +397,11 @@ body:has(.cook-player[open]) { overflow: hidden; }
   flex-shrink: 0;
 }
 :root .cook-player .free-station-controls .button { background: #fff4e6; color: #3b291f; }
+:root[data-theme="dark"] .cook-player .free-station-controls .button {
+  background: #2b2622;
+  color: #e2ddd5;
+  border-color: #46403a;
+}
 :root .cook-player .free-station-controls .button[aria-pressed="true"] {
   background: #6c3320;
   color: #fff1df;

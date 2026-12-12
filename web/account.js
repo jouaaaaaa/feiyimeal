@@ -74,8 +74,12 @@ function bindNicknameDialog(root, user, saved) {
       current = result.user.nickname;
       if (dialog.isConnected && saved(result)) {
         const name = current || result.user.username;
-        root.querySelector("[data-account-name]").textContent = name;
-        root.querySelector(".account-avatar").innerHTML = avatarArt(result.user.avatarId, name);
+        const nameEl = root.querySelector("[data-account-name]");
+        if (nameEl) nameEl.textContent = name;
+        const nickHint = root.querySelector("[data-settings-nickname]");
+        if (nickHint) nickHint.textContent = current ? `当前昵称：${current}` : "未设置（默认显示登录用户名）";
+        const avatarEl = root.querySelector(".account-avatar");
+        if (avatarEl) avatarEl.innerHTML = avatarArt(result.user.avatarId, name);
         dialog.close();
         toast("昵称已保存");
       }
@@ -143,10 +147,11 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <div class="folio-cover-copy">
           <div class="ref-journal-byline"><span class="account-avatar" aria-hidden="true">${initial}</span><div>
             <h1 id="folio-title" data-account-name>${name ? esc(name) : "我的寻味手记"}</h1>
-            <p>${user ? (user.role === "admin" ? "平台管理员" : "非遗寻味人") : "登录后每天可为家乡美食投一票"}</p>
+            <p>${user ? (user.role === "admin" ? "平台管理员" : "非遗寻味人") : "登录后每天可为喜爱的美食投 10 票"}</p>
           </div></div>
-          <div class="folio-cover-links">${user ? `<a class="folio-link" href="#contribute">档案投稿</a>` :
-            `<a class="folio-pill" data-account-sign-in href="#login">登录 / 注册</a>`}
+          <div class="folio-cover-links">${user
+            ? `<a class="folio-settings-btn" href="#settings">${icon("settings", { size: 16 })}<span>设置</span></a>`
+            : `<a class="folio-pill" data-account-sign-in href="#login">登录 / 注册</a><a class="folio-settings-btn" href="#settings">${icon("settings", { size: 16 })}<span>设置</span></a>`}
           </div>
         </div>
         <span class="dragon-left" data-dragon="heart" aria-hidden="true"></span>
@@ -216,62 +221,10 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         </div>
         <div id="account-history" role="status"><p class="small muted">正在加载练习记录…</p></div>
       </section>
-      ${user ? `<details class="folio-settings">
-        <summary>${icon("sliders", { size: 17 })} 账号设置 ${icon("chevronDown", { size: 14 })}</summary>
-        <div class="folio-settings-actions">
-          <button class="button" type="button" data-change-avatar aria-haspopup="dialog">更换头像</button>
-          <button class="button" type="button" data-change-nickname aria-haspopup="dialog">修改昵称</button>
-          <button class="button" type="button" data-change-password aria-haspopup="dialog">修改密码</button>
-          ${user.role === "admin" ? `<a class="button" href="#admin">${icon("shieldCheck", { size: 16 })}管理员后台</a>` : ""}
-          <button class="button" type="button" data-logout>退出登录</button>
-        </div>
-      </details>` : ""}
-      <details class="panel account-usage-note">
-        <summary>使用统计说明</summary>
-        <p class="small muted">为了解哪些功能好用，站内统计游客和登录用户的页面分区、常用操作次数和页面打开时长（包括后台仍可上报的标签页），不采集聊天、搜索或表单内容。游客用本站 30 天匿名 Cookie 去重，使用记录保留最近 90 天，管理员只看汇总。启用浏览器的全局隐私控制（GPC）或「请勿跟踪」后，本浏览器不会上报使用数据。</p>
-      </details>
       <p class="small form-message" data-account-status role="status"></p>
       </div></div>
-      ${user ? `<dialog id="password-dialog" class="action-dialog" aria-labelledby="change-password-title" aria-describedby="change-password-note">
-        <span class="dragon-float" data-dragon="shy" aria-hidden="true"></span>
-        <h2 id="change-password-title">修改密码</h2>
-        <p id="change-password-note">新密码需为 10–128 个字符。保存后，其他设备需要重新登录。</p>
-        <form class="site-form">
-          <label>当前密码<input class="input" type="password" name="currentPassword" autocomplete="current-password" required maxlength="128" autofocus></label>
-          <label>新密码<input class="input" type="password" name="newPassword" autocomplete="new-password" required minlength="10" maxlength="128"></label>
-          <label>确认新密码<input class="input" type="password" name="repeatPassword" autocomplete="new-password" required minlength="10" maxlength="128"></label>
-          <p class="small form-message" role="status"></p>
-          <div class="actions">
-            <button class="button" type="button" data-cancel-password>取消</button>
-            <button class="button primary" type="submit">保存新密码</button>
-          </div>
-        </form>
-      </dialog>
-      <dialog id="avatar-dialog" class="action-dialog" aria-labelledby="avatar-title">
-        <span class="dragon-float" data-dragon="welcome" aria-hidden="true"></span>
-        <h2 id="avatar-title">更换头像</h2>
-        <form class="site-form">
-          ${avatarPicker(user.avatarId)}
-          <p class="small form-message" role="status"></p>
-          <div class="avatar-edit-actions"><button class="button" type="button" data-close-avatar>取消</button>
-            <button class="button primary" type="submit">保存头像</button></div>
-        </form>
-      </dialog>
-      <dialog id="nickname-dialog" class="action-dialog" aria-labelledby="nickname-title">
-        <span class="dragon-float" data-dragon="stamp" aria-hidden="true"></span>
-        <h2 id="nickname-title">修改显示昵称</h2>
-        <p>昵称最多 24 个字符，会显示在评论、PK 和排行榜。留空时显示登录用户名。</p>
-        <form class="site-form">
-          <label>显示昵称<input class="input" name="nickname" maxlength="48" autocomplete="nickname" autofocus></label>
-          <p class="small form-message" role="status"></p>
-          <div class="actions"><button class="button" type="button" data-close-nickname>取消</button>
-            <button class="button primary" type="submit">保存昵称</button></div>
-        </form>
-      </dialog>` : ""}
     </div>`;
 
-    const logoutBtn = main.querySelector("[data-logout]");
-    const accountStatus = main.querySelector("[data-account-status]");
     const reviewsHost = main.querySelector("#account-reviews");
     const historyHost = main.querySelector("#account-history");
     const statReviews = main.querySelector("[data-stat-reviews]");
@@ -313,63 +266,6 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
     tablist.addEventListener("click", event => {
       const btn = event.target.closest("[data-account-tab]");
       if (btn) applyTab(btn.dataset.accountTab, true);
-    });
-
-    if (user) {
-      const avatarTrigger = main.querySelector("[data-change-avatar]");
-      const avatarDialog = main.querySelector("#avatar-dialog");
-      const avatarForm = avatarDialog.querySelector("form");
-      const avatarStatus = avatarForm.querySelector("[role=status]");
-      const avatarSubmit = avatarForm.querySelector("[type=submit]");
-      const avatarCancel = avatarForm.querySelector("[data-close-avatar]");
-      avatarTrigger.addEventListener("click", () => {
-        avatarForm.elements.avatarId.value = user.avatarId ?? "";
-        avatarStatus.textContent = "";
-        avatarDialog.showModal();
-      });
-      avatarCancel.addEventListener("click", () => avatarDialog.close());
-      avatarDialog.addEventListener("cancel", event => {
-        if (avatarSubmit.disabled) event.preventDefault();
-      });
-      avatarDialog.addEventListener("close", () => avatarTrigger.focus({ preventScroll: true }));
-      avatarForm.addEventListener("submit", async event => {
-        event.preventDefault();
-        const avatarId = avatarForm.elements.avatarId.value;
-        avatarSubmit.disabled = avatarCancel.disabled = true;
-        avatarStatus.textContent = "";
-        try {
-          const result = await api("/api/avatar", { avatarId });
-          if (!onProfile(result, user.id)) return;
-          user = result.user;
-          if (!avatarDialog.isConnected) return;
-          main.querySelector(".account-avatar").innerHTML = avatarArt(user.avatarId, user.nickname || user.username);
-          avatarDialog.close();
-          toast("头像已保存");
-        } catch (error) {
-          avatarStatus.textContent = error.message;
-        } finally {
-          avatarSubmit.disabled = avatarCancel.disabled = false;
-        }
-      });
-      bindPasswordDialog(main);
-      bindNicknameDialog(main, user, result => {
-        if (!onProfile(result, user.id)) return false;
-        user = result.user;
-        return true;
-      });
-    }
-    logoutBtn?.addEventListener("click", async () => {
-      logoutBtn.disabled = true;
-      try {
-        await api("/api/logout", {});
-        if (!onProfile({ user: null, favorites: [] }, user.id)) return;
-        location.hash = "#home";
-        toast("已退出登录");
-      } catch (error) {
-        if (accountStatus.isConnected) accountStatus.textContent = error.message;
-      } finally {
-        logoutBtn.disabled = false;
-      }
     });
 
     const importBtn = main.querySelector("[data-import-browser]");
@@ -504,7 +400,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   const title = registering ? "注册账号" : "登录";
   const requestedReturn = params.get("return");
   const destination = requestedReturn === "#saved" ? "#account?tab=support" : requestedReturn;
-  const accountReturn = /^#(?:(?:dish|cook)\/[A-Za-z0-9_-]+|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|guess|home|account(?:\?tab=(?:recent|favorites|reviews|history))?)$/;
+  const accountReturn = /^#(?:(?:dish|cook)\/[A-Za-z0-9_-]+|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|guess|home|settings|account(?:\?tab=(?:recent|favorites|reviews|history))?)$/;
   const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|trail|battle|market|rank)(?:&card=[A-Za-z0-9_-]+(?:%3[Aa]|:)[BAS])?(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
   const shopReturn = /^#cook\/[A-Za-z0-9_-]+\?mode=business$/;
   const supportReturn = /^#(?:support(?:\?dish=[A-Za-z0-9_-]+)?|account\?tab=support)$/;
@@ -574,4 +470,219 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
       submit.disabled = false;
     }
   });
+}
+
+export function mountSettings(main, user, onProfile) {
+  const name = user?.nickname || user?.username;
+  const initial = avatarArt(user?.avatarId, name) || icon("user", { size: 24 });
+  const headerMenu = document.querySelector("#appearance-menu");
+  const curTheme = headerMenu?.querySelector("[name=appearance]:checked")?.value || "system";
+  const curScale = headerMenu?.querySelector("[name=text-scale]:checked")?.value || "default";
+  const curMotion = headerMenu?.querySelector("[name=background-motion]")?.checked ?? true;
+
+  main.innerHTML = `<div class="wrap page settings-page fieldguide">
+    <a class="text-link settings-back" href="#account">${icon("chevronLeft", { size: 15 })} 返回我的主页</a>
+    <header class="settings-head">
+      <div>
+        <p class="folio-kicker">寻味手记 / 偏好与安全</p>
+        <h1>设置</h1>
+        <p class="muted">管理账号资料、密码安全、界面外观与使用统计说明。</p>
+      </div>
+    </header>
+
+    <section class="panel settings-card" aria-labelledby="settings-account-title">
+      <h2 id="settings-account-title">${icon("user", { size: 18 })} 账号设置</h2>
+      ${user ? `<div class="settings-profile-row">
+        <span class="account-avatar" aria-hidden="true">${initial}</span>
+        <div class="settings-profile-meta">
+          <strong data-account-name>${esc(name)}</strong>
+          <span>@${esc(user.username)} · ${user.role === "admin" ? "平台管理员" : "非遗寻味人"}</span>
+        </div>
+      </div>
+      <div class="settings-list">
+        <div class="settings-row">
+          <div><strong>头像</strong><small>更换站内预设古风与非遗主题头像</small></div>
+          <button class="button" type="button" data-change-avatar aria-haspopup="dialog">更换头像</button>
+        </div>
+        <div class="settings-row">
+          <div><strong>显示昵称</strong><small data-settings-nickname>${user.nickname ? `当前昵称：${esc(user.nickname)}` : "未设置（默认显示登录用户名）"}</small></div>
+          <button class="button" type="button" data-change-nickname aria-haspopup="dialog">修改昵称</button>
+        </div>
+        <div class="settings-row">
+          <div><strong>登录密码</strong><small>10–128 个字符，保存后其他设备需要重新登录</small></div>
+          <button class="button" type="button" data-change-password aria-haspopup="dialog">修改密码</button>
+        </div>
+        ${user.role === "admin" ? `<div class="settings-row">
+          <div><strong>管理员后台</strong><small>进入运营统计、档案与内容审核工作台</small></div>
+          <a class="button" href="#admin">${icon("shieldCheck", { size: 16 })} 进入后台</a>
+        </div>` : ""}
+      </div>` : `<div class="settings-row">
+        <div><strong>尚未登录账号</strong><small>登录后可更换头像、修改昵称与密码，并同步打榜与练习记录。</small></div>
+        <a class="button primary" href="${esc(loginLink("#settings"))}">登录 / 注册</a>
+      </div>`}
+    </section>
+
+    <section class="panel settings-card" aria-labelledby="settings-display-title">
+      <h2 id="settings-display-title">${icon("sliders", { size: 18 })} 外观与显示</h2>
+      <div class="settings-list">
+        <div class="settings-row">
+          <div><strong>主题外观</strong><small>支持跟随系统或手动切换浅色、深色模式</small></div>
+          <div class="settings-segmented" role="radiogroup" aria-label="主题外观">
+            <label><input type="radio" name="settings-appearance" value="system"${curTheme === "system" ? " checked" : ""}><span>跟随系统</span></label>
+            <label><input type="radio" name="settings-appearance" value="light"${curTheme === "light" ? " checked" : ""}><span>浅色</span></label>
+            <label><input type="radio" name="settings-appearance" value="dark"${curTheme === "dark" ? " checked" : ""}><span>深色</span></label>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div><strong>页面字号</strong><small>调整全站正文与标签的阅读字号</small></div>
+          <div class="settings-segmented" role="radiogroup" aria-label="页面字号">
+            <label><input type="radio" name="settings-text-scale" value="default"${curScale === "default" ? " checked" : ""}><span>标准</span></label>
+            <label><input type="radio" name="settings-text-scale" value="large"${curScale === "large" ? " checked" : ""}><span>较大</span></label>
+            <label><input type="radio" name="settings-text-scale" value="xlarge"${curScale === "xlarge" ? " checked" : ""}><span>大号</span></label>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div><strong>背景微动效</strong><small>控制吉祥物呼吸、漂浮与过渡微动效</small></div>
+          <label class="settings-switch">
+            <input type="checkbox" role="switch" name="settings-motion"${curMotion ? " checked" : ""} aria-label="开启背景微动效">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel settings-card" aria-labelledby="settings-privacy-title">
+      <h2 id="settings-privacy-title">${icon("shieldCheck", { size: 18 })} 使用统计说明</h2>
+      <p class="small muted settings-privacy-copy">为了解哪些功能好用，站内统计游客和登录用户的页面分区、常用操作次数和页面打开时长（包括后台仍可上报的标签页），不采集聊天、搜索或表单内容。游客用本站 30 天匿名 Cookie 去重，使用记录保留最近 90 天，管理员只看汇总。启用浏览器的全局隐私控制（GPC）或「请勿跟踪」后，本浏览器不会上报使用数据。</p>
+    </section>
+
+    ${user ? `<div class="settings-logout-wrap">
+      <button class="button destructive-subtle settings-logout-btn" type="button" data-logout>退出登录</button>
+      <p class="small form-message" data-settings-status role="status"></p>
+    </div>` : ""}
+
+    ${user ? `<dialog id="password-dialog" class="action-dialog" aria-labelledby="change-password-title" aria-describedby="change-password-note">
+      <span class="dragon-float" data-dragon="shy" aria-hidden="true"></span>
+      <h2 id="change-password-title">修改密码</h2>
+      <p id="change-password-note">新密码需为 10–128 个字符。保存后，其他设备需要重新登录。</p>
+      <form class="site-form">
+        <label>当前密码<input class="input" type="password" name="currentPassword" autocomplete="current-password" required maxlength="128" autofocus></label>
+        <label>新密码<input class="input" type="password" name="newPassword" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+        <label>确认新密码<input class="input" type="password" name="repeatPassword" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+        <p class="small form-message" role="status"></p>
+        <div class="actions">
+          <button class="button" type="button" data-cancel-password>取消</button>
+          <button class="button primary" type="submit">保存新密码</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="avatar-dialog" class="action-dialog" aria-labelledby="avatar-title">
+      <span class="dragon-float" data-dragon="welcome" aria-hidden="true"></span>
+      <h2 id="avatar-title">更换头像</h2>
+      <form class="site-form">
+        ${avatarPicker(user.avatarId)}
+        <p class="small form-message" role="status"></p>
+        <div class="avatar-edit-actions"><button class="button" type="button" data-close-avatar>取消</button>
+          <button class="button primary" type="submit">保存头像</button></div>
+      </form>
+    </dialog>
+    <dialog id="nickname-dialog" class="action-dialog" aria-labelledby="nickname-title">
+      <span class="dragon-float" data-dragon="stamp" aria-hidden="true"></span>
+      <h2 id="nickname-title">修改显示昵称</h2>
+      <p>昵称最多 24 个字符，会显示在评论、PK 和排行榜。留空时显示登录用户名。</p>
+      <form class="site-form">
+        <label>显示昵称<input class="input" name="nickname" maxlength="48" autocomplete="nickname" autofocus></label>
+        <p class="small form-message" role="status"></p>
+        <div class="actions"><button class="button" type="button" data-close-nickname>取消</button>
+          <button class="button primary" type="submit">保存昵称</button></div>
+      </form>
+    </dialog>` : ""}
+  </div>`;
+
+  // Sync appearance controls bidirectionally with #appearance-menu in header
+  const syncFromHeader = ({ detail } = {}) => {
+    const t = detail?.theme ?? headerMenu?.querySelector("[name=appearance]:checked")?.value ?? "system";
+    const s = detail?.textScale ?? headerMenu?.querySelector("[name=text-scale]:checked")?.value ?? "default";
+    const m = detail?.animated ?? headerMenu?.querySelector("[name=background-motion]")?.checked ?? true;
+    for (const r of main.querySelectorAll("[name=settings-appearance]")) r.checked = r.value === t;
+    for (const r of main.querySelectorAll("[name=settings-text-scale]")) r.checked = r.value === s;
+    const sw = main.querySelector("[name=settings-motion]");
+    if (sw) sw.checked = Boolean(m);
+  };
+  main.addEventListener("change", event => {
+    const target = event.target;
+    if (!headerMenu) return;
+    if (target.name === "settings-appearance") {
+      const radio = headerMenu.querySelector(`[name=appearance][value="${target.value}"]`);
+      if (radio) { radio.checked = true; radio.dispatchEvent(new Event("change", { bubbles: true })); }
+    } else if (target.name === "settings-text-scale") {
+      const radio = headerMenu.querySelector(`[name=text-scale][value="${target.value}"]`);
+      if (radio) { radio.checked = true; radio.dispatchEvent(new Event("change", { bubbles: true })); }
+    } else if (target.name === "settings-motion") {
+      const box = headerMenu.querySelector("[name=background-motion]");
+      if (box) { box.checked = target.checked; box.dispatchEvent(new Event("change", { bubbles: true })); }
+    }
+  });
+  window.addEventListener("xunwei-appearance-change", syncFromHeader);
+
+  if (user) {
+    const avatarTrigger = main.querySelector("[data-change-avatar]");
+    const avatarDialog = main.querySelector("#avatar-dialog");
+    const avatarForm = avatarDialog.querySelector("form");
+    const avatarStatus = avatarForm.querySelector("[role=status]");
+    const avatarSubmit = avatarForm.querySelector("[type=submit]");
+    const avatarCancel = avatarForm.querySelector("[data-close-avatar]");
+    avatarTrigger.addEventListener("click", () => {
+      avatarForm.elements.avatarId.value = user.avatarId ?? "";
+      avatarStatus.textContent = "";
+      avatarDialog.showModal();
+    });
+    avatarCancel.addEventListener("click", () => avatarDialog.close());
+    avatarDialog.addEventListener("cancel", event => {
+      if (avatarSubmit.disabled) event.preventDefault();
+    });
+    avatarDialog.addEventListener("close", () => avatarTrigger.focus({ preventScroll: true }));
+    avatarForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const avatarId = avatarForm.elements.avatarId.value;
+      avatarSubmit.disabled = avatarCancel.disabled = true;
+      avatarStatus.textContent = "";
+      try {
+        const result = await api("/api/avatar", { avatarId });
+        if (!onProfile(result, user.id)) return;
+        user = result.user;
+        if (!avatarDialog.isConnected) return;
+        main.querySelector(".account-avatar").innerHTML = avatarArt(user.avatarId, user.nickname || user.username);
+        avatarDialog.close();
+        toast("头像已保存");
+      } catch (error) {
+        avatarStatus.textContent = error.message;
+      } finally {
+        avatarSubmit.disabled = avatarCancel.disabled = false;
+      }
+    });
+    bindPasswordDialog(main);
+    bindNicknameDialog(main, user, result => {
+      if (!onProfile(result, user.id)) return false;
+      user = result.user;
+      return true;
+    });
+
+    const logoutBtn = main.querySelector("[data-logout]");
+    const settingsStatus = main.querySelector("[data-settings-status]");
+    logoutBtn?.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      try {
+        await api("/api/logout", {});
+        if (!onProfile({ user: null, favorites: [] }, user.id)) return;
+        location.hash = "#home";
+        toast("已退出登录");
+      } catch (error) {
+        if (settingsStatus?.isConnected) settingsStatus.textContent = error.message;
+      } finally {
+        logoutBtn.disabled = false;
+      }
+    });
+  }
+
+  return () => window.removeEventListener("xunwei-appearance-change", syncFromHeader);
 }

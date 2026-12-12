@@ -34,6 +34,7 @@ function write(key,value) {
 }
 const safeDate = date => typeof date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(date);
 const bookMemory = new Map();
+let activeUser = null;
 function book() {
   const result=new Map(bookMemory);
   const old=read(legacyKey);
@@ -54,6 +55,7 @@ function enter(route) {
 }
 
 export function visitLedger(main, route, user) {
+  activeUser = user ?? null;
   const current=route==="dish" && !main.querySelector(".dish-detail-page") ||
     route==="cook" && !main.querySelector(".cook-overview") ? "" : route;
   enter(current);
@@ -74,17 +76,29 @@ function openBook(trigger) {
     <button class="button ledger-close" type="button" aria-label="合上文牒">合上</button></div>
     <div class="ledger-pages"><div class="ledger-page"><header><h3 data-ledger-title></h3><span data-ledger-count></span></header>
       <ol class="ledger-grid" data-ledger-grid></ol>
-      <p class="ledger-note">打开对应页面即可落章。印章保存在本机，不计积分。</p></div></div>
+      <p class="ledger-note">打开对应页面即可落章。印章保存在本机，集齐全部 ${stamps.length} 关即可导出古风通关文牒。</p></div></div>
+    <div class="ledger-export-bar" data-ledger-export-bar>
+      <p class="ledger-export-hint" data-ledger-export-hint></p>
+      <button class="button ledger-export-btn" type="button" data-ledger-export disabled>通关后导出文牒</button>
+    </div>
     <div class="ledger-nav"><button class="button" type="button" data-ledger-prev>上一卷</button>
       <span role="status" data-ledger-page></span><button class="button" type="button" data-ledger-next>下一卷</button></div>`;
   const $=s=>dialog.querySelector(s);
   function paint() {
     const state=book();
+    const completed=state.size>=stamps.length;
     $("[data-ledger-title]").textContent=pageNames[page];
     $("[data-ledger-count]").textContent=`已盖 ${state.size} / ${stamps.length}`;
     $("[data-ledger-page]").textContent=`第 ${page+1} / ${pageNames.length} 卷`;
     $("[data-ledger-prev]").disabled=page===0;
     $("[data-ledger-next]").disabled=page===pageNames.length-1;
+    $("[data-ledger-export-bar]").classList.toggle("is-complete",completed);
+    const exportBtn=$("[data-ledger-export]");
+    exportBtn.disabled=!completed;
+    exportBtn.textContent=completed ? "导出古风通关文牒" : `还差 ${stamps.length-state.size} 关解锁导出`;
+    $("[data-ledger-export-hint]").textContent=completed
+      ? "恭喜通关！已集齐全部十一关印章，可导出带二维码的古风通关文牒长卷。"
+      : `已集 ${state.size} / ${stamps.length} 枚印章，全卷落章后解锁古风通关文牒图片导出。`;
     $("[data-ledger-grid]").innerHTML=stamps.slice(page*pageSize,(page+1)*pageSize).map(([id,label,place,url],i)=>{
       const date=state.get(id);
       return `<li class="ledger-stop${date ? " is-stamped" : ""}"><a href="${url}">
@@ -96,9 +110,20 @@ function openBook(trigger) {
   }
   $("[data-ledger-prev]").onclick=()=>{if(page>0){page--;paint();if(page===0)$("[data-ledger-next]").focus();}};
   $("[data-ledger-next]").onclick=()=>{if(page<pageNames.length-1){page++;paint();if(page===pageNames.length-1)$("[data-ledger-prev]").focus();}};
+  $("[data-ledger-export]").onclick=async()=>{
+    const state=book();
+    if(state.size<stamps.length) return;
+    const btn=$("[data-ledger-export]");
+    const { openLedgerExport, ledgerCompletionDate } = await import("./ledger-poster.js");
+    openLedgerExport({ stamps, state, user: activeUser, completedDay: ledgerCompletionDate(state, beijingDay()), trigger: btn });
+  };
   $(".ledger-close").onclick=()=>dialog.close();
   dialog.addEventListener("click",event=>{if(event.target.closest(".ledger-stop a")) dialog.close();});
-  const leave=()=>{if(dialog.open) dialog.close();};
+  const leave=()=>{
+    if(dialog.open) dialog.close();
+    const exp=document.querySelector(".ledger-export-dialog");
+    if(exp?.open) exp.close();
+  };
   window.addEventListener("hashchange",leave);
   dialog.addEventListener("close",()=>{window.removeEventListener("hashchange",leave);dialog.remove();if(trigger.isConnected) trigger.focus({preventScroll:true});},{once:true});
   paint();document.body.append(dialog);dialog.showModal();

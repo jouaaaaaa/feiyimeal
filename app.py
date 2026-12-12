@@ -634,6 +634,20 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestError(409, "旧记录已导入账号，请刷新页面")
         return player
 
+    def chat_actor(self, db, *, allow_anonymous=True):
+        """Identify the owner for AI chat history: logged-in account or guest X-Player."""
+        user = self.user(db, check_expected=False)
+        if isinstance(user, (sqlite3.Row, dict)):
+            return (f"account:{user['id']}", user["id"], user["nickname"] or user["username"])
+        raw_player = self.headers.get("X-Player", "") if hasattr(self, "headers") and self.headers else ""
+        if isinstance(raw_player, str) and match_id(raw_player):
+            return (f"guest:{raw_player}", None, "游客")
+        if not allow_anonymous:
+            return (None, None, "游客")
+        src = self.auth_source()
+        tag = community.sha256(str(src).encode("utf-8", errors="ignore")).hexdigest()[:12]
+        return (f"anon:{tag}", None, "游客")
+
     def body(self, max_size=MAX_BODY):
         origin = self.headers.get("Origin")
         if (self.headers.get("Sec-Fetch-Site") == "cross-site" or
@@ -993,6 +1007,21 @@ class Handler(BaseHTTPRequestHandler):
                 dishes = catalog_snapshot(db, public=True)["dish"]
                 result = admin_catalog.assistant_welcome_prompts(db, dishes, refresh=refresh, exclude=exclude)
             return self.json_response(result)
+        if route == "/api/heritage-assistant/sessions":
+            with database() as db:
+                db.execute("BEGIN")
+                owner_key, _, _ = self.chat_actor(db, allow_anonymous=False)
+                result = admin_catalog.list_user_chat_sessions(
+                    db, owner_key, q=query.get("q", [""])[0], page=page_number(query),
+                )
+            return self.json_response(result)
+        chat_session_get = re.fullmatch(r"/api/heritage-assistant/sessions/([0-9a-f-]+)", route)
+        if chat_session_get:
+            with database() as db:
+                db.execute("BEGIN")
+                owner_key, _, _ = self.chat_actor(db, allow_anonymous=False)
+                result = admin_catalog.get_user_chat_session(db, owner_key, chat_session_get[1])
+            return self.json_response(result)
         if route == "/api/danmaku":
             pool = query.get("pool", [""])[0]
             with database() as db:
@@ -1123,17 +1152,71 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self.guarded(self.post)
 
+    def heritage_assistant_stream(self):
+        raw_body = self.body(65536)
+        question, history = community.assistant_input(raw_body)
+        session_id = raw_body.get("sessionId")
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE")
+            community.assistant_throttle(db, self.auth_source())
+            dishes = catalog_snapshot(db, public=True)["dish"]
+            settings = admin_catalog.assistant_settings(db, include_key=True)
+            actor = self.chat_actor(db)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, no-transform")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.end_headers()
+        disconnected = False
+
+        def send_sse(payload):
+            nonlocal disconnected
+            if disconnected:
+                return
+            try:
+                frame = "data: " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n\n"
+                self.wfile.write(frame.encode("utf-8"))
+                self.wfile.flush()
+            except OSError:
+                disconnected = True
+
+        try:
+            reply = community.heritage_answer_stream(question, history, dishes, settings, database, send_sse)
+        except Exception:
+            send_sse({"type": "error", "error": "服务暂时不可用，请稍后再试。"})
+            return
+        if isinstance(actor, tuple) and len(actor) == 3 and actor[0]:
+            try:
+                with database() as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    saved_chat = admin_catalog.record_assistant_turn(
+                        db, owner_key=actor[0], user_id=actor[1], user_label=actor[2],
+                        session_id=session_id, user_text=question, reply=reply,
+                        model=settings.get("model", ""), is_image=False,
+                    )
+                if saved_chat:
+                    reply.update(saved_chat)
+            except sqlite3.Error:
+                pass
+        send_sse({"type": "done", "data": reply})
+
     def heritage_image(self):
         if not VISION_SLOTS.acquire(blocking=False):
             raise RequestError(503, "图片识别正忙，请稍后再试")
         try:
-            image, question = vision_input(self.body(VISION_BODY_LIMIT))
+            raw_body = self.body(VISION_BODY_LIMIT)
+            session_id = raw_body.get("sessionId")
+            image, question = vision_input({k: v for k, v in raw_body.items() if k != "sessionId"})
             with database() as db:
                 db.execute("BEGIN IMMEDIATE")
                 settings = admin_catalog.assistant_settings(db, include_key=True)
                 if not vision_available(settings):
                     raise RequestError(503, "看图功能未启用，请在后台配置官方 DeepSeek Flash")
                 community.assistant_throttle(db, self.auth_source())
+                actor = self.chat_actor(db)
             if not community.GUIDE_SLOTS.acquire(blocking=False):
                 raise RequestError(503, "智能讲解正忙，请稍后再试")
             try:
@@ -1146,7 +1229,21 @@ class Handler(BaseHTTPRequestHandler):
                 candidates = vision_provider(image, question, settings)
             finally:
                 community.GUIDE_SLOTS.release()
-            return self.json_response(vision_answer(candidates, dishes))
+            reply = vision_answer(candidates, dishes)
+            if isinstance(actor, tuple) and len(actor) == 3 and actor[0]:
+                try:
+                    with database() as db:
+                        db.execute("BEGIN IMMEDIATE")
+                        saved_chat = admin_catalog.record_assistant_turn(
+                            db, owner_key=actor[0], user_id=actor[1], user_label=actor[2],
+                            session_id=session_id, user_text=question, reply=reply,
+                            model=settings.get("model", ""), is_image=True,
+                        )
+                    if saved_chat:
+                        reply.update(saved_chat)
+                except sqlite3.Error:
+                    pass
+            return self.json_response(reply)
         finally:
             VISION_SLOTS.release()
 
@@ -1184,15 +1281,49 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response({"ok": True}, cookie=cookie)
         if route == "/api/heritage-image":
             return self.heritage_image()
+        if route == "/api/heritage-assistant/sessions/clear":
+            self.body(4096)
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                owner_key, _, _ = self.chat_actor(db, allow_anonymous=False)
+                result = admin_catalog.clear_user_chat_sessions(db, owner_key)
+            return self.json_response(result)
+        chat_session_post = re.fullmatch(r"/api/heritage-assistant/sessions/([0-9a-f-]+)", route)
+        if chat_session_post:
+            body = self.body(4096)
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                owner_key, _, _ = self.chat_actor(db, allow_anonymous=False)
+                result = admin_catalog.manage_user_chat_session(db, owner_key, chat_session_post[1], body)
+            return self.json_response(result)
+        if route == "/api/heritage-assistant/stream":
+            return self.heritage_assistant_stream()
         if route == "/api/heritage-assistant":
-            question, history = community.assistant_input(self.body(65536))
+            raw_body = self.body(65536)
+            question, history = community.assistant_input(raw_body)
+            session_id = raw_body.get("sessionId")
             with database() as db:
                 db.execute("BEGIN IMMEDIATE")
                 # No account/session, chat content, or plaintext IP goes into the model budget.
                 community.assistant_throttle(db, self.auth_source())
                 dishes = catalog_snapshot(db, public=True)["dish"]
                 settings = admin_catalog.assistant_settings(db, include_key=True)
-            return self.json_response(community.heritage_answer(question, history, dishes, settings, database))
+                actor = self.chat_actor(db)
+            reply = community.heritage_answer(question, history, dishes, settings, database)
+            if isinstance(actor, tuple) and len(actor) == 3 and actor[0]:
+                try:
+                    with database() as db:
+                        db.execute("BEGIN IMMEDIATE")
+                        saved_chat = admin_catalog.record_assistant_turn(
+                            db, owner_key=actor[0], user_id=actor[1], user_label=actor[2],
+                            session_id=session_id, user_text=question, reply=reply,
+                            model=settings.get("model", ""), is_image=False,
+                        )
+                    if saved_chat:
+                        reply.update(saved_chat)
+                except sqlite3.Error:
+                    pass
+            return self.json_response(reply)
         if route in ("/api/register", "/api/login"):
             return self.authenticate(route)
         if route == "/api/change-password":
@@ -1437,6 +1568,17 @@ class Handler(BaseHTTPRequestHandler):
             return community.analytics_report(db, int(days[0]))
         if route == "/api/admin/assistant-settings":
             return admin_catalog.assistant_settings(db)
+        if route == "/api/admin/assistant-chats":
+            return admin_catalog.admin_list_chat_sessions(
+                db, page_number(query),
+                q=query.get("q", [""])[0],
+                mode=query.get("mode", [""])[0],
+                audience=query.get("audience", [""])[0],
+                status=query.get("status", [""])[0],
+            )
+        admin_chat_get = re.fullmatch(r"/api/admin/assistant-chats/([0-9a-f-]+)", route)
+        if admin_chat_get:
+            return admin_catalog.admin_get_chat_session(db, admin_chat_get[1])
         if route == "/api/admin/moderation/summary":
             return admin_catalog.admin_moderation_summary(db)
         if route == "/api/admin/moderation":
@@ -1532,6 +1674,13 @@ class Handler(BaseHTTPRequestHandler):
     def admin_post(self, db, route, body, user):
         if route == "/api/admin/assistant-settings":
             return admin_catalog.save_assistant_settings(db, body)
+        if route == "/api/admin/assistant-chats/delete":
+            return admin_catalog.admin_delete_chat_sessions(db, body.get("ids"))
+        admin_chat_post = re.fullmatch(r"/api/admin/assistant-chats/([0-9a-f-]+)", route)
+        if admin_chat_post:
+            if body.get("action") != "delete":
+                raise RequestError(400, "对话记录操作无效")
+            return admin_catalog.admin_delete_chat_sessions(db, [admin_chat_post[1]])
         if route == "/api/admin/moderation/settings":
             return admin_catalog.save_moderation_settings(db, body)
         if route == "/api/admin/danmaku/settings":

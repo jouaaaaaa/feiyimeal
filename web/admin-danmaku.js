@@ -1303,3 +1303,332 @@ export function mountAiModerationAdmin(root, params, { onSummaryChange, refreshP
 
   load();
 }
+
+const chatModeLabels = { ai: "AI 深度回答", archive: "站内档案", vision: "看图识菜" };
+const chatWebStatusLabels = {
+  disabled: "未启用模型",
+  unconfigured: "未配置模型",
+  unsupported: "第三方接口未联网",
+  privacy: "隐私保护未联网",
+  not_called: "未触发联网",
+  no_sources: "无可用网页结果",
+  search_failed: "搜索请求失败",
+  model_failed: "模型回复异常",
+  model_truncated: "模型输出截断",
+  no_verified_answer: "回答未匹配引用",
+  busy: "并发繁忙降级",
+  quota: "今日额度已满",
+};
+
+function safeExternalHref(raw) {
+  if (typeof raw !== "string") return "";
+  try {
+    const u = new URL(raw);
+    return (u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password ? u.href : "";
+  } catch { return ""; }
+}
+
+export function mountAiChatsAdmin(root, params) {
+  let modeFilter = ["", "ai", "archive", "vision"].includes(params?.get("mode")) ? params.get("mode") : "";
+  let audienceFilter = ["", "user", "guest"].includes(params?.get("audience")) ? params.get("audience") : "";
+  let statusFilter = ["", "active", "deleted"].includes(params?.get("status")) ? params.get("status") : "";
+  let q = "";
+  let page = 1;
+  let activeDetailId = params?.get("session") || "";
+  const selectedIds = new Set();
+
+  root.innerHTML = `<div class="ops-chat-wrap">
+    <dl class="ops-metrics" data-chat-stats>
+      <div class="ops-metric ops-blue"><dt><span class="ops-icon-tile">${icon("messageCircle", { size: 19 })}</span>累计对话会话</dt><dd><strong data-cs-sessions>-</strong> <span>个</span></dd><dd class="ops-metric-note" data-cs-sessions-note>-</dd></div>
+      <div class="ops-metric ops-jade"><dt><span class="ops-icon-tile">${icon("sparkles", { size: 19 })}</span>累计问答轮次</dt><dd><strong data-cs-turns>-</strong> <span>轮</span></dd><dd class="ops-metric-note" data-cs-today>-</dd></div>
+      <div class="ops-metric ops-violet"><dt><span class="ops-icon-tile">${icon("user", { size: 19 })}</span>参与访客数</dt><dd><strong data-cs-visitors>-</strong> <span>位</span></dd><dd class="ops-metric-note" data-cs-audience>-</dd></div>
+      <div class="ops-metric ops-amber"><dt><span class="ops-icon-tile">${icon("compass", { size: 19 })}</span>AI / 档案 / 识图</dt><dd><strong data-cs-modes>-</strong></dd><dd class="ops-metric-note" data-cs-model>-</dd></div>
+    </dl>
+
+    <section class="panel admin-section">
+      <div class="ops-mod-head-bar">
+        <div class="actions">
+          <select class="input" data-chat-mode aria-label="按回复模式筛选">
+            <option value="">全部模式</option>
+            <option value="ai" ${modeFilter === "ai" ? "selected" : ""}>AI 深度回答</option>
+            <option value="archive" ${modeFilter === "archive" ? "selected" : ""}>仅站内档案</option>
+            <option value="vision" ${modeFilter === "vision" ? "selected" : ""}>看图识菜</option>
+          </select>
+          <select class="input" data-chat-audience aria-label="按访客类型筛选">
+            <option value="">全部访客</option>
+            <option value="user" ${audienceFilter === "user" ? "selected" : ""}>已登录账号</option>
+            <option value="guest" ${audienceFilter === "guest" ? "selected" : ""}>匿名游客</option>
+          </select>
+          <select class="input" data-chat-status aria-label="按用户保留状态筛选">
+            <option value="">全部状态</option>
+            <option value="active" ${statusFilter === "active" ? "selected" : ""}>用户保留中</option>
+            <option value="deleted" ${statusFilter === "deleted" ? "selected" : ""}>用户已删除</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button type="button" class="button" data-chat-batch-del hidden>删除选中 (<span data-chat-sel-count>0</span>)</button>
+          <button type="button" class="button" data-chat-refresh>刷新记录</button>
+          <a class="button" href="#admin?tab=assistant">AI 模型配置</a>
+        </div>
+      </div>
+
+      <div class="admin-toolbar" style="margin-top:.65rem">
+        <form class="admin-search" data-chat-search style="flex:1;max-width:30rem">
+          <input class="input" type="search" name="q" value="${esc(q)}" maxlength="100" placeholder="搜索对话标题、提问用户或对话正文">
+          <button type="submit" class="button">搜索</button>
+        </form>
+      </div>
+
+      <p class="small form-message" data-chat-status-msg role="status"></p>
+      <div class="ops-chat-detail" data-chat-detail hidden></div>
+      <div data-chat-list></div>
+    </section>
+  </div>`;
+
+  const listEl = root.querySelector("[data-chat-list]");
+  const detailEl = root.querySelector("[data-chat-detail]");
+  const statusEl = root.querySelector("[data-chat-status-msg]");
+  const batchDelBtn = root.querySelector("[data-chat-batch-del]");
+  const selCountEl = root.querySelector("[data-chat-sel-count]");
+
+  function updateBatchBtn() {
+    selCountEl.textContent = String(selectedIds.size);
+    batchDelBtn.hidden = selectedIds.size === 0;
+  }
+
+  function paintSummary(s) {
+    if (!s) return;
+    root.querySelector("[data-cs-sessions]").textContent = String(s.totalSessions ?? 0);
+    root.querySelector("[data-cs-sessions-note]").textContent = `保留中 ${s.activeSessions ?? 0} · 已删 ${Math.max(0, (s.totalSessions ?? 0) - (s.activeSessions ?? 0))}`;
+    root.querySelector("[data-cs-turns]").textContent = String(s.totalTurns ?? 0);
+    root.querySelector("[data-cs-today]").innerHTML = `今日新增 <b>${esc(s.todayTurns ?? 0)}</b> 轮`;
+    root.querySelector("[data-cs-visitors]").textContent = String(s.uniqueVisitors ?? 0);
+    root.querySelector("[data-cs-audience]").textContent = `账号会话 ${s.memberSessions ?? 0} · 游客会话 ${s.guestSessions ?? 0}`;
+    const bm = s.byMode || {};
+    root.querySelector("[data-cs-modes]").textContent = `${bm.ai ?? 0} / ${bm.archive ?? 0} / ${bm.vision ?? 0}`;
+    root.querySelector("[data-cs-model]").textContent = s.aiModel ? `当前模型：${s.aiModel}` : "当前仅站内档案模式";
+  }
+
+  function modePill(mode) {
+    const cls = mode === "ai" ? "is-safe" : (mode === "vision" ? "is-suspect" : "");
+    return `<span class="ops-risk-pill ${cls}">${esc(chatModeLabels[mode] || mode || "未知")}</span>`;
+  }
+
+  function renderDetailMessage(msg) {
+    const isUser = msg.role === "user";
+    const metaTags = [];
+    if (!isUser) {
+      metaTags.push(modePill(msg.mode));
+      if (msg.model) metaTags.push(`<span class="ops-risk-cat">${esc(msg.model)}</span>`);
+      if (msg.webStatus) metaTags.push(`<span class="ops-risk-cat">${esc(chatWebStatusLabels[msg.webStatus] || msg.webStatus)}</span>`);
+    }
+    const shopsHtml = (!isUser && Array.isArray(msg.shops) && msg.shops.length)
+      ? `<div class="ops-chat-extra">
+          <strong>推荐标志性店铺（${msg.shops.length}）</strong>
+          <ul>${msg.shops.map(s => `<li><b>第${esc(s.day)}天 · ${esc(s.area)}</b> · ${esc(s.name)}${s.note ? ` — <span class="muted">${esc(s.note)}</span>` : ""}</li>`).join("")}</ul>
+        </div>`
+      : "";
+    const sourcesHtml = (!isUser && Array.isArray(msg.sources) && msg.sources.length)
+      ? `<div class="ops-chat-extra">
+          <strong>关联站内档案（${msg.sources.length}）</strong>
+          <div class="ops-chat-tags">${msg.sources.map(src =>
+            `<a class="tag" href="#dish/${encodeURIComponent(src.id)}">${esc(src.name)}${src.city ? ` · ${esc(src.city)}` : ""}</a>`
+          ).join("")}</div>
+        </div>`
+      : "";
+    const webHtml = (!isUser && Array.isArray(msg.webSources) && msg.webSources.length)
+      ? `<div class="ops-chat-extra">
+          <strong>联网参考来源（${msg.webSources.length}）</strong>
+          <ul>${msg.webSources.map(w => {
+            const href = safeExternalHref(w.url);
+            return href ? `<li><a class="text-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(w.title || href)} ↗</a></li>` : "";
+          }).join("")}</ul>
+        </div>`
+      : "";
+    return `<div class="ops-chat-msg ${isUser ? "is-user" : "is-ai"}">
+      <div class="ops-chat-msg-head">
+        <strong>${isUser ? "提问者" : "笼笼"}</strong>
+        <div class="ops-mod-badges">${metaTags.join("")}</div>
+        <small class="muted">${esc(displayDate(msg.createdAt))}</small>
+      </div>
+      <div class="ops-chat-msg-body">${esc(msg.content || "")}</div>
+      ${shopsHtml}${sourcesHtml}${webHtml}
+    </div>`;
+  }
+
+  async function openDetail(sessionId) {
+    activeDetailId = sessionId;
+    for (const tr of listEl.querySelectorAll("tbody tr")) {
+      tr.classList.toggle("is-selected", tr.querySelector("[data-chat-view]")?.dataset.chatView === sessionId);
+    }
+    detailEl.hidden = false;
+    detailEl.innerHTML = '<p class="small muted">正在读取完整对话记录…</p>';
+    detailEl.scrollIntoView({ block: "nearest" });
+    try {
+      const data = await api(`/api/admin/assistant-chats/${encodeURIComponent(sessionId)}`);
+      if (!root.isConnected || activeDetailId !== sessionId) return;
+      const s = data.session;
+      const msgs = Array.isArray(data.messages) ? data.messages : [];
+      detailEl.innerHTML = `<header class="ops-chat-detail-head">
+        <div>
+          <h3>${esc(s.title)}</h3>
+          <p class="small muted">
+            访客：<strong>${esc(s.userLabel)}</strong>${s.username ? `（@${esc(s.username)}）` : ""} · ${esc(s.ownerTag)}
+            · 共 ${esc(s.turnCount)} 轮对话 · 创建于 ${esc(displayDate(s.createdAt))} · 更新于 ${esc(displayDate(s.updatedAt))}
+            ${s.userDeleted ? ' · <span class="ops-risk-pill is-suspect">用户已删除</span>' : ""}
+          </p>
+        </div>
+        <div class="actions">
+          <button type="button" class="button" data-chat-del-one="${esc(s.id)}">永久删除</button>
+          <button type="button" class="button" data-chat-close-detail>关闭详情</button>
+        </div>
+      </header>
+      <div class="ops-chat-thread">${msgs.length ? msgs.map(renderDetailMessage).join("") : '<p class="muted">该会话暂无消息记录。</p>'}</div>`;
+    } catch (error) {
+      if (detailEl.isConnected) detailEl.innerHTML = `<p class="form-message small">${esc(error.message)}</p>`;
+    }
+  }
+
+  async function load() {
+    statusEl.textContent = "正在加载 AI 对话记录…";
+    try {
+      const qs = new URLSearchParams({
+        page: String(page), mode: modeFilter, audience: audienceFilter, status: statusFilter, q,
+      });
+      const data = await api(`/api/admin/assistant-chats?${qs}`);
+      if (!root.isConnected) return;
+      statusEl.textContent = "";
+      paintSummary(data.summary);
+      const rows = data.rows || [];
+      if (!rows.length && page > 1) { page -= 1; return load(); }
+      const pageIds = new Set(rows.map(r => r.id));
+      for (const id of [...selectedIds]) { if (!pageIds.has(id)) selectedIds.delete(id); }
+      updateBatchBtn();
+
+      listEl.innerHTML = rows.length ? `<div class="admin-table-wrap"><table class="admin-table">
+        <thead><tr>
+          <th style="width:2.2rem"><input type="checkbox" data-chat-check-all aria-label="全选本页"></th>
+          <th>对话主题与最新提问</th>
+          <th>提问访客</th>
+          <th>轮次 / 模式</th>
+          <th>最近时间</th>
+          <th>操作</th>
+        </tr></thead>
+        <tbody>${rows.map(row => `<tr class="${row.id === activeDetailId ? "is-selected" : ""}">
+          <td><input type="checkbox" data-chat-check="${esc(row.id)}" ${selectedIds.has(row.id) ? "checked" : ""} aria-label="选择 ${esc(row.title)}"></td>
+          <th scope="row">
+            <div class="ops-chat-title-cell">
+              <strong>${esc(row.title)}</strong>
+              ${row.userDeleted ? '<span class="ops-risk-cat">用户已删</span>' : ""}
+            </div>
+            <small>${esc(row.lastPreview || "暂无摘要")}</small>
+          </th>
+          <td>
+            <strong>${esc(row.userLabel)}</strong>
+            <small>${row.isGuest ? "匿名游客" : "已登录账号"} · ${esc(row.ownerTag)}</small>
+          </td>
+          <td>
+            <div class="ops-mod-badges">
+              <span class="tag">${esc(row.turnCount)} 轮</span>
+              ${modePill(row.lastMode)}
+            </div>
+            ${row.lastModel ? `<small>${esc(row.lastModel)}</small>` : ""}
+          </td>
+          <td><small>${esc(displayDate(row.updatedAt))}</small></td>
+          <td class="admin-row-actions">
+            <button type="button" class="button primary" data-chat-view="${esc(row.id)}">查看详情</button>
+            <button type="button" class="button" data-chat-del-one="${esc(row.id)}">删除</button>
+          </td>
+        </tr>`).join("")}</tbody></table></div>${pagination(data)}` : '<p class="muted">暂无符合条件的 AI 对话记录。</p>';
+
+      if (activeDetailId && rows.some(r => r.id === activeDetailId) && detailEl.hidden) {
+        openDetail(activeDetailId);
+      }
+    } catch (error) {
+      if (statusEl.isConnected) statusEl.textContent = error.message;
+    }
+  }
+
+  async function deleteSessions(ids, trigger) {
+    if (!ids.length) return;
+    if (!await confirmAction({
+      title: ids.length === 1 ? "永久删除这条 AI 对话记录？" : `永久删除选中的 ${ids.length} 条 AI 对话记录？`,
+      message: "删除后管理员和用户侧都将无法再查看该对话记录，此操作不可撤销。",
+      action: "确认删除",
+      trigger,
+    })) return;
+    try {
+      const res = await api("/api/admin/assistant-chats/delete", { ids });
+      for (const id of ids) {
+        selectedIds.delete(id);
+        if (activeDetailId === id) {
+          activeDetailId = "";
+          detailEl.hidden = true;
+          detailEl.innerHTML = "";
+        }
+      }
+      if (res.summary) paintSummary(res.summary);
+      toast(`已删除 ${res.deleted ?? ids.length} 条对话记录`);
+      await load();
+    } catch (error) {
+      statusEl.textContent = error.message;
+    }
+  }
+
+  root.querySelector("[data-chat-mode]").addEventListener("change", e => { modeFilter = e.target.value; page = 1; load(); });
+  root.querySelector("[data-chat-audience]").addEventListener("change", e => { audienceFilter = e.target.value; page = 1; load(); });
+  root.querySelector("[data-chat-status]").addEventListener("change", e => { statusFilter = e.target.value; page = 1; load(); });
+  root.querySelector("[data-chat-search]").addEventListener("submit", e => {
+    e.preventDefault();
+    q = e.currentTarget.elements.q.value.trim();
+    page = 1;
+    load();
+  });
+  root.querySelector("[data-chat-refresh]").addEventListener("click", () => {
+    load();
+    if (activeDetailId && !detailEl.hidden) openDetail(activeDetailId);
+  });
+  batchDelBtn.addEventListener("click", () => deleteSessions([...selectedIds], batchDelBtn));
+
+  detailEl.addEventListener("click", e => {
+    const closeBtn = e.target.closest("[data-chat-close-detail]");
+    if (closeBtn) {
+      activeDetailId = "";
+      detailEl.hidden = true;
+      detailEl.innerHTML = "";
+      for (const tr of listEl.querySelectorAll("tbody tr.is-selected")) tr.classList.remove("is-selected");
+      return;
+    }
+    const delBtn = e.target.closest("[data-chat-del-one]");
+    if (delBtn) deleteSessions([delBtn.dataset.chatDelOne], delBtn);
+  });
+
+  listEl.addEventListener("change", e => {
+    if (e.target.matches("[data-chat-check-all]")) {
+      const checked = e.target.checked;
+      for (const box of listEl.querySelectorAll("[data-chat-check]")) {
+        box.checked = checked;
+        if (checked) selectedIds.add(box.dataset.chatCheck);
+        else selectedIds.delete(box.dataset.chatCheck);
+      }
+      updateBatchBtn();
+      return;
+    }
+    if (e.target.matches("[data-chat-check]")) {
+      const id = e.target.dataset.chatCheck;
+      if (e.target.checked) selectedIds.add(id);
+      else selectedIds.delete(id);
+      updateBatchBtn();
+    }
+  });
+
+  listEl.addEventListener("click", e => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    if (btn.dataset.page) { page = Number(btn.dataset.page); load(); return; }
+    if (btn.dataset.chatView) { openDetail(btn.dataset.chatView); return; }
+    if (btn.dataset.chatDelOne) { deleteSessions([btn.dataset.chatDelOne], btn); }
+  });
+
+  load();
+}

@@ -2,6 +2,7 @@
 
 import base64
 import binascii
+from datetime import datetime, timedelta, timezone
 from email.utils import formatdate
 import ftplib
 from hashlib import sha1, sha256
@@ -864,6 +865,38 @@ CREATE TABLE IF NOT EXISTS ai_moderation_items (
 );
 CREATE INDEX IF NOT EXISTS ai_mod_pending ON ai_moderation_items(review_status, risk_level, updated_at DESC);
 CREATE INDEX IF NOT EXISTS ai_mod_type ON ai_moderation_items(target_type, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS ai_chat_sessions (
+    id TEXT PRIMARY KEY,
+    owner_key TEXT NOT NULL,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    user_label TEXT NOT NULL DEFAULT '游客',
+    title TEXT NOT NULL,
+    turn_count INTEGER NOT NULL DEFAULT 0,
+    message_count INTEGER NOT NULL DEFAULT 0,
+    last_mode TEXT NOT NULL DEFAULT '',
+    last_model TEXT NOT NULL DEFAULT '',
+    last_preview TEXT NOT NULL DEFAULT '',
+    user_deleted INTEGER NOT NULL DEFAULT 0 CHECK(user_deleted IN (0, 1)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ai_chat_sessions_owner ON ai_chat_sessions(owner_key, user_deleted, updated_at DESC);
+CREATE INDEX IF NOT EXISTS ai_chat_sessions_updated ON ai_chat_sessions(updated_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ai_chat_sessions_user ON ai_chat_sessions(user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS ai_chat_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL REFERENCES ai_chat_sessions(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
+    content TEXT NOT NULL,
+    mode TEXT NOT NULL DEFAULT '',
+    model TEXT NOT NULL DEFAULT '',
+    web_status TEXT NOT NULL DEFAULT '',
+    meta_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ai_chat_messages_session ON ai_chat_messages(session_id, id ASC);
 """
 
 UPLOAD_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
@@ -4317,3 +4350,333 @@ def assistant_welcome_prompts(db, dishes, *, refresh=False, exclude=()):
         if p not in picked:
             picked.append(p)
     return {"prompts": picked[:2], "source": "ai"}
+
+
+# ---------------------------------------------------------------------------
+# AI Chat History (User Session Management & Admin Audit Logs)
+# ---------------------------------------------------------------------------
+
+CHAT_SESSION_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+
+
+def _clean_chat_text(text, limit=6000):
+    cleaned = community._guide_clean(text or "", limit)
+    return community._GUIDE_PRIVATE_LABEL.sub("〔已隐去〕", cleaned).strip()
+
+
+def _chat_session_title(text, *, is_image=False):
+    plain = " ".join(_clean_chat_text(text, 200).split())
+    if is_image:
+        plain = re.sub(r"^已选择菜品照片\s*", "", plain).strip()
+        if not plain:
+            return "菜品图片识别"
+    if not plain:
+        return "新寻味对话"
+    return plain[:36] + ("…" if len(plain) > 36 else "")
+
+
+def _chat_session_payload(row, *, admin=False):
+    label = row["user_label"] or "游客"
+    if admin and "username" in row.keys() and row["username"]:
+        label = row["nickname"] or row["username"]
+    payload = {
+        "id": row["id"],
+        "title": row["title"],
+        "turnCount": int(row["turn_count"] or 0),
+        "messageCount": int(row["message_count"] or 0),
+        "lastMode": row["last_mode"] or "",
+        "lastModel": row["last_model"] or "",
+        "lastPreview": row["last_preview"] or "",
+        "createdAt": row["created_at"],
+        "updatedAt": row["updated_at"],
+    }
+    if admin:
+        payload["userId"] = row["user_id"]
+        payload["userLabel"] = label
+        payload["username"] = (row["username"] if "username" in row.keys() and row["username"] else "")
+        payload["isGuest"] = row["user_id"] is None
+        payload["ownerTag"] = (
+            f"账号 #{row['user_id']}"
+            if row["user_id"] is not None
+            else (f"游客 {row['owner_key'].split(':', 1)[-1][:8]}" if ":" in (row["owner_key"] or "") else "匿名游客")
+        )
+        payload["userDeleted"] = bool(row["user_deleted"])
+    return payload
+
+
+def _chat_message_payload(row):
+    meta = {}
+    try:
+        parsed = json.loads(row["meta_json"] or "{}")
+        if isinstance(parsed, dict):
+            meta = parsed
+    except ValueError:
+        meta = {}
+    out = {
+        "id": row["id"],
+        "role": row["role"],
+        "content": row["content"],
+        "mode": row["mode"] or "",
+        "model": row["model"] or "",
+        "webStatus": row["web_status"] or "",
+        "createdAt": row["created_at"],
+    }
+    for key in ("sources", "webSources", "shops", "shopsStatus", "shopsMissingDays", "landmarkSources"):
+        if key in meta and meta[key]:
+            out[key] = meta[key]
+    return out
+
+
+def record_assistant_turn(
+    db, *, owner_key, user_id, user_label, session_id=None, user_text="", reply=None, model="", is_image=False,
+):
+    if not owner_key or not isinstance(reply, dict) or not isinstance(reply.get("answer"), str):
+        return None
+    stamp = now_text()
+    clean_user = _clean_chat_text(user_text, 1200) or ("已选择菜品照片" if is_image else "")
+    if is_image and not clean_user.startswith("已选择菜品照片"):
+        clean_user = "已选择菜品照片" + (f"\n{clean_user}" if clean_user else "")
+    clean_answer = _clean_chat_text(reply.get("answer", ""), 6500)
+    reply_mode = str(reply.get("mode") or "archive")[:24]
+    reply_model = (str(model or "")[:120] if reply_mode in ("ai", "vision") else "")
+    web_status = str(reply.get("webStatus") or "")[:40]
+    meta = {}
+    for key in ("sources", "webSources", "shops", "shopsStatus", "shopsMissingDays", "landmarkSources"):
+        val = reply.get(key)
+        if val:
+            meta[key] = val
+    meta_json = json.dumps(meta, ensure_ascii=False, separators=(",", ":"))
+    label = (user_label or "游客").strip()[:80] or "游客"
+
+    sid = session_id if isinstance(session_id, str) and CHAT_SESSION_ID.fullmatch(session_id) else None
+    existing = None
+    if sid:
+        existing = db.execute(
+            "SELECT id, title FROM ai_chat_sessions WHERE id=? AND owner_key=? AND user_deleted=0",
+            (sid, owner_key),
+        ).fetchone()
+    preview_src = clean_user.replace("\n", " ").strip()
+    preview = preview_src[:140]
+    if existing:
+        sid = existing["id"]
+        title = existing["title"]
+        db.execute(
+            """UPDATE ai_chat_sessions
+               SET user_id=COALESCE(user_id, ?), user_label=?, turn_count=turn_count+1,
+                   message_count=message_count+2, last_mode=?, last_model=?, last_preview=?, updated_at=?
+               WHERE id=?""",
+            (user_id, label, reply_mode, reply_model, preview, stamp, sid),
+        )
+    else:
+        sid = str(uuid4())
+        title = _chat_session_title(clean_user, is_image=is_image)
+        db.execute(
+            """INSERT INTO ai_chat_sessions
+               (id, owner_key, user_id, user_label, title, turn_count, message_count,
+                last_mode, last_model, last_preview, user_deleted, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, 1, 2, ?, ?, ?, 0, ?, ?)""",
+            (sid, owner_key, user_id, label, title, reply_mode, reply_model, preview, stamp, stamp),
+        )
+    db.execute(
+        """INSERT INTO ai_chat_messages (session_id, role, content, mode, model, web_status, meta_json, created_at)
+           VALUES (?, 'user', ?, ?, '', '', '{}', ?)""",
+        (sid, clean_user, "image" if is_image else "text", stamp),
+    )
+    db.execute(
+        """INSERT INTO ai_chat_messages (session_id, role, content, mode, model, web_status, meta_json, created_at)
+           VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?)""",
+        (sid, clean_answer, reply_mode, reply_model, web_status, meta_json, stamp),
+    )
+    return {"sessionId": sid, "sessionTitle": title}
+
+
+def list_user_chat_sessions(db, owner_key, *, q="", page=1, limit=30):
+    if not owner_key:
+        return {"rows": [], "page": page, "more": False, "total": 0}
+    constraints = ["s.owner_key=?", "s.user_deleted=0"]
+    params = [owner_key]
+    term = (q or "").strip().lower()[:100]
+    if term:
+        constraints.append(
+            "(instr(lower(s.title), ?)>0 OR instr(lower(s.last_preview), ?)>0 "
+            "OR EXISTS (SELECT 1 FROM ai_chat_messages m WHERE m.session_id=s.id AND instr(lower(m.content), ?)>0))"
+        )
+        params.extend([term, term, term])
+    where = " AND ".join(constraints)
+    total = int(db.execute(f"SELECT COUNT(*) FROM ai_chat_sessions s WHERE {where}", params).fetchone()[0])
+    rows = db.execute(
+        f"""SELECT s.* FROM ai_chat_sessions s
+            WHERE {where}
+            ORDER BY s.updated_at DESC, s.id DESC
+            LIMIT ? OFFSET ?""",
+        (*params, limit + 1, (page - 1) * limit),
+    ).fetchall()
+    return {
+        "rows": [_chat_session_payload(r) for r in rows[:limit]],
+        "page": page,
+        "more": len(rows) > limit,
+        "total": total,
+    }
+
+
+def get_user_chat_session(db, owner_key, session_id):
+    if not owner_key or not isinstance(session_id, str) or not CHAT_SESSION_ID.fullmatch(session_id):
+        raise RequestError(404, "未找到该历史对话")
+    row = db.execute(
+        "SELECT * FROM ai_chat_sessions WHERE id=? AND owner_key=? AND user_deleted=0",
+        (session_id, owner_key),
+    ).fetchone()
+    if row is None:
+        raise RequestError(404, "未找到该历史对话")
+    msgs = db.execute(
+        "SELECT * FROM ai_chat_messages WHERE session_id=? ORDER BY id ASC",
+        (session_id,),
+    ).fetchall()
+    return {
+        "session": _chat_session_payload(row),
+        "messages": [_chat_message_payload(m) for m in msgs],
+    }
+
+
+def manage_user_chat_session(db, owner_key, session_id, body):
+    if not owner_key or not isinstance(session_id, str) or not CHAT_SESSION_ID.fullmatch(session_id):
+        raise RequestError(404, "未找到该历史对话")
+    if not isinstance(body, dict):
+        raise RequestError(400, "请求参数无效")
+    row = db.execute(
+        "SELECT * FROM ai_chat_sessions WHERE id=? AND owner_key=? AND user_deleted=0",
+        (session_id, owner_key),
+    ).fetchone()
+    if row is None:
+        raise RequestError(404, "未找到该历史对话")
+    action = body.get("action")
+    if action == "rename":
+        title = _clean_text_field(body.get("title", ""), "对话标题", 60)
+        if not title:
+            raise RequestError(400, "请输入 1 至 60 个字符的对话标题")
+        db.execute("UPDATE ai_chat_sessions SET title=? WHERE id=?", (title, session_id))
+        updated = db.execute("SELECT * FROM ai_chat_sessions WHERE id=?", (session_id,)).fetchone()
+        return {"ok": True, "session": _chat_session_payload(updated)}
+    if action == "delete":
+        db.execute("UPDATE ai_chat_sessions SET user_deleted=1 WHERE id=?", (session_id,))
+        return {"ok": True}
+    raise RequestError(400, "不支持的对话管理操作")
+
+
+def clear_user_chat_sessions(db, owner_key):
+    if not owner_key:
+        return {"ok": True, "cleared": 0}
+    cur = db.execute(
+        "UPDATE ai_chat_sessions SET user_deleted=1 WHERE owner_key=? AND user_deleted=0",
+        (owner_key,),
+    )
+    return {"ok": True, "cleared": cur.rowcount}
+
+
+def admin_chat_summary(db):
+    bj_now = datetime.now(timezone(timedelta(hours=8)))
+    today_utc = bj_now.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat(timespec="seconds")
+    sess_row = db.execute(
+        """SELECT COUNT(*) AS total_sessions,
+                  COALESCE(SUM(CASE WHEN user_deleted=0 THEN 1 ELSE 0 END), 0) AS active_sessions,
+                  COALESCE(SUM(turn_count), 0) AS total_turns,
+                  COUNT(DISTINCT owner_key) AS unique_visitors,
+                  COALESCE(SUM(CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END), 0) AS member_sessions,
+                  COALESCE(SUM(CASE WHEN user_id IS NULL THEN 1 ELSE 0 END), 0) AS guest_sessions
+           FROM ai_chat_sessions"""
+    ).fetchone()
+    today_turns = int(db.execute(
+        "SELECT COUNT(*) FROM ai_chat_messages WHERE role='assistant' AND created_at>=?",
+        (today_utc,),
+    ).fetchone()[0])
+    mode_counts = {"ai": 0, "archive": 0, "vision": 0}
+    for r in db.execute(
+        "SELECT mode, COUNT(*) AS cnt FROM ai_chat_messages WHERE role='assistant' GROUP BY mode"
+    ):
+        if r["mode"] in mode_counts:
+            mode_counts[r["mode"]] = int(r["cnt"])
+    ai_cfg = assistant_settings(db, include_key=True)
+    return {
+        "totalSessions": int(sess_row["total_sessions"] or 0),
+        "activeSessions": int(sess_row["active_sessions"] or 0),
+        "totalTurns": int(sess_row["total_turns"] or 0),
+        "todayTurns": today_turns,
+        "uniqueVisitors": int(sess_row["unique_visitors"] or 0),
+        "memberSessions": int(sess_row["member_sessions"] or 0),
+        "guestSessions": int(sess_row["guest_sessions"] or 0),
+        "byMode": mode_counts,
+        "aiModel": ai_cfg.get("model", "") if ai_cfg.get("enabled") else "",
+    }
+
+
+def admin_list_chat_sessions(db, page, *, q="", mode="", audience="", status=""):
+    constraints, params = [], []
+    if mode in ("ai", "archive", "vision"):
+        constraints.append(
+            "EXISTS (SELECT 1 FROM ai_chat_messages m WHERE m.session_id=s.id AND m.role='assistant' AND m.mode=?)"
+        )
+        params.append(mode)
+    if audience == "user":
+        constraints.append("s.user_id IS NOT NULL")
+    elif audience == "guest":
+        constraints.append("s.user_id IS NULL")
+    if status == "active":
+        constraints.append("s.user_deleted=0")
+    elif status == "deleted":
+        constraints.append("s.user_deleted=1")
+    term = (q or "").strip().lower()[:100]
+    if term:
+        constraints.append(
+            "(instr(lower(s.title), ?)>0 OR instr(lower(s.user_label), ?)>0 OR instr(lower(s.last_preview), ?)>0 "
+            "OR instr(lower(COALESCE(u.username, '')), ?)>0 OR instr(lower(COALESCE(u.nickname, '')), ?)>0 "
+            "OR EXISTS (SELECT 1 FROM ai_chat_messages m WHERE m.session_id=s.id AND instr(lower(m.content), ?)>0))"
+        )
+        params.extend([term, term, term, term, term, term])
+    where = " AND ".join(constraints) or "1=1"
+    rows = db.execute(
+        f"""SELECT s.*, u.username, u.nickname
+            FROM ai_chat_sessions s
+            LEFT JOIN users u ON s.user_id=u.id
+            WHERE {where}
+            ORDER BY s.updated_at DESC, s.id DESC
+            LIMIT ? OFFSET ?""",
+        (*params, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE),
+    ).fetchall()
+    return {
+        "rows": [_chat_session_payload(r, admin=True) for r in rows[:PAGE_SIZE]],
+        "page": page,
+        "more": len(rows) > PAGE_SIZE,
+        "summary": admin_chat_summary(db),
+    }
+
+
+def admin_get_chat_session(db, session_id):
+    if not isinstance(session_id, str) or not CHAT_SESSION_ID.fullmatch(session_id):
+        raise RequestError(404, "未找到该对话记录")
+    row = db.execute(
+        """SELECT s.*, u.username, u.nickname
+           FROM ai_chat_sessions s
+           LEFT JOIN users u ON s.user_id=u.id
+           WHERE s.id=?""",
+        (session_id,),
+    ).fetchone()
+    if row is None:
+        raise RequestError(404, "未找到该对话记录")
+    msgs = db.execute(
+        "SELECT * FROM ai_chat_messages WHERE session_id=? ORDER BY id ASC",
+        (session_id,),
+    ).fetchall()
+    return {
+        "session": _chat_session_payload(row, admin=True),
+        "messages": [_chat_message_payload(m) for m in msgs],
+    }
+
+
+def admin_delete_chat_sessions(db, ids):
+    if not isinstance(ids, list) or not 1 <= len(ids) <= 200 or any(
+        not isinstance(sid, str) or not CHAT_SESSION_ID.fullmatch(sid) for sid in ids
+    ):
+        raise RequestError(400, "请选择要删除的对话记录")
+    placeholders = ",".join("?" * len(ids))
+    cur = db.execute(f"DELETE FROM ai_chat_sessions WHERE id IN ({placeholders})", ids)
+    return {"ok": True, "deleted": cur.rowcount, "summary": admin_chat_summary(db)}

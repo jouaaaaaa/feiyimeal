@@ -4,8 +4,8 @@
   --ref-soft:#ece4d3; --ref-wood:#675142; --ref-line:#d9cbb4;
 }
 :root[data-theme="dark"] {
-  --ref-paper:#272622;--ref-ink:#f1e8d6;--ref-edge:#746856;
-  --ref-soft:#363128;--ref-wood:#8b6c52;--ref-line:#5c5142;
+  --ref-paper:#1c1b1a;--ref-ink:#e2ddd5;--ref-edge:#3f3c37;
+  --ref-soft:#252422;--ref-wood:#6b533b;--ref-line:#2d2b28;
 }
 .xw-edition .ref-origin {
   display:inline-flex;align-items:center;gap:.3rem;color:var(--mist-muted);

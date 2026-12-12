@@ -100,8 +100,8 @@
 }
 .xw-edition .edition-directory nav { display: inline-flex; gap: .6rem; }
 :root[data-theme="dark"] .xw-edition {
-  --rule: #1d1a19; --paper: #26211f; --ink: #f5eee8; --note: #ccbdb1; --cover: #2e2622;
-  --line: #51443e; --action: #e7b89f; --on-action: #2c201c;
+  --rule: #141413; --paper: #1c1b1a; --ink: #e2ddd5; --note: #a39c92; --cover: #21201e;
+  --line: #2d2b28; --action: #9a4133; --on-action: #f4ede6;
 }
 @media (min-width: 1600px) {
   .xw-edition .edition-figure { width: min(25.5vw,31rem); }

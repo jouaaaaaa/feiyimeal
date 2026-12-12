@@ -58,6 +58,7 @@ const PATHS = {
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   eraser: '<path d="M20 20H9.5l-6-6a2.1 2.1 0 0 1 0-3l8.5-8.5a2.1 2.1 0 0 1 3 0l5.5 5.5a2.1 2.1 0 0 1 0 3L12 19.5M8 8l7 7"/>',
+  messageCircle: '<path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.5L3.5 20.5l1.5-4.4A8.5 8.5 0 1 1 20.5 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>',
 };
 
 export function icon(name, { size = 18, className = "", strokeWidth = 1.75 } = {}) {

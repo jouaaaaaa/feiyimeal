@@ -4,7 +4,7 @@
 const BEAT_MS = 15_000, MAX_GAP_MS = 20_000;
 const routes = {
   home:"home", map:"map", atlas:"atlas", dish:"atlas", support:"atlas", contribute:"atlas", coverage:"map", fun:"fun",
-  kitchen:"kitchen", cook:"kitchen", cards:"cards", guess:"guess", account:"account", other:"other", admin:"admin",
+  kitchen:"kitchen", cook:"kitchen", cards:"cards", guess:"guess", account:"account", settings:"account", other:"other", admin:"admin",
 };
 const actions = {cooking_start:"kitchen", shop_start:"kitchen", guess_answer:"guess", cards_draw:"cards"};
 

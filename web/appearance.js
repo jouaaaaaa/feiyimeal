@@ -33,7 +33,7 @@ function apply() {
   root.dataset.textScale = textScale;
   root.dataset.backgroundMotion = animated && !systemReducedMotion.matches ? "on" : "off";
 
-  const themeColor = dark ? "#111114" : "#f5f5f7";
+  const themeColor = dark ? "#141413" : "#f5f5f7";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
 
   for (const choice of themeRadios) choice.checked = choice.value === theme;
@@ -47,6 +47,9 @@ function apply() {
     quickThemeBtn.title = dark ? "当前深色，点击切换浅色模式" : "当前浅色，点击切换深色模式";
   }
 
+  window.dispatchEvent(new CustomEvent("xunwei-appearance-change", {
+    detail: { theme, textScale, animated, dark, reducedMotion: systemReducedMotion.matches },
+  }));
 }
 
 menu.addEventListener("change", event => {

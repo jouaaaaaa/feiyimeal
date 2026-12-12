@@ -47,6 +47,11 @@
   color: #59422f;
   border: 1px solid #a78a67;
 }
+:root[data-theme="dark"] .avatar-option-art {
+  background: var(--field, #252422);
+  color: var(--ink, #e2ddd5);
+  border-color: var(--control-line, #3f3c37);
+}
 .avatar-option-art img, .account-avatar img {
   display: block;
   width: 100%;

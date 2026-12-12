@@ -13,14 +13,22 @@ const boardPath = id => id ? `support?dish=${encodeURIComponent(id)}` : "support
 const number = n => n.toLocaleString("zh-CN");
 
 export function supportButton(item, kind = "inline") {
-  const voted = snapshot?.votedFor === item.id;
-  const label = voted ? "已支持" : "支持";
+  const limit = snapshot?.dailyLimit ?? 10;
+  const remaining = snapshot?.remaining ?? (snapshot?.used ? 0 : limit);
+  const todayCount = snapshot?.todayVotes?.[item.id] ?? (snapshot?.votedFor === item.id ? 1 : 0);
+  const voted = todayCount > 0;
+  const exhausted = Boolean(snapshot?.used) || remaining <= 0;
+  const label = voted ? (todayCount > 1 ? `已投 ${todayCount}` : "已支持") : "支持";
   const votes = totals.get(item.id)?.votes;
   const count = votes != null && kind !== "row" ? `<span>${number(votes)} 票</span>` : "";
-  const title = snapshot?.used ? (voted ? "今天已支持这道美食" : "今日已投票，明天再来") : `支持${item.name}，每个账号每天 1 票`;
+  const title = exhausted
+    ? (voted ? `今日已为这道美食投出 ${todayCount} 票，今日 ${limit} 票已用完` : `今日 ${limit} 次打榜机会已用完，明天再来`)
+    : (voted
+      ? `今日已支持 ${todayCount} 票（还剩 ${remaining} 票），可继续投票或支持其他美食`
+      : `支持${item.name}，每个账号每天可投 ${limit} 票，可投给不同美食`);
   return `<button type="button" class="support-vote support-${kind}${voted ? " is-voted" : ""}"
     data-support="${esc(item.id)}" data-kind="${kind}" title="${esc(title)}"
-    aria-label="${label}${esc(item.name)}${votes != null ? `，累计 ${votes} 票` : ""}" ${snapshot?.used ? "disabled" : ""}>
+    aria-label="${label}${esc(item.name)}${votes != null ? `，累计 ${votes} 票` : ""}" ${exhausted ? "disabled" : ""}>
     ${icon(voted ? "heartFill" : "heart", {size: 15})}${label}${count}</button>`;
 }
 
@@ -38,7 +46,7 @@ export function supportBoard() {
       <span class="dragon-banner" data-dragon="heart" aria-hidden="true"></span>
       <p class="rally-kicker">寻味非遗　/　人气榜</p>
       <h1 id="support-title">家乡美食支持榜</h1>
-      <p>为家乡的味道投一票，邀好友一起打榜。</p>
+      <p>每人每天可投 10 票，可投给不同的家乡风味，邀好友一起打榜。</p>
       <div class="rally-actions">${shareButton("", "分享榜单")}<span data-support-status role="status">正在读取榜单…</span></div>
     </header>
     <div data-rally-invite></div>
@@ -61,9 +69,9 @@ function poster(trigger, id, byId) {
   openSharePoster({
     kind: `家乡美食支持榜　/　${snapshot.day}`,
     title: item ? "为家乡美食打榜" : "家乡美食支持榜",
-    meta: item ? `请为「${item.name}」投一票` : "哪一道最能代表你的家乡？",
-    summary: item ? "扫码直达这道美食，一起把家乡的味道送上榜。每个账号每天可投 1 票。" :
-      "扫码查看全国总榜，选出你最想推荐的家乡美食。每个账号每天可投 1 票。",
+    meta: item ? `请为「${item.name}」投出支持票` : "哪几道最能代表你的家乡？",
+    summary: item ? "扫码直达这道美食，一起把家乡的味道送上榜。每个账号每天可投 10 票，可投给不同美食。" :
+      "扫码查看全国总榜，为你喜爱的家乡风味打榜。每个账号每天可投 10 票，可投给不同美食。",
     ranking: featured.map(row => {
       const dish = byId.get(row.dish);
       return { ...row, name: dish.name, place: place(dish), featured: row.dish === id };
@@ -225,10 +233,17 @@ export function mountSupport(main, route, user, byId, params) {
   function paint(data) {
     snapshot = data;
     totals = new Map(data.rows.map(row => [row.dish, row]));
-    const voted = byId.get(data.votedFor);
-    const status = data.used ?
-      `今日已支持${voted ? `「${voted.name}」` : ""}，明天再来` :
-      `${user ? "今日可投 1 票" : "登录后每天 1 票"} · 北京时间零点更新`;
+    const limit = data.dailyLimit ?? 10;
+    const usedCount = data.usedCount ?? (data.used ? 1 : 0);
+    const remaining = data.remaining ?? Math.max(0, limit - usedCount);
+    const todayDishes = (data.votedToday || []).map(id => byId.get(id)).filter(Boolean);
+    const status = !user
+      ? `登录后每天可投 ${limit} 票（可投给不同美食） · 北京时间零点更新`
+      : remaining <= 0
+        ? `今日 ${limit} 次打榜机会已全部投完${todayDishes.length ? `（已支持 ${todayDishes.length} 道美食）` : ""}，明天零点再来`
+        : usedCount > 0
+          ? `今日已投 ${usedCount} / ${limit} 票，还剩 ${remaining} 票（可继续投给不同美食）`
+          : `今日剩余 ${remaining} / ${limit} 票 · 可投给不同美食 · 北京时间零点更新`;
     const note = find("[data-support-status]");
     if (note) note.textContent = status;
     repaintButtons();
@@ -237,7 +252,7 @@ export function mountSupport(main, route, user, byId, params) {
       detail.innerHTML = totals.has(item.id) ? detailMarkup(item, status) : "该档案暂不参与打榜";
     }
     if (list) {
-      find(".rally-hero [data-dragon]").dataset.dragon = data.used ? "hop" : "heart";
+      find(".rally-hero [data-dragon]").dataset.dragon = usedCount > 0 ? "hop" : "heart";
       const invite = find("[data-rally-invite]");
       invite.innerHTML = !invited || invited === data.hometown ? "" :
         totals.has(invited) && byId.has(invited) ? spotlight(byId.get(invited), true) :
@@ -253,12 +268,12 @@ export function mountSupport(main, route, user, byId, params) {
     if (history) {
       const total = data.history.reduce((sum, entry) => sum + entry.votes, 0);
       find("[data-support-total]").textContent = number(total) + " 票";
-      find("[data-support-shortcut]").textContent = !user ? "登录后投票" : data.used ? "今日已支持" : "今日可投 1 票";
+      find("[data-support-shortcut]").textContent = !user ? "登录后投票" : remaining <= 0 ? `今日 ${limit} 票已投完` : `今日剩余 ${remaining} / ${limit} 票`;
       history.innerHTML = `<div class="rally-meta"><strong>支持记录</strong><small>${esc(status)}</small></div>` +
         (data.history.length ? data.history.filter(row => byId.has(row.dish)).map(row =>
           `<div class="rally-history">${dishLink(byId.get(row.dish), `上次支持 · ${row.latest}`)}
             <span>${number(row.votes)} 票</span>${shareButton(row.dish, "", byId.get(row.dish).name)}</div>`).join("") :
-          '<p class="rally-message">还没有支持记录。<a href="#support">去为家乡投一票</a></p>');
+          '<p class="rally-message">还没有支持记录。<a href="#support">去为家乡风味打榜</a></p>');
     }
     clearTimeout(midnight);
     midnight = setTimeout(refresh, data.resetIn * 1000);
@@ -301,7 +316,13 @@ export function mountSupport(main, route, user, byId, params) {
         return;
       }
       paint(data);
-      toast(binding ? (id ? "已绑定家乡美食，今日票数不变" : "已解除绑定") : `已为「${byId.get(id).name}」投出今天的 1 票`);
+      const remaining = data.remaining ?? 0;
+      const limit = data.dailyLimit ?? 10;
+      toast(binding
+        ? (id ? "已绑定家乡美食，今日票数不变" : "已解除绑定")
+        : remaining > 0
+          ? `已为「${byId.get(id).name}」投出 1 票，今日还剩 ${remaining} / ${limit} 票`
+          : `已为「${byId.get(id).name}」投出今日第 ${limit} 票，今日票数已用完`);
       animateFeedback(binding ? home ?? detail : find(".is-voted") ?? detail);
     } catch (error) {
       if (!signal.aborted) {

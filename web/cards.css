@@ -13,12 +13,12 @@
 }
 
 [data-theme="dark"] .taste-page {
-  --grade-b: #a7e8d1;
-  --grade-a: #c3cbff;
-  --grade-s: #ffd39b;
-  --grade-b-bg: #203b36;
-  --grade-a-bg: #303655;
-  --grade-s-bg: #473326;
+  --grade-b: #9ac2e6;
+  --grade-a: #cbb0e6;
+  --grade-s: #dfc082;
+  --grade-b-bg: #1c2c3d;
+  --grade-a-bg: #2e233a;
+  --grade-s-bg: #33281a;
 }
 
 .taste-page h1, .taste-page h2, .taste-page h3, .taste-page p { margin: 0; }

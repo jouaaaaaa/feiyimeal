@@ -302,6 +302,8 @@ class Api(unittest.TestCase):
         self.member("voter_two", other)
         self.request("/api/favorites", {"dish": "mapo", "saved": True}, client=client)
         board = self.request(vote)
+        self.assertEqual(board["dailyLimit"], 10)
+        self.assertEqual(board["remaining"], 10)
         self.assertEqual({row["dish"] for row in board["rows"]}, set(app.BY_ID))
         self.assertTrue(all(row["votes"] == 0 and row["rank"] is None for row in board["rows"]))
         for endpoint in (vote, home):
@@ -312,24 +314,48 @@ class Api(unittest.TestCase):
         bound = self.request(home, {"dish": "mapo"}, client=client)
         self.assertEqual(bound["hometown"], "mapo")
         self.assertFalse(bound["used"])
-        self.request(vote, {"dish": "luosifen"}, client=client)
+        self.assertEqual(bound["remaining"], 10)
+        first = self.request(vote, {"dish": "luosifen"}, client=client)
+        self.assertEqual(first["usedCount"], 1)
+        self.assertEqual(first["remaining"], 9)
+        self.assertFalse(first["used"])
         self.assertEqual(self.request(home, {"dish": "luosifen"}, client=client)["hometown"], "luosifen")
         self.assertIsNone(self.request(home, {"dish": None}, client=client)["hometown"])
+        # Same user can vote for different dishes in the same day up to 10 votes.
+        second = self.request(vote, {"dish": "mapo"}, client=client)
+        self.assertEqual(second["usedCount"], 2)
+        self.assertEqual(second["remaining"], 8)
+        self.assertEqual(second["votedToday"], ["mapo", "luosifen"])
+        self.assertEqual(second["todayVotes"], {"luosifen": 1, "mapo": 1})
+        self.assertEqual(second["votedFor"], "mapo")
+        extra_dishes = [d for d in app.BY_ID if d not in ("luosifen", "mapo")][:8]
+        for idx, extra in enumerate(extra_dishes, start=3):
+            res = self.request(vote, {"dish": extra}, client=client)
+            self.assertEqual(res["usedCount"], idx)
+            self.assertEqual(res["remaining"], 10 - idx)
         self.status(409, vote, {"dish": "mapo"}, client=client)
         self.request(vote, {"dish": "mapo"}, client=other)
         public = self.request(vote)
-        self.assertEqual([r["rank"] for r in public["rows"][:3]], [1, 1, None])
+        self.assertEqual(public["rows"][0]["dish"], "mapo")
+        self.assertEqual(public["rows"][0]["votes"], 2)
+        self.assertEqual(public["rows"][0]["rank"], 1)
         self.assertEqual(public["history"], [])
         self.assertIsNone(public["votedFor"])
-        self.assertEqual(self.request(vote, client=client)["history"],
-                         [{"dish": "luosifen", "votes": 1, "latest": public["day"]}])
+        self.assertEqual(public["votedToday"], [])
+        self.assertEqual(public["todayVotes"], {})
+        client_state = self.request(vote, client=client)
+        self.assertTrue(client_state["used"])
+        self.assertEqual(len(client_state["history"]), 10)
         self.request(home, {"dish": "luosifen"}, client=client)
         self.request("/api/admin/catalog/dish/luosifen", {"hidden": True}, client=self.admin())
         hidden = self.request(vote, client=client)
         self.assertTrue(hidden["used"])
-        self.assertIsNone(hidden["votedFor"])
+        self.assertEqual(hidden["usedCount"], 10)
+        self.assertEqual(hidden["remaining"], 0)
+        self.assertNotIn("luosifen", hidden["votedToday"])
+        self.assertNotIn("luosifen", hidden["todayVotes"])
         self.assertIsNone(hidden["hometown"])
-        self.assertEqual(hidden["history"], [])
+        self.assertNotIn("luosifen", {row["dish"] for row in hidden["history"]})
         self.assertNotIn("luosifen", {row["dish"] for row in hidden["rows"]})
         self.status(409, vote, {"dish": "mapo"}, client=client)
         self.status(404, vote, {"dish": "luosifen"}, client=other)
@@ -347,22 +373,61 @@ class Api(unittest.TestCase):
                     self.assertEqual(error.code, 409)
 
         before = datetime(2026, 1, 1, 15, 59, 59, tzinfo=timezone.utc)
+        other_dishes = [d for d in app.BY_ID if d not in ("mapo", "luosifen")][:9]
         with patch("community.datetime", wraps=datetime) as clock:
             clock.now.side_effect = lambda tz: before.astimezone(tz)
+            for dish in other_dishes:
+                self.request("/api/support", {"dish": dish}, client=a)
+            # 9 votes used; two sessions race for the 10th and final daily vote.
             with ThreadPoolExecutor(max_workers=2) as pool:
                 results = list(pool.map(cast, (a, b), ("mapo", "luosifen")))
             self.assertEqual(results.count(None), 1)
             today = self.request("/api/support", client=a)
             self.assertIn(today["votedFor"], results)
+            self.assertTrue(today["used"])
+            self.assertEqual(today["usedCount"], 10)
+            self.assertEqual(today["remaining"], 0)
             self.assertEqual(today["day"], "2026-01-01")
             self.assertEqual(today["resetIn"], 1)
-            self.assertEqual(sum(row["votes"] for row in today["rows"]), 1)
+            self.assertEqual(sum(row["votes"] for row in today["rows"]), 10)
             clock.now.side_effect = lambda tz: (before + timedelta(seconds=1)).astimezone(tz)
-            self.assertFalse(self.request("/api/support", client=b)["used"])
+            fresh = self.request("/api/support", client=b)
+            self.assertFalse(fresh["used"])
+            self.assertEqual(fresh["usedCount"], 0)
+            self.assertEqual(fresh["remaining"], 10)
             next_day = self.request("/api/support", {"dish": today["votedFor"]}, client=a)
             self.assertEqual(next_day["day"], "2026-01-02")
+            self.assertEqual(next_day["usedCount"], 1)
+            self.assertEqual(next_day["remaining"], 9)
             self.assertEqual(next_day["rows"][0]["votes"], 2)
             self.assertEqual(next_day["history"][0]["votes"], 2)
+
+    def test_support_migrates_legacy_primary_key_table(self):
+        import sqlite3
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        db.executescript("""
+            CREATE TABLE users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                role TEXT NOT NULL DEFAULT 'user',
+                active INTEGER NOT NULL DEFAULT 1,
+                salt BLOB NOT NULL, digest BLOB NOT NULL, created_at TEXT NOT NULL
+            );
+            CREATE TABLE dish_support (
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                day TEXT NOT NULL, dish TEXT NOT NULL, PRIMARY KEY(user_id, day)
+            );
+        """)
+        db.execute("INSERT INTO users(username, salt, digest, created_at) VALUES ('u1', X'00', X'00', '2026-01-01')")
+        db.execute("INSERT INTO dish_support(user_id, day, dish) VALUES (1, '2026-01-01', 'luosifen')")
+        app.community.migrate_accounts(db)
+        cols = {row["name"] for row in db.execute("PRAGMA table_info(dish_support)")}
+        self.assertIn("id", cols)
+        db.execute("INSERT INTO dish_support(user_id, day, dish) VALUES (1, '2026-01-01', 'mapo')")
+        count = db.execute("SELECT count(*) FROM dish_support WHERE user_id=1 AND day='2026-01-01'").fetchone()[0]
+        self.assertEqual(count, 2)
+        db.close()
 
     def test_account_progress_import_and_isolation(self):
         legacy = self.submission()

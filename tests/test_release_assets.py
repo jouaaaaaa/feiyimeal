@@ -35,6 +35,7 @@ class ReleaseAssets(Api):
             ("/assets/mascot-life-welcome-still.webp", "image/webp"),
             ("/assets/paper-room-map.webp", "image/webp"),
             ("/expokit-home.js", "text/javascript"),
+            ("/ledger-poster.js", "text/javascript"),
         ]:
             with urlopen(self.base + path) as response:
                 self.assertTrue(response.headers["Content-Type"].startswith(media))

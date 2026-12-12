@@ -616,3 +616,24 @@ button.dish-media:focus-visible { outline-offset: -4px; }
   .workshop-nav label { font-size: .86rem; }
   .workshop-actions .button { min-height: 40px; padding-inline: .65rem; }
 }
+
+/* Dark mode overrides for legacy hardcoded light surfaces */
+:root[data-theme="dark"] .skip { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+:root[data-theme="dark"] .chip { background: var(--panel-control, #242321); border-color: var(--line); color: var(--ink); }
+:root[data-theme="dark"] .hint { background: var(--field, #252422); color: var(--muted); }
+:root[data-theme="dark"] .timeline-track { background: var(--field, #252422); }
+:root[data-theme="dark"] .breakdown div { background: var(--field, #252422); }
+:root[data-theme="dark"] .mentor { background: rgba(114, 184, 143, 0.11); }
+:root[data-theme="dark"] .game .game-immersive { background: var(--panel); }
+:root[data-theme="dark"] .kitchen-status { color: var(--muted); }
+:root[data-theme="dark"] .recipe-time { background: rgba(114, 184, 143, 0.14); color: #8ad0a8; }
+:root[data-theme="dark"] .recipe-timing { background: var(--field, #252422); }
+:root[data-theme="dark"] .kitchen-stations,
+:root[data-theme="dark"] .workshop-nav { background: var(--panel-control, #242321); }
+:root[data-theme="dark"] .exploration-breakdown span { background: var(--field, #252422); }
+:root[data-theme="dark"] .dish-media { background: var(--bg-sunken, #181716); }
+:root[data-theme="dark"] .dish-art-empty { background: var(--field, #252422); color: var(--muted); }
+:root[data-theme="dark"] .workshop-materials .button:disabled { color: #7bb995; }
+:root[data-theme="dark"] .graph-core { border-color: rgba(216, 139, 122, 0.35); }
+:root[data-theme="dark"] .graph-core::before,
+:root[data-theme="dark"] .graph-core::after { background: var(--line); }

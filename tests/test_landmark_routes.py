@@ -26,3 +26,27 @@ class LandmarkRoutes(unittest.TestCase):
         result=community.heritage_answer("在广西桂林市阳朔县一日游",[],self.public,{},None)
         self.assertFalse(result.get("shops"))
         self.assertEqual(result["shopsMissingDays"],[1])
+
+    def test_nanning_route_avoids_wuming_backtracking_and_recommends_iconic_shops(self):
+        question="从南宁出发，在广西逛吃三天，帮我安排一下非遗美食路线"
+        rows,route,meta=community._guide_retrieval(question,[],self.public)
+        self.assertTrue(route)
+        self.assertEqual([d["area"] for d in meta["days"]],["广西 · 南宁市","广西 · 柳州市","广西 · 桂林市"])
+        day1_items=[rows[i-1] for i in meta["days"][0]["refs"]+meta["days"][0]["options"]]
+        self.assertEqual(day1_items[0]["name"],"南宁老友粉")
+        self.assertFalse(any(d["city"]=="武鸣区" or d["name"]=="壮族三月三" for d in day1_items))
+        result=community.heritage_answer(question,[],self.public,{},None)
+        by_day={}
+        for s in result.get("shops",[]):
+            by_day.setdefault(s["day"],[]).append(s["name"])
+        self.assertTrue(any("舒记" in n for n in by_day.get(1,[])))
+        self.assertIn("万国酒家",by_day.get(1,[]))
+        self.assertIn("正宗老牌聚宝螺蛳粉",by_day.get(2,[]))
+        self.assertIn("明桂米粉",by_day.get(3,[]))
+        self.assertNotIn("shopsMissingDays",result)
+
+    def test_arrangement_phrase_without_day_count_triggers_route_and_landmark_shops(self):
+        result=community.heritage_answer("帮我安排一下南宁逛吃",[],self.public,{},None)
+        names=[s["name"] for s in result.get("shops",[])]
+        self.assertTrue(any("舒记" in n for n in names))
+        self.assertIn("万国酒家",names)
