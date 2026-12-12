@@ -6,7 +6,8 @@ import { homeDetailsMarkup } from "./home-details.js";
 import { analytics } from "./analytics.js";
 import { animateEntrance, animateFeedback, api, esc, setAccount, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
-import { browserFavorites, mountAccount, refreshAccountFavorites } from "./account.js";
+import { browserFavorites, mountAccount } from "./account.js";
+import { supportButton, supportBoard, mountSupport } from "./support.js";
 import { mountAdmin } from "./admin.js";
 import { mountArchiveHistory, mountContributions } from "./archive-editor.js";
 import { recipeIntroductions } from "./dish-introductions.js";
@@ -22,7 +23,6 @@ import { mountGuess } from "./guess.js";
 import { closeSharePoster, openSharePoster } from "./share.js";
 
 const main = document.querySelector("main");
-const pendingFavorites = new Set();
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let lastPageKey;
 let favorites;
@@ -74,7 +74,6 @@ function recipeLinks(item) {
 
 function card(item, recipeId, { showLocation = false } = {}) {
   const level = recipeId && catalog.recipes[recipeId];
-  const favorite = favorites.has(item.id);
   const url = level ? `#cook/${esc(recipeId)}` : `#dish/${esc(item.id)}`;
   const name = level?.label ?? item.name;
   const ratingSummary = level ? catalog.ratings.workshop[recipeId] : catalog.ratings.dish[item.id];
@@ -82,7 +81,7 @@ function card(item, recipeId, { showLocation = false } = {}) {
   const link = `<a class="text-link" href="${url}">${level ? "进入厨房" : "查看档案"} ${icon("chevronRight", { size: 14 })}</a>`;
   return `<article class="card" data-card="${esc(recipeId ?? item.id)}">
     ${dishMedia(item, recipeId, name)}
-    <button type="button" class="save-btn" data-favorite="${esc(item.id)}" aria-pressed="${favorite}" aria-label="收藏${esc(item.name)}">${icon(favorite ? "heartFill" : "heart", { size: 17 })}</button>
+    ${supportButton(item, "card")}
     <div class="card-content">
       <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(level?.difficulty ?? item.category)}</span></div>
       <h3><a href="${url}">${esc(name)}</a></h3>
@@ -116,6 +115,8 @@ function atlas(params) {
       <p class="museum-brow">寻味展馆 / 馆藏</p>
       <h1 id="museum-atlas-title">美食图谱</h1>
       <p>按地方、食材和技法，翻看各地的风味档案。</p>
+      <a class="support-entry" href="#support">${icon("heartFill", {size: 16})} 家乡美食支持榜 ${icon("arrowRight", {size: 16})}</a>
+      <span class="support-status" data-support-status>每个账号每天 1 票</span>
     </header>
     <div class="museum-atlas-body">
       <aside class="filters museum-atlas-filters" aria-label="筛选档案">
@@ -271,11 +272,11 @@ function detail(item) {
         <p class="dish-lead">${esc(item.archive?.overview || item.introduction || story?.flavor || description(item))}</p>
         <div class="actions">
           <a class="button" href="#map/${esc(item.id)}">查看地域</a>
-          <button class="button" type="button" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${favorites.has(item.id) ? "取消收藏" : "收藏档案"}</button>
           <a class="button tinted" href="#contribute?dish=${encodeURIComponent(item.id)}">编辑档案</a>
           <button class="button" type="button" data-share-archive="${esc(item.id)}">${icon("share", { size: 16 })} 分享档案</button>
           ${reviewShortcut(catalog.ratings.dish[item.id])}
         </div>
+        <div class="dish-rally" data-support-detail="${esc(item.id)}"></div>
       </section>
     </div>
     ${archiveSections(item, story, levelLabel(item), [...recipes.values()])}
@@ -314,6 +315,7 @@ function mapDescription(item) {
       ${item.registry ? `<p class="muted small">${esc([item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
       <div class="actions">
         <a href="#dish/${esc(item.id)}" class="button">查看完整介绍</a>
+        ${supportButton(item)}
         <button class="button" type="button" data-share-archive="${esc(item.id)}" aria-label="分享${esc(item.name)}档案">${icon("share", { size: 16 })} 分享档案</button>
         ${recipeLinks(item)}
       </div>
@@ -1017,7 +1019,7 @@ function render(navigating = false) {
   let hash = location.hash.slice(1);
   if (hash === "main") return;
   if (hash === "saved") {
-    hash = "account?tab=favorites";
+    hash = "account?tab=support";
     history.replaceState(null, "", `#${hash}`);
   }
   const [legacyView, legacyQuery] = hash.split("?", 2);
@@ -1033,7 +1035,7 @@ function render(navigating = false) {
   const [view, id] = path.split("/", 2);
   route = view || "home";
   document.body.dataset.museumView = route;
-  const activeNav = ["dish", "contribute"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
+  const activeNav = ["dish", "contribute", "support"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
     route === "coverage" ? "map" : ["login", "register", "admin"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
     if (element.dataset.nav === activeNav) element.setAttribute("aria-current", "page");
@@ -1042,6 +1044,7 @@ function render(navigating = false) {
   switch (route) {
     case "home": home(); break;
     case "atlas": atlas(new URLSearchParams(query)); break;
+    case "support": main.innerHTML = supportBoard(); break;
     case "dish": if (byId.has(id)) detail(byId.get(id)); else notFound(); break;
     case "contribute": mountContributions(main, user, new URLSearchParams(query)); break;
     case "map": map(id); break;
@@ -1063,12 +1066,14 @@ function render(navigating = false) {
     default: notFound();
   }
   const unloadPage = dispose;
+  const unloadSupport = mountSupport(main, route, user, byId, new URLSearchParams(query));
   const dragonRoute = route === "cook" && !main.querySelector(".cook-overview") ? "other" :
     user && (route === "register" || route === "login") ? "account" : route;
   const unloadDragon = mountDragonGuide(main, dragonRoute, catalog, route === "dish" ? byId.get(id) : null);
   const unloadLedger = visitLedger(main, route, user);
-  dispose = () => { unloadLedger(); unloadDragon(); unloadPage?.(); };
-  document.title = route === "map" ? "中国非遗美食地图 · 寻味非遗" : "寻味非遗 · 从一味，识一方";
+  dispose = () => { unloadSupport?.(); unloadLedger(); unloadDragon(); unloadPage?.(); };
+  document.title = route === "support" ? "家乡美食支持榜 · 寻味非遗" :
+    route === "map" ? "中国非遗美食地图 · 寻味非遗" : "寻味非遗 · 从一味，识一方";
   // Count actual page transitions, not filter changes or a re-render of the same dish.
   const subject = route === "dish" ? byId.get(id) :
     route === "cook" && Object.hasOwn(catalog.recipes, id) ? catalog.recipes[id] : undefined;
@@ -1092,7 +1097,7 @@ document.querySelector(".skip").addEventListener("click", event => {
   main.scrollIntoView({ block: "start" });
 });
 
-main.addEventListener("click", async event => {
+main.addEventListener("click", event => {
   const poster = event.target.closest("[data-share-archive], [data-share-workshop], [data-share-play]");
   if (poster) {
     sharePage(poster);
@@ -1104,52 +1109,6 @@ main.addEventListener("click", async event => {
     if (item) openDishImage(item, imageButton);
     return;
   }
-  const button = event.target.closest("[data-favorite]");
-  if (!button) return;
-  const id = button.dataset.favorite;
-  if (pendingFavorites.has(id)) return;
-  const added = !favorites.has(id);
-  const restoreFocus = document.activeElement === button;
-  const member = user?.id;
-  if (user) {
-    pendingFavorites.add(id);
-    button.disabled = true;
-    try {
-      await api("/api/favorites", { dish: id, saved: added });
-      if (user?.id !== member) return;
-    } catch (error) {
-      toast(error.message);
-      return;
-    } finally {
-      pendingFavorites.delete(id);
-      button.disabled = false;
-    }
-  }
-  if (added) favorites.add(id);
-  else favorites.delete(id);
-  if (!user) store("xunwei-favorites", [...favorites]);
-  const accountFavorites = main.querySelector("[data-account-favorites]");
-  if (accountFavorites) {
-    const savedDishes = catalog.dishes.filter(item => favorites.has(item.id));
-    const restoreFavoriteFocus = restoreFocus && button.isConnected;
-    refreshAccountFavorites(main, savedDishes, card);
-    if (restoreFavoriteFocus) {
-      const nextControl = accountFavorites.querySelector("[data-favorite]") ??
-        main.querySelector('[data-account-tab="favorites"]');
-      nextControl.focus({ preventScroll: true });
-    }
-  } else {
-    for (const control of main.querySelectorAll("[data-favorite]")) {
-      if (control.dataset.favorite !== id) continue;
-      control.setAttribute("aria-pressed", String(added));
-      if (control.classList.contains("save-btn")) {
-        control.innerHTML = icon(added ? "heartFill" : "heart", { size: 17 });
-      } else {
-        control.textContent = added ? "取消收藏" : "收藏档案";
-      }
-    }
-  }
-  toast(added ? "已收藏档案" : "已移出收藏");
 });
 
 function sharePage(button) {
@@ -1196,7 +1155,7 @@ async function refreshCatalog() {
 async function navigate() {
   const step = ++navigation;
   const [view, item] = location.hash.slice(1).split("?", 1)[0].split("/", 2);
-  if (view === "dish" && (!byId.has(item) || ["contribute", "admin"].includes(route))) {
+  if (view === "support" || (view === "dish" && (!byId.has(item) || ["contribute", "admin"].includes(route)))) {
     try { await refreshCatalog(); } catch { /* Existing cached archives remain available. */ }
   }
   if (user && ["account", "saved", "login", "register", "admin", "cards", "guess", "fun", "contribute"].includes(view)) {

@@ -13,17 +13,6 @@ export function browserFavorites() {
   return Array.isArray(data) ? data.filter(id => typeof id === "string") : [];
 }
 
-function favoriteCards(dishes, card) {
-  return dishes.length ? `<div class="grid">${dishes.map(item => card(item)).join("")}</div>` :
-    '<p class="muted account-empty">手记里还没有档案。遇到喜欢的味道，点一下那颗心就能留在这里。</p>';
-}
-
-export function refreshAccountFavorites(root, dishes, card) {
-  root.querySelector("[data-account-favorites]").innerHTML = favoriteCards(dishes, card);
-  root.querySelector("[data-stat-favs]").textContent = String(dishes.length);
-  root.querySelector('[data-account-tab="favorites"] span').textContent = `收藏 (${dishes.length})`;
-}
-
 function bindPasswordDialog(root) {
   const trigger = root.querySelector("[data-change-password]");
   const dialog = root.querySelector("#password-dialog");
@@ -154,7 +143,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <div class="folio-cover-copy">
           <div class="ref-journal-byline"><span class="account-avatar" aria-hidden="true">${initial}</span><div>
             <h1 id="folio-title" data-account-name>${name ? esc(name) : "我的寻味手记"}</h1>
-            <p>${user ? (user.role === "admin" ? "平台管理员" : "非遗寻味人") : "收藏与浏览记录保存在本机"}</p>
+            <p>${user ? (user.role === "admin" ? "平台管理员" : "非遗寻味人") : "登录后每天可为家乡美食投一票"}</p>
           </div></div>
           <div class="folio-cover-links">${user ? `<a class="folio-link" href="#contribute">档案投稿</a>` :
             `<a class="folio-pill" data-account-sign-in href="#login">登录 / 注册</a>`}
@@ -167,7 +156,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         </div>
       </section>
       <div class="expo-profile-strip" role="group" aria-label="寻味手记快捷入口">
-        <button type="button" data-expo-account="favorites">${icon("heart",{size:21})}<strong>收藏</strong><span>${savedDishes.length} 份档案</span></button>
+        <button type="button" data-expo-account="support">${icon("heart",{size:21})}<strong>我的支持</strong><span data-support-shortcut>家乡美食</span></button>
         <button type="button" data-expo-account="recent">${icon("list",{size:21})}<strong>足迹</strong><span>最近浏览</span></button>
         <a href="#cards?tab=market">${icon("sparkles",{size:21})}<strong>积分</strong><span>${user ? "查看明细" : "登录可累积"}</span></a>
       </div>
@@ -177,13 +166,13 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <div class="account-tablist" role="group" aria-label="个人主页内容切换">
           <button type="button" class="account-tab" aria-pressed="true" data-account-tab="all">${icon("book",{size:19})}<span>概览</span></button>
           <button type="button" class="account-tab" aria-pressed="false" data-account-tab="recent">${icon("list",{size:19})}<span>浏览记录</span></button>
-          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="favorites">${icon("heart",{size:19})}<span>收藏 (${savedDishes.length})</span></button>
+          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="support">${icon("heart",{size:19})}<span>我的支持</span></button>
           ${user ? `<button type="button" class="account-tab" aria-pressed="false" data-account-tab="reviews">${icon("star",{size:19})}<span>评价</span></button>` : ""}
           <button type="button" class="account-tab" aria-pressed="false" data-account-tab="history">${icon("flame",{size:19})}<span>练习</span></button>
           <a class="account-tab hall-cards-shortcut" href="#cards?tab=collection&owned=1">${icon("grid",{size:19})}<span>我的卡牌</span></a>
         </div>
         <dl class="museum-account-stats" aria-label="个人数据概览">
-          <div><dt>收藏档案</dt><dd data-stat-favs>${savedDishes.length}</dd></div>
+          <div><dt>累计支持</dt><dd data-support-total>—</dd></div>
           ${user ? '<div><dt>评分与评论</dt><dd data-stat-reviews>—</dd></div>' : ""}
           <div><dt>烹饪练习</dt><dd data-stat-history>—</dd></div>
         </dl>
@@ -198,16 +187,18 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <button class="button primary" type="button" data-import-browser>一键导入账号</button>
       </section>` : ""}
 
-      ${recentSection(user,catalog)}
-      <section class="panel account-section" data-section="favorites" aria-labelledby="account-fav-title">
+      <section class="panel account-section" data-section="support" aria-labelledby="account-support-title">
         <div class="account-section-head">
-          <div>
-            <h2 id="account-fav-title">收藏的非遗档案</h2>
-          </div>
-          <a class="text-link" href="#atlas">探索更多档案 ${icon("chevronRight", { size: 14 })}</a>
+          <h2 id="account-support-title">我的支持</h2>
+          <a class="text-link" href="#support">家乡美食支持榜 ${icon("chevronRight", { size: 14 })}</a>
         </div>
-        <div data-account-favorites>${favoriteCards(savedDishes, card)}</div>
+        <div data-support-home></div>
+        <div data-support-history></div>
+        ${savedDishes.length ? `<details class="past-saves"><summary>以前收藏的档案（${savedDishes.length}）</summary>
+          <div data-account-favorites><div class="grid">${savedDishes.map(item => card(item)).join("")}</div></div>
+        </details>` : ""}
       </section>
+      ${recentSection(user,catalog)}
 
       ${user ? `<section class="panel account-section" data-section="reviews" aria-labelledby="account-rev-title">
         <div class="account-section-head">
@@ -313,7 +304,8 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
 
     bindRecent(main,user,catalog);
     const tabs = [...tablist.querySelectorAll("[data-account-tab]")];
-    const selectedTab = tabs.find(button => button.dataset.accountTab === params.get("tab"));
+    const tab = params.get("tab") === "favorites" ? "support" : params.get("tab");
+    const selectedTab = tabs.find(button => button.dataset.accountTab === tab);
     applyTab(selectedTab?.dataset.accountTab ?? "all");
     tablist.addEventListener("click", event => {
       const btn = event.target.closest("[data-account-tab]");
@@ -394,6 +386,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         if (importBtn.isConnected) {
           const current = new URLSearchParams(location.hash.split("?")[1]);
           mountAccount(main, user, view, current, onProfile, { ...ctx, favorites: new Set(imported.favorites) });
+          main.dispatchEvent(new Event("support-refresh"));
         }
       } catch (error) {
         if (status?.isConnected) status.textContent = error.message;
@@ -507,11 +500,12 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   const registering = view === "register";
   const title = registering ? "注册账号" : "登录";
   const requestedReturn = params.get("return");
-  const destination = requestedReturn === "#saved" ? "#account?tab=favorites" : requestedReturn;
+  const destination = requestedReturn === "#saved" ? "#account?tab=support" : requestedReturn;
   const accountReturn = /^#(?:(?:dish|cook)\/[A-Za-z0-9_-]+|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|guess|home|account(?:\?tab=(?:recent|favorites|reviews|history))?)$/;
   const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|trail|battle|market|rank)(?:&card=[A-Za-z0-9_-]+(?:%3[Aa]|:)[BAS])?(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
   const shopReturn = /^#cook\/[A-Za-z0-9_-]+\?mode=business$/;
-  const safeReturn = accountReturn.test(destination) || cardsReturn.test(destination) || shopReturn.test(destination)
+  const supportReturn = /^#(?:support(?:\?dish=[A-Za-z0-9_-]+)?|account\?tab=support)$/;
+  const safeReturn = accountReturn.test(destination) || cardsReturn.test(destination) || shopReturn.test(destination) || supportReturn.test(destination)
     ? destination : "#account";
   const alternate = registering ? loginLink(safeReturn) : `#register?return=${encodeURIComponent(safeReturn)}`;
   main.innerHTML = `<div class="account-page fieldguide folio-auth">

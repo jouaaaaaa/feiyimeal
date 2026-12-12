@@ -110,6 +110,28 @@ function paintBatch(ctx, items, images) {
   }
 }
 
+function paintRanking(ctx, rows, pictures, images, top) {
+  const height = (790 - top + 12) / 4;
+  rows.forEach((row, index) => {
+    const y = top + index * height;
+    const mid = y + (height - 12) / 2;
+    const accent = row.featured ? "#fff8ee" : "#92372d";
+    box(ctx, 64, y, 832, height - 12, 24, row.featured ? "#92372d" : "#fffdf7");
+    ctx.textAlign = "center";
+    text(ctx, row.rank ?? "—", 122, mid + 11, row.rank > 999 ? 24 : 32, 760, accent);
+    ctx.textAlign = "start";
+    paintTile(ctx, images[index], pictures[index], 176, mid - 42, 84, 84, 16);
+    ctx.font = `740 32px ${fonts}`;
+    text(ctx, limit(ctx, row.name, 416), 286, mid - 3, 32, 740, row.featured ? accent : ink);
+    ctx.font = `500 21px ${fonts}`;
+    text(ctx, limit(ctx, row.place, 405), 286, mid + 31, 21, 500, row.featured ? "#f6dbcc" : "#706150");
+    ctx.textAlign = "right";
+    text(ctx, row.votes + " 票", 864, mid + 10, row.votes > 99999 ? 23 : 29, 720, accent);
+    ctx.textAlign = "start";
+  });
+  text(ctx, "累计支持 · 同票并列 · 配图出处见美食档案", 64, 817, 18, 450, "#655b50");
+}
+
 function paintCode(ctx, code) {
   const maxSize = 224;
   const module = Math.floor(maxSize / (code.size + 8));
@@ -153,7 +175,9 @@ async function createPoster(spec, url) {
   text(ctx, spec.kind, 64, 165, 23, 700, color.ink);
   lines(ctx, spec.title, 64, 241, 832, 64, 74, 2, ink, 820);
   const heroY = ctx.measureText(spec.title).width > 832 ? 367 : 289;
-  if (spec.batch) {
+  if (spec.ranking) {
+    paintRanking(ctx, spec.ranking, pictures, images, heroY);
+  } else if (spec.batch) {
     paintBatch(ctx, spec.batch, images);
     text(ctx, "配图出处见各卡牌对应档案", 64, 816, 18, 450, "#655b50");
   }

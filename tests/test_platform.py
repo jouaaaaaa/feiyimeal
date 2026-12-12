@@ -1,6 +1,7 @@
 import json
 from gzip import decompress
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from http.cookiejar import CookieJar
 from pathlib import Path
 import tempfile
@@ -293,6 +294,75 @@ class Api(unittest.TestCase):
             fallback = self.request("/api/comment", {"attempt": second["attempt"]})
             self.assertEqual(fallback["kind"], "rules")
             model.assert_called_once()
+
+    def test_dish_support_board_and_hometown(self):
+        vote, home = "/api/support", "/api/support/hometown"
+        client, other = self.client(), self.client()
+        self.member("voter_one", client)
+        self.member("voter_two", other)
+        self.request("/api/favorites", {"dish": "mapo", "saved": True}, client=client)
+        board = self.request(vote)
+        self.assertEqual({row["dish"] for row in board["rows"]}, set(app.BY_ID))
+        self.assertTrue(all(row["votes"] == 0 and row["rank"] is None for row in board["rows"]))
+        for endpoint in (vote, home):
+            self.status(401, endpoint, {"dish": "mapo"})
+            self.status(404, endpoint, {"dish": "missing"}, client=client)
+            self.status(400, endpoint, {}, client=client)
+        self.status(401, vote, {"dish": "mapo"}, account="guest", client=client)
+        bound = self.request(home, {"dish": "mapo"}, client=client)
+        self.assertEqual(bound["hometown"], "mapo")
+        self.assertFalse(bound["used"])
+        self.request(vote, {"dish": "luosifen"}, client=client)
+        self.assertEqual(self.request(home, {"dish": "luosifen"}, client=client)["hometown"], "luosifen")
+        self.assertIsNone(self.request(home, {"dish": None}, client=client)["hometown"])
+        self.status(409, vote, {"dish": "mapo"}, client=client)
+        self.request(vote, {"dish": "mapo"}, client=other)
+        public = self.request(vote)
+        self.assertEqual([r["rank"] for r in public["rows"][:3]], [1, 1, None])
+        self.assertEqual(public["history"], [])
+        self.assertIsNone(public["votedFor"])
+        self.assertEqual(self.request(vote, client=client)["history"],
+                         [{"dish": "luosifen", "votes": 1, "latest": public["day"]}])
+        self.request(home, {"dish": "luosifen"}, client=client)
+        self.request("/api/admin/catalog/dish/luosifen", {"hidden": True}, client=self.admin())
+        hidden = self.request(vote, client=client)
+        self.assertTrue(hidden["used"])
+        self.assertIsNone(hidden["votedFor"])
+        self.assertIsNone(hidden["hometown"])
+        self.assertEqual(hidden["history"], [])
+        self.assertNotIn("luosifen", {row["dish"] for row in hidden["rows"]})
+        self.status(409, vote, {"dish": "mapo"}, client=client)
+        self.status(404, vote, {"dish": "luosifen"}, client=other)
+
+    def test_support_daily_limit_across_sessions_and_beijing_midnight(self):
+        a, b = self.client(), self.client()
+        self.member("voter", a)
+        self.member("voter", b, login=True)
+
+        def cast(client, dish):
+            try:
+                return self.request("/api/support", {"dish": dish}, client=client)["votedFor"]
+            except HTTPError as error:
+                with error:
+                    self.assertEqual(error.code, 409)
+
+        before = datetime(2026, 1, 1, 15, 59, 59, tzinfo=timezone.utc)
+        with patch("community.datetime", wraps=datetime) as clock:
+            clock.now.side_effect = lambda tz: before.astimezone(tz)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(cast, (a, b), ("mapo", "luosifen")))
+            self.assertEqual(results.count(None), 1)
+            today = self.request("/api/support", client=a)
+            self.assertIn(today["votedFor"], results)
+            self.assertEqual(today["day"], "2026-01-01")
+            self.assertEqual(today["resetIn"], 1)
+            self.assertEqual(sum(row["votes"] for row in today["rows"]), 1)
+            clock.now.side_effect = lambda tz: (before + timedelta(seconds=1)).astimezone(tz)
+            self.assertFalse(self.request("/api/support", client=b)["used"])
+            next_day = self.request("/api/support", {"dish": today["votedFor"]}, client=a)
+            self.assertEqual(next_day["day"], "2026-01-02")
+            self.assertEqual(next_day["rows"][0]["votes"], 2)
+            self.assertEqual(next_day["history"][0]["votes"], 2)
 
     def test_account_progress_import_and_isolation(self):
         legacy = self.submission()

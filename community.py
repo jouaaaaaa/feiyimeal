@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from hashlib import pbkdf2_hmac, sha256
 from hmac import compare_digest
 import json
-from math import cos, isfinite, radians
+from math import ceil, cos, isfinite, radians
 import re
 import secrets
 from threading import BoundedSemaphore, Thread, Timer
@@ -51,6 +51,15 @@ CREATE INDEX IF NOT EXISTS auth_limits_expiry ON auth_limits(expires);
 CREATE TABLE IF NOT EXISTS favorites (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     dish TEXT NOT NULL, PRIMARY KEY(user_id, dish)
+);
+CREATE TABLE IF NOT EXISTS dish_support (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day TEXT NOT NULL, dish TEXT NOT NULL, PRIMARY KEY(user_id, day)
+);
+CREATE INDEX IF NOT EXISTS dish_support_totals ON dish_support(dish, user_id);
+CREATE TABLE IF NOT EXISTS hometown_dishes (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    dish TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS claimed_players (player TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id));
 CREATE TABLE IF NOT EXISTS reviews (
@@ -336,7 +345,7 @@ CARD_TIER_GAP = 40
 CARD_START_DRAWS = 3
 CARD_REVIEW_LIMIT = 3
 CARD_DECK_SIZE = 3
-CARD_REWARD_TIMEZONE = timezone(timedelta(hours=8))
+BEIJING_TIME = timezone(timedelta(hours=8))
 CARD_START_POINTS = 300
 CARD_DAILY_POINTS = 80
 CARD_WIN_POINTS = 20
@@ -441,7 +450,53 @@ CREATE TABLE IF NOT EXISTS card_guides (
 
 
 def _card_day():
-    return datetime.now(CARD_REWARD_TIMEZONE).date().isoformat()
+    return datetime.now(BEIJING_TIME).date().isoformat()
+
+
+def archive_support(db, dishes, user, *, action=None, dish=None):
+    """Use one Beijing date for the write and the corresponding board snapshot."""
+    now = datetime.now(BEIJING_TIME)
+    day = now.date().isoformat()
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    if action:
+        if action == "hometown" and dish is None:
+            db.execute("DELETE FROM hometown_dishes WHERE user_id=?", (user["id"],))
+        elif not isinstance(dish, str) or dish not in dishes:
+            raise RequestError(404, "该美食档案尚未公开或已下架")
+        elif action == "hometown":
+            db.execute("""INSERT INTO hometown_dishes(user_id,dish) VALUES (?,?)
+                          ON CONFLICT(user_id) DO UPDATE SET dish=excluded.dish""", (user["id"], dish))
+        else:
+            vote = db.execute("INSERT OR IGNORE INTO dish_support(user_id,day,dish) VALUES (?,?,?)",
+                              (user["id"], day, dish))
+            if not vote.rowcount:
+                raise RequestError(409, "今日已支持过，明天再来吧")
+
+    totals = dict(db.execute("""SELECT s.dish, count(*) FROM dish_support s
+                                JOIN users u ON u.id=s.user_id WHERE u.active=1 GROUP BY s.dish"""))
+    rows = []
+    last, rank = 0, None
+    for index, key in enumerate(sorted(dishes, key=lambda key: -totals.get(key, 0)), 1):
+        votes = totals.get(key, 0)
+        if votes != last:
+            rank = index if votes else None
+            last = votes
+        rows.append({"dish": key, "votes": votes, "rank": rank})
+    home = chosen = None
+    history = []
+    if user:
+        bound = db.execute("SELECT dish FROM hometown_dishes WHERE user_id=?", (user["id"],)).fetchone()
+        if bound and bound["dish"] in dishes:
+            home = bound["dish"]
+        for row in db.execute("""SELECT dish, count(*) AS votes, max(day) AS latest FROM dish_support
+                                 WHERE user_id=? GROUP BY dish ORDER BY latest DESC""", (user["id"],)):
+            if row["latest"] == day:
+                chosen = row["dish"]
+            if row["dish"] in dishes:
+                history.append(dict(row))
+    return {"day": day, "resetIn": ceil((midnight - now).total_seconds()),
+            "used": chosen is not None, "votedFor": chosen if chosen in dishes else None,
+            "hometown": home, "history": history, "rows": rows}
 
 
 def start_card_guide(db, user_id):
@@ -979,7 +1034,7 @@ def card_sales_history(db, user_id):
 def card_leaderboard(db):
     day = datetime.fromisoformat(_card_day()).date()
     monday = day - timedelta(days=day.weekday())
-    start = datetime.combine(monday, datetime.min.time(), CARD_REWARD_TIMEZONE).astimezone(timezone.utc)
+    start = datetime.combine(monday, datetime.min.time(), BEIJING_TIME).astimezone(timezone.utc)
     end = start + timedelta(days=7)
     battle = db.execute(
         """WITH weekly AS (
@@ -1185,7 +1240,7 @@ def _credit_kitchen(db, user_id, price):
 
 
 def kitchen_leaderboard(db, shop=False):
-    today = datetime.now(CARD_REWARD_TIMEZONE)
+    today = datetime.now(BEIJING_TIME)
     monday = (today - timedelta(days=today.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
     now = int(time.time())
     if shop:

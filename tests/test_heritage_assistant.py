@@ -4,6 +4,7 @@ import socket
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
@@ -129,7 +130,7 @@ class ArchiveGuide(unittest.TestCase):
                 self.assertIn("杭州花糕", names)
                 self.assertNotIn(HIDDEN["name"], names)
                 # A fresh, zero-wait writer must succeed even while the provider is running.
-                with sqlite3.connect(Path(folder, "progress.sqlite3"), timeout=0) as db:
+                with closing(sqlite3.connect(Path(folder, "progress.sqlite3"), timeout=0)) as db, db:
                     db.execute("BEGIN IMMEDIATE")
                 return "可先选一项当地风味[1]。"
 

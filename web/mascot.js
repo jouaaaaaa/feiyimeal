@@ -138,7 +138,8 @@ function appendGuideAnswer(parent, text, cite) {
   const CHAPTERS = {
     home: ["chibi", "先看今天的风味，再去地图里找它的家乡。"],
     map: ["fairy", "想从哪座城出发？点地图上的味道，咱们一起串条路线。"],
-    atlas: ["fairy", "按地区或技艺翻一翻，喜欢的档案可以收藏。"],
+    atlas: ["fairy", "今天的一票，想留给哪道家乡美食？"],
+    support: ["chibi", "分享家乡美食的海报，邀朋友一起为它打榜。"],
     dish: ["fairy", "先看看它从哪里来，再翻翻手艺人是怎么做的。"],
     contribute: ["fairy", "发现家乡的味道了？把线索和出处一起记下来吧。"],
     coverage: ["fairy", "这里可以核对各地档案的收录范围。"],
@@ -147,7 +148,7 @@ function appendGuideAnswer(parent, text, cite) {
     cook: ["chibi", "先认一认这道菜的食材和用具，再动手。"],
     guess: ["chibi", "先看地名，再看食材。我先不剧透！"],
     cards: ["chibi", "看看卡面上是哪道菜，再选三张搭个队。"],
-    account: ["fairy", "翻翻自己的收藏，下一趟寻味也许就从这里开始。"],
+    account: ["fairy", "绑定家乡美食，看看它今天排在第几名。"],
     login: ["chibi", "欢迎回来。登录后就能继续翻自己的寻味手记。"],
     register: ["chibi", "很高兴认识你！给自己的寻味手记起个名字吧。"],
   };
@@ -967,8 +968,8 @@ function appendGuideAnswer(parent, text, cite) {
     const smallScreen = W.matchMedia("(max-width: 720px)");
     const wideWorkspace = W.matchMedia("(min-width: 1080px)");
     function compact() {
-      const compactScene = ["login", "register", "account"].includes(activeChapter) ||
-        (activeChapter === "home" && smallScreen.matches) ||
+      const compactScene = ["login", "register", "account", "support"].includes(activeChapter) ||
+        (smallScreen.matches && ["home", "atlas", "dish"].includes(activeChapter)) ||
         (wideWorkspace.matches && ["home", "map", "atlas", "fun"].includes(activeChapter));
       root.classList.toggle("is-min", state.min || (compactScene && !expandedHere));
     }

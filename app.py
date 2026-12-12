@@ -646,6 +646,17 @@ class Handler(BaseHTTPRequestHandler):
                 result = {"saved": saved}
         self.json_response(result)
 
+    def support(self, action=None):
+        body = self.body() if action else {}
+        if action and "dish" not in body:
+            raise RequestError(400, "请选择美食档案")
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE" if action else "BEGIN")
+            user = self.user(db, required=bool(action))
+            dishes = catalog_snapshot(db, public=True)["dish"]
+            result = community.archive_support(db, dishes, user, action=action, dish=body.get("dish"))
+        return self.json_response(result)
+
     def review(self, kind, item, query, writing=False):
         body = self.body() if writing else None
         with database() as db:
@@ -810,6 +821,8 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("BEGIN")
                 result = community.profile(db, self.user(db, check_expected=False))
             return self.json_response(result)
+        if route == "/api/support":
+            return self.support()
         if route == "/api/fortune":
             return self.fortune()
         if route == "/api/guess":
@@ -949,6 +962,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.authenticate(route)
         if route == "/api/change-password":
             return self.change_password()
+        if route in ("/api/support", "/api/support/hometown"):
+            return self.support("hometown" if route.endswith("/hometown") else "vote")
         if route in ("/api/logout", "/api/favorites", "/api/import-browser", "/api/nickname", "/api/avatar"):
             return self.account_update(route)
         proposal = re.fullmatch(r"/api/archive-submissions/([a-f0-9-]+)", route)
