@@ -1,15 +1,31 @@
-import { api, displayDate, esc, pagination, toast } from "./common.js";
+import { api, displayDate, esc, formatBytes, pagination, toast, uploadFile } from "./common.js";
 import { loginLink } from "./account.js";
+import { mountDanmakuAdmin, mountUploadsAdmin } from "./admin-danmaku.js";
 import { mountArchiveModeration } from "./archive-editor.js";
 import { mountDashboard } from "./admin-dashboard.js";
+import { mountDanmakuPlayer } from "./danmaku-player.js";
 import { icon } from "./icons.js";
+import { mountRichEditor } from "./rich-editor.js";
+import { safeUrl } from "./rich-render.js";
 import { confirmAction } from "./ui-dialog.js";
 import { methods, stationNames } from "./workshop-tools.js";
 
-const tabs = { overview: "数据总览", dish: "美食图谱", submissions: "档案审核", workshop: "烹饪工坊", users: "用户", reviews: "评分与评论", assistant: "笼笼 · AI 设置" };
+const tabs = {
+  overview: "数据总览", dish: "美食图谱", submissions: "档案审核", workshop: "烹饪工坊",
+  danmaku: "弹幕管理", uploads: "上传配置", users: "用户", reviews: "评分与评论", assistant: "笼笼 · AI 设置",
+};
+const uploadSubLinks = [
+  ["general", "上传设置", "sliders"],
+  ["cos", "COS模式", "grid"],
+  ["oss", "OSS模式", "compass"],
+  ["qiniu", "七牛模式", "sparkles"],
+  ["ftp", "FTP模式", "folder"],
+  ["files", "文件管理", "fileText"],
+];
 const menuGroups = [
   ["运营分析", [["overview", "grid"]]],
   ["内容管理", [["dish", "book"], ["submissions", "shieldCheck"], ["workshop", "flame"]]],
+  ["多媒体与互动", [["danmaku", "danmaku"], ["uploads", "upload"]]],
   ["社区与设置", [["users", "user"], ["reviews", "star"], ["assistant", "sparkles"]]],
 ];
 const levels = ["国家级", "省级", "市级", "县级", "相关示例"];
@@ -56,6 +72,31 @@ function dishFields(record = {}) {
   ${area("summary", "简介", record.summary, "required maxlength=1500")}
   ${area("introduction", "详情介绍（选填）", record.introduction, "maxlength=3000")}
   ${area("note", "技艺说明（选填）", record.note, "maxlength=2000")}
+  <details class="admin-rules" open>
+    <summary>视频播放地址与封面上传（填入视频地址即在档案启用弹幕播放器）</summary>
+    <div class="admin-fields">
+      <label>视频播放地址<input class="input" name="archiveVideoUrl" value="${esc(archive.videoUrl ?? "")}" maxlength="1000" placeholder="https:// 或点击下方上传视频文件"></label>
+      <label>视频标题（选填）<input class="input" name="archiveVideoTitle" value="${esc(archive.videoTitle ?? "")}" maxlength="160" placeholder="留空默认使用档案名称"></label>
+    </div>
+    <div class="actions" style="margin-top:.55rem">
+      <button type="button" class="button" data-admin-upload-video>${icon("upload", { size: 15 })} 上传视频文件</button>
+      <button type="button" class="button" data-admin-preview-video>${icon("play", { size: 15 })} 预览弹幕播放器</button>
+      <input type="file" hidden data-admin-video-file accept="video/mp4,video/webm,video/ogg,video/quicktime,audio/mpeg,audio/wav,.mp4,.webm,.ogg,.mov,.mp3,.m3u8">
+      <span class="small muted" data-admin-video-status></span>
+    </div>
+    <div class="submission-video-preview" data-admin-video-preview hidden style="margin-top:.75rem"></div>
+    <label style="margin-top:.85rem">自定义封面配图（选填）
+      <div class="actions" style="gap:.5rem;flex-wrap:nowrap">
+        <input class="input" name="archiveCoverUrl" value="${esc(archive.coverUrl ?? "")}" maxlength="1000" placeholder="上传图片或保持现有图谱配图">
+        <button type="button" class="button" data-admin-upload-cover>${icon("upload", { size: 15 })} 上传封面</button>
+        <input type="file" hidden data-admin-cover-file accept="image/jpeg,image/png,image/webp,image/gif">
+      </div>
+    </label>
+  </details>
+  <details class="admin-rules" open>
+    <summary>图文详述（知乎风格富文本编辑器 · 支持 Markdown、公式、表格、目录、附件）</summary>
+    <div data-admin-rich-host style="margin-top:.65rem"></div>
+  </details>
   <details class="admin-rules">
     <summary>项目概况、传承信息和相关资料</summary>
     <div class="admin-fields">
@@ -73,10 +114,10 @@ function dishFields(record = {}) {
   </details>`;
 }
 
-function dishPayload(fields) {
+function dishPayload(fields, richEditor) {
   const { longitude, latitude, ingredients, techniques, archiveCategory, archiveDistribution,
     archiveGroups, archiveModes, archiveOverview, archiveCraft, archiveCulture, archiveSteps,
-    archivePeople, archiveReferences, ...rest } = fields;
+    archivePeople, archiveReferences, archiveVideoUrl, archiveVideoTitle, archiveCoverUrl, ...rest } = fields;
   const columns = line => line.split("｜").map(cell => cell.trim());
   const people = lines(archivePeople).map(line => {
     const [name, ethnicity = "", url = "", detail = ""] = columns(line);
@@ -86,11 +127,17 @@ function dishPayload(fields) {
     const [title, url] = columns(line);
     return { title, url: url ?? "" };
   });
+  const rich = richEditor ? richEditor.getValue() : { html: "", tocEnabled: false };
   return { ...rest, position: [Number(longitude), Number(latitude)],
     ingredients: lines(ingredients), techniques: lines(techniques), archive: {
       category: archiveCategory, distribution: archiveDistribution, ethnicGroups: lines(archiveGroups),
       modes: lines(archiveModes), overview: archiveOverview, craft: archiveCraft, culture: archiveCulture,
       steps: lines(archiveSteps), people, references,
+      videoUrl: archiveVideoUrl?.trim() || "",
+      videoTitle: archiveVideoTitle?.trim() || "",
+      coverUrl: archiveCoverUrl?.trim() || "",
+      richContent: rich.html || "",
+      richToc: Boolean(rich.html && rich.tocEnabled),
     } };
 }
 
@@ -136,6 +183,15 @@ function mountCatalog(root, kind, refreshPublic) {
   let page = 1;
   let editing = 0;
   let saving = false;
+  let activeRichEditor = null;
+  let activeVideoPreview = null;
+
+  function cleanupEditorWidgets() {
+    activeRichEditor?.destroy();
+    activeRichEditor = null;
+    activeVideoPreview?.();
+    activeVideoPreview = null;
+  }
 
   function drawList() {
     const term = search.value.trim().toLocaleLowerCase();
@@ -162,6 +218,7 @@ function mountCatalog(root, kind, refreshPublic) {
   }
 
   function editForm(row, record, template = undefined) {
+    cleanupEditorWidgets();
     const create = !row;
     const form = document.createElement("form");
     form.className = "site-form";
@@ -169,6 +226,64 @@ function mountCatalog(root, kind, refreshPublic) {
       ${workshop ? workshopFields(record, catalog.dishes, create) : dishFields(record)}
       ${create ? `<label class="check-label"><input type="checkbox" name="draft" ${workshop ? "checked" : ""}> 保存为草稿</label>` : ""}
       ${commitButtons(create)}`;
+    if (!workshop) {
+      const richHost = form.querySelector("[data-admin-rich-host]");
+      if (richHost) {
+        activeRichEditor = mountRichEditor(richHost, {
+          initialHtml: record.archive?.richContent ?? "",
+          initialToc: Boolean(record.archive?.richToc),
+          onVideoPicked(url, title) {
+            form.elements.archiveVideoUrl.value = url;
+            if (title && !form.elements.archiveVideoTitle.value.trim()) form.elements.archiveVideoTitle.value = title;
+          },
+        });
+      }
+      const vidFile = form.querySelector("[data-admin-video-file]");
+      const vidStatus = form.querySelector("[data-admin-video-status]");
+      const vidPreview = form.querySelector("[data-admin-video-preview]");
+      form.querySelector("[data-admin-upload-video]")?.addEventListener("click", () => vidFile.click());
+      vidFile?.addEventListener("change", async () => {
+        const f = vidFile.files?.[0];
+        vidFile.value = "";
+        if (!f) return;
+        vidStatus.textContent = "正在上传视频…";
+        try {
+          const saved = await uploadFile(f, { scope: "video", onProgress: p => { vidStatus.textContent = `上传 ${p}%`; } });
+          form.elements.archiveVideoUrl.value = saved.url;
+          if (!form.elements.archiveVideoTitle.value.trim()) form.elements.archiveVideoTitle.value = saved.filename.replace(/\.[^.]+$/, "");
+          vidStatus.textContent = `已上传：${saved.filename} (${formatBytes(saved.size)})`;
+          toast("视频已上传并填入视频播放地址");
+        } catch (error) { vidStatus.textContent = error.message; }
+      });
+      form.querySelector("[data-admin-preview-video]")?.addEventListener("click", () => {
+        const url = safeUrl(form.elements.archiveVideoUrl.value);
+        if (!url) { toast("请先填入有效的视频播放地址或上传视频"); return; }
+        if (!vidPreview.hidden && activeVideoPreview) {
+          activeVideoPreview(); activeVideoPreview = null; vidPreview.innerHTML = ""; vidPreview.hidden = true;
+          return;
+        }
+        activeVideoPreview?.();
+        vidPreview.hidden = false;
+        activeVideoPreview = mountDanmakuPlayer(vidPreview, {
+          poolId: row?.id || "admin-preview",
+          videoUrl: url,
+          title: form.elements.archiveVideoTitle.value.trim() || form.elements.name.value.trim() || "视频预览",
+          previewOnly: true,
+        });
+      });
+      const covFile = form.querySelector("[data-admin-cover-file]");
+      form.querySelector("[data-admin-upload-cover]")?.addEventListener("click", () => covFile.click());
+      covFile?.addEventListener("change", async () => {
+        const f = covFile.files?.[0];
+        covFile.value = "";
+        if (!f) return;
+        try {
+          const saved = await uploadFile(f, { scope: "image" });
+          form.elements.archiveCoverUrl.value = saved.url;
+          toast("封面图片已上传");
+        } catch (error) { toast(error.message); }
+      });
+    }
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (saving) return;
@@ -179,12 +294,12 @@ function mountCatalog(root, kind, refreshPublic) {
       submit.disabled = true;
       output.textContent = "";
       try {
-        const data = workshop ? workshopPayload(fields, row, template) : dishPayload(fields);
+        const data = workshop ? workshopPayload(fields, row, template) : dishPayload(fields, activeRichEditor);
         if (create) data.hidden = Boolean(draft);
         await api(create ? endpoint : `${endpoint}/${row.id}`, data);
         await refreshPublic();
         if (root.isConnected) {
-          if (form.isConnected) { editor.hidden = true; editor.innerHTML = ""; }
+          if (form.isConnected) { cleanupEditorWidgets(); editor.hidden = true; editor.innerHTML = ""; }
           await load();
           toast("条目已保存");
         }
@@ -247,6 +362,7 @@ function mountCatalog(root, kind, refreshPublic) {
   editor.addEventListener("click", event => {
     if (!event.target.closest("[data-close-editor]")) return;
     ++editing;
+    cleanupEditorWidgets();
     editor.innerHTML = "";
     editor.hidden = true;
     add.focus({ preventScroll: true });
@@ -281,6 +397,7 @@ function mountCatalog(root, kind, refreshPublic) {
     }
   });
   load().catch(error => { if (status.isConnected) status.textContent = error.message; });
+  return cleanupEditorWidgets;
 }
 
 function mountModeration(root, tab, refreshPublic) {
@@ -493,14 +610,26 @@ export function mountAdmin(main, user, params, refreshPublic) {
         <button class="ops-menu-toggle" type="button" aria-expanded="false" aria-controls="ops-nav">菜单 ${icon("chevronDown", {size:14})}</button>
       </div>
       <nav id="ops-nav" class="ops-nav admin-tabs" aria-label="后台菜单">${menuGroups.map(([group, links]) =>
-        `<div class="ops-nav-group"><p>${group}</p>${links.map(([key, glyph]) =>
-          `<a href="${key === "overview" ? "#admin" : `#admin?tab=${key}`}" ${key === tab ? 'aria-current="page"' : ""}>
-            ${icon(glyph, {size:17})}<span>${tabs[key]}</span></a>`).join("")}</div>`).join("")}</nav>
+        `<div class="ops-nav-group"><p>${group}</p>${links.map(([key, glyph]) => {
+          if (key === "uploads") {
+            const activeSub = tab === "uploads" ? (params.get("sub") || "general") : "";
+            return `<details class="ops-nav-sub"${tab === "uploads" ? " open" : ""}>
+              <summary class="ops-nav-parent${tab === "uploads" ? " is-active" : ""}">
+                ${icon(glyph, { size: 17 })}<span>${tabs[key]}</span>${icon("chevronDown", { size: 14, className: "ops-sub-caret" })}
+              </summary>
+              <div class="ops-nav-children">${uploadSubLinks.map(([subKey, subLabel, subGlyph]) =>
+                `<a href="#admin?tab=uploads&sub=${subKey}" ${tab === "uploads" && activeSub === subKey ? 'aria-current="page"' : ""}>
+                  ${icon(subGlyph, { size: 15 })}<span>${subLabel}</span></a>`).join("")}</div>
+            </details>`;
+          }
+          return `<a href="${key === "overview" ? "#admin" : `#admin?tab=${key}`}" ${key === tab ? 'aria-current="page"' : ""}>
+            ${icon(glyph, { size: 17 })}<span>${tabs[key]}</span></a>`;
+        }).join("")}</div>`).join("")}</nav>
       <div class="ops-rail-note">${icon("shieldCheck", {size:15})} 管理员工作区</div>
     </aside>
     <div class="ops-main"><header class="ops-head"><div><p class="ops-kicker">运营工作台 <span aria-hidden="true">/</span> ${tab === "overview" ? "数据分析" : "后台管理"}</p>
         <h1>${tabs[tab]}</h1></div>${tab === "overview" ? '<div data-period-control></div>' : ""}</header>
-    <div data-admin-content>${["overview", "submissions", "assistant"].includes(tab) ? "" : `<section class="panel admin-section">
+    <div data-admin-content>${["overview", "submissions", "assistant", "danmaku", "uploads"].includes(tab) ? "" : `<section class="panel admin-section">
       <div class="admin-toolbar">
         ${editingCatalog ? `<input class="input" type="search" aria-label="${placeholder}" placeholder="${placeholder}">
           <button class="button primary" type="button" data-admin-add disabled>新增${tab === "dish" ? "档案" : "关卡"}</button>` :
@@ -516,17 +645,25 @@ export function mountAdmin(main, user, params, refreshPublic) {
   menu.addEventListener("click", () => menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true")));
   if (tab === "overview") {
     mountDashboard(main.querySelector("[data-admin-content]"), main.querySelector("[data-period-control]"));
-    return;
+    return () => {};
   }
   if (tab === "assistant") {
     mountAssistantSettings(main.querySelector("[data-admin-content]"));
-    return;
+    return () => {};
+  }
+  if (tab === "danmaku") {
+    mountDanmakuAdmin(main.querySelector("[data-admin-content]"), params);
+    return () => {};
+  }
+  if (tab === "uploads") {
+    mountUploadsAdmin(main.querySelector("[data-admin-content]"), params);
+    return () => {};
   }
   if (tab === "submissions") {
-    mountArchiveModeration(main.querySelector("[data-admin-content]"), params, refreshPublic);
-    return;
+    return mountArchiveModeration(main.querySelector("[data-admin-content]"), params, refreshPublic);
   }
   const root = main.querySelector(".admin-section");
-  if (editingCatalog) mountCatalog(root, tab, refreshPublic);
-  else mountModeration(root, tab, refreshPublic);
+  if (editingCatalog) return mountCatalog(root, tab, refreshPublic);
+  mountModeration(root, tab, refreshPublic);
+  return () => {};
 }

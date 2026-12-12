@@ -14,6 +14,10 @@ const references = {
 };
 
 function imageInfo(item, recipeId) {
+  if (!recipeId && typeof item.archive?.coverUrl === "string" &&
+      /^(?:\/api\/uploads\/|https?:\/\/)/.test(item.archive.coverUrl)) {
+    return { kind: "uploaded", url: item.archive.coverUrl };
+  }
   if (!recipeId && /^[a-f0-9-]{36}$/.test(item.contributorPhoto?.id ?? "")) {
     return { kind: "contributed", id: item.contributorPhoto.id, credit: item.contributorPhoto.credit };
   }
@@ -32,11 +36,13 @@ function imageInfo(item, recipeId) {
 export function dishImageCaption(item, recipeId) {
   const { subject, kind, credit } = imageInfo(item, recipeId);
   if (!kind) return "";
+  if (kind === "uploaded") return "档案实拍配图";
   if (kind === "contributed") return credit ? `投稿配图 · ${credit}` : "投稿配图";
   return subject ? `AI 生成示意图 · ${subject}` : "AI 生成菜品示意图";
 }
 
-function imageSource(item, { kind, id, page }) {
+function imageSource(item, { kind, id, page, url }) {
+  if (kind === "uploaded") return url;
   if (kind === "contributed") return `/api/archive-photos/${id}`;
   if (kind === "photo") return "/assets/dishes.webp";
   const filename = kind === "atlas" ? "heritage-plate" : "workshop-dishes";
@@ -49,15 +55,15 @@ export function dishShareArtwork(item, recipeId) {
   const info = imageInfo(item, recipeId);
   if (!info.kind) return undefined;
   return { src: imageSource(item, info), columns: info.columns ?? 1, rows: info.rows ?? 1,
-    index: info.kind === "contributed" ? 0 : info.id, caption: dishImageCaption(item, recipeId) };
+    index: (info.kind === "contributed" || info.kind === "uploaded") ? 0 : info.id, caption: dishImageCaption(item, recipeId) };
 }
 
 function artwork(item, info, name) {
   const { kind, id, columns, rows, page } = info;
   if (!kind) return `<span class="dish-art dish-art-empty">${esc(item.category)}</span>`;
-  if (kind === "contributed") {
-    return `<span class="dish-art dish-art-contributed" role="img" aria-label="${esc(name)}投稿配图"
-      style="background-image:url('${imageSource(item, info)}')"></span>`;
+  if (kind === "contributed" || kind === "uploaded") {
+    return `<span class="dish-art dish-art-contributed" role="img" aria-label="${esc(name)}配图"
+      style="background-image:url('${esc(imageSource(item, info))}')"></span>`;
   }
   const x = (id % columns) * 100 / (columns - 1);
   const y = Math.floor(id / columns) * 100 / (rows - 1);
@@ -206,7 +212,7 @@ function createViewer() {
       trigger = button;
       dialog.querySelector("h2").textContent = name;
       const caption = dialog.querySelector("[data-caption]");
-      caption.textContent = info.kind === "contributed" ? dishImageCaption(item)
+      caption.textContent = (info.kind === "contributed" || info.kind === "uploaded") ? dishImageCaption(item)
         : info.subject ? `AI 生成示意图 · ${info.subject}` : "AI 生成菜品示意图";
       const appearance = references[info.key];
       const reference = appearance ?? (item.source ? ["项目名录", item.source] : null);

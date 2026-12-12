@@ -1,6 +1,9 @@
 import { loginLink } from "./account.js";
-import { api, displayDate, esc, pagination, toast, uuid } from "./common.js";
+import { api, displayDate, esc, formatBytes, pagination, toast, uploadFile, uuid } from "./common.js";
+import { mountDanmakuPlayer } from "./danmaku-player.js";
 import { icon } from "./icons.js";
+import { mountRichEditor } from "./rich-editor.js";
+import { enhanceRichArticle, safeUrl } from "./rich-render.js";
 import { confirmAction } from "./ui-dialog.js";
 
 const endpoint = "/api/archive-submissions";
@@ -12,6 +15,7 @@ const fields = {
   code: ["项目编号", 80], batch: ["公布批次", 120], applicant: ["申报地区或单位", 160],
   protectionUnit: ["保护单位", 160], archiveCategory: ["官方名录类别", 60],
   distribution: ["流传地区", 500], craft: ["传承与制作技艺", 2000], culture: ["食俗与文化", 2000],
+  videoUrl: ["视频播放地址", 1000], videoTitle: ["视频标题", 160],
   photoCredit: ["配图署名与出处", 200], changeNote: ["投稿说明", 400],
 };
 const categories = ["菜肴", "面点", "米粉", "粉丝", "糕点", "糖与蜜饯", "茶饮", "酿酒", "乳制品", "豆制品",
@@ -56,10 +60,42 @@ function referenceRow(reference = {}) {
   </div>`;
 }
 
+function personRow(person = {}) {
+  return `<div class="submission-person-row" data-person>
+    <label>传承人姓名<input class="input" data-person-name maxlength="240" value="${esc(person.name ?? "")}" placeholder="必填"></label>
+    <label>民族<input class="input" data-person-eth maxlength="60" value="${esc(person.ethnicity ?? "")}" placeholder="例如 汉族、壮族"></label>
+    <label>公开资料链接<input class="input" data-person-url type="url" maxlength="500" value="${esc(person.url ?? "")}" placeholder="https://"></label>
+    <button class="icon-button" type="button" data-remove-person aria-label="移除该传承人">${icon("close", { size: 16 })}</button>
+    <label class="submission-person-detail">传承人简介<input class="input" data-person-detail maxlength="400" value="${esc(person.detail ?? "")}" placeholder="代表性事迹或师承说明"></label>
+  </div>`;
+}
+
+function stepRow(text = "", index = 0) {
+  return `<div class="submission-step-row" data-step-row>
+    <span class="submission-step-num" data-step-idx>${index + 1}</span>
+    <textarea class="input" data-step-text rows="2" maxlength="200" placeholder="描述本道工序的操作要点…">${esc(text)}</textarea>
+    <div class="submission-step-actions">
+      <button class="icon-button" type="button" data-step-up aria-label="上移步骤">↑</button>
+      <button class="icon-button" type="button" data-step-down aria-label="下移步骤">↓</button>
+      <button class="icon-button" type="button" data-remove-step aria-label="移除步骤">${icon("close", { size: 15 })}</button>
+    </div>
+  </div>`;
+}
+
 function formMarkup(record, options, { changeNote = "", photoCredit = "" } = {}) {
   const archive = record.archive ?? {};
   const registry = record.registry ?? {};
-  return `<details class="panel submission-section" open><summary>项目基本信息</summary>
+  const people = archive.people ?? [];
+  const steps = archive.steps ?? [];
+  return `<nav class="submission-jump-nav" aria-label="编辑分区导航" data-editor-jumps>
+      <button type="button" data-jump-sec="sec-basic">1. 基本信息</button>
+      <button type="button" data-jump-sec="sec-video">2. 视频与弹幕播放器</button>
+      <button type="button" data-jump-sec="sec-rich">3. 图文详述编辑器</button>
+      <button type="button" data-jump-sec="sec-source">4. 认定出处与资料</button>
+      <button type="button" data-jump-sec="sec-craft">5. 传承信息与配图</button>
+      <button type="button" data-jump-sec="sec-note">6. 投稿说明</button>
+    </nav>
+    <details class="panel submission-section" id="sec-basic" open><summary>项目基本信息</summary>
     <div class="submission-fields">
       ${input("name", record.name, { required: true, placeholder: "例如 鼓浪屿馅饼" })}
       ${input("projectTitle", record.projectTitle, { required: true, placeholder: "填写官方名录中的完整名称" })}
@@ -69,9 +105,39 @@ function formMarkup(record, options, { changeNote = "", photoCredit = "" } = {})
       ${select("category", "饮食分类", categories, record.category)}
       ${select("archiveCategory", "官方名录类别", archiveCategories, archive.category)}
       ${input("distribution", archive.distribution, { placeholder: "例如 福建厦门市思明区鼓浪屿" })}
-      <div class="submission-full">${textarea("summary", record.summary, { required: true, rows: 5 })}</div>
+      <div class="submission-full">${textarea("summary", record.summary, { required: true, rows: 4 })}</div>
     </div></details>
-    <details class="panel submission-section" open><summary>认定出处与参考资料</summary>
+
+    <details class="panel submission-section" id="sec-video" open><summary>视频播放地址与弹幕播放器 <span class="muted small">选填 · 填入地址即启用弹幕播放器</span></summary>
+      <div class="submission-video-box">
+        <p class="small muted">填写 MP4、WebM、M3U8、FLV 或 MP3 直链，或直接上传本地视频文件。当「视频播放地址」不为空时，公开非遗档案页将自动启用仿 B 站弹幕播放器播放视频。</p>
+        <div class="submission-fields">
+          <div class="submission-full">${input("videoUrl", archive.videoUrl ?? "", { placeholder: "https://example.com/demo.mp4 或点击下方上传本地视频" })}</div>
+          <div class="submission-full">${input("videoTitle", archive.videoTitle ?? "", { placeholder: "视频展示标题（选填，留空默认使用档案名称）" })}</div>
+        </div>
+        <div class="submission-video-tools">
+          <button class="button" type="button" data-upload-video>${icon("upload", { size: 15 })} 上传视频文件</button>
+          <button class="button" type="button" data-preview-video>${icon("play", { size: 15 })} 预览弹幕播放器</button>
+          <button class="text-link" type="button" data-clear-video>清空地址</button>
+          <input type="file" hidden data-video-file accept="video/mp4,video/webm,video/ogg,video/quicktime,audio/mpeg,audio/wav,.mp4,.webm,.ogg,.mov,.mp3,.m3u8">
+          <span class="submission-video-progress" data-video-progress hidden>
+            <span data-video-progress-label>正在上传…</span>
+            <progress max="100" value="0"></progress>
+          </span>
+        </div>
+        <div class="submission-video-preview" data-video-preview hidden></div>
+      </div>
+    </details>
+
+    <details class="panel submission-section" id="sec-rich" open><summary>图文详述（富文本与 Markdown 编辑器） <span class="muted small">选填 · 支持图片、表格、公式、目录与附件</span></summary>
+      <div class="actions" style="margin-bottom:.75rem">
+        <span class="small muted">所见即所得排版，支持 Markdown 快捷输入、LaTeX 公式、文档导入（.md/.txt/.docx）、图片裁剪标注和附件上传。</span>
+        <button class="button" type="button" data-import-legacy-text style="margin-left:auto">将下方技艺与食俗文字导入此处</button>
+      </div>
+      <div data-rich-editor-host></div>
+    </details>
+
+    <details class="panel submission-section" id="sec-source" open><summary>认定出处与参考资料</summary>
       <p class="small muted">填写能核对项目名称、级别的政府公告或非遗机构名录。可补充传承、工序和文化介绍的出处。</p>
       <div class="submission-fields">
         ${input("sourceTitle", record.sourceTitle, { required: true, placeholder: "例如 福建省第七批省级非遗名录" })}
@@ -79,9 +145,10 @@ function formMarkup(record, options, { changeNote = "", photoCredit = "" } = {})
         ${keys.map(key => input(key, registry[key])).join("")}
       </div>
       <div class="submission-ref-list" data-references>${(archive.references ?? []).map(referenceRow).join("")}</div>
-      <button class="button" type="button" data-add-reference>添加参考资料</button>
+      <button class="button" type="button" data-add-reference>${icon("plus", { size: 15 })} 添加参考资料</button>
     </details>
-    <details class="panel submission-section"><summary>传承信息、工序与配图 <span class="muted small">选填</span></summary>
+
+    <details class="panel submission-section" id="sec-craft"><summary>传承信息、工序与配图 <span class="muted small">选填</span></summary>
       <div class="submission-fields">
         ${textarea("craft", archive.craft)}
         ${textarea("culture", archive.culture)}
@@ -89,42 +156,73 @@ function formMarkup(record, options, { changeNote = "", photoCredit = "" } = {})
         ${textarea("modes", (archive.modes ?? []).join("\n"), { label: "传承方式（每行一项）", rows: 2 })}
         ${textarea("ingredients", (record.ingredients ?? []).join("\n"), { label: "档案用料（每行一项）" })}
         ${textarea("techniques", (record.techniques ?? []).join("\n"), { label: "相关技法（每行一项）" })}
-        <div class="submission-full">${textarea("steps", (archive.steps ?? []).join("\n"), { label: "详细制作工序（每行一步）", rows: 5 })}</div>
-        <div class="submission-full">${textarea("people", (archive.people ?? []).map(person =>
-          [person.name, person.ethnicity ?? "", person.url ?? "", person.detail ?? ""].join(" | ")).join("\n"),
-        { label: "代表性传承人（每行一位，姓名 | 民族 | 公开链接 | 简介）", max: 24000 })}</div>
-        <label>上传配图<input type="file" class="input" data-photo-file accept="image/jpeg,image/png,image/webp">
+        <div class="submission-full">
+          <div class="actions" style="justify-content:space-between;margin-bottom:.35rem">
+            <strong>详细制作工序</strong>
+            <button class="button" type="button" data-add-step>${icon("plus", { size: 15 })} 添加一道工序</button>
+          </div>
+          <div class="submission-steps-list" data-steps-list>${steps.map((s, idx) => stepRow(s, idx)).join("")}</div>
+        </div>
+        <div class="submission-full">
+          <div class="actions" style="justify-content:space-between;margin-bottom:.35rem">
+            <strong>代表性传承人</strong>
+            <button class="button" type="button" data-add-person>${icon("plus", { size: 15 })} 添加传承人</button>
+          </div>
+          <div class="submission-people-list" data-people-list>${people.map(personRow).join("")}</div>
+        </div>
+        <label>上传封面配图<input type="file" class="input" data-photo-file accept="image/jpeg,image/png,image/webp">
           <span class="small muted">上传自己的照片或获准发布的图片。支持 JPEG、PNG、WebP。</span></label>
         ${input("photoCredit", photoCredit, { placeholder: "添加照片时填写，例如 本人拍摄，摄影：张某" })}
         <div class="submission-full" data-photo-preview></div>
       </div>
     </details>
-    <section class="panel submission-section">${textarea("changeNote", changeNote, { required: true, rows: 2 })}
+
+    <section class="panel submission-section" id="sec-note">${textarea("changeNote", changeNote, { required: true, rows: 2 })}
       <p class="small muted">审核通过后，投稿说明会出现在档案的修订记录中。</p></section>`;
 }
 
-function readForm(form) {
+function readForm(form, richEditor) {
   const data = new FormData(form);
   const value = key => (data.get(key) ?? "").trim();
-  const archive = { category: value("archiveCategory"), distribution: value("distribution"),
-    craft: value("craft"), culture: value("culture"),
-    ethnicGroups: list(value("ethnicGroups")), modes: list(value("modes")), steps: list(value("steps")),
-    people: list(value("people")).map(row => {
-      const [name, ethnicity = "", url = "", ...words] = row.split("|").map(part => part.trim());
-      return { name, ethnicity, url, detail: words.join(" | ") };
-    }),
+  const rich = richEditor ? richEditor.getValue() : { html: "", tocEnabled: false };
+  const steps = [...form.querySelectorAll("[data-step-text]")].map(el => el.value.trim()).filter(Boolean);
+  const people = [...form.querySelectorAll("[data-person]")].map(row => ({
+    name: row.querySelector("[data-person-name]").value.trim(),
+    ethnicity: row.querySelector("[data-person-eth]").value.trim(),
+    url: row.querySelector("[data-person-url]").value.trim(),
+    detail: row.querySelector("[data-person-detail]").value.trim(),
+  })).filter(p => p.name || p.ethnicity || p.url || p.detail)
+    .map(p => Object.fromEntries(Object.entries(p).filter(([, text]) => text)));
+
+  const archive = {
+    category: value("archiveCategory"),
+    distribution: value("distribution"),
+    craft: value("craft"),
+    culture: value("culture"),
+    videoUrl: value("videoUrl"),
+    videoTitle: value("videoTitle"),
+    richContent: rich.html,
+    richToc: rich.html && rich.tocEnabled ? true : undefined,
+    ethnicGroups: list(value("ethnicGroups")),
+    modes: list(value("modes")),
+    steps,
+    people,
     references: [...form.querySelectorAll("[data-reference]")].map(row => ({
       title: row.querySelector("[data-ref-title]").value.trim(),
       url: row.querySelector("[data-ref-url]").value.trim(),
     })).filter(item => item.title || item.url),
   };
-  for (const key of Object.keys(archive)) if (!archive[key]?.length) delete archive[key];
-  archive.people = archive.people?.map(person => Object.fromEntries(Object.entries(person).filter(([, text]) => text)));
+  for (const key of Object.keys(archive)) {
+    const val = archive[key];
+    if (val === undefined || val === "" || (Array.isArray(val) && !val.length)) delete archive[key];
+  }
   return {
     ...Object.fromEntries(["name", "projectTitle", "province", "city", "category", "level", "summary", "sourceTitle", "source"]
       .map(key => [key, value(key)])),
     registry: Object.fromEntries(keys.map(key => [key, value(key)]).filter(([, text]) => text)),
-    archive, ingredients: list(value("ingredients")), techniques: list(value("techniques")),
+    archive,
+    ingredients: list(value("ingredients")),
+    techniques: list(value("techniques")),
   };
 }
 
@@ -141,26 +239,34 @@ function same(a, b) {
 }
 
 function fieldPairs(data) {
-  return { ...data, ...data.archive, ...data.registry, archiveCategory: data.archive?.category,
-    category: data.category };
+  return {
+    ...data, ...data.archive, ...data.registry,
+    archiveCategory: data.archive?.category,
+    category: data.category,
+  };
 }
 
 const comparisonLabels = {
   ...Object.fromEntries(Object.entries(fields).map(([key, entry]) => [key, entry[0]])),
   province: "省级地区", level: "非遗级别", category: "饮食分类", ingredients: "档案用料", techniques: "相关技法",
-  ethnicGroups: "涉及民族或社群", modes: "传承方式", steps: "详细制作工序", people: "代表性传承人", references: "参考资料",
+  ethnicGroups: "涉及民族或社群", modes: "传承方式", steps: "详细制作工序", people: "代表性传承人",
+  references: "参考资料", richContent: "图文详述", richToc: "自动目录",
 };
 
 function asLink(value, label = value) {
-  let url;
-  try { url = new URL(value); } catch { return esc(label || ""); }
-  return ["https:", "http:"].includes(url.protocol)
-    ? `<a class="text-link" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label);
+  const safe = safeUrl(value);
+  if (!safe) return esc(label || "");
+  return `<a class="text-link" href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
 }
 
 function showValue(key, value) {
+  if (key === "richToc") return value ? "开启" : '<span class="muted">关闭</span>';
   if (!value || (Array.isArray(value) && value.length === 0)) return '<span class="muted">未填写</span>';
-  if (key === "source") return asLink(value);
+  if (key === "source" || key === "videoUrl") return asLink(value);
+  if (key === "richContent") {
+    const plain = String(value).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    return esc(plain.length > 260 ? `${plain.slice(0, 260)}…` : plain || "（包含富文本媒体内容）");
+  }
   if (!Array.isArray(value)) return esc(value);
   return `<ul class="submission-value-list">${value.map(row => `<li>${typeof row === "string" ? esc(row)
     : row.title ? asLink(row.url, row.title) : [row.url ? asLink(row.url, row.name) : esc(row.name),
@@ -183,8 +289,11 @@ function mergeLatest(base, proposed, latest) {
   const group = (previous, draft, current) => Object.fromEntries(
     [...new Set([...Object.keys(previous), ...Object.keys(draft), ...Object.keys(current)])]
       .map(key => [key, same(previous[key], draft[key]) ? current[key] : draft[key]]));
-  return { ...group(base, proposed, latest), archive: group(base.archive ?? {}, proposed.archive ?? {}, latest.archive ?? {}),
-    registry: group(base.registry ?? {}, proposed.registry ?? {}, latest.registry ?? {}) };
+  return {
+    ...group(base, proposed, latest),
+    archive: group(base.archive ?? {}, proposed.archive ?? {}, latest.archive ?? {}),
+    registry: group(base.registry ?? {}, proposed.registry ?? {}, latest.registry ?? {}),
+  };
 }
 
 async function encodePhoto(file) {
@@ -240,28 +349,32 @@ async function personalList(root) {
 }
 
 export function mountContributions(main, user, params) {
+  let activeCleanup = null;
+  const setCleanup = fn => { activeCleanup?.(); activeCleanup = fn; };
   const id = params.get("draft");
   const target = params.get("dish");
   const create = params.has("new");
   if (!user) {
-    layout(main, "贡献非遗档案", "登录后可以创建档案、提议修改和查看投稿进度。",
+    layout(main, "贡献非遗档案", "登录后可以创建档案、提议修改、上传多媒体文件并查看投稿进度。",
       `<a class="button primary" href="${esc(loginLink())}">登录后投稿</a>`);
-    return;
+    return () => {};
   }
   if (id || target || create) {
-    const root = layout(main, id ? "档案投稿" : target ? "编辑非遗档案" : "新建非遗档案",
-      "内容经管理员审核后发布。", '<div data-submission-work role="status">正在加载…</div>');
-    openEditor(root, id, target);
-    return;
+    const root = layout(main, id ? "档案投稿编辑器" : target ? "编辑非遗档案" : "新建非遗档案",
+      "支持知乎风格富文本排版、文件上传与视频弹幕播放器配置，内容经管理员审核后发布。",
+      '<div data-submission-work role="status">正在加载…</div>');
+    openEditor(root, id, target, setCleanup);
+    return () => { activeCleanup?.(); activeCleanup = null; };
   }
   const root = layout(main, "我的档案投稿", "继续编辑草稿，或查看每份稿件的审核结果。",
     `<div class="actions submission-top"><a href="#contribute?new=1" class="button primary">新建非遗档案</a>
       <a href="#atlas" class="button">去图谱查找已有档案</a></div>
     <section class="panel submission-section" data-submission-list aria-live="polite">正在加载…</section>`);
   personalList(root);
+  return () => { activeCleanup?.(); activeCleanup = null; };
 }
 
-async function openEditor(root, id, target) {
+async function openEditor(root, id, target, setCleanup) {
   const work = root.querySelector("[data-submission-work]");
   try {
     const [options, loaded] = await Promise.all([
@@ -269,8 +382,10 @@ async function openEditor(root, id, target) {
       id ? api(`${endpoint}/${encodeURIComponent(id)}`) : target ? api(`/api/archive-edit/${encodeURIComponent(target)}`) : null,
     ]);
     if (!root.isConnected) return;
-    const record = id ? loaded : { id: uuid(), target, version: 0, data: loaded?.data ?? {},
-      baseData: loaded?.data ?? {}, baseRevision: loaded?.revision ?? "", current: loaded, status: "draft" };
+    const record = id ? loaded : {
+      id: uuid(), target, version: 0, data: loaded?.data ?? {},
+      baseData: loaded?.data ?? {}, baseRevision: loaded?.revision ?? "", current: loaded, status: "draft",
+    };
     work.removeAttribute("role");
     work.innerHTML = `<div class="actions submission-top"><a class="text-link" href="#contribute">返回我的投稿</a>
       ${record.target ? `<a class="text-link" href="#dish/${esc(record.target)}">查看公开档案</a>` : ""}
@@ -278,38 +393,57 @@ async function openEditor(root, id, target) {
       ${record.reviewNote ? `<p class="submission-notice">审核意见 · ${esc(record.reviewNote)}</p>` : ""}
       <p class="form-message" role="status" data-submission-message></p>
       <div data-submission-content></div>`;
-    if (["draft", "returned"].includes(record.status)) mountForm(work, record, options);
-    else mountReadOnly(work, record);
+    if (["draft", "returned"].includes(record.status)) {
+      setCleanup(mountForm(work, record, options, setCleanup));
+    } else {
+      setCleanup(mountReadOnly(work, record, setCleanup));
+    }
   } catch (error) {
     if (root.isConnected) work.innerHTML = `<p>${esc(error.message)}</p><a href="#contribute" class="text-link">返回我的投稿</a>`;
   }
 }
 
-function mountReadOnly(work, record) {
+function mountReadOnly(work, record, setCleanup) {
   const content = work.querySelector("[data-submission-content]");
   const message = work.querySelector("[data-submission-message]");
   content.before(message);
+  let unmountPreview = null;
+  const archive = record.data?.archive ?? {};
   content.innerHTML = `<section class="panel submission-section"><h2>${esc(record.name)}</h2>
     <p class="muted">${esc(record.changeNote)}</p>${diff(record.baseData, record.data, !record.target)}
+    ${archive.videoUrl ? '<div class="submission-video-preview" data-ro-video style="margin-block:1rem"></div>' : ""}
+    ${archive.richContent ? '<div class="submission-rich-preview" data-ro-rich></div>' : ""}
     ${record.hasPhoto ? `<figure class="submission-photo"><img src="${photoLink(record.id)}" alt="投稿配图"><figcaption>${esc(record.photoCredit)}</figcaption></figure>` : ""}
     <div class="actions">
       ${record.status === "pending" ? '<button class="button" type="button" data-withdraw>撤回到草稿</button>' : ""}
       ${record.publishedId ? `<a class="button primary" href="#dish/${esc(record.publishedId)}">查看已发布档案</a>` : ""}
     </div></section>`;
+  if (archive.richContent) {
+    enhanceRichArticle(content.querySelector("[data-ro-rich]"), archive.richContent, { showToc: Boolean(archive.richToc) });
+  }
+  if (archive.videoUrl) {
+    unmountPreview = mountDanmakuPlayer(content.querySelector("[data-ro-video]"), {
+      poolId: record.target || record.id,
+      videoUrl: archive.videoUrl,
+      title: archive.videoTitle || record.name,
+      previewOnly: true,
+    });
+  }
   content.querySelector("[data-withdraw]")?.addEventListener("click", async event => {
     const button = event.currentTarget;
     button.disabled = true;
     try {
       await api(`${endpoint}/${record.id}`, { action: "withdraw", version: record.version });
-      if (work.isConnected) openEditor(work.closest(".submission-page"), record.id, null);
+      if (work.isConnected) openEditor(work.closest(".submission-page"), record.id, null, setCleanup);
     } catch (error) {
       message.textContent = error.message;
       button.disabled = false;
     }
   });
+  return () => { unmountPreview?.(); };
 }
 
-function mountForm(work, record, options) {
+function mountForm(work, record, options, setCleanup) {
   const content = work.querySelector("[data-submission-content]");
   const message = work.querySelector("[data-submission-message]");
   content.innerHTML = `<form class="submission-form"><div data-edit-warnings></div><div data-edit-fields></div>
@@ -326,10 +460,41 @@ function mountForm(work, record, options) {
   let photo;
   let encoding = false;
   let busy = false;
+  let richEditor = null;
+  let previewPlayerCleanup = null;
+
+  function reindexSteps() {
+    editor.querySelectorAll("[data-step-row]").forEach((row, i) => {
+      const badge = row.querySelector("[data-step-idx]");
+      if (badge) badge.textContent = String(i + 1);
+    });
+  }
+
+  function closeVideoPreview() {
+    previewPlayerCleanup?.();
+    previewPlayerCleanup = null;
+    const box = editor.querySelector("[data-video-preview]");
+    if (box) { box.innerHTML = ""; box.hidden = true; }
+  }
+
   function draw(values, notes = record) {
+    richEditor?.destroy();
+    closeVideoPreview();
     editor.innerHTML = formMarkup(values, options, notes);
     drawPhoto();
+    const richHost = editor.querySelector("[data-rich-editor-host]");
+    richEditor = mountRichEditor(richHost, {
+      initialHtml: values.archive?.richContent ?? "",
+      initialToc: Boolean(values.archive?.richToc),
+      onVideoPicked(url, title) {
+        const urlInput = form.elements.videoUrl;
+        const titleInput = form.elements.videoTitle;
+        if (urlInput) urlInput.value = url;
+        if (titleInput && title && !titleInput.value.trim()) titleInput.value = title;
+      },
+    });
   }
+
   function drawPhoto() {
     const picture = photo ? `data:image/jpeg;base64,${photo}` : photo === undefined && record.hasPhoto
       ? photoLink(record.id) : record.current?.photo?.id ? photoLink(record.current.photo.id) : "";
@@ -338,34 +503,112 @@ function mountForm(work, record, options) {
       <img src="${picture}" alt="${removable ? "待提交配图" : "档案现有配图"}"></figure>
       ${removable ? '<button type="button" class="text-link" data-remove-photo>移除此配图</button>' : ""}` : "";
   }
+
   function drawWarnings() {
     warnings.innerHTML = record.stale ? `<div class="submission-notice">公开档案已有新版本。${record.current.revision ?
       '同步后会保留你填写的改动，请检查对比再提交。 <button type="button" class="text-link" data-rebase>同步最新版本</button>' :
       "该档案已下架。"} </div>` : "";
     form.querySelector('[value="submit"]').disabled = record.stale;
   }
+
   draw(record.data);
   drawWarnings();
+
   form.querySelector("[data-preview]").addEventListener("toggle", event => {
-    if (event.currentTarget.open) form.querySelector("[data-diff]").innerHTML = diff(record.baseData, readForm(form), !record.target);
+    if (event.currentTarget.open) form.querySelector("[data-diff]").innerHTML = diff(record.baseData, readForm(form, richEditor), !record.target);
   });
+
   editor.addEventListener("change", async event => {
-    if (!event.target.matches("[data-photo-file]") || !event.target.files[0]) return;
-    encoding = true;
-    message.textContent = "正在处理配图…";
-    try {
-      photo = await encodePhoto(event.target.files[0]);
-      if (!form.isConnected) return;
-      drawPhoto();
-      message.textContent = "配图已就绪，保存或提交时将一起上传。";
-    } catch (error) {
-      message.textContent = error.message;
-    } finally { encoding = false; }
+    if (event.target.matches("[data-photo-file]") && event.target.files[0]) {
+      encoding = true;
+      message.textContent = "正在处理配图…";
+      try {
+        photo = await encodePhoto(event.target.files[0]);
+        if (!form.isConnected) return;
+        drawPhoto();
+        message.textContent = "配图已就绪，保存或提交时将一起上传。";
+      } catch (error) {
+        message.textContent = error.message;
+      } finally { encoding = false; }
+      return;
+    }
+    if (event.target.matches("[data-video-file]") && event.target.files[0]) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      const progWrap = editor.querySelector("[data-video-progress]");
+      const progLabel = editor.querySelector("[data-video-progress-label]");
+      const progBar = progWrap.querySelector("progress");
+      progWrap.hidden = false;
+      progLabel.textContent = `正在上传视频：${file.name}`;
+      progBar.value = 8;
+      encoding = true;
+      try {
+        const saved = await uploadFile(file, {
+          scope: "video",
+          onProgress: pct => { progBar.value = pct; progLabel.textContent = `上传中 ${pct}%`; },
+        });
+        if (!form.isConnected) return;
+        form.elements.videoUrl.value = saved.url;
+        if (!form.elements.videoTitle.value.trim()) {
+          form.elements.videoTitle.value = saved.filename.replace(/\.[^.]+$/, "");
+        }
+        toast(`视频已上传 (${formatBytes(saved.size)})，已填入视频播放地址`);
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        encoding = false;
+        progWrap.hidden = true;
+      }
+    }
   });
+
   form.addEventListener("click", async event => {
     const button = event.target.closest("button");
     if (!button || busy) return;
-    if (button.matches("[data-add-reference]")) {
+    if (button.dataset.jumpSec) {
+      const sec = editor.querySelector(`#${CSS.escape(button.dataset.jumpSec)}`);
+      if (sec) {
+        if (sec.tagName === "DETAILS") sec.open = true;
+        sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      return;
+    }
+    if (button.matches("[data-upload-video]")) {
+      editor.querySelector("[data-video-file]").click();
+    } else if (button.matches("[data-clear-video]")) {
+      form.elements.videoUrl.value = "";
+      form.elements.videoTitle.value = "";
+      closeVideoPreview();
+    } else if (button.matches("[data-preview-video]")) {
+      const box = editor.querySelector("[data-video-preview]");
+      const url = safeUrl(form.elements.videoUrl.value);
+      if (!url) {
+        toast("请先填入有效的视频播放地址或上传视频");
+        form.elements.videoUrl.focus();
+        return;
+      }
+      if (!box.hidden && previewPlayerCleanup) {
+        closeVideoPreview();
+        return;
+      }
+      closeVideoPreview();
+      box.hidden = false;
+      previewPlayerCleanup = mountDanmakuPlayer(box, {
+        poolId: record.target || record.id,
+        videoUrl: url,
+        title: form.elements.videoTitle.value.trim() || form.elements.name.value.trim() || "视频预览",
+        previewOnly: true,
+      });
+    } else if (button.matches("[data-import-legacy-text]")) {
+      const craft = form.elements.craft?.value?.trim();
+      const culture = form.elements.culture?.value?.trim();
+      const parts = [];
+      if (craft) parts.push(`## 传承与制作技艺\n\n${craft}`);
+      if (culture) parts.push(`## 食俗与文化\n\n${culture}`);
+      if (!parts.length) { toast("下方「传承与制作技艺」和「食俗与文化」目前为空"); return; }
+      richEditor?.insertMarkdown(parts.join("\n\n"));
+      toast("已将纯文本技艺与食俗导入富文本编辑器");
+    } else if (button.matches("[data-add-reference]")) {
       const refs = editor.querySelector("[data-references]");
       if (refs.children.length >= 12) { toast("最多可添加 12 条参考资料"); return; }
       refs.insertAdjacentHTML("beforeend", referenceRow());
@@ -373,6 +616,27 @@ function mountForm(work, record, options) {
     } else if (button.matches("[data-remove-reference]")) {
       button.closest("[data-reference]").remove();
       editor.querySelector("[data-add-reference]").focus();
+    } else if (button.matches("[data-add-person]")) {
+      const box = editor.querySelector("[data-people-list]");
+      if (box.children.length >= 40) { toast("最多可添加 40 位传承人"); return; }
+      box.insertAdjacentHTML("beforeend", personRow());
+      box.lastElementChild.querySelector("input").focus();
+    } else if (button.matches("[data-remove-person]")) {
+      button.closest("[data-person]").remove();
+    } else if (button.matches("[data-add-step]")) {
+      const box = editor.querySelector("[data-steps-list]");
+      if (box.children.length >= 24) { toast("最多可添加 24 道制作工序"); return; }
+      box.insertAdjacentHTML("beforeend", stepRow("", box.children.length));
+      box.lastElementChild.querySelector("textarea").focus();
+    } else if (button.matches("[data-remove-step]")) {
+      button.closest("[data-step-row]").remove();
+      reindexSteps();
+    } else if (button.matches("[data-step-up]")) {
+      const row = button.closest("[data-step-row]");
+      if (row.previousElementSibling) { row.previousElementSibling.before(row); reindexSteps(); }
+    } else if (button.matches("[data-step-down]")) {
+      const row = button.closest("[data-step-row]");
+      if (row.nextElementSibling) { row.nextElementSibling.after(row); reindexSteps(); }
     } else if (button.matches("[data-remove-photo]")) {
       photo = null;
       editor.querySelector("[data-photo-file]").value = "";
@@ -384,13 +648,13 @@ function mountForm(work, record, options) {
         const current = await api(`/api/archive-edit/${encodeURIComponent(record.target)}`);
         if (!form.isConnected) return;
         const notes = Object.fromEntries(new FormData(form));
-        const merged = mergeLatest(record.baseData, readForm(form), current.data);
+        const merged = mergeLatest(record.baseData, readForm(form, richEditor), current.data);
         Object.assign(record, { current, baseData: current.data, baseRevision: current.revision, stale: false });
         draw(merged, notes);
         drawWarnings();
         const preview = form.querySelector("[data-preview]");
         preview.open = true;
-        form.querySelector("[data-diff]").innerHTML = diff(record.baseData, readForm(form), !record.target);
+        form.querySelector("[data-diff]").innerHTML = diff(record.baseData, readForm(form, richEditor), !record.target);
         message.textContent = "已同步公开版本。";
       } catch (error) {
         message.textContent = error.message;
@@ -403,14 +667,17 @@ function mountForm(work, record, options) {
       } catch (error) { message.textContent = error.message; }
     }
   });
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (busy || encoding) return;
     const action = event.submitter?.value ?? "submit";
     if (action === "submit" && record.stale) return;
     const values = new FormData(form);
-    const body = { action, target: record.target, baseRevision: record.baseRevision, version: record.version,
-      data: readForm(form), changeNote: values.get("changeNote"), photoCredit: values.get("photoCredit") };
+    const body = {
+      action, target: record.target, baseRevision: record.baseRevision, version: record.version,
+      data: readForm(form, richEditor), changeNote: values.get("changeNote"), photoCredit: values.get("photoCredit"),
+    };
     if (photo !== undefined) body.photo = photo;
     const controls = [...form.querySelectorAll('button[type="submit"]')];
     busy = true;
@@ -424,7 +691,9 @@ function mountForm(work, record, options) {
       history.replaceState(null, "", draftLink(record.id));
       if (saved.status === "pending") {
         message.textContent = "已提交审核，可在我的投稿中查看进度。";
-        mountReadOnly(work, record);
+        richEditor?.destroy();
+        closeVideoPreview();
+        setCleanup(mountReadOnly(work, record, setCleanup));
       } else {
         message.textContent = "草稿已保存。";
         drawPhoto();
@@ -450,6 +719,11 @@ function mountForm(work, record, options) {
       controls.forEach(button => { button.disabled = record.stale && button.value === "submit"; });
     }
   });
+
+  return () => {
+    richEditor?.destroy();
+    closeVideoPreview();
+  };
 }
 
 export function mountArchiveModeration(root, params, refreshPublic) {
@@ -462,6 +736,8 @@ export function mountArchiveModeration(root, params, refreshPublic) {
       `<a class="button${key === currentFilter ? " primary" : ""}" href="${base}&status=${key}">${label}</a>`).join("")}</nav>
     <div data-review-results aria-live="polite">正在加载稿件…</div></section>`;
   const results = root.querySelector("[data-review-results]");
+  let unmountPreview = null;
+
   async function load(page) {
     try {
       const data = await api(`${adminEndpoint}?status=${currentFilter}&page=${page}`);
@@ -473,11 +749,12 @@ export function mountArchiveModeration(root, params, refreshPublic) {
     const page = event.target.closest("[data-page]")?.dataset.page;
     if (page) load(page);
   });
-  if (!selected) { load(1); return; }
+  if (!selected) { load(1); return () => {}; }
   (async () => {
     try {
       const row = await api(`${adminEndpoint}/${encodeURIComponent(selected)}`);
       if (!results.isConnected) return;
+      const archive = row.data?.archive ?? {};
       results.innerHTML = `<article class="submission-review">
         <h2>${esc(row.name || "未命名档案")}</h2><p class="muted small">${esc(row.author)} · ${shownDate(row.updatedAt)} · ${row.target ? "编辑档案" : "新建档案"}</p>
         <p>${esc(row.changeNote)}</p>
@@ -485,6 +762,8 @@ export function mountArchiveModeration(root, params, refreshPublic) {
         ${row.stale && row.status === "pending" ? '<p class="submission-notice">公开档案已更新。请退回稿件，提醒投稿人同步后重新提交。</p>' : ""}
         ${row.target ? `<p><a class="text-link" href="#dish/${esc(row.target)}">查看当前公开档案</a></p>` : ""}
         ${diff(row.baseData, row.data, !row.target)}
+        ${archive.videoUrl ? '<div class="submission-video-preview" data-mod-video style="margin-block:1rem"></div>' : ""}
+        ${archive.richContent ? '<div class="submission-rich-preview" data-mod-rich></div>' : ""}
         ${row.hasPhoto ? `<figure class="submission-photo"><img src="${photoLink(row.id)}" alt="投稿配图"><figcaption>${esc(row.photoCredit)}</figcaption></figure>` : ""}
         ${row.reviewNote ? `<p class="submission-notice">审核意见 · ${esc(row.reviewNote)}</p>` : ""}
         ${row.publishedId ? `<a class="button" href="#dish/${esc(row.publishedId)}">查看发布结果</a>` : ""}
@@ -494,6 +773,17 @@ export function mountArchiveModeration(root, params, refreshPublic) {
           <div class="actions"><button class="button primary" type="submit" value="approve" ${row.stale ? "disabled" : ""}>通过并发布</button>
             <button class="button" type="submit" value="return">退回修改</button></div></form>` : ""}
       </article>`;
+      if (archive.richContent) {
+        enhanceRichArticle(results.querySelector("[data-mod-rich]"), archive.richContent, { showToc: Boolean(archive.richToc) });
+      }
+      if (archive.videoUrl) {
+        unmountPreview = mountDanmakuPlayer(results.querySelector("[data-mod-video]"), {
+          poolId: row.target || row.id,
+          videoUrl: archive.videoUrl,
+          title: archive.videoTitle || row.name,
+          previewOnly: true,
+        });
+      }
       const form = results.querySelector("form");
       let busy = false;
       form?.addEventListener("submit", async event => {
@@ -528,6 +818,7 @@ export function mountArchiveModeration(root, params, refreshPublic) {
       });
     } catch (error) { if (results.isConnected) results.textContent = error.message; }
   })();
+  return () => { unmountPreview?.(); };
 }
 
 export function mountArchiveHistory(details, item) {

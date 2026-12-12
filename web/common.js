@@ -118,6 +118,44 @@ export async function api(path, body) {
   return result;
 }
 
+export function uploadFile(file, { scope = "", endpoint = "/api/uploads", onProgress } = {}) {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append("file", file, file.name || "upload.bin");
+    if (scope) form.append("scope", scope);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", endpoint);
+    xhr.setRequestHeader("X-Account", accountId ?? "guest");
+    xhr.timeout = 120000;
+    if (typeof onProgress === "function") {
+      xhr.upload.addEventListener("progress", event => {
+        if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+      });
+    }
+    xhr.addEventListener("load", () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText || "{}"); } catch { /* ignore */ }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data);
+      } else {
+        const error = new Error(data.error || "文件上传失败");
+        error.status = xhr.status;
+        reject(error);
+      }
+    });
+    xhr.addEventListener("error", () => reject(new Error("网络异常，文件上传失败")));
+    xhr.addEventListener("timeout", () => reject(new Error("上传超时，请稍后重试")));
+    xhr.send(form);
+  });
+}
+
+export function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export function pagination({ page, more }) {
   if (page === 1 && !more) return "";
   return `<nav class="actions pagination" aria-label="分页">

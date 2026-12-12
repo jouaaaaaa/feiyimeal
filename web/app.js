@@ -13,6 +13,8 @@ import { mountArchiveHistory, mountContributions } from "./archive-editor.js";
 import { recipeIntroductions } from "./dish-introductions.js";
 import { archiveStories } from "./archive-stories.js";
 import { archiveSections } from "./archive-detail.js";
+import { mountDanmakuPlayer } from "./danmaku-player.js";
+import { enhanceRichArticle } from "./rich-render.js";
 import { closeDishImage, dishIllustration, dishImageCaption, dishMedia, dishShareArtwork, openDishImage } from "./dish-images.js";
 import { recipeView } from "./recipe-view.js";
 import { mountReviews, ratingText, reviewPanel, reviewShortcut } from "./reviews.js";
@@ -304,6 +306,21 @@ function detail(item) {
   });
   mountReviews(main.querySelector(".review-panel"), "dish", item.id, user, summary => { catalog.ratings.dish[item.id] = summary; });
   mountArchiveHistory(main.querySelector("[data-archive-history]"), item.id);
+  const articleHost = main.querySelector("[data-rich-article]");
+  if (articleHost && item.archive?.richContent) {
+    enhanceRichArticle(articleHost, item.archive.richContent, { showToc: Boolean(item.archive.richToc) });
+  }
+  const playerSlot = main.querySelector("[data-danmaku-player-slot]");
+  let unmountPlayer;
+  if (playerSlot && item.archive?.videoUrl) {
+    unmountPlayer = mountDanmakuPlayer(playerSlot, {
+      poolId: item.id,
+      videoUrl: item.archive.videoUrl,
+      title: item.archive.videoTitle || item.name,
+      user,
+    });
+  }
+  dispose = () => { unmountPlayer?.(); };
 }
 
 function mapDescription(item) {
@@ -1046,7 +1063,7 @@ function render(navigating = false) {
     case "atlas": atlas(new URLSearchParams(query)); break;
     case "support": main.innerHTML = supportBoard(); break;
     case "dish": if (byId.has(id)) detail(byId.get(id)); else notFound(); break;
-    case "contribute": mountContributions(main, user, new URLSearchParams(query)); break;
+    case "contribute": dispose = mountContributions(main, user, new URLSearchParams(query)); break;
     case "map": map(id); break;
     case "fun": fun("overview", new URLSearchParams(query)); break;
     case "kitchen": fun("kitchen", new URLSearchParams(query)); break;
@@ -1061,7 +1078,7 @@ function render(navigating = false) {
     case "account":
     case "register":
     case "login": mountAccount(main, user, route, new URLSearchParams(query), useProfile, { catalog, favorites, card, refreshCatalog }); break;
-    case "admin": mountAdmin(main, user, new URLSearchParams(query), refreshCatalog); break;
+    case "admin": dispose = mountAdmin(main, user, new URLSearchParams(query), refreshCatalog); break;
     case "coverage": coverage(); break;
     default: notFound();
   }

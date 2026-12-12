@@ -3,7 +3,9 @@ import { icon } from "./icons.js";
 import { dishImageCaption } from "./dish-images.js";
 
 const sections = [
+  ["archive-video", "非遗视频"],
   ["archive-overview", "项目概况"],
+  ["archive-article", "图文详述"],
   ["archive-transmission", "传承信息"],
   ["archive-materials", "相关资料"],
 ];
@@ -102,11 +104,21 @@ function materials(item, archive, story, recipes) {
 
 export function archiveSections(item, story, level, recipes) {
   const archive = item.archive ?? {};
-  const content = [overview(item, archive, level), transmission(item, archive, story), materials(item, archive, story, recipes)];
+  const videoBody = archive.videoUrl ? `<div data-danmaku-player-slot></div>` : "";
+  const articleBody = archive.richContent ? `<div data-rich-article></div>` : "";
+  const content = [videoBody, overview(item, archive, level), articleBody, transmission(item, archive, story), materials(item, archive, story, recipes)];
   const available = sections.map(([id, title], index) => [id, title, content[index]]).filter(([, , body]) => body);
   return `<nav class="archive-jumps" aria-label="档案目录">${available.map(([id, title]) =>
     `<button type="button" class="text-link" data-archive-jump="${id}" aria-controls="${id}">${title} ${icon("chevronRight", { size: 13 })}</button>`).join("")}</nav>
-    ${available.map(([id, title, body]) => `<section class="panel detail-note archive-section" id="${id}" aria-labelledby="${id}-title">
-      <h2 id="${id}-title" tabindex="-1">${title}</h2>${body}
-    </section>`).join("")}`;
+    ${available.map(([id, title, body]) => id === "archive-video"
+      ? `<section class="ay-card archive-section" id="${id}" aria-labelledby="${id}-title">
+          <header class="ay-card-head">
+            <h2 id="${id}-title" tabindex="-1">${icon("video", { size: 19 })} ${esc(archive.videoTitle || `${item.name} · 非遗影像`)}</h2>
+            <span class="ay-card-badge">弹幕播放器 · 支持 MP4 / M3U8 / FLV</span>
+          </header>
+          ${body}
+        </section>`
+      : `<section class="panel detail-note archive-section" id="${id}" aria-labelledby="${id}-title">
+          <h2 id="${id}-title" tabindex="-1">${title}</h2>${body}
+        </section>`).join("")}`;
 }

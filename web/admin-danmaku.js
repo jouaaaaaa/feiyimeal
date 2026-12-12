@@ -1,0 +1,868 @@
+import { api, displayDate, esc, formatBytes, pagination, toast, uploadFile } from "./common.js";
+import { icon } from "./icons.js";
+import { confirmAction } from "./ui-dialog.js";
+
+const dmTypes = { right: "滚动", top: "顶部", bottom: "底部" };
+const dmSizes = { "16px": "较小", "22px": "标准", "28px": "较大", "34px": "超大", small: "较小", normal: "标准", large: "较大", xlarge: "超大" };
+const uploadCats = { "": "全部文件", image: "图片", video: "视频", audio: "音频", document: "文档附件" };
+const uploadModes = [
+  ["local", "本地存储"],
+  ["cos", "腾讯云 COS"],
+  ["oss", "阿里云 OSS"],
+  ["qiniu", "七牛云存储"],
+  ["ftp", "远程 FTP"],
+];
+const uploadModeLabels = Object.fromEntries(uploadModes);
+const typeLimits = [
+  ["all", "不限制类型（图片、音视频与常用文档）"],
+  ["image", "仅允许图片"],
+  ["media", "仅允许图片与音视频"],
+  ["document", "仅允许文档附件"],
+  ["image_doc", "仅允许图片与文档"],
+];
+const qiniuRegions = [
+  ["https://up.qiniup.com", "华东-浙江 (up.qiniup.com)"],
+  ["https://up-cn-east-2.qiniup.com", "华东-浙江2 (up-cn-east-2.qiniup.com)"],
+  ["https://up-z1.qiniup.com", "华北-河北 (up-z1.qiniup.com)"],
+  ["https://up-z2.qiniup.com", "华南-广东 (up-z2.qiniup.com)"],
+  ["https://up-na0.qiniup.com", "北美 (up-na0.qiniup.com)"],
+  ["https://up-as0.qiniup.com", "亚太-新加坡 (up-as0.qiniup.com)"],
+];
+const uploadSubTabs = {
+  general: "上传设置",
+  cos: "COS模式",
+  oss: "OSS模式",
+  qiniu: "七牛模式",
+  ftp: "FTP模式",
+  files: "文件管理",
+};
+
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function openEditDanmakuDialog(row) {
+  return new Promise(resolve => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "re-dialog";
+    const hexColor = /^#[0-9a-fA-F]{6}$/.test(row.color) ? row.color : "#ffffff";
+    dialog.innerHTML = `<form>
+      <header class="re-dialog-head"><h3>编辑弹幕 #${row.id}</h3>
+        <button type="button" class="icon-button" data-close aria-label="关闭">${icon("close", { size: 16 })}</button>
+      </header>
+      <div class="re-dialog-body">
+        <p class="small muted">关联档案：${esc(row.dishName ? `${row.dishName} (${row.poolId})` : row.poolId)} · 时间点 ${fmtTime(row.time)}</p>
+        <label>弹幕内容<textarea class="input" name="text" rows="3" maxlength="120" required>${esc(row.text)}</textarea></label>
+        <div class="admin-fields">
+          <label>弹幕模式<select class="input" name="type">
+            ${Object.entries(dmTypes).map(([k, l]) => `<option value="${k}" ${row.type === k ? "selected" : ""}>${l}</option>`).join("")}
+          </select></label>
+          <label>弹幕字号<select class="input" name="size">
+            ${[["16px", "较小 (16px)"], ["22px", "标准 (22px)"], ["28px", "较大 (28px)"], ["34px", "超大 (34px)"]].map(([k, l]) =>
+              `<option value="${k}" ${row.size === k ? "selected" : ""}>${l}</option>`).join("")}
+          </select></label>
+          <label>弹幕颜色<div class="actions" style="gap:.45rem">
+            <input type="color" data-color-pick value="${esc(hexColor)}" style="width:2.8rem;height:2.4rem;padding:2px">
+            <input class="input" name="color" value="${esc(row.color)}" maxlength="30" required>
+          </div></label>
+        </div>
+        <p class="small form-message" data-err role="status"></p>
+      </div>
+      <footer class="re-dialog-foot">
+        <button type="button" class="button" data-close>取消</button>
+        <button type="submit" class="button primary">保存修改</button>
+      </footer>
+    </form>`;
+    document.body.append(dialog);
+    const form = dialog.querySelector("form");
+    const picker = dialog.querySelector("[data-color-pick]");
+    picker.addEventListener("input", () => { form.elements.color.value = picker.value; });
+    let settled = false;
+    const finish = val => {
+      if (settled) return;
+      settled = true;
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      resolve(val);
+    };
+    dialog.addEventListener("click", e => { if (e.target === dialog || e.target.closest("[data-close]")) finish(null); });
+    dialog.addEventListener("cancel", e => { e.preventDefault(); finish(null); });
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const err = dialog.querySelector("[data-err]");
+      err.textContent = "";
+      try {
+        const res = await api(`/api/admin/danmaku/${row.id}`, {
+          text: form.elements.text.value.trim(),
+          color: form.elements.color.value.trim(),
+          type: form.elements.type.value,
+          size: form.elements.size.value,
+        });
+        finish(res.item);
+      } catch (error) {
+        err.textContent = error.message;
+      }
+    });
+    dialog.showModal();
+  });
+}
+
+function wireInlineUpload(container, inputName, scope) {
+  const btn = container.querySelector(`[data-upload-for="${inputName}"]`);
+  const fileEl = container.querySelector(`[data-file-for="${inputName}"]`);
+  if (!btn || !fileEl) return;
+  btn.addEventListener("click", () => fileEl.click());
+  fileEl.addEventListener("change", async () => {
+    const file = fileEl.files?.[0];
+    fileEl.value = "";
+    if (!file) return;
+    btn.disabled = true;
+    const orig = btn.textContent;
+    btn.textContent = "上传中…";
+    try {
+      const saved = await uploadFile(file, { scope, onProgress: p => { btn.textContent = `上传 ${p}%`; } });
+      const target = container.querySelector(`[name="${inputName}"]`);
+      if (target) target.value = saved.url;
+      toast(`已上传：${saved.filename}`);
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+}
+
+export function mountDanmakuAdmin(root, params) {
+  const subTabs = { list: "弹幕列表", reports: "举报列表", settings: "基本设置", ads: "贴片设置" };
+  const initialSub = Object.hasOwn(subTabs, params?.get("sub")) ? params.get("sub") : "list";
+  let currentSub = initialSub;
+  let page = 1;
+  let q = "";
+  let cachedSettings = null;
+  let cachedStats = { total: 0, pools: 0, reports: 0 };
+
+  root.innerHTML = `<div class="ops-danmaku-wrap">
+    <dl class="ops-metrics" data-dm-stats>
+      <div class="ops-metric ops-blue"><dt><span class="ops-icon-tile">${icon("danmaku", { size: 19 })}</span>累计弹幕</dt><dd><strong data-st-total>-</strong> <span>条</span></dd></div>
+      <div class="ops-metric ops-jade"><dt><span class="ops-icon-tile">${icon("video", { size: 19 })}</span>弹幕视频</dt><dd><strong data-st-pools>-</strong> <span>个档案</span></dd></div>
+      <div class="ops-metric ops-amber"><dt><span class="ops-icon-tile">${icon("flag", { size: 19 })}</span>待处理举报</dt><dd><strong data-st-reports>-</strong> <span>条</span></dd></div>
+      <div class="ops-metric ops-violet"><dt><span class="ops-icon-tile">${icon("settings", { size: 19 })}</span>弹幕总开关</dt><dd><strong data-st-on>-</strong></dd></div>
+    </dl>
+    <section class="panel admin-section">
+      <div class="actions" style="margin-bottom:1rem" role="tablist" aria-label="弹幕后台子栏目" data-dm-subtabs>
+        ${Object.entries(subTabs).map(([key, label]) =>
+          `<button type="button" class="button${key === currentSub ? " primary" : ""}" data-sub="${key}" role="tab" aria-selected="${key === currentSub}">${label}</button>`
+        ).join("")}
+      </div>
+      <p class="small form-message" data-dm-status role="status"></p>
+      <div data-dm-body></div>
+    </section>
+  </div>`;
+
+  const body = root.querySelector("[data-dm-body]");
+  const statusEl = root.querySelector("[data-dm-status]");
+  const subBar = root.querySelector("[data-dm-subtabs]");
+
+  function paintStats() {
+    root.querySelector("[data-st-total]").textContent = String(cachedStats.total ?? 0);
+    root.querySelector("[data-st-pools]").textContent = String(cachedStats.pools ?? 0);
+    root.querySelector("[data-st-reports]").textContent = String(cachedStats.reports ?? 0);
+    root.querySelector("[data-st-on]").textContent = cachedSettings ? (cachedSettings.danmuon ? "已开启" : "已关闭") : "-";
+  }
+
+  async function refreshSettings() {
+    cachedSettings = await api("/api/admin/danmaku/settings");
+    if (root.isConnected) paintStats();
+  }
+
+  async function renderList() {
+    statusEl.textContent = "正在加载弹幕列表…";
+    try {
+      const data = await api(`/api/admin/danmaku/list?page=${page}&q=${encodeURIComponent(q)}`);
+      if (!root.isConnected || currentSub !== "list") return;
+      cachedStats = data.stats || cachedStats;
+      paintStats();
+      statusEl.textContent = "";
+      body.innerHTML = `<div class="admin-toolbar">
+        <form class="admin-search" data-dm-search>
+          <input class="input" type="search" name="q" value="${esc(q)}" placeholder="搜索档案ID、弹幕内容、用户或IP">
+          <button type="submit" class="button">搜索</button>
+        </form>
+        <button type="button" class="button" data-dm-batch-del style="margin-left:auto">${icon("trash", { size: 15 })} 批量删除选中</button>
+      </div>
+      ${data.rows.length ? `<div class="admin-table-wrap"><table class="admin-table">
+        <thead><tr>
+          <th style="width:2.2rem"><input type="checkbox" data-dm-check-all aria-label="全选"></th>
+          <th>ID / 关联档案</th><th>弹幕内容</th><th>样式</th><th>时间点</th><th>发送者 / IP</th><th>操作</th>
+        </tr></thead>
+        <tbody>${data.rows.map(r => `<tr>
+          <td><input type="checkbox" data-dm-check="${r.id}" aria-label="选择弹幕 ${r.id}"></td>
+          <th scope="row">#${r.id}<small>${esc(r.dishName ? `${r.dishName} (${r.poolId})` : r.poolId)}</small></th>
+          <td><p class="admin-comment" style="margin:0">${esc(r.text)}</p><small>${esc(displayDate(r.createdAt))}</small></td>
+          <td><span class="tag">${esc(dmTypes[r.type] || r.type)}</span>
+            <small><span class="ops-color-dot" style="background:${esc(r.color)}"></span>${esc(r.color)} · ${esc(dmSizes[r.size] || r.size)}</small></td>
+          <td>${fmtTime(r.time)}</td>
+          <td>${esc(r.author)}<small>${esc(r.ip)}</small></td>
+          <td class="admin-row-actions">
+            <button type="button" class="button" data-dm-edit="${r.id}">编辑</button>
+            <button type="button" class="button" data-dm-del="${r.id}">删除</button>
+          </td>
+        </tr>`).join("")}</tbody></table></div>${pagination(data)}` : '<p class="muted">暂无弹幕记录。</p>'}`;
+
+      body.querySelector("[data-dm-search]").addEventListener("submit", e => {
+        e.preventDefault();
+        q = e.currentTarget.elements.q.value.trim();
+        page = 1;
+        renderList();
+      });
+      body.querySelector("[data-dm-check-all]")?.addEventListener("change", e => {
+        for (const cb of body.querySelectorAll("[data-dm-check]")) cb.checked = e.target.checked;
+      });
+      body.onclick = async e => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        if (btn.dataset.page) { page = Number(btn.dataset.page); renderList(); return; }
+        if (btn.dataset.dmEdit) {
+          const row = data.rows.find(r => r.id === Number(btn.dataset.dmEdit));
+          if (!row) return;
+          const updated = await openEditDanmakuDialog(row);
+          if (updated) { toast("弹幕已更新"); renderList(); }
+        } else if (btn.dataset.dmDel) {
+          const id = Number(btn.dataset.dmDel);
+          if (!await confirmAction({ title: `删除弹幕 #${id}？`, message: "删除后将无法恢复，相关举报也会一并清除。", action: "删除", trigger: btn })) return;
+          await api("/api/admin/danmaku/delete", { ids: [id] });
+          toast("弹幕已删除");
+          renderList();
+        } else if (btn.hasAttribute("data-dm-batch-del")) {
+          const ids = [...body.querySelectorAll("[data-dm-check]:checked")].map(cb => Number(cb.dataset.dmCheck));
+          if (!ids.length) { toast("请先勾选要删除的弹幕"); return; }
+          if (!await confirmAction({ title: `批量删除 ${ids.length} 条弹幕？`, message: "所选弹幕将被永久删除。", action: "删除", trigger: btn })) return;
+          await api("/api/admin/danmaku/delete", { ids });
+          toast(`已删除 ${ids.length} 条弹幕`);
+          renderList();
+        }
+      };
+    } catch (error) {
+      if (statusEl.isConnected) statusEl.textContent = error.message;
+    }
+  }
+
+  async function renderReports() {
+    statusEl.textContent = "正在加载举报列表…";
+    try {
+      const data = await api(`/api/admin/danmaku/reports?page=${page}&q=${encodeURIComponent(q)}`);
+      if (!root.isConnected || currentSub !== "reports") return;
+      statusEl.textContent = "";
+      body.innerHTML = `<div class="admin-toolbar">
+        <form class="admin-search" data-rep-search>
+          <input class="input" type="search" name="q" value="${esc(q)}" placeholder="搜索档案ID、弹幕内容或举报类型">
+          <button type="submit" class="button">搜索</button>
+        </form>
+      </div>
+      ${data.rows.length ? `<div class="admin-table-wrap"><table class="admin-table">
+        <thead><tr><th>举报ID / 档案</th><th>被举报弹幕</th><th>举报类型</th><th>发送者 / 举报IP</th><th>操作</th></tr></thead>
+        <tbody>${data.rows.map(r => `<tr>
+          <th scope="row">#${r.id}<small>${esc(r.dishName ? `${r.dishName} (${r.poolId})` : r.poolId)} · ${fmtTime(r.time)}</small></th>
+          <td><p class="admin-comment" style="margin:0">${esc(r.text)}</p><small>${esc(displayDate(r.createdAt))}</small></td>
+          <td><span class="tag">${esc(r.reason)}</span></td>
+          <td>${esc(r.author)}<small>举报IP：${esc(r.reporterIp)}</small></td>
+          <td class="admin-row-actions">
+            <button type="button" class="button" data-rep-act="dismiss" data-rep-id="${r.id}">误报</button>
+            <button type="button" class="button primary" data-rep-act="delete" data-rep-id="${r.id}">删弹幕</button>
+          </td>
+        </tr>`).join("")}</tbody></table></div>${pagination(data)}` : '<p class="muted">当前没有待处理的弹幕举报。</p>'}`;
+
+      body.querySelector("[data-rep-search]").addEventListener("submit", e => {
+        e.preventDefault();
+        q = e.currentTarget.elements.q.value.trim();
+        page = 1;
+        renderReports();
+      });
+      body.onclick = async e => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        if (btn.dataset.page) { page = Number(btn.dataset.page); renderReports(); return; }
+        if (btn.dataset.repAct) {
+          const id = Number(btn.dataset.repId);
+          const action = btn.dataset.repAct;
+          if (!await confirmAction({
+            title: action === "delete" ? "确认违规并删除该弹幕？" : "标记为误报并移除举报？",
+            message: action === "delete" ? "该条弹幕及其全部举报记录将被永久删除。" : "原弹幕将保留，仅移除此条举报记录。",
+            action: action === "delete" ? "删除弹幕" : "移除举报",
+            trigger: btn,
+          })) return;
+          await api(`/api/admin/danmaku/reports/${id}`, { action });
+          toast(action === "delete" ? "已删除违规弹幕" : "已移除举报记录");
+          cachedStats.reports = Math.max(0, (cachedStats.reports || 1) - 1);
+          paintStats();
+          renderReports();
+        }
+      };
+    } catch (error) {
+      if (statusEl.isConnected) statusEl.textContent = error.message;
+    }
+  }
+
+  async function renderSettings(adsMode = false) {
+    statusEl.textContent = "正在读取播放器配置…";
+    try {
+      await refreshSettings();
+      if (!root.isConnected) return;
+      statusEl.textContent = "";
+      const s = cachedSettings;
+      const ads = s.ads || {};
+      if (!adsMode) {
+        body.innerHTML = `<form class="site-form" data-dm-cfg-form>
+          <div class="admin-fields">
+            <label class="check-label"><input type="checkbox" name="danmuon" ${s.danmuon ? "checked" : ""}> 全局开启弹幕功能</label>
+            <label class="check-label"><input type="checkbox" name="requireLogin" ${s.requireLogin ? "checked" : ""}> 仅允许登录用户发送弹幕</label>
+            <label>播放器主题颜色<div class="actions" style="gap:.45rem">
+              <input type="color" data-theme-pick value="${esc(s.color)}" style="width:2.8rem;height:2.4rem;padding:2px">
+              <input class="input" name="color" value="${esc(s.color)}" maxlength="12" required placeholder="#00a1d6">
+            </div></label>
+            <label>加载等待时间（秒）<input class="input" type="number" name="waittime" min="0" max="30" value="${s.waittime}" required></label>
+            <label>弹幕发送间隔（秒）<input class="input" type="number" name="sendtime" min="0" max="120" value="${s.sendtime}" required></label>
+            <label>弹幕礼仪链接（留空则弹出内置弹幕礼仪）<input class="input" name="dmrule" value="${esc(s.dmrule)}" maxlength="500" placeholder="https:// 或留空"></label>
+          </div>
+          <label>播放器 LOGO 地址<div class="actions" style="gap:.5rem;flex-wrap:nowrap">
+            <input class="input" name="logo" value="${esc(s.logo)}" maxlength="500" placeholder="/assets/logo.svg 或上传图片">
+            <button type="button" class="button" data-upload-for="logo">${icon("upload", { size: 15 })} 上传LOGO</button>
+            <input type="file" hidden data-file-for="logo" accept="image/jpeg,image/png,image/webp,image/gif">
+          </div></label>
+          <label>弹幕违禁关键字（以英文逗号 , 隔开）
+            <textarea class="input" name="pbgjz" rows="3" maxlength="2000" placeholder="例如：广告,网址,微信">${esc(s.pbgjz)}</textarea>
+          </label>
+          <div class="actions">
+            <button type="submit" class="button primary">保存基本设置</button>
+            <button type="button" class="button" data-dm-reset>还原默认设置</button>
+          </div>
+        </form>`;
+        const form = body.querySelector("[data-dm-cfg-form]");
+        body.querySelector("[data-theme-pick]").addEventListener("input", e => { form.elements.color.value = e.target.value; });
+        wireInlineUpload(body, "logo", "image");
+        form.addEventListener("submit", async e => {
+          e.preventDefault();
+          statusEl.textContent = "正在保存…";
+          try {
+            cachedSettings = await api("/api/admin/danmaku/settings", {
+              danmuon: form.elements.danmuon.checked,
+              requireLogin: form.elements.requireLogin.checked,
+              color: form.elements.color.value.trim(),
+              logo: form.elements.logo.value.trim(),
+              waittime: Number(form.elements.waittime.value),
+              sendtime: Number(form.elements.sendtime.value),
+              dmrule: form.elements.dmrule.value.trim(),
+              pbgjz: form.elements.pbgjz.value,
+            });
+            paintStats();
+            statusEl.textContent = "播放器基本设置已保存并立即生效。";
+            toast("已保存弹幕基本设置");
+          } catch (error) { statusEl.textContent = error.message; }
+        });
+      } else {
+        body.innerHTML = `<form class="site-form" data-dm-ads-form>
+          <div class="admin-fields">
+            <label class="check-label"><input type="checkbox" name="adsState" ${ads.state ? "checked" : ""}> 启用开播前贴片提示</label>
+            <label>开播贴片类型<select class="input" name="adsType">
+              <option value="pic" ${ads.type === "pic" ? "selected" : ""}>图片贴片</option>
+              <option value="vod" ${ads.type === "vod" ? "selected" : ""}>视频贴片</option>
+            </select></label>
+            <label>图片贴片展示时长（秒）<input class="input" type="number" name="picTime" min="1" max="30" value="${ads.picTime ?? 3}" required></label>
+          </div>
+          <label>图片贴片地址<div class="actions" style="gap:.5rem;flex-wrap:nowrap">
+            <input class="input" name="picImg" value="${esc(ads.picImg || "")}" maxlength="500" placeholder="图片链接或点击上传">
+            <button type="button" class="button" data-upload-for="picImg">${icon("upload", { size: 15 })} 上传图片</button>
+            <input type="file" hidden data-file-for="picImg" accept="image/jpeg,image/png,image/webp,image/gif">
+          </div></label>
+          <label>图片贴片点击跳转链接<input class="input" name="picLink" value="${esc(ads.picLink || "")}" maxlength="500" placeholder="https://"></label>
+          <label>视频贴片地址<div class="actions" style="gap:.5rem;flex-wrap:nowrap">
+            <input class="input" name="vodUrl" value="${esc(ads.vodUrl || "")}" maxlength="500" placeholder="视频链接或点击上传">
+            <button type="button" class="button" data-upload-for="vodUrl">${icon("upload", { size: 15 })} 上传视频</button>
+            <input type="file" hidden data-file-for="vodUrl" accept="video/mp4,video/webm,video/ogg,.mp4,.webm">
+          </div></label>
+          <label>视频贴片点击跳转链接<input class="input" name="vodLink" value="${esc(ads.vodLink || "")}" maxlength="500" placeholder="https://"></label>
+          <hr style="border:0;border-top:1px solid var(--line);margin:.5rem 0">
+          <label class="check-label"><input type="checkbox" name="pauseState" ${ads.pauseState ? "checked" : ""}> 启用暂停画面提示图</label>
+          <label>暂停提示图片地址<div class="actions" style="gap:.5rem;flex-wrap:nowrap">
+            <input class="input" name="pausePic" value="${esc(ads.pausePic || "")}" maxlength="500" placeholder="图片链接或点击上传">
+            <button type="button" class="button" data-upload-for="pausePic">${icon("upload", { size: 15 })} 上传图片</button>
+            <input type="file" hidden data-file-for="pausePic" accept="image/jpeg,image/png,image/webp,image/gif">
+          </div></label>
+          <label>暂停图片点击跳转链接<input class="input" name="pauseLink" value="${esc(ads.pauseLink || "")}" maxlength="500" placeholder="https://"></label>
+          <div class="actions">
+            <button type="submit" class="button primary">保存贴片设置</button>
+            <button type="button" class="button" data-dm-reset>还原默认设置</button>
+          </div>
+        </form>`;
+        wireInlineUpload(body, "picImg", "image");
+        wireInlineUpload(body, "vodUrl", "video");
+        wireInlineUpload(body, "pausePic", "image");
+        const form = body.querySelector("[data-dm-ads-form]");
+        form.addEventListener("submit", async e => {
+          e.preventDefault();
+          statusEl.textContent = "正在保存…";
+          try {
+            cachedSettings = await api("/api/admin/danmaku/settings", {
+              ads: {
+                state: form.elements.adsState.checked,
+                type: form.elements.adsType.value,
+                picTime: Number(form.elements.picTime.value),
+                picImg: form.elements.picImg.value.trim(),
+                picLink: form.elements.picLink.value.trim(),
+                vodUrl: form.elements.vodUrl.value.trim(),
+                vodLink: form.elements.vodLink.value.trim(),
+                pauseState: form.elements.pauseState.checked,
+                pausePic: form.elements.pausePic.value.trim(),
+                pauseLink: form.elements.pauseLink.value.trim(),
+              },
+            });
+            statusEl.textContent = "贴片提示设置已保存。";
+            toast("已保存贴片设置");
+          } catch (error) { statusEl.textContent = error.message; }
+        });
+      }
+      body.querySelector("[data-dm-reset]")?.addEventListener("click", async e => {
+        if (!await confirmAction({ title: "还原播放器默认设置？", message: "基本参数与贴片设置将恢复为系统默认值，已有弹幕数据不受影响。", action: "还原", trigger: e.currentTarget })) return;
+        cachedSettings = await api("/api/admin/danmaku/settings", { reset: true });
+        paintStats();
+        toast("已还原默认设置");
+        renderSettings(adsMode);
+      });
+    } catch (error) {
+      if (statusEl.isConnected) statusEl.textContent = error.message;
+    }
+  }
+
+  function showSub(next) {
+    currentSub = next;
+    page = 1;
+    q = "";
+    for (const b of subBar.querySelectorAll("[data-sub]")) {
+      const active = b.dataset.sub === next;
+      b.classList.toggle("primary", active);
+      b.setAttribute("aria-selected", String(active));
+    }
+    if (next === "list") renderList();
+    else if (next === "reports") renderReports();
+    else if (next === "settings") renderSettings(false);
+    else if (next === "ads") renderSettings(true);
+  }
+
+  subBar.addEventListener("click", e => {
+    const btn = e.target.closest("[data-sub]");
+    if (btn && btn.dataset.sub !== currentSub) showSub(btn.dataset.sub);
+  });
+
+  refreshSettings().catch(() => {});
+  showSub(currentSub);
+}
+
+export function mountUploadsAdmin(root, params) {
+  const requested = params?.get("sub");
+  let currentSub = Object.hasOwn(uploadSubTabs, requested) ? requested : "general";
+  let settings = null;
+  let page = 1;
+  let q = "";
+  let category = "";
+
+  root.innerHTML = `<div class="ops-uploads-wrap">
+    <nav class="actions ops-upload-subtabs" aria-label="上传配置切换" data-up-subtabs>
+      ${Object.entries(uploadSubTabs).map(([key, label]) =>
+        `<a class="button${key === currentSub ? " primary" : ""}" href="#admin?tab=uploads&sub=${key}" data-up-sub="${key}" ${key === currentSub ? 'aria-current="page"' : ""}>${label}</a>`
+      ).join("")}
+    </nav>
+    <p class="small form-message" data-up-global-status role="status"></p>
+    <div data-up-panel></div>
+  </div>`;
+
+  const panel = root.querySelector("[data-up-panel]");
+  const globalStatus = root.querySelector("[data-up-global-status]");
+
+  const fieldRow = (label, hint, controlHtml, { narrow = false } = {}) =>
+    `<div class="ops-cfg-field${narrow ? " is-narrow" : ""}">
+      <div class="ops-cfg-label"><strong>${esc(label)}</strong>${hint ? `<span>${esc(hint)}</span>` : ""}</div>
+      ${controlHtml}
+    </div>`;
+
+  async function ensureSettings() {
+    settings = await api("/api/admin/upload-settings");
+    return settings;
+  }
+
+  async function renderConfigForm(sub) {
+    globalStatus.textContent = "正在读取上传配置…";
+    try {
+      const cfg = await ensureSettings();
+      if (!root.isConnected) return;
+      globalStatus.textContent = "";
+      let title = "上传设置";
+      let intro = "";
+      let fieldsHtml = "";
+
+      if (sub === "general") {
+        title = "上传设置";
+        fieldsHtml = `
+          ${fieldRow("上传模式", "除选择的外，其它模式都将关闭",
+            `<select class="input" name="mode">${uploadModes.map(([k, l]) => `<option value="${k}" ${cfg.mode === k ? "selected" : ""}>${l}</option>`).join("")}</select>`, { narrow: true })}
+          ${fieldRow("文件类型上传限制", "控制全站允许上传的文件类别",
+            `<select class="input" name="typeLimit">${typeLimits.map(([k, l]) => `<option value="${k}" ${cfg.typeLimit === k ? "selected" : ""}>${l}</option>`).join("")}</select>`, { narrow: true })}
+          ${fieldRow("本地或 FTP 访问地址", "例如：https://img.example.com/（记得加 \"/\"），留空则使用本站 /api/uploads/",
+            `<input class="input" name="publicBaseUrl" value="${esc(cfg.publicBaseUrl)}" maxlength="500" placeholder="https://img.example.com/">`)}
+          ${fieldRow("本地存储地址", "可不填，不填为默认路径（runtime/uploads），填写后存入填写地址",
+            `<input class="input" name="localDir" value="${esc(cfg.localDir)}" maxlength="400" placeholder="留空使用默认目录 runtime/uploads">`)}
+          ${fieldRow("图片最大上传大小", "单位 MB，只允许整数（1–500）",
+            `<input class="input" type="number" name="maxImageMb" min="1" max="500" step="1" value="${cfg.maxImageMb}" required>`, { narrow: true })}
+          ${fieldRow("媒体最大上传大小", "单位 MB，只允许整数（1–2048，视频/音频）",
+            `<input class="input" type="number" name="maxMediaMb" min="1" max="2048" step="1" value="${cfg.maxMediaMb}" required>`, { narrow: true })}
+          ${fieldRow("其他文件最大上传大小", "单位 MB，只允许整数（1–2048，办公文档/压缩包等）",
+            `<input class="input" type="number" name="maxOtherMb" min="1" max="2048" step="1" value="${cfg.maxOtherMb}" required>`, { narrow: true })}`;
+      } else if (sub === "cos") {
+        const c = cfg.cos;
+        title = "COS 上传配置";
+        intro = 'COS 为腾讯云对象存储，和其它上传方式五选一配置即可。<a class="text-link" href="https://cloud.tencent.com/document/product/436" target="_blank" rel="noopener noreferrer">官方文档 ↗</a>';
+        fieldsHtml = `
+          ${fieldRow("AccessKey", "腾讯云 SecretId",
+            `<input class="input" name="accessKey" value="${esc(c.accessKey)}" maxlength="256" placeholder="请输入 AccessKey" autocomplete="off">`)}
+          ${fieldRow("SecretKey", c.hasSecretKey ? "已保存密钥，留空保留原值，重新输入将替换" : "仅在服务器端保存，不会回显",
+            `<input class="input" type="password" name="secretKey" value="" maxlength="256" placeholder="${c.hasSecretKey ? "留空保留已保存的 SecretKey" : "请输入 SecretKey"}" autocomplete="new-password">
+             ${c.hasSecretKey ? '<label class="check-label ops-clear-secret"><input type="checkbox" name="clearSecretKey"> 清除已保存的 SecretKey</label>' : ""}`)}
+          ${fieldRow("地域节点 Region", "地域节点：如 ap-guangzhou",
+            `<input class="input" name="region" value="${esc(c.region)}" maxlength="128" placeholder="请输入地域节点，如 ap-guangzhou">`)}
+          ${fieldRow("存储桶名称 BucketName", "格式如 bucketname-1250000000",
+            `<input class="input" name="bucket" value="${esc(c.bucket)}" maxlength="128" placeholder="请输入存储桶名称 BucketName">`)}
+          ${fieldRow("访问地址 Path", "对象存储外网访问地址，格式为 https://外网域名，末尾不要加斜杠",
+            `<input class="input" name="domain" value="${esc(c.domain)}" maxlength="500" placeholder="请输入访问地址 Path">`, { narrow: true })}
+          ${fieldRow("文件夹名称", "直接输入名称，不要加斜杠",
+            `<input class="input" name="folder" value="${esc(c.folder)}" maxlength="120" placeholder="请输入文件夹名称">`, { narrow: true })}`;
+      } else if (sub === "oss") {
+        const o = cfg.oss;
+        title = "OSS 上传配置";
+        intro = 'OSS 为阿里云对象存储，和其它上传方式五选一配置即可。<a class="text-link" href="https://help.aliyun.com/product/31815.html" target="_blank" rel="noopener noreferrer">官方文档 ↗</a>';
+        fieldsHtml = `
+          ${fieldRow("地域节点 Endpoint", "地域节点域名：如 oss-cn-beijing.aliyuncs.com",
+            `<input class="input" name="endpoint" value="${esc(o.endpoint)}" maxlength="253" placeholder="请输入地域节点 Endpoint">`)}
+          ${fieldRow("AccessKeyId", "",
+            `<input class="input" name="accessKeyId" value="${esc(o.accessKeyId)}" maxlength="256" placeholder="请输入 AccessKeyId" autocomplete="off">`)}
+          ${fieldRow("AccessKeySecret", o.hasAccessKeySecret ? "已保存密钥，留空保留原值，重新输入将替换" : "仅在服务器端保存，不会回显",
+            `<input class="input" type="password" name="accessKeySecret" value="" maxlength="256" placeholder="${o.hasAccessKeySecret ? "留空保留已保存的 AccessKeySecret" : "请输入 AccessKeySecret"}" autocomplete="new-password">
+             ${o.hasAccessKeySecret ? '<label class="check-label ops-clear-secret"><input type="checkbox" name="clearAccessKeySecret"> 清除已保存的 AccessKeySecret</label>' : ""}`)}
+          ${fieldRow("存储桶名称 BucketName", "",
+            `<input class="input" name="bucket" value="${esc(o.bucket)}" maxlength="128" placeholder="请输入存储桶名称 BucketName">`)}
+          ${fieldRow("访问地址", "对象存储外网访问地址，格式为 https://外网域名/，末尾记得加斜杠",
+            `<input class="input" name="domain" value="${esc(o.domain)}" maxlength="500" placeholder="请输入访问地址">`, { narrow: true })}
+          ${fieldRow("文件夹名称", "直接输入名称，不要加斜杠",
+            `<input class="input" name="folder" value="${esc(o.folder)}" maxlength="120" placeholder="请输入文件夹名称">`, { narrow: true })}`;
+      } else if (sub === "qiniu") {
+        const qn = cfg.qiniu;
+        title = "七牛云上传配置";
+        intro = '七牛云对象存储，和其它上传方式五选一配置即可。<a class="text-link" href="https://developer.qiniu.com/kodo" target="_blank" rel="noopener noreferrer">官方文档 ↗</a>';
+        fieldsHtml = `
+          ${fieldRow("七牛云访问域名", "如 https://cdn.example.com",
+            `<input class="input" name="domain" value="${esc(qn.domain)}" maxlength="500" placeholder="请输入七牛云访问域名">`)}
+          ${fieldRow("七牛云 AccessKey", "",
+            `<input class="input" name="accessKey" value="${esc(qn.accessKey)}" maxlength="256" placeholder="请输入七牛云 AccessKey" autocomplete="off">`)}
+          ${fieldRow("七牛云 SecretKey", qn.hasSecretKey ? "已保存密钥，留空保留原值，重新输入将替换" : "仅在服务器端保存，不会回显",
+            `<input class="input" type="password" name="secretKey" value="" maxlength="256" placeholder="${qn.hasSecretKey ? "留空保留已保存的 SecretKey" : "请输入七牛云 SecretKey"}" autocomplete="new-password">
+             ${qn.hasSecretKey ? '<label class="check-label ops-clear-secret"><input type="checkbox" name="clearSecretKey"> 清除已保存的 SecretKey</label>' : ""}`)}
+          ${fieldRow("存储桶名称", "",
+            `<input class="input" name="bucket" value="${esc(qn.bucket)}" maxlength="128" placeholder="请输入存储桶名称">`)}
+          ${fieldRow("上传机房区域", "请选择与存储桶一致的七牛上传区域",
+            `<select class="input" name="uploadHost">${qiniuRegions.map(([u, l]) => `<option value="${u}" ${qn.uploadHost === u ? "selected" : ""}>${l}</option>`).join("")}</select>`, { narrow: true })}`;
+      } else if (sub === "ftp") {
+        const f = cfg.ftp;
+        title = "FTP 上传配置";
+        intro = "配置远程 FTP 上传，和其它上传方式五选一配置即可；使用 FTP 时请同时在「上传设置」填写访问地址。";
+        fieldsHtml = `
+          ${fieldRow("FTP 地址", "填写域名或者 IP 地址，不要带 ftp:// 请求头",
+            `<input class="input" name="host" value="${esc(f.host)}" maxlength="253" placeholder="例如 ftp.example.com">`)}
+          ${fieldRow("FTP 端口号", "默认 21",
+            `<input class="input" type="number" name="port" min="1" max="65535" step="1" value="${f.port}" required>`, { narrow: true })}
+          ${fieldRow("FTP 用户名", "",
+            `<input class="input" name="username" value="${esc(f.username)}" maxlength="160" placeholder="请输入 FTP 用户名" autocomplete="off">`)}
+          ${fieldRow("FTP 密码", f.hasPassword ? "已保存密码，留空保留原值，重新输入将替换" : "仅在服务器端保存，不会回显",
+            `<input class="input" type="password" name="password" value="" maxlength="256" placeholder="${f.hasPassword ? "留空保留已保存的 FTP 密码" : "请输入 FTP 密码"}" autocomplete="new-password">
+             ${f.hasPassword ? '<label class="check-label ops-clear-secret"><input type="checkbox" name="clearPassword"> 清除已保存的 FTP 密码</label>' : ""}`)}
+          ${fieldRow("FTP 根目录", "例如 /uploads 或 /www（支持多级目录自动创建）",
+            `<input class="input" name="rootDir" value="${esc(f.rootDir)}" maxlength="200" placeholder="/uploads">`)}
+          <div class="ops-cfg-checks">
+            <label class="check-label"><input type="checkbox" name="passive" ${f.passive ? "checked" : ""}> 启用被动模式 (PASV)</label>
+            <label class="check-label"><input type="checkbox" name="useTls" ${f.useTls ? "checked" : ""}> 启用加密传输 (FTPS / TLS)</label>
+          </div>`;
+      }
+
+      panel.innerHTML = `<section class="ops-box ops-cfg-card">
+        <header class="ops-cfg-head">
+          <h2>${esc(title)}</h2>
+          <span class="tag">当前生效模式：${esc(uploadModeLabels[cfg.mode] || cfg.mode)}</span>
+        </header>
+        ${intro ? `<p class="small muted ops-cfg-intro">${intro}</p>` : ""}
+        <form class="ops-cfg-form" data-up-cfg-form autocomplete="off">
+          ${fieldsHtml}
+          <div class="ops-cfg-submit">
+            <button type="submit" class="ops-cfg-save">保存修改</button>
+            ${sub === "general" ? '<button type="button" class="button" data-up-reset>还原默认设置</button>' : ""}
+          </div>
+          <p class="small form-message" data-cfg-msg role="status"></p>
+        </form>
+      </section>`;
+
+      const form = panel.querySelector("[data-up-cfg-form]");
+      const msg = panel.querySelector("[data-cfg-msg]");
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        msg.textContent = "正在保存…";
+        try {
+          let payload = { section: sub };
+          const el = form.elements;
+          if (sub === "general") {
+            payload = {
+              section: "general",
+              mode: el.mode.value,
+              typeLimit: el.typeLimit.value,
+              publicBaseUrl: el.publicBaseUrl.value.trim(),
+              localDir: el.localDir.value.trim(),
+              maxImageMb: Number(el.maxImageMb.value),
+              maxMediaMb: Number(el.maxMediaMb.value),
+              maxOtherMb: Number(el.maxOtherMb.value),
+            };
+          } else if (sub === "cos") {
+            payload = {
+              section: "cos",
+              cos: {
+                accessKey: el.accessKey.value.trim(),
+                secretKey: el.secretKey.value,
+                clearSecretKey: Boolean(el.clearSecretKey?.checked),
+                region: el.region.value.trim(),
+                bucket: el.bucket.value.trim(),
+                domain: el.domain.value.trim(),
+                folder: el.folder.value.trim(),
+              },
+            };
+          } else if (sub === "oss") {
+            payload = {
+              section: "oss",
+              oss: {
+                endpoint: el.endpoint.value.trim(),
+                accessKeyId: el.accessKeyId.value.trim(),
+                accessKeySecret: el.accessKeySecret.value,
+                clearAccessKeySecret: Boolean(el.clearAccessKeySecret?.checked),
+                bucket: el.bucket.value.trim(),
+                domain: el.domain.value.trim(),
+                folder: el.folder.value.trim(),
+              },
+            };
+          } else if (sub === "qiniu") {
+            payload = {
+              section: "qiniu",
+              qiniu: {
+                domain: el.domain.value.trim(),
+                accessKey: el.accessKey.value.trim(),
+                secretKey: el.secretKey.value,
+                clearSecretKey: Boolean(el.clearSecretKey?.checked),
+                bucket: el.bucket.value.trim(),
+                uploadHost: el.uploadHost.value,
+              },
+            };
+          } else if (sub === "ftp") {
+            payload = {
+              section: "ftp",
+              ftp: {
+                host: el.host.value.trim(),
+                port: Number(el.port.value),
+                username: el.username.value.trim(),
+                password: el.password.value,
+                clearPassword: Boolean(el.clearPassword?.checked),
+                rootDir: el.rootDir.value.trim(),
+                passive: el.passive.checked,
+                useTls: el.useTls.checked,
+              },
+            };
+          }
+          settings = await api("/api/admin/upload-settings", payload);
+          toast(`${title}已保存`);
+          renderConfigForm(sub);
+        } catch (error) {
+          msg.textContent = error.message;
+          btn.disabled = false;
+        }
+      });
+
+      panel.querySelector("[data-up-reset]")?.addEventListener("click", async e => {
+        if (!await confirmAction({
+          title: "还原全部上传配置为默认值？",
+          message: "将切回本地默认存储并清空已保存的云存储/FTP 凭据，不会删除已上传的文件。",
+          action: "还原",
+          trigger: e.currentTarget,
+        })) return;
+        settings = await api("/api/admin/upload-settings", { reset: true });
+        toast("上传配置已还原为默认值");
+        renderConfigForm("general");
+      });
+    } catch (error) {
+      if (globalStatus.isConnected) globalStatus.textContent = error.message;
+    }
+  }
+
+  async function renderFiles() {
+    globalStatus.textContent = "";
+    const cfg = settings || await ensureSettings().catch(() => ({ mode: "local", maxImageMb: 12, maxMediaMb: 100, maxOtherMb: 20 }));
+    if (!root.isConnected) return;
+    panel.innerHTML = `<dl class="ops-metrics" data-up-stats>
+      <div class="ops-metric ops-blue"><dt><span class="ops-icon-tile">${icon("folder", { size: 19 })}</span>文件总数</dt><dd><strong data-up-total>-</strong> <span>个</span></dd></div>
+      <div class="ops-metric ops-jade"><dt><span class="ops-icon-tile">${icon("upload", { size: 19 })}</span>已用空间</dt><dd><strong data-up-bytes>-</strong></dd></div>
+      <div class="ops-metric ops-amber"><dt><span class="ops-icon-tile">${icon("image", { size: 19 })}</span>图片 / 视频</dt><dd><strong data-up-media>-</strong></dd></div>
+      <div class="ops-metric ops-violet"><dt><span class="ops-icon-tile">${icon("settings", { size: 19 })}</span>当前存储模式</dt><dd><strong>${esc(uploadModeLabels[cfg.mode] || cfg.mode)}</strong></dd></div>
+    </dl>
+    <section class="panel admin-section">
+      <div class="ops-dropzone" data-dropzone tabindex="0" role="button" aria-label="点击或拖拽文件到此上传">
+        ${icon("upload", { size: 28 })}
+        <div>
+          <strong>点击选择文件，或将图片、视频、音频、文档拖拽到此处上传</strong>
+          <p class="small muted">当前生效模式：${esc(uploadModeLabels[cfg.mode] || cfg.mode)} · 限制：图片 ≤${cfg.maxImageMb}MB、媒体 ≤${cfg.maxMediaMb}MB、其他文件 ≤${cfg.maxOtherMb}MB。</p>
+        </div>
+        <input type="file" hidden multiple data-up-input>
+      </div>
+      <div class="re-upload-bar" data-up-bar hidden style="border-radius:.6rem;margin-bottom:1rem">
+        <span data-up-label>正在上传…</span>
+        <progress max="100" value="0" data-up-prog></progress>
+      </div>
+      <div class="admin-toolbar">
+        <div class="actions" data-up-cats>${Object.entries(uploadCats).map(([k, l]) =>
+          `<button type="button" class="button${k === category ? " primary" : ""}" data-cat="${k}">${l}</button>`
+        ).join("")}</div>
+        <form class="admin-search" data-up-search style="margin-left:auto">
+          <input class="input" type="search" name="q" value="${esc(q)}" placeholder="搜索文件名或上传者">
+          <button type="submit" class="button">搜索</button>
+        </form>
+      </div>
+      <p class="small form-message" data-up-status role="status"></p>
+      <div data-up-list></div>
+    </section>`;
+
+    const dropzone = panel.querySelector("[data-dropzone]");
+    const fileInput = panel.querySelector("[data-up-input]");
+    const upBar = panel.querySelector("[data-up-bar]");
+    const upLabel = panel.querySelector("[data-up-label]");
+    const upProg = panel.querySelector("[data-up-prog]");
+    const statusEl = panel.querySelector("[data-up-status]");
+    const listEl = panel.querySelector("[data-up-list]");
+
+    async function load() {
+      statusEl.textContent = "正在加载文件列表…";
+      try {
+        const data = await api(`/api/admin/uploads?page=${page}&q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}`);
+        if (!panel.isConnected) return;
+        statusEl.textContent = "";
+        const st = data.stats || {};
+        panel.querySelector("[data-up-total]").textContent = String(st.total ?? 0);
+        panel.querySelector("[data-up-bytes]").textContent = formatBytes(st.totalBytes || 0);
+        panel.querySelector("[data-up-media]").textContent = `${st.image ?? 0} / ${st.video ?? 0}`;
+
+        listEl.innerHTML = data.rows.length ? `<div class="admin-table-wrap"><table class="admin-table">
+          <thead><tr><th>文件预览与名称</th><th>类型 / 存储</th><th>访问地址</th><th>上传者 / 时间</th><th>操作</th></tr></thead>
+          <tbody>${data.rows.map(row => `<tr>
+            <th scope="row"><div class="ops-file-cell">
+              ${row.category === "image" ? `<img class="ops-file-thumb" src="${esc(row.url)}" alt="" loading="lazy">`
+                : `<span class="ops-file-icon">${icon(row.category === "video" ? "video" : "fileText", { size: 20 })}</span>`}
+              <div>${esc(row.filename)}<small>${esc(row.ext.toUpperCase())} · ${formatBytes(row.size)}</small></div>
+            </div></th>
+            <td><span class="tag">${esc(uploadCats[row.category] || row.category)}</span><small>${esc(uploadModeLabels[row.storageMode] || row.storageMode || "本地存储")}</small></td>
+            <td><code class="ops-url-code">${esc(row.url)}</code></td>
+            <td>${esc(row.uploader || "-")}<small>${esc(displayDate(row.createdAt))}</small></td>
+            <td class="admin-row-actions">
+              <button type="button" class="button" data-copy-url="${esc(row.url)}">复制链接</button>
+              <a class="button" href="${esc(row.url)}" target="_blank" rel="noopener noreferrer">${row.category === "document" ? "下载" : "查看"}</a>
+              <button type="button" class="button" data-del-file="${esc(row.id)}" data-file-name="${esc(row.filename)}">删除</button>
+            </td>
+          </tr>`).join("")}</tbody></table></div>${pagination(data)}` : '<p class="muted">暂时还没有上传的文件。</p>';
+      } catch (error) {
+        if (statusEl.isConnected) statusEl.textContent = error.message;
+      }
+    }
+
+    async function handleFiles(fileList) {
+      const files = [...(fileList || [])];
+      if (!files.length) return;
+      upBar.hidden = false;
+      let ok = 0;
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        upLabel.textContent = `正在上传 (${i + 1}/${files.length})：${f.name}`;
+        upProg.value = 5;
+        try {
+          await uploadFile(f, { onProgress: p => { upProg.value = p; } });
+          ok++;
+        } catch (error) {
+          statusEl.textContent = `${f.name}：${error.message}`;
+        }
+      }
+      upBar.hidden = true;
+      if (ok) {
+        toast(`成功上传 ${ok} 个文件`);
+        page = 1;
+        load();
+      }
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("is-over"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("is-over"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("is-over");
+      handleFiles(e.dataTransfer?.files);
+    });
+    fileInput.addEventListener("change", () => {
+      const files = fileInput.files;
+      fileInput.value = "";
+      handleFiles(files);
+    });
+    panel.querySelector("[data-up-cats]").addEventListener("click", e => {
+      const btn = e.target.closest("[data-cat]");
+      if (!btn) return;
+      category = btn.dataset.cat;
+      page = 1;
+      for (const b of panel.querySelectorAll("[data-cat]")) b.classList.toggle("primary", b.dataset.cat === category);
+      load();
+    });
+    panel.querySelector("[data-up-search]").addEventListener("submit", e => {
+      e.preventDefault();
+      q = e.currentTarget.elements.q.value.trim();
+      page = 1;
+      load();
+    });
+    listEl.addEventListener("click", async e => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (btn.dataset.page) { page = Number(btn.dataset.page); load(); return; }
+      if (btn.dataset.copyUrl) {
+        const full = btn.dataset.copyUrl;
+        try { await navigator.clipboard.writeText(full); toast("已复制文件链接"); }
+        catch { toast(`文件链接：${full}`); }
+      } else if (btn.dataset.delFile) {
+        if (!await confirmAction({
+          title: `删除文件「${btn.dataset.fileName}」？`,
+          message: "删除后，引用该地址的档案配图、视频或附件将无法访问。",
+          action: "删除文件",
+          trigger: btn,
+        })) return;
+        try {
+          await api(`/api/admin/uploads/${encodeURIComponent(btn.dataset.delFile)}`, { action: "delete" });
+          toast("文件已删除");
+          load();
+        } catch (error) { statusEl.textContent = error.message; }
+      }
+    });
+    load();
+  }
+
+  if (currentSub === "files") renderFiles();
+  else renderConfigForm(currentSub);
+}

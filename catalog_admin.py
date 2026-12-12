@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 import community
 from community import PAGE_SIZE, RequestError, now_text
+import media_danmaku
 
 
 SCHEMA = """
@@ -196,10 +197,22 @@ def archive_details(data):
     for key, label, maximum in (
         ("category", "名录类别", 60), ("distribution", "分布区域", 500),
         ("overview", "项目概况", 1500), ("craft", "传承基本内容", 2000), ("culture", "文化与风俗", 2000),
+        ("videoTitle", "视频标题", 160),
     ):
         value = field(data, key, label, maximum, optional=True)
         if value:
             record[key] = value
+    video_url = media_danmaku.safe_media_url(data.get("videoUrl", ""), allow_empty=True, label="视频播放地址")
+    if video_url:
+        record["videoUrl"] = video_url
+    cover_url = media_danmaku.safe_media_url(data.get("coverUrl", ""), allow_empty=True, label="自定义封面地址")
+    if cover_url:
+        record["coverUrl"] = cover_url
+    rich_html = media_danmaku.sanitize_rich_html(data.get("richContent", ""))
+    if rich_html:
+        record["richContent"] = rich_html
+        if data.get("richToc") is True:
+            record["richToc"] = True
     for key, label, maximum in (
         ("ethnicGroups", "涉及民族或社群", 20), ("modes", "传承类型", 12), ("steps", "制作工序", 24),
     ):
@@ -391,7 +404,7 @@ CONTRIBUTION_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-
 TARGET_ID = re.compile(r"[A-Za-z0-9-]{1,60}")
 CONTRIBUTION_LEVELS = LEVELS[:-1]
 PHOTO_LIMIT = 420_000
-CONTRIBUTION_BODY_LIMIT = PHOTO_LIMIT * 4 // 3 + 65_536
+CONTRIBUTION_BODY_LIMIT = PHOTO_LIMIT * 4 // 3 + 262_144
 ACTIVE_LIMIT = 25
 
 REGIONS = {
