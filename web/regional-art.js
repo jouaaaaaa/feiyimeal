@@ -864,5 +864,770 @@ export const regionalArtwork = {
     59,
     12,
     "布里亚特包子"
+  ],
+  "hi-wenchang-chicken": [
+    66,
+    0,
+    "文昌鸡"
+  ],
+  "hi-haikou-hainan-fen": [
+    66,
+    1,
+    "海口海南粉"
+  ],
+  "hi-lingshui-sour-fen": [
+    66,
+    2,
+    "陵水酸粉"
+  ],
+  "hi-haikou-cane-sugar": [
+    66,
+    3,
+    "海口土法制糖"
+  ],
+  "hi-haikou-laoba-tea": [
+    66,
+    4,
+    "海南老爸茶"
+  ],
+  "hi-haikou-zaopo-vinegar": [
+    66,
+    5,
+    "海口糟粕醋"
+  ],
+  "hi-haikou-qingbuliang": [
+    66,
+    6,
+    "海南清补凉"
+  ],
+  "hi-haikou-jiandui": [
+    66,
+    7,
+    "海南煎堆"
+  ],
+  "hi-haikou-coconut-chicken": [
+    66,
+    8,
+    "海口椰子鸡"
+  ],
+  "hi-haikou-didantou-soup": [
+    66,
+    9,
+    "海口地胆头鸡汤"
+  ],
+  "hi-haikou-dongpo-oyster": [
+    66,
+    10,
+    "东坡生蚝"
+  ],
+  "hn-xiangtan-longpai-soy": [
+    67,
+    0,
+    "湘潭龙牌酱油"
+  ],
+  "hn-suining-qingqianliu": [
+    67,
+    1,
+    "绥宁青钱柳茶"
+  ],
+  "hn-yueyang-baling-fish": [
+    67,
+    2,
+    "巴陵全鱼席"
+  ],
+  "hn-yongshun-vine-tea": [
+    67,
+    3,
+    "永顺土家族莓茶"
+  ],
+  "hn-hengyang-suboyue": [
+    67,
+    4,
+    "衡阳酥薄月"
+  ],
+  "hn-xiangtan-dengxingao": [
+    67,
+    5,
+    "湘潭灯芯糕"
+  ],
+  "hn-hengdong-local-cuisine": [
+    67,
+    6,
+    "衡东土菜"
+  ],
+  "hn-chaling-zuan": [
+    67,
+    7,
+    "茶陵祖庵家菜"
+  ],
+  "hn-yongzhou-blood-duck": [
+    67,
+    8,
+    "永州血鸭"
+  ],
+  "hn-dongan-chicken": [
+    67,
+    9,
+    "东安鸡"
+  ],
+  "hn-linxiang-brick-tea": [
+    67,
+    10,
+    "临湘青砖茶"
+  ],
+  "hn-miluo-changle-ricewine": [
+    67,
+    11,
+    "汨罗长乐甜酒"
+  ],
+  "hn-jiahe-daogang-wine": [
+    67,
+    12,
+    "嘉禾倒缸酒"
+  ],
+  "hn-anhua-pineleaf-tea": [
+    67,
+    13,
+    "安化松针茶"
+  ],
+  "hn-yuanling-jietan-tea": [
+    67,
+    14,
+    "沅陵碣滩茶"
+  ],
+  "hn-taojiang-guanting-noodles": [
+    67,
+    15,
+    "羞山官厅面条"
+  ],
+  "ah-dangshan-pear-candy": [
+    68,
+    0,
+    "砀山梨膏糖"
+  ],
+  "ah-jieshou-smoked-chicken": [
+    68,
+    1,
+    "界首李良成熏鸡"
+  ],
+  "ah-linquan-lamb-trotters": [
+    68,
+    2,
+    "临泉水晶羊蹄"
+  ],
+  "ah-taihe-toon": [
+    68,
+    3,
+    "太和贡椿"
+  ],
+  "ah-quanjiao-muchang-noodles": [
+    68,
+    4,
+    "全椒马厂羊肉面"
+  ],
+  "ah-luan-yellow-tea": [
+    68,
+    5,
+    "六安黄大茶"
+  ],
+  "ah-luan-xuji-peanut": [
+    68,
+    6,
+    "徐集花生糖"
+  ],
+  "ah-dangtu-gushu": [
+    68,
+    7,
+    "当涂姑孰菜"
+  ],
+  "ah-fanchang-digang-xiangcai": [
+    68,
+    8,
+    "繁昌荻港香菜"
+  ],
+  "ah-xuanzhou-shuiyang-duckfoot": [
+    68,
+    9,
+    "水阳鸭脚包"
+  ],
+  "ah-zongyang-tanggou-tea-tofu": [
+    68,
+    10,
+    "枞阳汤沟茶干"
+  ],
+  "ah-tongling-shunan-candy": [
+    68,
+    11,
+    "铜陵顺安酥糖"
+  ],
+  "ah-huaining-dingxue-cake": [
+    68,
+    12,
+    "怀宁顶雪贡糕"
+  ],
+  "ah-huangshan-smelly-fish": [
+    68,
+    13,
+    "徽州臭鳜鱼"
+  ],
+  "ah-huizhou-hairy-tofu": [
+    68,
+    14,
+    "徽州毛豆腐"
+  ],
+  "ah-qimen-zhonghe-soup": [
+    68,
+    15,
+    "祁门中和汤"
+  ],
+  "tj-heping-cao-donkey": [
+    69,
+    0,
+    "天津曹记驴肉"
+  ],
+  "tj-tianbaolou-pork": [
+    69,
+    1,
+    "天宝楼传统酱肉"
+  ],
+  "tj-deluzhai-jianbing": [
+    69,
+    2,
+    "德禄斋煎饼果子"
+  ],
+  "tj-ersaozi-jianbing": [
+    69,
+    3,
+    "二嫂子煎饼果子"
+  ],
+  "tj-jinlaowei-jianbing": [
+    69,
+    4,
+    "津老味煎饼果子"
+  ],
+  "tj-heping-baiji-dumplings": [
+    69,
+    5,
+    "清真白记水饺"
+  ],
+  "tj-hedong-longxu-noodles": [
+    69,
+    6,
+    "津沽龙须面"
+  ],
+  "tj-jinghai-chenguantun-pickle": [
+    69,
+    7,
+    "陈官屯冬菜"
+  ],
+  "tj-wuqing-dongmafang-tofu": [
+    69,
+    8,
+    "东马房豆腐丝"
+  ],
+  "sh-huangpu-lvbolang-pastry": [
+    69,
+    9,
+    "绿波廊点心"
+  ],
+  "sh-huangpu-dafugui-huicai": [
+    69,
+    10,
+    "大富贵徽菜"
+  ],
+  "sh-huangpu-shendacheng": [
+    69,
+    11,
+    "沈大成点心"
+  ],
+  "sh-jiading-traditional-wheat-pastry": [
+    69,
+    12,
+    "嘉定传统面点"
+  ],
+  "sh-huangpu-ha-style-pastry": [
+    69,
+    13,
+    "哈氏海派糕点"
+  ],
+  "sh-pudong-chongming-jiuniang": [
+    69,
+    14,
+    "浦东与崇明酒酿"
+  ],
+  "sh-jinshan-wenwantai-pickles": [
+    69,
+    15,
+    "金山闻万泰酱菜"
+  ],
+  "he-jingxing-shidashi": [
+    70,
+    0,
+    "井陉实打石酒"
+  ],
+  "he-baoding-baijia-zhaobing": [
+    70,
+    1,
+    "保定白家牛肉罩饼"
+  ],
+  "he-gaoyang-tian-roast-chicken": [
+    70,
+    2,
+    "高阳田家烧鸡"
+  ],
+  "he-renze-liulei-pickles": [
+    70,
+    3,
+    "留垒酱菜"
+  ],
+  "he-nanhe-millet-pancake": [
+    70,
+    4,
+    "南和小米煎饼"
+  ],
+  "gd-yingde-leicha-porridge": [
+    70,
+    6,
+    "英德擂茶粥"
+  ],
+  "gd-yingde-blacktea": [
+    70,
+    7,
+    "英德红茶"
+  ],
+  "gd-xingning-daping-tofu": [
+    70,
+    8,
+    "大坪布骆包子豆腐"
+  ],
+  "gd-dongguan-lychee-honey": [
+    70,
+    9,
+    "东莞荔枝蜜"
+  ],
+  "gd-chenghai-old-caipu": [
+    70,
+    10,
+    "澄海老菜脯"
+  ],
+  "gd-chaoshan-handmade-beefballs": [
+    70,
+    11,
+    "潮汕手打牛肉丸"
+  ],
+  "gd-haojiang-fishballs": [
+    70,
+    12,
+    "濠江鱼丸"
+  ],
+  "gd-haojiang-dalian-fishrice": [
+    70,
+    13,
+    "达濠达廉鱼饭"
+  ],
+  "gd-zhanjiang-dried-fish": [
+    70,
+    14,
+    "湛江干鱼"
+  ],
+  "gd-luoding-wrinkled-fish-curd": [
+    70,
+    15,
+    "罗定皱纱鱼腐"
+  ],
+  "js-suzhou-huangqiao-fish-banquet": [
+    71,
+    0,
+    "苏州黄桥粉青鱼宴"
+  ],
+  "js-suzhou-shengjian": [
+    71,
+    1,
+    "苏式生煎馒头"
+  ],
+  "js-changshu-wangsi-mushroom-oil": [
+    71,
+    2,
+    "王四松树蕈油"
+  ],
+  "js-tongli-soy-paste": [
+    71,
+    3,
+    "同里黄豆酱"
+  ],
+  "js-pingwang-chili-sauce": [
+    71,
+    4,
+    "平望辣酱"
+  ],
+  "js-wuzhong-fuli-duck": [
+    71,
+    5,
+    "甪直甫里鸭"
+  ],
+  "js-kunshan-zhoushi-aoya": [
+    71,
+    6,
+    "昆山周市爊鸭"
+  ],
+  "js-zhouzhuang-fengtan-wine": [
+    71,
+    7,
+    "周庄封坛酒"
+  ],
+  "js-changshu-tongguanshan-tea": [
+    71,
+    8,
+    "铜官山绿茶"
+  ],
+  "js-zhenhu-gongshan-tea": [
+    71,
+    9,
+    "镇湖贡山茶"
+  ],
+  "js-huqiu-yunyan-tea": [
+    71,
+    10,
+    "虎丘云岩茶"
+  ],
+  "js-suzhou-yushe-tea-banquet": [
+    71,
+    11,
+    "苏州裕社茶宴"
+  ],
+  "js-suzhou-wudi-newyear-banquet": [
+    71,
+    12,
+    "吴地年夜饭"
+  ],
+  "js-suzhou-songhelou-noodles": [
+    71,
+    13,
+    "松鹤楼苏式面"
+  ],
+  "js-changshu-chaojiao-noodles": [
+    71,
+    14,
+    "常熟炒浇面"
+  ],
+  "js-suzhou-deyuelou-boat-snacks": [
+    71,
+    15,
+    "得月楼船点"
+  ],
+  "dn5-1": [
+    72,
+    0,
+    "定南客家牛下水技艺"
+  ],
+  "dn5-2": [
+    72,
+    1,
+    "定南客家铁勺粄技艺"
+  ],
+  "dn5-4": [
+    72,
+    2,
+    "定南粉技艺"
+  ],
+  "dn5-5": [
+    72,
+    3,
+    "定南客家锤鱼技艺"
+  ],
+  "dn5-6": [
+    72,
+    4,
+    "定南客家锤肉技艺"
+  ],
+  "dn5-7": [
+    72,
+    5,
+    "定南古法茶油压榨技艺"
+  ],
+  "dn5-8": [
+    72,
+    6,
+    "定南客家穿缸酒酿造技艺"
+  ],
+  "dn5-9": [
+    72,
+    7,
+    "定南客家艾粄技艺"
+  ],
+  "dn5-10": [
+    72,
+    8,
+    "定南客家糍粑技艺"
+  ],
+  "dn5-12": [
+    72,
+    9,
+    "定南客家豆腐饼技艺"
+  ],
+  "dn5-13": [
+    72,
+    10,
+    "定南客家豆腐古法技艺"
+  ],
+  "dn5-14": [
+    72,
+    11,
+    "定南客家豆腐渣技艺"
+  ],
+  "dn5-17": [
+    72,
+    12,
+    "定南客家番薯干技艺"
+  ],
+  "dn5-18": [
+    72,
+    13,
+    "定南客家腐竹技艺"
+  ],
+  "dn5-19": [
+    72,
+    14,
+    "定南客家黄粄技艺"
+  ],
+  "dn5-21": [
+    72,
+    15,
+    "定南客家鸡酒技艺"
+  ],
+  "ha-zhengzhou-huimian": [
+    73,
+    0,
+    "郑州烩面"
+  ],
+  "ha-fangcheng-huimian": [
+    73,
+    1,
+    "方城烩面"
+  ],
+  "ha-luoshan-intestine-soup": [
+    73,
+    2,
+    "罗山大肠汤"
+  ],
+  "ha-shangcheng-stew": [
+    73,
+    3,
+    "商城炖菜"
+  ],
+  "gz-guiyang-changwang": [
+    73,
+    4,
+    "贵阳肠旺面"
+  ],
+  "gz-guiyang-siwa": [
+    73,
+    5,
+    "贵阳红酸汤丝娃娃"
+  ],
+  "gz-guiyang-crispy-duck": [
+    73,
+    6,
+    "贵阳香酥鸭"
+  ],
+  "gz-qingzhen-wei-spicy-chicken": [
+    73,
+    7,
+    "卫城辣子鸡"
+  ],
+  "gz-sandu-jiuqian-wine": [
+    73,
+    8,
+    "水族九阡酒"
+  ],
+  "hb-yangxin-futu-youmian": [
+    73,
+    10,
+    "阳新浮屠玉油面"
+  ],
+  "hb-daye-haidiqiao-fish-noodles": [
+    73,
+    11,
+    "大冶还地桥鱼面"
+  ],
+  "hb-luotian-oil-noodles": [
+    73,
+    12,
+    "罗田手工油面"
+  ],
+  "hb-guangshui-kui-noodles": [
+    73,
+    13,
+    "广水应山奎面"
+  ],
+  "hi-wenchang-puqian-vinegar": [
+    73,
+    14,
+    "文昌铺前糟粕醋"
+  ],
+  "hi-haikou-mooncake": [
+    73,
+    15,
+    "海口琼式月饼"
+  ],
+  "ha-zhengzhou-jasmine-tea": [
+    74,
+    0,
+    "郑州茉莉花茶"
+  ],
+  "ha-zhengzhou-songshan-vinegar": [
+    74,
+    1,
+    "嵩山醋"
+  ],
+  "ha-weichuan-tofu": [
+    74,
+    2,
+    "洧川豆腐"
+  ],
+  "ha-zhengdong-lions-head": [
+    74,
+    3,
+    "郑东清汤狮子头"
+  ],
+  "ha-zhengzhou-han-hui-lamb": [
+    74,
+    4,
+    "郑州韩记烩羊肉"
+  ],
+  "ha-xinzheng-date-flower-bun": [
+    74,
+    5,
+    "新郑枣花馍"
+  ],
+  "ha-zhengzhou-doumo": [
+    74,
+    6,
+    "郑州豆沫"
+  ],
+  "ha-zhengzhou-xiao-pork-knuckle": [
+    74,
+    7,
+    "肖家红烧肘子"
+  ],
+  "ha-xinmi-sour-liangfen": [
+    74,
+    8,
+    "新密酸浆凉粉"
+  ],
+  "sh-jingan-haipai-jingcai": [
+    74,
+    9,
+    "静安海派京菜"
+  ],
+  "sh-jingan-meixin-dim-sum": [
+    74,
+    10,
+    "静安美新点心"
+  ],
+  "sh-jingan-scented-tea": [
+    74,
+    11,
+    "静安海派香茶"
+  ],
+  "hi-chengmai-fushan-coffee": [
+    74,
+    12,
+    "福山咖啡"
+  ],
+  "hi-qiongzhong-li-biang": [
+    74,
+    13,
+    "琼中黎族酉并"
+  ],
+  "hi-haikou-zhegu-tea": [
+    74,
+    14,
+    "龙华鹧鸪茶"
+  ],
+  "tj-xiqing-song-pear-cakes": [
+    74,
+    15,
+    "西青宋氏熟梨糕"
+  ],
+  "bj-miyun-apricot-oil": [
+    75,
+    0,
+    "密云手工杏仁油"
+  ],
+  "bj-miyun-loufen": [
+    75,
+    1,
+    "密云传统漏粉"
+  ],
+  "bj-miyun-elm-hele": [
+    75,
+    2,
+    "密云榆皮饸饹"
+  ],
+  "bj-miyun-sweet-potato-noodles": [
+    75,
+    3,
+    "密云手工红薯粉条"
+  ],
+  "bj-miyun-old-broth-offal": [
+    75,
+    4,
+    "密云老汤杂碎"
+  ],
+  "bj-miyun-simatai-hotpot": [
+    75,
+    5,
+    "司马台装锅子"
+  ],
+  "bj-miyun-sujiayu-tofu": [
+    75,
+    6,
+    "苏家峪泉水豆腐"
+  ],
+  "bj-miyun-chestnut-chicken": [
+    75,
+    7,
+    "密云板栗鸡"
+  ],
+  "gd-lianshan-ricewine": [
+    75,
+    8,
+    "连山糯米酒"
+  ],
+  "gd-lianshan-chili-perilla": [
+    75,
+    9,
+    "连山辣椒紫苏酱"
+  ],
+  "hn-hengyang-hongshi-sesame-candy": [
+    75,
+    10,
+    "洪市芝麻糖"
+  ],
+  "hn-hengdong-camellia-fermented-tofu": [
+    75,
+    11,
+    "衡东康氏茶油腐乳"
+  ],
+  "hn-changning-pickles": [
+    75,
+    12,
+    "常宁酱菜"
+  ],
+  "ah-qianshan-trichosanthes-seeds": [
+    75,
+    13,
+    "天柱山瓜蒌籽"
+  ],
+  "ah-tongcheng-daguan-water-bowls": [
+    75,
+    14,
+    "桐城大关水碗"
+  ],
+  "ah-huizhou-lingshan-jiuniang": [
+    75,
+    15,
+    "徽州灵山酒酿"
   ]
 };
