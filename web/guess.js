@@ -126,7 +126,13 @@ export function mountGuess(panel, user, dishes, { compact = false } = {}) {
       focused(focus);
       return;
     }
-    panel.innerHTML = `<div class="wrap page guess-page"><header class="guess-header"><div>
+    let pose = "guess";
+    if (r) pose = "book";
+    else if (view?.current?.hint) pose = "compass";
+    else if (view?.total && !view.current) pose = "trophy";
+    panel.innerHTML = `<div class="wrap page guess-page"><header class="guess-header">
+       <span class="dragon-banner" data-dragon="${pose}" aria-hidden="true"></span>
+       <div>
        <p class="guess-eyebrow">风味巡游 · 趣味非遗</p><h1>猜菜品</h1>
        <p class="muted">循着地名、食材和技法，猜出这份非遗美食档案。</p>
        ${!user ? `<div class="guess-login">${signIn}</div>` : ""}</div>

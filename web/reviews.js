@@ -16,7 +16,9 @@ export function reviewShortcut(summary) {
 
 export function reviewPanel(title, summary) {
   return `<section class="panel detail-note review-panel" aria-labelledby="review-title">
-    <div class="review-heading"><h2 id="review-title" tabindex="-1">${title}</h2>
+    <div class="review-heading">
+      <span class="dragon-corner" data-dragon="listen" aria-hidden="true"></span>
+      <h2 id="review-title" tabindex="-1">${title}</h2>
       <p data-review-summary>${ratingText(summary)}</p></div>
     <div data-review-form></div>
     <div data-review-list><p class="small muted" role="status">正在加载评论…</p></div>
@@ -27,6 +29,7 @@ export function mountReviews(root, kind, id, user, setSummary) {
   const endpoint = `/api/reviews/${kind}/${id}`;
   const summary = root.querySelector("[data-review-summary]");
   const editor = root.querySelector("[data-review-form]");
+  const guide = root.querySelector(".review-heading [data-dragon]");
   const list = root.querySelector("[data-review-list]");
   const shortcut = root.parentElement.querySelector("[data-review-jump]");
   shortcut.addEventListener("click", () => root.querySelector("h2").focus());
@@ -55,6 +58,18 @@ export function mountReviews(root, kind, id, user, setSummary) {
       <p class="small form-message" role="status"></p>
     </form>`;
     const form = editor.querySelector("form");
+    // The illustration responds to focus and stars only. Comment text stays in the form.
+    const commentBox = form.elements.comment;
+    const showRating = () => {
+      const stars = Number(form.elements.rating.value);
+      guide.dataset.dragon = stars >= 4 ? "heart" : stars ? "tea" : "listen";
+    };
+    commentBox.addEventListener("focus", () => { guide.dataset.dragon = "stamp"; });
+    commentBox.addEventListener("blur", showRating);
+    form.addEventListener("change", event => {
+      if (event.target.name === "rating") showRating();
+    });
+    showRating();
     const status = form.querySelector("[role=status]");
     const controls = [...form.querySelectorAll("button")];
     async function submit(rating, comment) {
@@ -65,6 +80,7 @@ export function mountReviews(root, kind, id, user, setSummary) {
         if (data.cardReward) announceCardActivity(user.id);
         if (!root.isConnected) return;
         drawForm(data.own);
+        guide.dataset.dragon = data.own ? "letter" : "listen";
         drawList(data);
         editor.querySelector("button").focus({ preventScroll: true });
         toast(data.cardReward ? "评价已保存 · 抽卡 +1" : data.own ? "评价已保存" : "评价已删除");

@@ -31,7 +31,8 @@ const status = state => `<span class="submission-status" data-state="${esc(state
 
 function layout(main, title, subtitle, content) {
   main.innerHTML = `<div class="wrap page submission-page">
-    <div class="page-head"><h1>${esc(title)}</h1><p class="subtitle">${esc(subtitle)}</p></div>
+    <div class="page-head"><span class="dragon-corner" data-dragon="stamp" aria-hidden="true"></span>
+      <h1>${esc(title)}</h1><p class="subtitle">${esc(subtitle)}</p></div>
     ${content}</div>`;
   return main.firstElementChild;
 }

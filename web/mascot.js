@@ -80,7 +80,7 @@ function appendGuideAnswer(parent, text, cite) {
     chibi: {
       name: "软萌形态",
       src: "/assets/mascot-chibi.webp",
-      portrait: "/assets/mascot-life-welcome.png",
+      portrait: "welcome",
       steam: { left: "27%", top: "43%" }, // 蒸笼口（热气起点）
       eyes: {
         skin: "#fddcd4",
@@ -93,7 +93,7 @@ function appendGuideAnswer(parent, text, cite) {
     fairy: {
       name: "云游仙子",
       src: "/assets/mascot-fairy.webp",
-      portrait: "/assets/mascot-life-fairy.png",
+      portrait: "fairy",
       steam: { left: "29%", top: "38%" },
       eyes: {
         skin: "#fdeeea",
@@ -197,8 +197,8 @@ function appendGuideAnswer(parent, text, cite) {
     trigger.setAttribute("aria-expanded", "false");
 
     const header = node("header", "xw-chat-head");
-    const portrait = node("img", "xw-chat-face");
-    portrait.alt = "";
+    const portrait = node("span", "xw-chat-face");
+    portrait.setAttribute("aria-hidden", "true");
     const heading = node("div", "xw-chat-heading");
     const title = node("h2", "", "笼笼");
     title.id = "xw-assistant-title";
@@ -686,7 +686,7 @@ function appendGuideAnswer(parent, text, cite) {
         if (dialog.open) return;
         const current = FORMS[getForm()];
         // Account artwork is requested only when the reader opens the guide.
-        portrait.src = current.portrait;
+        portrait.dataset.dragon = current.portrait;
         sizeToViewport();
         W.visualViewport?.addEventListener("resize", sizeToViewport);
         W.visualViewport?.addEventListener("scroll", sizeToViewport);
@@ -705,7 +705,7 @@ function appendGuideAnswer(parent, text, cite) {
 
   function start() {
     /* ---------- 状态 ---------- */
-    const state = { form: CHAPTERS[chapter()]?.[0] || "chibi", autoForm: true, min: false, pos: null };
+    const state = { form: CHAPTERS[chapter()]?.[0] || "chibi", autoForm: true, min: !hash.startsWith("#xw-"), pos: null };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
       if ((saved.form === "fairy" || saved.form === "chibi") && saved.autoForm !== true) {
@@ -807,7 +807,7 @@ function appendGuideAnswer(parent, text, cite) {
 
     /* ---------- 逻辑 ---------- */
     let busy = false, actTimer = 0, runToken = 0, restoreRun = null;
-    let expandedHere = false, activeChapter = chapter();
+    let activeChapter = chapter();
     let wanted = state.form, generation = 0;
     const prepared = new Map();
     let bubbleTimer = 0;
@@ -1025,19 +1025,15 @@ function appendGuideAnswer(parent, text, cite) {
       if (!canIdle()) { stopMorphEffect(); endAction(); }
       scheduleBlink(); scheduleIdle();
     }
-    const smallScreen = W.matchMedia("(max-width: 720px)");
-    const wideWorkspace = W.matchMedia("(min-width: 1080px)");
+    // Each page has its own illustration. Keep the interactive guide available on demand.
     function compact() {
-      const compactScene = ["login", "register", "account", "support"].includes(activeChapter) ||
-        (smallScreen.matches && ["home", "atlas", "dish"].includes(activeChapter)) ||
-        (wideWorkspace.matches && ["home", "map", "atlas", "fun"].includes(activeChapter));
-      root.classList.toggle("is-min", state.min || (compactScene && !expandedHere));
+      root.classList.toggle("is-min", state.min);
     }
     function syncChapter() {
       const next = chapter();
       if (next !== activeChapter) {
         endAction();
-        expandedHere = false;
+        state.min = true;
         clearTimeout(bubbleTimer);
         bubble.classList.remove("is-show");
       }
@@ -1131,7 +1127,7 @@ function appendGuideAnswer(parent, text, cite) {
     });
 
     minBtn.addEventListener("click", () => {
-      state.min = false; expandedHere = true; save(); compact(); syncMotion();
+      state.min = false; save(); compact(); syncMotion();
       if (state.pos) place(state.pos.x, state.pos.y);
       sprite.focus({preventScroll: true});
       greet();
@@ -1143,8 +1139,7 @@ function appendGuideAnswer(parent, text, cite) {
 
     D.addEventListener("visibilitychange", syncMotion);
     motionQuery.addEventListener("change", syncMotion);
-    smallScreen.addEventListener("change", () => { compact(); syncMotion(); });
-    wideWorkspace.addEventListener("change", () => { compact(); syncMotion(); });
+
     new MutationObserver(syncMotion).observe(D.documentElement, {attributes: true, attributeFilter: ["data-background-motion"]});
     W.addEventListener("hashchange", syncChapter);
     W.addEventListener("resize", () => { if (state.pos) place(state.pos.x, state.pos.y); });

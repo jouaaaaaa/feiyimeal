@@ -412,6 +412,13 @@ def commentary(player, attempt):
         AI_SLOTS.release()
 
 
+DRAGON_GIFS = frozenset(
+    f"/assets/dragon-{pose}.gif" for pose in (
+        "abacus", "book", "compass", "fairy", "foil", "fortune", "guess", "heart", "hop", "lantern",
+        "letter", "listen", "noodles", "seal", "shy", "stamp", "steam", "tea", "trophy", "welcome", "wok",
+    )
+)
+
 # Narrow allowlist for the home cinema so native Safari media can request bytes
 # without opening a general-purpose video or file serving route.
 # Keep the previous public revision readable by already-open pages during rollout.
@@ -1094,13 +1101,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(result)
         if route == "/":
             path = WEB / "index.html"
-        elif route in HOME_VIDEOS or route in (
+        elif route in HOME_VIDEOS or route in DRAGON_GIFS or route in (
             "/assets/OFL-noto.txt", "/assets/logo.svg", "/assets/home-detail-longjing.gif", "/assets/home-detail-duck.gif",
             "/assets/mascot-life-welcome.gif", "/assets/heritage-mist-ridges.svg",
             "/assets/mascot/longlong-run.gif", "/assets/mascot/longlong-run.webp",
         ) or re.fullmatch(
             r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route
-        ) or re.fullmatch(r"/assets/dragon-(?:book|compass|foil|guess|hop|stamp|steam|welcome)\.gif", route) or re.fullmatch(r"/assets/kitchen-2d/(?:(?:tools|ingredients)-[1-3]|dishes-[1-5])\.webp", route):
+        ) or re.fullmatch(r"/assets/kitchen-2d/(?:(?:tools|ingredients)-[1-3]|dishes-[1-5])\.webp", route):
             path = WEB / route.lstrip("/")
         else:
             raise RequestError(404, "页面不存在")

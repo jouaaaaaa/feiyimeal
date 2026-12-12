@@ -59,6 +59,7 @@ export function expoHome(byId) {
   const start = Math.floor(order.length/2), pick = order[start];
   return `<div class="wrap expo-home expo-home-random cab-home">
     <header class="cab-intro">
+      <span class="dragon-banner" data-dragon="steam" aria-hidden="true"></span>
       <div class="cab-intro-copy">
         <p class="cab-kicker">${icon("mapPin",{size:14})} 各地寻味</p>
         <h1>一味一方<span aria-hidden="true">味</span></h1>

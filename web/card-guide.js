@@ -83,6 +83,7 @@ export function mountCardGuide(root, dialog, read, onAction) {
     <div class="taste-tour-mask bottom" aria-hidden="true"></div>
     <div class="taste-tour-ring" aria-hidden="true"></div>
     <section class="taste-tour-card" role="region" aria-labelledby="taste-tour-title">
+      <span class="dragon-float" data-dragon="foil" aria-hidden="true"></span>
       <p class="taste-tour-progress"></p>
       <h2 id="taste-tour-title" aria-live="polite"></h2>
       <p class="taste-tour-description"></p>

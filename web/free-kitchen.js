@@ -86,11 +86,13 @@ export function mountFreeKitchen(stage, dishId, recipe, { title, user, business 
   </div>
   <dialog class="action-dialog cook-feedback" aria-label="出餐记录">
     <form method="dialog"><button class="button" type="submit">返回厨房</button></form>
+    <span class="dragon-float" data-dragon="steam" aria-hidden="true"></span>
     <div class="counter-served-art">${recipeDishSprite(dishId, title, recipe)}</div>
     <section class="exploration-result" tabindex="-1" hidden></section>
   </dialog>
   <dialog class="action-dialog counter-recipe" aria-label="参照菜谱">
     <form method="dialog"><button class="button" type="submit">返回厨房</button></form>
+    <span class="dragon-float" data-dragon="book" aria-hidden="true"></span>
     <h3>${esc(title)}</h3>
     <p>${recipe.amounts.map(item => `${esc(item.name)} ${esc(item.target)} ${esc(item.unit ?? "克")}`).join(" · ")}</p>
     <ol>${steps.map(step => `<li>${esc(step.name)} · ${esc(stationNames[step.tool])}</li>`).join("")}</ol>

@@ -70,6 +70,7 @@ function openBook(trigger) {
   dialog.className="travel-ledger-dialog";
   dialog.setAttribute("aria-labelledby","travel-ledger-title");
   dialog.innerHTML=`<div class="travel-ledger-cover"><div><p>寻味非遗 · 山河风味</p><h2 id="travel-ledger-title">寻味通关文牒</h2></div>
+    <span class="dragon-mini" data-dragon="seal" aria-hidden="true"></span>
     <button class="button ledger-close" type="button" aria-label="合上文牒">合上</button></div>
     <div class="ledger-pages"><div class="ledger-page"><header><h3 data-ledger-title></h3><span data-ledger-count></span></header>
       <ol class="ledger-grid" data-ledger-grid></ol>
@@ -174,6 +175,7 @@ function mountFortune(main,user) {
   node.setAttribute("aria-labelledby","daily-fortune-title");
   node.innerHTML=`<div class="fortune-label"><span class="fortune-seal" aria-hidden="true">签</span>
     <div><p>山河风物 · 每日一签</p><h2 id="daily-fortune-title">今日风味签</h2><small data-fortune-day></small></div>
+    <span class="dragon-mini" data-dragon="fortune" aria-hidden="true"></span>
     </div><p class="fortune-preface">${user ? "每天一签，抽到哪一等都送积分。" : "游客可以抽签，登录后才能领取寻味积分。"}</p>
     <article class="fortune-result" data-fortune-result hidden></article><p class="fortune-status" role="status"></p>
     <div class="fortune-actions"><button type="button" class="button" data-fortune-draw>抽今日签</button></div>
@@ -198,6 +200,7 @@ function mountFortune(main,user) {
     button.disabled=!!sign;
     button.textContent=sign ? "今日已抽" : "抽今日签";
     result.hidden=!sign;
+    node.querySelector("[data-dragon]").dataset.dragon=sign ? "lantern" : "fortune";
     preface.hidden=!!sign;
     if(!sign) {result.replaceChildren();return;}
     const award=user ?

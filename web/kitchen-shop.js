@@ -30,6 +30,7 @@ export function mountKitchenShop(host, { dishId, title, recipe, user, methods, o
     <p class="small" data-shop-message role="status">每天最多兑换 120 积分。营业额完整计入排行。</p>
     <dialog class="action-dialog shop-board" aria-labelledby="shop-board-heading">
       <div class="shop-top"><h2 id="shop-board-heading">本周营业排行榜</h2>
+        <span class="dragon-mini" data-dragon="trophy" aria-hidden="true"></span>
         <form method="dialog"><button class="button" type="submit">关闭</button></form></div>
       <div data-shop-board></div>
     </dialog>`;

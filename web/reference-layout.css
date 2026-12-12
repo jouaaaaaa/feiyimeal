@@ -91,7 +91,6 @@
 }
 :root[data-theme="dark"] #main .ref-journal .folio-cover {background:var(--ref-paper);}
 :root #main .ref-journal .folio-cover h1 {font:750 clamp(1.28rem,3.5vw,2.35rem)/1.14 var(--sans);margin:0;}
-:root #main .ref-journal .folio-cover .folio-portrait {display:none;}
 :root #main .ref-journal .folio-cover {grid-template-columns:minmax(0,1fr);}
 #main .ref-journal .folio-cover-links {margin:.4rem 0 0;}
 /* Notice board with a centered page bar / category strip / rows, not a tile dashboard. */

@@ -75,7 +75,6 @@
 }
 :root #main .museum-dish-header{background:var(--rooms-paper);border-color:var(--rooms-line);border-radius:var(--rooms-rad);}
 :root #main .dish-detail-page :is(.dish-figure,.dish-media){border-radius:var(--rooms-button);}
-:root #main .expo-play-lead img{filter:drop-shadow(0 2px 2px #29201533);margin-right:clamp(.35rem,4vw,2.3rem);}
 :root #main .museum-auth-cover{background:var(--rooms-paper);border:1px solid var(--rooms-line);border-radius:var(--rooms-rad);}
 :root #main .museum-auth-cover img{object-fit:contain;mix-blend-mode:multiply;}
 :root[data-theme=dark] #main .museum-auth-cover img{mix-blend-mode:normal;opacity:.68;}
@@ -97,7 +96,6 @@
   }
   :root[data-theme=dark] #main :is(.museum-mast,.expo-play-lead,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header)::before{opacity:.29;}
   :root #main .map-heading.museum-mast{align-items:start;flex-wrap:wrap;}
-  :root #main .expo-play-lead img{margin-right:0;}
 }
 :root #main .folio-auth{
   --fg-ink:var(--rooms-text);--fg-muted:var(--rooms-muted);--fg-accent:var(--rooms-wood);
@@ -172,7 +170,6 @@
 }
 :root #main .museum-play .expo-play-lead h2{margin:.14rem 0 0;line-height:1.23;}
 :root #main .museum-play .expo-play-lead h2+p{max-width:27em;margin:.72rem 0 0;}
-:root #main .museum-play .expo-play-lead img{justify-self:end;max-width:100%;margin:0;}
 :root #main .museum-play .expo-play-lead::before{
   inset-inline-start:64%;mask-image:linear-gradient(90deg,transparent,#000 46%);opacity:.45;
 }

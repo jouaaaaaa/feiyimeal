@@ -54,7 +54,9 @@ function pack() {
 
 export function mountCards(main, user, params, dishes) {
   main.innerHTML = `<div class="wrap page taste-page">
-    <header class="taste-heading"><div><h1>风味卡牌</h1><p class="subtitle">从饮食非遗档案中集卡，再用你的卡组来一场战力对决。</p>
+    <header class="taste-heading">
+      <span class="dragon-banner" data-dragon="foil" aria-hidden="true"></span>
+      <div><h1>风味卡牌</h1><p class="subtitle">从饮食非遗档案中集卡，再用你的卡组来一场战力对决。</p>
       <div class="actions taste-heading-actions">
         <a class="button primary" data-card-sign-in hidden>登录集卡</a>
         <button class="text-link taste-guide-entry" type="button" data-guide-action="start" hidden>玩法指引</button>
@@ -68,6 +70,7 @@ export function mountCards(main, user, params, dishes) {
     <section data-taste-panel aria-busy="true">${loadingView}</section>
     <dialog class="taste-dialog" aria-labelledby="taste-dialog-title">
       <div class="taste-dialog-head"><h2 id="taste-dialog-title" tabindex="-1"></h2>
+        <span class="dragon-mini" data-dragon="foil" aria-hidden="true"></span>
         <form method="dialog"><button type="submit" class="icon-button" aria-label="关闭">${icon("close", { size: 19 })}</button></form>
       </div><div data-taste-dialog-content></div>
     </dialog>
@@ -84,6 +87,9 @@ export function mountCards(main, user, params, dishes) {
   const guestSignIn = root.querySelector("[data-card-sign-in]");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let tab = tabs.some(([id]) => id === params.get("tab")) ? params.get("tab") : "draw";
+  const poses = { draw: "foil", collection: "book", battle: "hop", market: "abacus", rank: "trophy" };
+  const guide = root.querySelector(".taste-heading [data-dragon]");
+  guide.dataset.dragon = poses[tab];
   let trigger;
   let data;
   let cards;
@@ -124,6 +130,9 @@ export function mountCards(main, user, params, dishes) {
     trigger = from;
     dialogTitle.textContent = title;
     dialogContent.innerHTML = html;
+    const portrait = dialog.querySelector(".taste-dialog-head [data-dragon]");
+    portrait.hidden = Boolean(dialogContent.querySelector(".dragon-reaction"));
+    portrait.dataset.dragon = tab === "battle" ? "trophy" : "foil";
     if (!dialog.open) dialog.showModal();
     if (!tour.refresh()) dialogTitle.focus({ preventScroll: true });
   }
@@ -542,6 +551,7 @@ export function mountCards(main, user, params, dishes) {
     const visit = ++tabRevision;
     tabSyncing = true;
     tab = next;
+    guide.dataset.dragon = poses[tab];
     if (tab === "collection") {
       filter.owned = owned && Boolean(profile);
       collectionPage = 1;

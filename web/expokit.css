@@ -84,7 +84,7 @@
   background:var(--expo-panel);border:1px solid var(--expo-line);border-radius:1.2rem;padding:1.25rem;min-height:0;display:block;
   color:var(--expo-ink);isolation:isolate;text-align:center;box-shadow:var(--expo-shadow);
 }
-:root .ref-journal .folio-cover::before,:root .ref-journal .folio-cover::after,:root .ref-journal .folio-orbit{display:none;}
+:root .ref-journal .folio-cover::before,:root .ref-journal .folio-cover::after{display:none;}
 :root .ref-journal .folio-cover-copy{padding:0;}
 :root .ref-journal .ref-journal-byline{justify-content:center;flex-direction:column;gap:.55rem;}
 :root .ref-journal .ref-journal-byline h1{font:800 clamp(1.65rem,4vw,2.75rem)/1.15 var(--sans);color:var(--expo-ink);}
@@ -92,9 +92,6 @@
 :root .ref-journal .account-avatar{width:3.8rem;height:3.8rem;background:var(--expo-tint);border:0;color:var(--expo-ink);}
 :root .ref-journal .folio-cover-links{justify-content:center;margin:.6rem 0 0;}
 :root .ref-journal .folio-pill{border:0;background:var(--expo-red);color:white;}
-:root .ref-journal .folio-portrait{position:absolute;inset:auto clamp(.65rem,6vw,5rem) 0 auto;width:clamp(3rem,14vw,9rem);height:auto;display:block;opacity:.86;z-index:-1;}
-:root .ref-journal .folio-portrait img{width:100%;height:auto;display:block;}
-:root .ref-journal .folio-portrait span{display:none;}
 .expo-profile-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:.58rem;margin:.65rem 0 1.15rem;}
 .expo-profile-strip>*{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.22rem;min-height:5.15rem;padding:.42rem;
   background:var(--expo-panel);border:1px solid var(--expo-line);border-radius:.86rem;color:var(--expo-ink);font:inherit;text-decoration:none;cursor:pointer;}
@@ -109,7 +106,6 @@
 :root .ref-journal .account-section h2{font-family:var(--sans);}
 .expo-play-lead{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:clamp(1rem,3vw,2rem);margin-bottom:1.15rem;border:1px solid var(--expo-line);border-radius:1.1rem;background:var(--expo-panel);}
 .expo-play-lead h2{font-weight:820;font-size:clamp(1.8rem,4vw,3.25rem);}
-.expo-play-lead img{width:clamp(4.5rem,15vw,8rem);height:auto;object-fit:contain;flex:none;align-self:end;}
 :root .museum-play :is(.hall-program,.fun-loop,.fun-shortcuts){border:1px solid var(--expo-line);border-radius:.95rem;background:var(--expo-panel);color:var(--expo-ink);}
 :root .museum-play :is(.museum-play-heading,.fun-game-copy) :is(h2,h3){font-family:var(--sans);color:var(--expo-ink);}
 :root .museum-play .hall-program-actions a.primary{background:var(--expo-red);border-color:var(--expo-red);color:white;}

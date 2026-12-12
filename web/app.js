@@ -1,5 +1,4 @@
 import { visitLedger } from "./travel-ledger.js";
-import { mountDragonGuide } from "./dragon-guide.js";
 import { expoHome, mountExpoHome } from "./expokit-home.js";
 import { mountProgramList, rememberArchive } from "./reference-pages.js";
 import { homeDetailsMarkup } from "./home-details.js";
@@ -98,8 +97,9 @@ function card(item, recipeId, { showLocation = false } = {}) {
   </article>`;
 }
 
-function page(title, subtitle, content, className = "") {
+function page(title, subtitle, content, className = "", pose = "guess") {
   return `<div class="wrap page ${className}"><div class="page-head">
+    <span class="dragon-corner" data-dragon="${pose}" aria-hidden="true"></span>
     <h1>${esc(title)}</h1><p class="subtitle">${esc(subtitle)}</p></div>${content}</div>`;
 }
 
@@ -114,6 +114,7 @@ function atlas(params) {
     .map(value => `<option>${esc(value)}</option>`).join("")}`;
   main.innerHTML = `<section class="wrap museum-page museum-atlas" aria-labelledby="museum-atlas-title">
     <header class="museum-mast museum-atlas-mast">
+      <span class="dragon-banner" data-dragon="book" aria-hidden="true"></span>
       <p class="museum-brow">寻味展馆 / 馆藏</p>
       <h1 id="museum-atlas-title">美食图谱</h1>
       <p>按地方、食材和技法，翻看各地的风味档案。</p>
@@ -263,6 +264,7 @@ function detail(item) {
     <a class="text-link back" href="#atlas">${icon("chevronLeft", { size: 15 })} 返回美食图谱</a>
     <div class="detail museum-dish-header">
       <header class="museum-dish-meta">
+        <span class="dragon-corner" data-dragon="welcome" aria-hidden="true"></span>
         <p class="museum-brow">馆藏风味 / ${esc(item.province)} · ${esc(item.city)}</p>
         <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}</div>
       </header>
@@ -757,7 +759,9 @@ function home() {
 
 function map(id) {
   main.innerHTML = `<section class="wrap map-page" id="map-explore" aria-labelledby="map-title" tabindex="-1">
-    <div class="map-heading museum-mast"><div><p class="museum-brow">寻味展馆 / 寻访</p><h1 id="map-title">中国非遗美食地图</h1>
+    <div class="map-heading museum-mast">
+      <span class="dragon-banner" data-dragon="compass" aria-hidden="true"></span>
+      <div><p class="museum-brow">寻味展馆 / 寻访</p><h1 id="map-title">中国非遗美食地图</h1>
     <p class="subtitle">点开地图上的地点，看看当地的饮食技艺。</p></div>
       <a class="text-link" href="#coverage">查看收录范围 ${icon("chevronRight", { size: 14 })}</a></div>
     <div class="map-toolbar" role="search" aria-label="搜索与筛选地点">
@@ -817,7 +821,7 @@ function kitchen(host = main) {
        <label class="kitchen-search">搜索关卡<span class="search-field">${icon("search", { size: 16 })}<input class="input" type="search" placeholder="菜名、项目或地区"></span></label>
        <button class="button" type="button" data-share-play="kitchen">${icon("share", { size: 16 })} 分享烹饪工坊</button>
      </div>
-     <p class="small muted" role="status" data-match-count></p><div class="grid" data-recipe-grid></div>`, "museum-kitchen");
+     <p class="small muted" role="status" data-match-count></p><div class="grid" data-recipe-grid></div>`, "museum-kitchen", "wok");
   const grid = host.querySelector("[data-recipe-grid]");
   const search = host.querySelector(".kitchen-search input");
   const count = host.querySelector("[data-match-count]");
@@ -852,6 +856,7 @@ function cook(item, recipe, id, openShop) {
     <a href="#kitchen" class="text-link back">${icon("chevronLeft", { size: 15 })} 返回烹饪工坊</a>
     <header class="cook-overview">
       <div>
+        <span class="dragon-corner" data-dragon="${/粉|面|麵/.test(title) ? "noodles" : "steam"}" aria-hidden="true"></span>
         <p class="meta">${esc(item.province)} · ${esc(item.city)}</p>
         <h1>${esc(recipe.label ?? item.name)}</h1>
         <span class="heritage-level">${esc(levelLabel(item))}</span>
@@ -891,7 +896,10 @@ function cook(item, recipe, id, openShop) {
         <div class="cook-player-surface">
         <header class="cook-player-bar">
           <form method="dialog"><button class="button" type="submit" aria-label="退出厨房">${icon("close", { size: 16 })}退出</button></form>
-          <h2 id="cook-player-title">${esc(title)}</h2>
+          <div class="dragon-row cook-title">
+            <h2 id="cook-player-title">${esc(title)}</h2>
+            <span data-dragon="wok" aria-hidden="true"></span>
+          </div>
           <button class="button" type="button" data-cook-fullscreen aria-label="切换全屏">${icon("expand", { size: 17 })}</button>
         </header>
         <section class="panel game-stage" id="game-stage" aria-label="烹饪工作台"></section>
@@ -966,6 +974,7 @@ function cook(item, recipe, id, openShop) {
       if (badge) badge.textContent = pressed ? "进行中" : modeBadge[button.dataset.mode];
     }
     player.classList.toggle("is-shop", mode === "business");
+    player.querySelector(".cook-title [data-dragon]").dataset.dragon = mode === "guided" ? "book" : "wok";
     if (!player.open) player.showModal();
     if (mode !== "business") enterFullscreen();
     stage.innerHTML = `<div class="mascot-loading" role="status">
@@ -1024,7 +1033,7 @@ function coverage() {
       }).join("")}</tbody></table>
       <p class="subtitle">国家级项目选自五批公开名录。地方档案按省级、市级、县级分批核对，认定出处可在详情页查看。市辖区和县级市的本级名录可在县级筛选中查看。</p>
       <p class="source"><a class="text-link" href="https://www.ihchina.cn/project" target="_blank" rel="noopener noreferrer">查看国家级公开名录 ↗</a></p>
-    </div>`);
+    </div>`, "coverage-page", "compass");
 }
 
 function notFound() {
@@ -1084,11 +1093,8 @@ function render(navigating = false) {
   }
   const unloadPage = dispose;
   const unloadSupport = mountSupport(main, route, user, byId, new URLSearchParams(query));
-  const dragonRoute = route === "cook" && !main.querySelector(".cook-overview") ? "other" :
-    user && (route === "register" || route === "login") ? "account" : route;
-  const unloadDragon = mountDragonGuide(main, dragonRoute, catalog, route === "dish" ? byId.get(id) : null);
   const unloadLedger = visitLedger(main, route, user);
-  dispose = () => { unloadSupport?.(); unloadLedger(); unloadDragon(); unloadPage?.(); };
+  dispose = () => { unloadSupport?.(); unloadLedger(); unloadPage?.(); };
   document.title = route === "support" ? "家乡美食支持榜 · 寻味非遗" :
     route === "map" ? "中国非遗美食地图 · 寻味非遗" : "寻味非遗 · 从一味，识一方";
   // Count actual page transitions, not filter changes or a re-render of the same dish.

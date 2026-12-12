@@ -87,6 +87,7 @@ export function mountMap(root, dishes, showCard, openingId) {
     }
     selectedView.innerHTML = `<div class="place-head">
       <div><h2 tabindex="-1">${esc(place.name)}</h2><p class="muted small">${esc(place.province)} · ${place.dishes.length} 项饮食非遗</p></div>
+      <span class="dragon-mini" data-dragon="tea" aria-hidden="true"></span>
       <button class="icon-button" type="button" data-close aria-label="关闭地点详情">${icon("close", { size: 17 })}</button>
     </div>
     ${place.dishes.length > 1 ? `<div class="place-dish-list" aria-label="此地项目">${place.dishes.map(dish =>

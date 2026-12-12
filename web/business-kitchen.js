@@ -265,7 +265,9 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
       </div>${suggested || missingCore ? `<button class="stall-suggest" data-do="${section}">${esc(tip)} ${symbol("chevronRight", 16)}</button>` :
         `<p>${esc(tip)}</p>`}`;
     scene.innerHTML = `<section class="stall-front">
-      <div class="stall-sign"><h2>${sign}</h2><span>第 ${number} 天 · ${dayNames[number - 1]}</span></div>
+      <div class="stall-sign">
+        <i data-dragon="${won ? "trophy" : receipt ? "abacus" : "lantern"}" aria-hidden="true"></i>
+        <h2>${sign}</h2><span>第 ${number} 天 · ${dayNames[number - 1]}</span></div>
       <div class="stall-specials">${[1,0,2].map(i =>
         `<div><div class="stall-dish">${menu[i].art}${steam}</div><span>${esc(menu[i].name)}</span></div>`).join("")}</div>
       <div class="stall-paper">

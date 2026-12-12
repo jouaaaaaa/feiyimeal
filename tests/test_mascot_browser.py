@@ -46,10 +46,61 @@ class MascotBrowser(unittest.TestCase):
     def visit(self):
         self.page.goto(self.origin, wait_until="domcontentloaded")
         self.page.locator(".xw-img").evaluate("img => img.decode()")
-        self.page.wait_for_selector(".showcase-primary")
+        self.page.wait_for_selector(".cab-intro [data-dragon]")
+        self.page.locator(".xw-min").click()
 
     def selected(self, key):
         self.page.locator(f'.xw-form[data-form="{key}"]').wait_for(state="attached")
+
+    def test_inline_poses_follow_page_focus_and_motion_preferences(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.goto(self.origin + "/#login")
+        chibi = self.page.locator(".folio-chibi")
+        background = "el => getComputedStyle(el).backgroundImage"
+        self.assertIn("dragon-welcome.gif", chibi.evaluate(background))
+        self.page.locator("#account-password").focus()
+        self.assertIn("dragon-shy.gif", chibi.evaluate(background))
+        self.page.emulate_media(reduced_motion="reduce")
+        self.assertIn("dragon-shy.webp", chibi.evaluate(background))
+        self.page.emulate_media(reduced_motion="no-preference")
+        self.page.locator("#appearance-menu summary").click()
+        self.page.locator("#bg-motion-input").uncheck()
+        self.assertIn("dragon-welcome.webp", chibi.evaluate(background))
+        self.page.locator("#bg-motion-input").check()
+        self.assertIn("dragon-welcome.gif", chibi.evaluate(background))
+        self.page.locator("#appearance-menu summary").click()
+        for route, pose in [("map", "compass"), ("atlas", "book"), ("fun", "hop"),
+                            ("kitchen", "wok"), ("guess", "guess"), ("cards", "foil"),
+                            ("account", "heart"), ("coverage", "compass"), ("contribute", "stamp")]:
+            with self.subTest(route=route):
+                self.page.goto(self.origin + "/#" + route)
+                art = self.page.locator(f'#main [data-dragon="{pose}"]:visible').first
+                self.assertIn(f"dragon-{pose}.gif", art.evaluate(background))
+                self.assertGreaterEqual(art.bounding_box()["width"], 60)
+                self.assertEqual(art.get_attribute("aria-hidden"), "true")
+                self.assertEqual(art.evaluate("el => getComputedStyle(el).pointerEvents"), "none")
+                self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
+    def test_review_pose_follows_edit_save_and_delete(self):
+        response = self.page.request.post(self.origin + "/api/register", data={
+            "username": "mascot_reviewer", "password": "local-test-password",
+        })
+        self.assertTrue(response.ok)
+        self.page.goto(self.origin + "/#dish/luosifen")
+        self.page.locator("[data-review-jump]").click()
+        form = self.page.locator(".review-form")
+        guide = self.page.locator(".review-heading [data-dragon]")
+        form.locator('[name=rating][value="5"]').check()
+        self.assertEqual(guide.get_attribute("data-dragon"), "heart")
+        form.locator("textarea").fill("酸笋和汤头很搭。")
+        self.assertEqual(guide.get_attribute("data-dragon"), "stamp")
+        form.locator("[type=submit]").click()
+        self.page.locator(".review-list").get_by_text("酸笋和汤头很搭。").wait_for()
+        self.assertEqual(guide.get_attribute("data-dragon"), "letter")
+        form.locator("[data-delete-review]").click()
+        self.page.locator('dialog[open] [value="confirm"]').click()
+        form.get_by_role("button", name="发表评价").wait_for()
+        self.assertEqual(guide.get_attribute("data-dragon"), "listen")
 
     def test_rapid_switch_has_one_decoded_character_and_stable_height_every_frame(self):
         self.visit()
@@ -96,6 +147,7 @@ class MascotBrowser(unittest.TestCase):
         self.visit()
         self.page.locator("header [data-nav=map]").click()
         self.selected("fairy")
+        self.page.locator(".xw-min").click()
         self.page.locator("[data-act=greet]").click()
         self.page.get_by_text("想从哪座城出发？点地图上的味道，咱们一起串条路线。").wait_for()
         self.toggle.click()

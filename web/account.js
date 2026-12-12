@@ -149,11 +149,8 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
             `<a class="folio-pill" data-account-sign-in href="#login">登录 / 注册</a>`}
           </div>
         </div>
-        <div class="folio-portrait" aria-hidden="true">
-          <i class="folio-orbit"></i>
-          <img src="/assets/mascot-life-fairy.png" alt="" width="240" height="240" decoding="async">
-          <span>笼笼 <i>／</i> 云游仙子</span>
-        </div>
+        <span class="dragon-left" data-dragon="heart" aria-hidden="true"></span>
+        <span class="dragon-right" data-dragon="fairy" aria-hidden="true"></span>
       </section>
       <div class="expo-profile-strip" role="group" aria-label="寻味手记快捷入口">
         <button type="button" data-expo-account="support">${icon("heart",{size:21})}<strong>我的支持</strong><span data-support-shortcut>家乡美食</span></button>
@@ -205,6 +202,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
           <div>
             <h2 id="account-rev-title">我的评分与评论</h2>
           </div>
+          <span class="dragon-mini" data-dragon="stamp" aria-hidden="true"></span>
         </div>
         <div id="account-reviews" role="status"><p class="small muted">正在加载我的评分与评论…</p></div>
       </section>` : ""}
@@ -235,6 +233,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
       <p class="small form-message" data-account-status role="status"></p>
       </div></div>
       ${user ? `<dialog id="password-dialog" class="action-dialog" aria-labelledby="change-password-title" aria-describedby="change-password-note">
+        <span class="dragon-float" data-dragon="shy" aria-hidden="true"></span>
         <h2 id="change-password-title">修改密码</h2>
         <p id="change-password-note">新密码需为 10–128 个字符。保存后，其他设备需要重新登录。</p>
         <form class="site-form">
@@ -249,6 +248,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         </form>
       </dialog>
       <dialog id="avatar-dialog" class="action-dialog" aria-labelledby="avatar-title">
+        <span class="dragon-float" data-dragon="welcome" aria-hidden="true"></span>
         <h2 id="avatar-title">更换头像</h2>
         <form class="site-form">
           ${avatarPicker(user.avatarId)}
@@ -258,6 +258,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         </form>
       </dialog>
       <dialog id="nickname-dialog" class="action-dialog" aria-labelledby="nickname-title">
+        <span class="dragon-float" data-dragon="stamp" aria-hidden="true"></span>
         <h2 id="nickname-title">修改显示昵称</h2>
         <p>昵称最多 24 个字符，会显示在评论、PK 和排行榜。留空时显示登录用户名。</p>
         <form class="site-form">
@@ -287,6 +288,8 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
     });
     const signInLink = main.querySelector("[data-account-sign-in]");
     function applyTab(tab, animate = false) {
+      const poses = { recent: "book", reviews: "letter", history: "wok", support: "heart" };
+      main.querySelector(".dragon-left").dataset.dragon = poses[tab] || "heart";
       for (const button of tablist.querySelectorAll("[data-account-tab]")) {
         button.setAttribute("aria-pressed", String(button.dataset.accountTab === tab));
       }
@@ -522,7 +525,8 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <p>${registering ? "开一本自己的寻味手记。" : "接着写你的寻味手记。"}</p>
       </header>
       <div class="folio-auth-art" aria-hidden="true">
-        <span class="folio-peek folio-chibi"></span><span class="folio-peek folio-fairy"></span>
+        <span class="folio-peek folio-chibi" data-dragon="welcome"></span>
+        <span class="folio-peek folio-fairy" data-dragon="fairy"></span>
       </div>
       <form class="site-form folio-credentials">
         <div><label>用户名<input class="input" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32"

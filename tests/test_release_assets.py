@@ -1,3 +1,4 @@
+import re
 from urllib.error import HTTPError
 from urllib.request import urlopen
 from test_platform import Api
@@ -5,6 +6,22 @@ from test_platform import Api
 
 class ReleaseAssets(Api):
     # Don't collect the base class test cases a second time.
+    def test_mascot_poses_have_public_loops_and_static_alternatives(self):
+        with urlopen(self.base + "/dragon-guide.css") as response:
+            css = response.read().decode()
+        paths = set(re.findall(r"/assets/dragon-[a-z]+\.gif", css))
+        self.assertIn("/assets/dragon-listen.gif", paths)
+        for path in paths:
+            with self.subTest(path=path):
+                still = path[:-4] + ".webp"
+                self.assertIn(still, css)
+                with urlopen(self.base + path) as response:
+                    self.assertEqual(response.headers["Content-Type"], "image/gif")
+                    self.assertIn(b"NETSCAPE2.0", response.read())
+                with urlopen(self.base + still) as response:
+                    self.assertEqual(response.headers["Content-Type"], "image/webp")
+        self.status(404, "/assets/dragon-notpublic.gif")
+
     def test_ui_assets_are_served_without_preview_content(self):
         with urlopen(self.base + "/") as response:
             shell = response.read().decode("utf-8")

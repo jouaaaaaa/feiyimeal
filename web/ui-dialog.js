@@ -7,6 +7,7 @@ export function confirmAction({ title, message, action, trigger }) {
     dialog.setAttribute("aria-labelledby", "action-dialog-title");
     dialog.setAttribute("aria-describedby", "action-dialog-description");
     dialog.innerHTML = `<form method="dialog">
+      <span class="dragon-float" data-dragon="guess" aria-hidden="true"></span>
       <h2 id="action-dialog-title"></h2>
       <p id="action-dialog-description"></p>
       <div class="actions">

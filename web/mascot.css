@@ -383,12 +383,9 @@
   width: 2.8rem;
   height: 2.8rem;
   flex: none;
-  padding-top: .16rem;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--panel);
-  object-fit: cover;
-  object-position: center top;
+  background-size: 142% auto;
+  background-position: center top;
+  mask-image:linear-gradient(#000 79%,transparent);
 }
 .xw-chat-heading { flex: 1; min-width: 0; }
 .xw-chat-heading small { color: var(--rust); font-size: .71rem; font-weight: 650; }

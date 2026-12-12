@@ -1,70 +1,249 @@
-img.dragon-native-mark {
-  display:inline-block;
-  width:1.35em;
-  height:1.35em;
-  min-width:1.35em;
-  object-fit:cover;
-  vertical-align:-.31em;
-  border-radius:50%;
-  margin-inline-start:.28em;
-  pointer-events:none;
-}
-:is(.museum-brow,.folio-kicker,.cook-overview .meta) > img.dragon-native-mark {
-  width:1.75em;
-  height:1.75em;
-  vertical-align:-.46em;
-}
-.cab-stage-head img.dragon-native-mark {width:1.12em;height:1.12em;min-width:1.12em;vertical-align:-.22em;}
-:root #main .expo-play-lead img.dragon-art-playing {border-radius:50%;}
-.dragon-reaction {
-  display:flex;
-  align-items:center;
-  gap:.55rem;
-  margin-block:.65rem;
-  color:var(--muted);
-  font-size:.82rem;
-  line-height:1.45;
-}
-.dragon-reaction img {
-  width:2.15rem;
-  height:2.15rem;
+/* Transparent, text-free artwork. Only the active pose is fetched, including in dialogs. */
+[data-dragon="abacus"] { --dragon-still:url("/assets/dragon-abacus.webp"); --dragon-gif:url("/assets/dragon-abacus.gif"); }
+[data-dragon="book"] { --dragon-still:url("/assets/dragon-book.webp"); --dragon-gif:url("/assets/dragon-book.gif"); }
+[data-dragon="compass"] { --dragon-still:url("/assets/dragon-compass.webp"); --dragon-gif:url("/assets/dragon-compass.gif"); }
+[data-dragon="fairy"] { --dragon-still:url("/assets/dragon-fairy.webp"); --dragon-gif:url("/assets/dragon-fairy.gif"); }
+[data-dragon="foil"] { --dragon-still:url("/assets/dragon-foil.webp"); --dragon-gif:url("/assets/dragon-foil.gif"); }
+[data-dragon="fortune"] { --dragon-still:url("/assets/dragon-fortune.webp"); --dragon-gif:url("/assets/dragon-fortune.gif"); }
+[data-dragon="guess"] { --dragon-still:url("/assets/dragon-guess.webp"); --dragon-gif:url("/assets/dragon-guess.gif"); }
+[data-dragon="heart"] { --dragon-still:url("/assets/dragon-heart.webp"); --dragon-gif:url("/assets/dragon-heart.gif"); }
+[data-dragon="hop"] { --dragon-still:url("/assets/dragon-hop.webp"); --dragon-gif:url("/assets/dragon-hop.gif"); }
+[data-dragon="lantern"] { --dragon-still:url("/assets/dragon-lantern.webp"); --dragon-gif:url("/assets/dragon-lantern.gif"); }
+[data-dragon="letter"] { --dragon-still:url("/assets/dragon-letter.webp"); --dragon-gif:url("/assets/dragon-letter.gif"); }
+[data-dragon="listen"] { --dragon-still:url("/assets/dragon-listen.webp"); --dragon-gif:url("/assets/dragon-listen.gif"); }
+[data-dragon="noodles"] { --dragon-still:url("/assets/dragon-noodles.webp"); --dragon-gif:url("/assets/dragon-noodles.gif"); }
+[data-dragon="seal"] { --dragon-still:url("/assets/dragon-seal.webp"); --dragon-gif:url("/assets/dragon-seal.gif"); }
+.folio-sheet:has(.password-field:focus-within) .folio-chibi,
+[data-dragon="shy"] { --dragon-still:url("/assets/dragon-shy.webp"); --dragon-gif:url("/assets/dragon-shy.gif"); }
+[data-dragon="stamp"] { --dragon-still:url("/assets/dragon-stamp.webp"); --dragon-gif:url("/assets/dragon-stamp.gif"); }
+[data-dragon="steam"] { --dragon-still:url("/assets/dragon-steam.webp"); --dragon-gif:url("/assets/dragon-steam.gif"); }
+[data-dragon="tea"] { --dragon-still:url("/assets/dragon-tea.webp"); --dragon-gif:url("/assets/dragon-tea.gif"); }
+[data-dragon="trophy"] { --dragon-still:url("/assets/dragon-trophy.webp"); --dragon-gif:url("/assets/dragon-trophy.gif"); }
+[data-dragon="welcome"] { --dragon-still:url("/assets/dragon-welcome.webp"); --dragon-gif:url("/assets/dragon-welcome.gif"); }
+[data-dragon="wok"] { --dragon-still:url("/assets/dragon-wok.webp"); --dragon-gif:url("/assets/dragon-wok.gif"); }
+
+[data-dragon][hidden] { display:none; }
+[data-dragon] {
+  display:block;
   flex:none;
-  border-radius:50%;
-  object-fit:cover;
+  pointer-events:none;
+  user-select:none;
+  background-image:var(--dragon-still);
+  background-repeat:no-repeat;
+}
+[data-dragon]:not(.folio-peek,.xw-chat-face) {
+  background-position:center top;
+  background-size:100% auto;
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-background-motion="on"] [data-dragon]:not(.dragon-still) { background-image:var(--dragon-gif); }
 }
 
-/* Dish folio: the original login chibi peeks into the reserved header corner. */
-:root #main .museum-dish-meta:has(> .dragon-dish-corner) {
-  position:relative;
-  --dish-peek-size:clamp(5.1rem,17vw,7.15rem);
-  padding-inline-end:calc(var(--dish-peek-size) - .35rem);
+/* 登录、注册的双角构图也用于手记封面。居中内容与角色各自留出空间。 */
+.folio-cover { --pair:clamp(6rem,15vw,11rem); }
+.folio-cover .folio-cover-copy { margin-inline:var(--pair); }
+.ref-journal-byline > div { min-width:0; max-width:100%; }
+.dragon-left,.dragon-right {
+  position:absolute;
+  bottom:0;
+  width:var(--pair);
+  height:calc(var(--pair) * .81);
 }
-:root #main .museum-dish-meta:has(> .dragon-dish-corner) h1 {
+.dragon-left { left:2.5%; }
+.dragon-right { right:2.5%; }
+[data-dragon].dragon-right:not(.folio-peek) { background-size:123% auto; }
+@media (max-width:650px) {
+  .folio-cover { --pair:clamp(4.3rem,21vw,6rem); }
+  .folio-cover .folio-cover-copy { margin-inline:0; }
+  .dragon-left,.dragon-right {
+    top:1rem;
+    bottom:auto;
+    height:var(--pair);
+    mask-image:linear-gradient(#000 69%, transparent 94%);
+  }
+  .dragon-left { left:5%; }
+  .dragon-right { right:5%; }
+}
+
+/* Mastheads keep the lower edge of the illustration tucked under the paper. */
+:root body[data-museum-view] #main
+  :is(.museum-mast,.museum-play .expo-play-lead,.taste-heading,.guess-header,.rally-hero,.cab-intro):has(> .dragon-banner) {
+  min-height:var(--banner-height,calc(var(--peek) * .94));
+  padding-inline-end:var(--banner-space,calc(var(--peek) + var(--inset) + .6rem));
+}
+:root #main :is(.museum-mast,.expo-play-lead,.taste-heading,.guess-header,.rally-hero,.cab-intro) {
+  --peek:clamp(6.2rem,16vw,10.8rem);
+  --inset:clamp(.3rem,2vw,1.5rem);
+}
+.dragon-banner {
+  position:absolute;
+  width:var(--peek);
+  height:calc(var(--peek) * .89);
+  right:var(--inset);
+  bottom:0;
+  filter:drop-shadow(0 .1rem .16rem #59320c26);
+}
+:root #main .museum-play .expo-play-lead:has(> .dragon-banner) {
+  grid-template-columns:minmax(0,1fr);
+}
+:root #main .cab-intro:has(> .dragon-banner) {
+  --peek:clamp(7rem,18vw,12.5rem);
+  --inset:clamp(.7rem,4vw,3rem);
+  --banner-height:clamp(13.25rem,18.5vw,16.5rem);
+}
+:root #main .cab-intro .cab-intro-copy { max-width:100%; }
+:root #main :is(.taste-heading,.guess-header):has(> .dragon-banner) {
+  --peek:clamp(5.3rem,13vw,8.4rem);
+  flex-wrap:wrap;
+}
+:root #main .taste-heading > div:first-of-type { min-width:0; }
+:root #main .taste-wallet { min-width:0; max-width:100%; }
+:root #main :is(.museum-mast,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header,.museum-play .expo-play-lead)::before {
+  mask-image:linear-gradient(to right, transparent, #000 45%);
+  background-size:cover;
+  opacity:.58;
+}
+:root[data-theme=dark] #main :is(.museum-mast,.museum-kitchen .page-head,.taste-heading,.guess-page .guess-header,.museum-play .expo-play-lead)::before {
+  opacity:.26;
+}
+@media (min-width:1000px) {
+  :root #main .museum-mast:has(> .dragon-banner) { --inset:15%; }
+  :root #main .rally-hero:has(> .dragon-banner) { --inset:9%; }
+}
+@media (max-width:760px) {
+  :root #main .cab-intro:has(> .dragon-banner) {
+    --peek:clamp(6rem,27vw,8rem);
+    --banner-space:1rem;
+    --banner-height:0;
+    grid-template-columns:minmax(0,1fr);
+  }
+  :root #main .cab-intro .cab-intro-copy {
+    grid-area:1 / 1;
+    min-height:calc(var(--peek) * .86);
+    padding-inline-end:var(--peek);
+    position:relative;
+  }
+  .cab-intro .dragon-banner {
+    position:static;
+    grid-area:1 / 1;
+    place-self:end;
+    margin:0 .3rem calc(-1 * var(--rr-control) - .4rem) 0;
+  }
+  .cab-intro .cab-illustration img { display:none; }
+  .cab-intro .cab-illustration {
+    background:url("/assets/paper-room-map.webp") right bottom / cover no-repeat;
+    opacity:.42;
+    mix-blend-mode:multiply;
+  }
+  :root[data-theme=dark] .cab-intro .cab-illustration { mix-blend-mode:normal; opacity:.22; }
+  :root #main .map-heading.museum-mast { --banner-space:var(--rr-panel); }
+  .map-heading .subtitle { padding-inline-end:var(--peek); }
+  .map-heading h1,.expo-play-lead h2,.rally-hero h1 { text-wrap:balance; }
+  :root #main .museum-atlas-mast .support-entry {
+    max-width:100%;
+    padding-inline:.58rem;
+    gap:.25rem;
+    white-space:normal;
+    text-align:center;
+    text-wrap:balance;
+  }
+  @media (max-width:360px) {
+    :root #main .museum-atlas-mast .support-entry { font-size:.78rem; }
+    .museum-atlas-mast .support-entry svg:last-child { display:none; }
+  }
+  :root #main .museum-atlas-mast .support-status { margin-inline-start:0; }
+  :root #main .map-heading.museum-mast > .text-link { max-width:calc(100% - var(--peek)); }
+  :root #main :is(.taste-heading,.guess-header,.rally-hero):has(> .dragon-banner) {
+    --peek:clamp(4.8rem,21vw,6rem);
+    --banner-space:var(--rr-panel);
+  }
+  :is(.taste-heading,.guess-header,.rally-hero) > .dragon-banner {
+    top:.55rem;
+    mask-image:linear-gradient(#000 74%,transparent);
+  }
+  :is(.taste-heading,.guess-header) > div:first-of-type > :is(h1,p),
+  :root #main .rally-hero > :is(h1,p) { padding-inline-end:var(--peek); }
+  :root #main .taste-heading-actions { flex-wrap:wrap; }
+}
+
+/* 档案式单角。只占用标题边上的空间，淡出在正文之前。 */
+:root #main :is(.museum-dish-meta,.review-heading,.page-head,.cook-overview > :where(div)):has(> .dragon-corner) {
+  position:relative;
+  --corner:clamp(4.7rem,13vw,7.8rem);
+  min-height:calc(var(--corner) * .85);
+  padding-inline-end:calc(var(--corner) + .4rem);
   overflow-wrap:anywhere;
 }
-.dragon-dish-corner {
+.dragon-corner {
   position:absolute;
-  z-index:1;
-  inset-block-start:-2.6rem;
-  inset-inline-end:calc(var(--rr-panel, 1rem) * -.55);
-  inline-size:var(--dish-peek-size);
-  block-size:calc(var(--dish-peek-size) + .65rem);
-  overflow:hidden;
-  pointer-events:none;
-  mask-image:linear-gradient(#000 69%,transparent 98%);
+  top:0;
+  right:0;
+  width:var(--corner);
+  height:calc(var(--corner) * .95);
+  mask-image:linear-gradient(#000 72%,transparent 98%);
 }
-:root #main .dragon-dish-corner > .dragon-dish-portrait {
+:root #main .museum-dish-meta:has(> .dragon-corner) { --corner:clamp(5.1rem,17vw,7.15rem); }
+.museum-dish-meta > .dragon-corner {
+  top:calc(-1 * var(--rr-panel));
+  height:calc(var(--corner) * 1.09);
+}
+.museum-dish-meta [data-dragon].dragon-corner { background-size:132% auto; }
+:root body[data-museum-view] #main .page .page-head:has(> .dragon-corner) {
+  padding-inline-end:calc(var(--corner) + var(--rr-panel));
+}
+:is(.coverage-page,.submission-page) .page-head > .dragon-corner { right:.55rem; top:.35rem; }
+:root #main .museum-kitchen .page-head:has(> .dragon-corner) {
+  --corner:clamp(5.4rem,14vw,9rem);
+  min-height:calc(var(--corner) * .95);
+}
+.museum-kitchen .page-head .dragon-corner {
+  top:auto;
+  bottom:0;
+  right:.55rem;
+  height:calc(var(--corner) * .9);
+  mask-image:none;
+}
+:root #main .review-heading:has(> .dragon-corner) {
+  --corner:clamp(4.35rem,11vw,6.2rem);
+  min-height:calc(var(--corner) * .72);
+  align-items:center;
+  justify-content:start;
+  margin-bottom:.7rem;
+}
+.review-heading .dragon-corner { top:-.75rem; }
+.review-heading [data-review-summary] { margin:0; }
+@media (max-width:660px) {
+  :root #main .cook-overview { grid-template-columns:minmax(0,1fr); }
+  :root #main .game .cook-overview > .dish-media { max-height:14rem; }
+}
+
+/* Small surfaces share a slot in normal flow, separate from every control. */
+.dragon-mini,.dragon-float {
+  width:clamp(3.4rem,8vw,4.5rem);
+  aspect-ratio:1.13;
+  mask-image:linear-gradient(#000 72%,transparent);
+}
+.dragon-float { float:right; margin-inline-start:.6rem; }
+#avatar-dialog .site-form { clear:both; }
+.cook-player-bar .cook-title { min-width:0; justify-content:center; }
+.cook-title [data-dragon] { width:2.75rem; height:2.25rem; align-self:end; margin-bottom:-.25rem; }
+.stall-sign [data-dragon] {
   position:absolute;
-  inset-inline-end:calc(var(--dish-peek-size) * -.32);
-  inset-block-start:0;
-  display:block;
-  inline-size:calc(var(--dish-peek-size) * 1.32);
-  block-size:auto;
-  max-inline-size:none;
-  max-width:none;
-  border-radius:0;
-  margin:0;
+  bottom:-.25rem;
+  left:95%;
+  width:min(18cqw,12cqh,7rem);
+  aspect-ratio:1.1;
+  mask-image:linear-gradient(#000 77%,transparent);
 }
-@media (min-width:820px) {
-  .dragon-dish-corner { inset-inline-end:-.3rem; inset-block-start:-2.35rem; }
+[data-dragon].dragon-float:is([data-dragon="shy"],[data-dragon="welcome"]) { background-size:132% auto; }
+.dragon-row,.dragon-reaction { display:flex; align-items:center; gap:.65rem; }
+.dragon-reaction { margin-block:.65rem; color:var(--muted); font-size:.88rem; line-height:1.5; }
+:is(.share-dialog-head,.travel-ledger-cover,.rally-picker header,.place-head,.shop-top,.fortune-label,.taste-dialog-head) > .dragon-mini {
+  width:clamp(3.4rem,8vw,4.1rem);
+  margin-inline:auto .5rem;
+}
+:is(.place-head,.travel-ledger-cover,.shop-top) > .dragon-mini { align-self:center; }
+.place-head > div { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:420px) {
+  :is(.travel-ledger-cover,.rally-picker header,.shop-top,.fortune-label) > .dragon-mini { margin:0; }
 }

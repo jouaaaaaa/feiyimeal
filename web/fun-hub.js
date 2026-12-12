@@ -59,7 +59,7 @@ export function funOverview(byId) {
     <section class="expo-play-lead" aria-labelledby="expo-play-title">
       <div><p class="expo-eyebrow">寻味游乐场</p><h2 id="expo-play-title">把手艺，玩一遍。</h2>
       <p>跟着师傅学做菜，凭线索猜风味，或把喜欢的美食收进卡册。</p></div>
-      <img src="/assets/mascot-chibi.webp" width="150" height="150" alt="" decoding="async">
+      <span class="dragon-banner" data-dragon="hop" aria-hidden="true"></span>
     </section>
     <section class="fun-shortcuts" aria-labelledby="fun-shortcuts-title">
       <h2 id="fun-shortcuts-title">快捷入口</h2>

@@ -35,6 +35,7 @@ export function supportBoard() {
   return `<section class="wrap support-page" aria-labelledby="support-title">
     <a class="text-link" href="#atlas">${icon("chevronLeft", {size: 15})} 美食图谱</a>
     <header class="rally-hero">
+      <span class="dragon-banner" data-dragon="heart" aria-hidden="true"></span>
       <p class="rally-kicker">寻味非遗　/　人气榜</p>
       <h1 id="support-title">家乡美食支持榜</h1>
       <p>为家乡的味道投一票，邀好友一起打榜。</p>
@@ -162,6 +163,7 @@ function openPicker(main, byId) {
   dialog.setAttribute("aria-labelledby", "rally-picker-title");
   const current = byId.get(snapshot.hometown);
   dialog.innerHTML = `<header><h2 id="rally-picker-title">${current ? "管理家乡美食" : "绑定家乡美食"}</h2>
+      <span class="dragon-mini" data-dragon="heart" aria-hidden="true"></span>
       <form method="dialog"><button type="submit" class="rally-link" aria-label="关闭">${icon("close")}</button></form></header>
     ${current ? `<div class="rally-current"><span>当前绑定 · ${esc(current.name)}</span>
       <button type="button" class="rally-link" data-bind-home="">解除绑定</button></div>` : ""}
@@ -235,6 +237,7 @@ export function mountSupport(main, route, user, byId, params) {
       detail.innerHTML = totals.has(item.id) ? detailMarkup(item, status) : "该档案暂不参与打榜";
     }
     if (list) {
+      find(".rally-hero [data-dragon]").dataset.dragon = data.used ? "hop" : "heart";
       const invite = find("[data-rally-invite]");
       invite.innerHTML = !invited || invited === data.hometown ? "" :
         totals.has(invited) && byId.has(invited) ? spotlight(byId.get(invited), true) :

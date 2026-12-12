@@ -159,7 +159,6 @@
     gap: var(--workspace-gap);
   }
   :root #main .museum-play .expo-play-lead { grid-area: lead; margin: 0; align-items: center; min-height: 0; }
-  :root #main .museum-play .expo-play-lead img { width: clamp(6rem, 11vw, 8rem); height: auto; }
   :root #main .museum-play .fun-shortcuts + .hall-program-board { grid-area: program; min-width: 0; margin: 0; }
   :root #main .museum-play .hall-program-board .museum-play-heading > .text-link { display: none; }
   :root #main .museum-play .hall-program-board .hall-program {

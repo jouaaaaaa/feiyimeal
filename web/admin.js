@@ -620,7 +620,7 @@ export function mountAdmin(main, user, params, refreshPublic) {
   const selected = params.get("tab");
   const tab = Object.hasOwn(tabs, selected) ? selected : "overview";
   if (user?.role !== "admin") {
-    main.innerHTML = `<div class="wrap page"><div class="page-head"><h1>管理员后台</h1></div>
+    main.innerHTML = `<div class="wrap page"><div class="page-head"><span class="dragon-corner" data-dragon="book" aria-hidden="true"></span><h1>管理员后台</h1></div>
       <p class="panel">请使用管理员账号进入。${user ? "" : `<a class="text-link" href="${esc(loginLink("#admin"))}">登录</a>`}</p></div>`;
     return;
   }
@@ -650,8 +650,9 @@ export function mountAdmin(main, user, params, refreshPublic) {
         }).join("")}</div>`).join("")}</nav>
       <div class="ops-rail-note">${icon("shieldCheck", {size:15})} 管理员工作区</div>
     </aside>
-    <div class="ops-main"><header class="ops-head"><div><p class="ops-kicker">运营工作台 <span aria-hidden="true">/</span> ${tab === "overview" ? "数据分析" : "后台管理"}</p>
-        <h1>${tabs[tab]}</h1></div>${tab === "overview" ? '<div data-period-control></div>' : ""}</header>
+    <div class="ops-main"><header class="ops-head"><div class="dragon-row">
+        <span class="dragon-mini" data-dragon="${tab === "reviews" ? "listen" : tab === "overview" ? "abacus" : "book"}" aria-hidden="true"></span><div><p class="ops-kicker">运营工作台 <span aria-hidden="true">/</span> ${tab === "overview" ? "数据分析" : "后台管理"}</p>
+        <h1>${tabs[tab]}</h1></div></div>${tab === "overview" ? '<div data-period-control></div>' : ""}</header>
     <div class="ops-mod-live-banner" data-mod-live-banner hidden role="alert"></div>
     <div data-admin-content>${["overview", "submissions", "moderation", "assistant", "danmaku", "uploads"].includes(tab) ? "" : `<section class="panel admin-section">
       <div class="admin-toolbar">

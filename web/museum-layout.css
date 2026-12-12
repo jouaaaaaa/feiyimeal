@@ -174,8 +174,6 @@
   background:var(--panel) url("/assets/heritage-mist-ridges.svg") center bottom/cover no-repeat;
 }
 :root[data-theme="dark"] #main .account-home .folio-cover {background:var(--panel);}
-#main .folio-cover .folio-portrait {max-height:10rem;align-self:center;}
-#main .folio-cover .folio-portrait > span {display:none;}
 @media(min-width:900px) {
   .museum-account-grid {grid-template-columns:minmax(13rem,.62fr) minmax(0,2fr);}
   :root .museum-profile-menu .account-tablist {grid-auto-flow:row;}

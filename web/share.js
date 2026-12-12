@@ -216,6 +216,7 @@ function createDialog() {
   element.setAttribute("aria-labelledby", "share-dialog-title");
   element.innerHTML = `<header class="share-dialog-head">
     <h2 id="share-dialog-title">分享图</h2>
+    <span class="dragon-mini" data-dragon="letter" aria-hidden="true"></span>
     <button class="icon-button" type="button" data-close-share aria-label="关闭分享">${icon("close", { size: 18 })}</button>
   </header>
   <div class="share-body">
