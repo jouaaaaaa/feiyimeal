@@ -415,6 +415,104 @@ class MediaDanmakuTests(Api):
         self.assertEqual(reset_up["mode"], "local")
         self.assertFalse(reset_up["ftp"]["hasPassword"])
 
+    def test_ftp_recovery_append_root_dir_and_connection_diagnostics(self):
+        admin, member = self.admin(), self.client()
+        self.member("ftp_diag_user", member)
+        png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+
+        # Non-admin denied on test endpoint
+        self.status(403, "/api/admin/upload-settings/test", {"section": "ftp"}, client=member)
+
+        # Host accidentally containing :port is rejected clearly
+        self.status(400, "/api/admin/upload-settings", {
+            "section": "ftp", "ftp": {"host": "ftp.example.com:21"},
+        }, client=admin)
+
+        # Save FTP with activateMode + publicBaseUrl + appendRootDir + password with spaces
+        saved = self.request("/api/admin/upload-settings", {
+            "section": "ftp",
+            "activateMode": True,
+            "publicBaseUrl": "https://img.example.com/usr/uploads/",
+            "ftp": {
+                "host": "198.51.100.10",
+                "port": 21,
+                "username": "user@example.com",
+                "password": " KeepSpace! ",
+                "rootDir": "/app",
+                "passive": True,
+                "useTls": False,
+                "appendRootDir": True,
+            },
+        }, client=admin)
+        self.assertEqual(saved["mode"], "ftp")
+        self.assertEqual(saved["publicBaseUrl"], "https://img.example.com/usr/uploads/")
+        self.assertTrue(saved["ftp"]["appendRootDir"])
+        self.assertTrue(saved["ftp"]["hasPassword"])
+        self.assertNotIn("KeepSpace", json.dumps(saved))
+
+        # Auto-upgrade to Explicit FTPS on 530 TLS-required + non-chrooted pwd fallback + quit() timeout tolerance
+        plain_ftp = MagicMock()
+        plain_ftp.login.side_effect = catalog_admin.ftplib.error_perm("530 Non-anonymous sessions must use encryption.")
+
+        tls_ftp = MagicMock()
+        tls_ftp.pwd.side_effect = ["/home/user", "/home/user/app"]
+        def _cwd_side_effect(path):
+            if path == "/app":
+                raise catalog_admin.ftplib.error_perm("550 /app: No such file or directory")
+            return "250 OK"
+        tls_ftp.cwd.side_effect = _cwd_side_effect
+        tls_ftp.quit.side_effect = TimeoutError("quit timed out")
+
+        with patch.object(catalog_admin.ftplib, "FTP", return_value=plain_ftp), \
+             patch.object(catalog_admin, "_FtpTlsClient", return_value=tls_ftp) as tls_cls:
+            st, item = self.upload("/api/uploads", "photo.png", png_bytes, member)
+        self.assertEqual(st, 201)
+        self.assertEqual(item["storageMode"], "ftp")
+        self.assertTrue(item["url"].startswith("https://img.example.com/usr/uploads/app/"))
+        tls_cls.assert_called_once()
+        tls_ftp.login.assert_called_once_with("user@example.com", " KeepSpace! ")
+        tls_ftp.prot_p.assert_called_once()
+        tls_ftp.storbinary.assert_called_once()
+
+        # No double-appending rootDir when publicBaseUrl already ends with /app/
+        self.assertEqual(
+            catalog_admin._ftp_public_url("https://img.example.com/usr/uploads/app/", "/app", "a.png", True),
+            "https://img.example.com/usr/uploads/app/a.png",
+        )
+
+        # Live diagnostic endpoint reports auto-TLS suggestion, deletes probe file, and never echoes password
+        diag_plain = MagicMock()
+        diag_plain.login.side_effect = catalog_admin.ftplib.error_perm("530 Sorry, cleartext sessions are not accepted.")
+        diag_tls = MagicMock()
+        diag_tls.pwd.return_value = "/app"
+        with patch.object(catalog_admin.ftplib, "FTP", return_value=diag_plain), \
+             patch.object(catalog_admin, "_FtpTlsClient", return_value=diag_tls), \
+             patch.object(catalog_admin, "_probe_http_file", return_value=(True, "HTTP 200（内容校验一致）")):
+            diag = self.request("/api/admin/upload-settings/test", {"section": "ftp"}, client=admin)
+        self.assertTrue(diag["ok"])
+        self.assertTrue(diag["suggestTls"])
+        self.assertTrue(diag["modeActive"])
+        self.assertEqual(diag["workingDir"], "/app")
+        self.assertNotIn("KeepSpace", json.dumps(diag))
+        diag_tls.storbinary.assert_called_once()
+        diag_tls.delete.assert_called_once()
+
+        # Diagnostic endpoint detects appendRootDir mismatch when primary URL 404s and alternate 200s
+        diag_ftp2 = MagicMock()
+        diag_ftp2.pwd.return_value = "/app"
+        with patch.object(catalog_admin.ftplib, "FTP", return_value=diag_ftp2), \
+             patch.object(catalog_admin, "_probe_http_file", side_effect=[(False, "HTTP 404"), (True, "HTTP 200（内容校验一致）")]):
+            diag2 = self.request("/api/admin/upload-settings/test", {
+                "section": "ftp",
+                "ftp": {"appendRootDir": False},
+            }, client=admin)
+        self.assertFalse(diag2["ok"])
+        self.assertIs(diag2["suggestAppendRootDir"], True)
+
+        # Local diagnostic endpoint
+        local_diag = self.request("/api/admin/upload-settings/test", {"section": "local"}, client=admin)
+        self.assertTrue(local_diag["ok"])
+
 
 for key in vars(Api):
     if key.startswith("test_"):

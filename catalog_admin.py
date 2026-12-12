@@ -14,10 +14,12 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
+import ssl
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 from uuid import uuid4
 import xml.etree.ElementTree as ET
 import zipfile
@@ -918,6 +920,7 @@ DEFAULT_UPLOAD_SETTINGS = {
         "rootDir": "",
         "passive": True,
         "useTls": False,
+        "appendRootDir": False,
     },
 }
 
@@ -1273,6 +1276,14 @@ def _clean_text_field(val, label, maximum=256):
     return val.strip()
 
 
+def _clean_secret_field(val, label, maximum=256):
+    if val is None:
+        return ""
+    if not isinstance(val, str) or len(val) > maximum or "\x00" in val or any(ord(c) < 32 for c in val):
+        raise RequestError(400, f"{label}格式无效，最多 {maximum} 个字符")
+    return val
+
+
 def _clean_folder(val, label="文件夹名称"):
     cleaned = _clean_text_field(val, label, 120).strip("/")
     if not cleaned:
@@ -1302,6 +1313,11 @@ def _clean_host(val, label):
         return ""
     if "://" in cleaned or "/" in cleaned or any(c.isspace() for c in cleaned):
         raise RequestError(400, f"{label}只需填写域名或 IP，不要包含协议头或路径")
+    if ":" in cleaned:
+        try:
+            ip_address(cleaned.strip("[]"))
+        except ValueError:
+            raise RequestError(400, f"{label}只需填写域名或 IP，不要包含端口号（请将端口填在端口号栏）") from None
     return cleaned
 
 
@@ -1365,6 +1381,7 @@ def _redact_upload_settings(full):
             "rootDir": full["ftp"]["rootDir"],
             "passive": bool(full["ftp"]["passive"]),
             "useTls": bool(full["ftp"]["useTls"]),
+            "appendRootDir": bool(full["ftp"].get("appendRootDir", False)),
         },
     }
 
@@ -1431,7 +1448,7 @@ def save_upload_settings(db, body):
         if not isinstance(src, dict):
             raise RequestError(400, "COS 配置格式无效")
         clear = bool(src.get("clearSecretKey", False))
-        new_secret = _clean_text_field(src.get("secretKey", ""), "COS SecretKey", 256)
+        new_secret = _clean_secret_field(src.get("secretKey", ""), "COS SecretKey", 256)
         cur["cos"] = {
             "accessKey": _clean_text_field(src.get("accessKey", cur["cos"]["accessKey"]), "COS AccessKey", 256),
             "secretKey": "" if clear else (new_secret or cur["cos"]["secretKey"]),
@@ -1446,7 +1463,7 @@ def save_upload_settings(db, body):
         if not isinstance(src, dict):
             raise RequestError(400, "OSS 配置格式无效")
         clear = bool(src.get("clearAccessKeySecret", False))
-        new_secret = _clean_text_field(src.get("accessKeySecret", ""), "OSS AccessKeySecret", 256)
+        new_secret = _clean_secret_field(src.get("accessKeySecret", ""), "OSS AccessKeySecret", 256)
         cur["oss"] = {
             "endpoint": _clean_host(src.get("endpoint", cur["oss"]["endpoint"]), "OSS 地域节点 Endpoint"),
             "accessKeyId": _clean_text_field(src.get("accessKeyId", cur["oss"]["accessKeyId"]), "OSS AccessKeyId", 256),
@@ -1461,7 +1478,7 @@ def save_upload_settings(db, body):
         if not isinstance(src, dict):
             raise RequestError(400, "七牛云配置格式无效")
         clear = bool(src.get("clearSecretKey", False))
-        new_secret = _clean_text_field(src.get("secretKey", ""), "七牛云 SecretKey", 256)
+        new_secret = _clean_secret_field(src.get("secretKey", ""), "七牛云 SecretKey", 256)
         up_host = _clean_http_url(src.get("uploadHost", cur["qiniu"]["uploadHost"]), "七牛上传节点", require_trailing_slash=False) or "https://up.qiniup.com"
         if up_host not in QINIU_UPLOAD_HOSTS:
             raise RequestError(400, "请选择有效的七牛云上传区域节点")
@@ -1478,13 +1495,14 @@ def save_upload_settings(db, body):
         if not isinstance(src, dict):
             raise RequestError(400, "FTP 配置格式无效")
         clear = bool(src.get("clearPassword", False))
-        new_pwd = _clean_text_field(src.get("password", ""), "FTP 密码", 256)
+        new_pwd = _clean_secret_field(src.get("password", ""), "FTP 密码", 256)
         port = src.get("port", cur["ftp"]["port"])
         if type(port) is not int or not 1 <= port <= 65535:
             raise RequestError(400, "FTP 端口号须为 1–65535 的整数")
         passive = src.get("passive", cur["ftp"]["passive"])
         use_tls = src.get("useTls", cur["ftp"]["useTls"])
-        if not isinstance(passive, bool) or not isinstance(use_tls, bool):
+        append_root = src.get("appendRootDir", cur["ftp"].get("appendRootDir", False))
+        if not isinstance(passive, bool) or not isinstance(use_tls, bool) or not isinstance(append_root, bool):
             raise RequestError(400, "FTP 模式开关须为布尔值")
         root_dir = _clean_text_field(src.get("rootDir", cur["ftp"]["rootDir"]), "FTP 根目录", 200)
         if root_dir and (".." in root_dir or "\\" in root_dir):
@@ -1497,7 +1515,15 @@ def save_upload_settings(db, body):
             "rootDir": root_dir,
             "passive": passive,
             "useTls": use_tls,
+            "appendRootDir": append_root,
         }
+        if "publicBaseUrl" in body:
+            cur["publicBaseUrl"] = _clean_http_url(body.get("publicBaseUrl", ""), "本地或 FTP 访问地址", require_trailing_slash=True)
+        if body.get("activateMode") is True:
+            cur["mode"] = "ftp"
+
+    if section in ("cos", "oss", "qiniu") and body.get("activateMode") is True:
+        cur["mode"] = section
 
     db.execute(
         """INSERT INTO upload_settings (id, data, updated_at) VALUES (1, ?, ?)
@@ -1606,37 +1632,591 @@ def _upload_qiniu(cfg, storage_name, mime, data):
     return f"{qn['domain'].rstrip('/')}/{key}", key
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _is_ip_literal(host):
+    try:
+        ip_address((host or "").strip("[]"))
+        return True
+    except ValueError:
+        return False
+
+
+def _is_public_http_host(host):
+    if not host:
+        return False
+    try:
+        infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except OSError:
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        raw_ip = info[4][0].split("%", 1)[0]
+        try:
+            addr = ip_address(raw_ip)
+        except ValueError:
+            return False
+        if not addr.is_global or addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_multicast or addr.is_reserved:
+            return False
+    return True
+
+
+def _ftp_public_url(public_base, root_dir, storage_name, append_root_dir=False):
+    base = (public_base or "").rstrip("/")
+    if append_root_dir:
+        rel = "/".join(p for p in (root_dir or "").strip().split("/") if p)
+        if rel and not (base.endswith("/" + rel) or base == rel):
+            base = f"{base}/{rel}"
+    return f"{base}/{storage_name}"
+
+
+class _FtpTlsClient(ftplib.FTP_TLS):
+    """FTPS client with TLS data-channel session reuse, IP SNI guard, safe unwrap, and implicit FTPS."""
+
+    def __init__(self, *, implicit=False, max_tls12=False):
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        if max_tls12 and hasattr(ssl, "TLSVersion"):
+            ctx.maximum_version = ssl.TLSVersion.TLSv1_2
+        super().__init__(context=ctx)
+        self._implicit = implicit
+
+    def _sni_host(self):
+        return None if not self.host or _is_ip_literal(self.host) else self.host
+
+    def connect(self, host="", port=0, timeout=-999, source_address=None):
+        if not self._implicit:
+            return super().connect(host, port, timeout, source_address)
+        if host != "":
+            self.host = host
+        if port > 0:
+            self.port = port
+        if timeout != -999:
+            self.timeout = timeout
+        if source_address is not None:
+            self.source_address = source_address
+        self.sock = socket.create_connection((self.host, self.port), self.timeout, source_address=self.source_address)
+        self.af = self.sock.family
+        self.sock = self.context.wrap_socket(self.sock, server_hostname=self._sni_host())
+        self.file = self.sock.makefile("r", encoding=self.encoding)
+        self.welcome = self.getresp()
+        return self.welcome
+
+    def auth(self):
+        if isinstance(self.sock, ssl.SSLSocket):
+            return "234 Already using TLS"
+        resp = self.voidcmd("AUTH TLS")
+        self.sock = self.context.wrap_socket(self.sock, server_hostname=self._sni_host())
+        self.file = self.sock.makefile(mode="r", encoding=self.encoding)
+        return resp
+
+    def ntransfercmd(self, cmd, rest=None):
+        conn, size = ftplib.FTP.ntransfercmd(self, cmd, rest)
+        if self._prot_p:
+            wrap_kw = {"server_hostname": self._sni_host()}
+            session = getattr(self.sock, "session", None)
+            if session is not None:
+                wrap_kw["session"] = session
+            conn = self.context.wrap_socket(conn, **wrap_kw)
+        return conn, size
+
+    def makepasv(self):
+        host, port = super().makepasv()
+        if self.trust_server_pasv_ipv4_address and self.af == socket.AF_INET:
+            try:
+                addr = ip_address(host)
+                if addr.is_loopback or addr.is_unspecified or addr.is_link_local:
+                    host = self.sock.getpeername()[0]
+            except ValueError:
+                host = self.sock.getpeername()[0]
+        return host, port
+
+    def storbinary(self, cmd, fp, blocksize=8192, callback=None, rest=None):
+        self.voidcmd("TYPE I")
+        with self.transfercmd(cmd, rest) as conn:
+            while True:
+                buf = fp.read(blocksize)
+                if not buf:
+                    break
+                conn.sendall(buf)
+                if callback:
+                    callback(buf)
+            if isinstance(conn, ssl.SSLSocket):
+                try:
+                    conn.unwrap()
+                except (ssl.SSLError, OSError, TimeoutError):
+                    pass
+        return self.voidresp()
+
+
+class _SafePasvFtp(ftplib.FTP):
+    def makepasv(self):
+        host, port = super().makepasv()
+        if self.trust_server_pasv_ipv4_address and self.af == socket.AF_INET:
+            try:
+                addr = ip_address(host)
+                if addr.is_loopback or addr.is_unspecified or addr.is_link_local:
+                    host = self.sock.getpeername()[0]
+            except ValueError:
+                host = self.sock.getpeername()[0]
+        return host, port
+
+
+def _is_tls_required_error(exc):
+    msg = str(exc).lower()
+    if any(code in msg for code in ("530", "534", "421", "425", "503", "522", "550")):
+        return any(k in msg for k in ("tls", "ssl", "encrypt", "cleartext", "cipher", "secure", "auth ", "prot "))
+    return False
+
+
+def _is_tls_data_error(exc):
+    if isinstance(exc, ssl.SSLError):
+        return True
+    msg = str(exc).lower()
+    return any(k in msg for k in ("425", "522", "session", "resume", "ssl", "tls", "eof occurred"))
+
+
+def _ftp_close_quietly(client):
+    if client is None:
+        return
+    try:
+        client.quit()
+    except Exception:
+        try:
+            client.close()
+        except Exception:
+            pass
+
+
+def _ftp_ensure_dir(client, root_dir):
+    raw = (root_dir or "").strip()
+    try:
+        initial_pwd = client.pwd()
+    except Exception:
+        initial_pwd = "/"
+    if not isinstance(initial_pwd, str) or not initial_pwd:
+        initial_pwd = "/"
+    if not raw:
+        return initial_pwd
+    is_abs = raw.startswith("/")
+    parts = [p for p in raw.split("/") if p]
+    if not parts:
+        try:
+            client.cwd("/")
+        except ftplib.error_perm:
+            pass
+        try:
+            pwd_now = client.pwd()
+            return pwd_now if isinstance(pwd_now, str) and pwd_now else "/"
+        except Exception:
+            return "/"
+    normalized = ("/" if is_abs else "") + "/".join(parts)
+
+    # 1. Fast path: directory already exists (handles absolute, relative, symlinks).
+    try:
+        client.cwd(normalized)
+        pwd_now = client.pwd()
+        return pwd_now if isinstance(pwd_now, str) and pwd_now else normalized
+    except ftplib.error_perm:
+        pass
+
+    # 2. On non-chrooted accounts (e.g. initial_pwd="/home/user"), try "/app" as relative "app".
+    rel_path = "/".join(parts)
+    if is_abs and initial_pwd not in ("", "/"):
+        try:
+            client.cwd(rel_path)
+            pwd_now = client.pwd()
+            return pwd_now if isinstance(pwd_now, str) and pwd_now else rel_path
+        except ftplib.error_perm:
+            pass
+
+    def _walk_and_create(start_dir, segs):
+        if start_dir:
+            client.cwd(start_dir)
+        prefix_idx = 0
+        for i in range(len(segs) - 1, 0, -1):
+            candidate = ("/" if start_dir == "/" else "") + "/".join(segs[:i])
+            try:
+                client.cwd(candidate)
+                prefix_idx = i
+                break
+            except ftplib.error_perm:
+                continue
+        for seg in segs[prefix_idx:]:
+            try:
+                client.cwd(seg)
+            except ftplib.error_perm:
+                client.mkd(seg)
+                client.cwd(seg)
+
+    try:
+        _walk_and_create("/" if is_abs else "", parts)
+    except ftplib.error_perm:
+        if is_abs and initial_pwd not in ("", "/"):
+            _walk_and_create(initial_pwd, parts)
+        else:
+            raise
+    try:
+        pwd_now = client.pwd()
+        return pwd_now if isinstance(pwd_now, str) and pwd_now else normalized
+    except Exception:
+        return normalized
+
+
+def _format_ftp_error(stage, exc, ftp_cfg, *, used_tls=False):
+    raw = str(exc).strip()
+    if stage == "connect":
+        if isinstance(exc, socket.gaierror):
+            return f"无法解析 FTP 主机名「{ftp_cfg['host']}」，请检查地址拼写（{raw}）"
+        if isinstance(exc, ConnectionRefusedError):
+            return f"FTP 端口 {ftp_cfg['port']} 拒绝连接，请检查 FTP 地址、端口号及服务端是否运行"
+        if isinstance(exc, TimeoutError) or "timed out" in raw.lower():
+            return f"连接 FTP 服务器（{ftp_cfg['host']}:{ftp_cfg['port']}）超时，请检查主机地址、端口及防火墙是否放行本站服务器"
+        return f"连接 FTP 服务器失败：{raw}"
+    if stage == "login":
+        low = raw.lower()
+        if used_tls and any(code in low for code in ("500", "502", "504")) and any(k in low for k in ("auth", "tls", "ssl", "not understood", "unrecognized")):
+            return f"该 FTP 服务器不支持 FTPS/TLS 加密，请取消勾选「启用加密传输 (FTPS / TLS)」后重试（{raw}）"
+        if "530" in low:
+            return f"FTP 认证失败（530），请核对用户名与密码（部分虚拟主机用户名需带 @域名；原始信息：{raw}）"
+        return f"FTP 登录失败：{raw}"
+    if stage == "cwd":
+        return f"FTP 目录「{ftp_cfg['rootDir']}」不可访问或无权创建：{raw}"
+    if stage == "transfer":
+        low = raw.lower()
+        if isinstance(exc, TimeoutError) or "timed out" in low or isinstance(exc, ConnectionRefusedError) or "425" in low:
+            return (
+                f"FTP 登录成功，但文件数据通道（{'被动 PASV' if ftp_cfg['passive'] else '主动 PORT'}）传输失败：{raw}。"
+                "常见原因：远程 FTP 服务器未放行被动模式端口范围，或需切换「被动模式 (PASV)」/「加密传输 (FTPS / TLS)」"
+            )
+        if "550" in low or "553" in low:
+            return f"FTP 目录无写入权限（{raw}），请检查 FTP 账号目录权限与根目录路径"
+        return f"FTP 文件上传失败：{raw}"
+    return f"远程 FTP 上传失败：{raw}"
+
+
+FTP_ERRORS = ftplib.all_errors + (ssl.SSLError, OSError)
+
+
+def _ftp_run_with_recovery(ftp_cfg, operation):
+    """Execute an FTP session operation(client, meta) with automatic FTPS/TLS1.2/PASV recovery."""
+    host = ftp_cfg["host"]
+    port = int(ftp_cfg["port"])
+    username = ftp_cfg["username"]
+    password = ftp_cfg["password"]
+    passive = bool(ftp_cfg["passive"])
+    want_tls = bool(ftp_cfg["useTls"])
+    root_dir = ftp_cfg["rootDir"].strip()
+
+    def _attempt(*, use_tls, max_tls12=False, trust_pasv=False, auto_tls=False):
+        implicit = use_tls and port == 990
+        if use_tls:
+            client = _FtpTlsClient(implicit=implicit, max_tls12=max_tls12)
+        elif trust_pasv:
+            client = _SafePasvFtp()
+        else:
+            client = ftplib.FTP()
+        if trust_pasv:
+            client.trust_server_pasv_ipv4_address = True
+        stage = "connect"
+        try:
+            client.connect(host, port, timeout=15)
+            stage = "login"
+            client.login(username, password)
+            if use_tls and hasattr(client, "prot_p"):
+                client.prot_p()
+            client.set_pasv(passive)
+            stage = "cwd"
+            working_dir = _ftp_ensure_dir(client, root_dir)
+            stage = "transfer"
+            proto = "Implicit FTPS" if implicit else (("FTPS (TLS 1.2)" if max_tls12 else "Explicit FTPS") if use_tls else "FTP")
+            meta = {
+                "protocol": proto,
+                "usedTls": use_tls,
+                "autoTls": auto_tls,
+                "maxTls12": max_tls12,
+                "trustPasv": trust_pasv,
+                "workingDir": working_dir,
+            }
+            return operation(client, meta), meta
+        except FTP_ERRORS as exc:
+            exc._ftp_stage = stage
+            exc._ftp_used_tls = use_tls
+            raise
+        finally:
+            _ftp_close_quietly(client)
+
+    try:
+        return _attempt(use_tls=want_tls)
+    except FTP_ERRORS as first_exc:
+        stage = getattr(first_exc, "_ftp_stage", "connect")
+        used_tls = getattr(first_exc, "_ftp_used_tls", want_tls)
+
+        # Auto-upgrade to Explicit FTPS if server rejects cleartext login or transfer (530/534/421/522 TLS required).
+        if stage in ("login", "cwd", "transfer") and not used_tls and _is_tls_required_error(first_exc):
+            try:
+                return _attempt(use_tls=True, auto_tls=True)
+            except FTP_ERRORS as tls_exc:
+                tls_stage = getattr(tls_exc, "_ftp_stage", "transfer")
+                if tls_stage == "transfer" and _is_tls_data_error(tls_exc):
+                    try:
+                        return _attempt(use_tls=True, max_tls12=True, auto_tls=True)
+                    except FTP_ERRORS as tls12_exc:
+                        first_exc = tls12_exc
+                        stage = getattr(tls12_exc, "_ftp_stage", tls_stage)
+                        used_tls = True
+                else:
+                    first_exc = tls_exc
+                    stage = tls_stage
+                    used_tls = True
+
+        # Retry FTPS data channel with TLS 1.2 cap if TLS 1.3 session ticket reuse failed on transfer.
+        elif stage == "transfer" and used_tls and _is_tls_data_error(first_exc):
+            try:
+                return _attempt(use_tls=True, max_tls12=True)
+            except FTP_ERRORS as tls12_exc:
+                first_exc = tls12_exc
+                stage = getattr(tls12_exc, "_ftp_stage", "transfer")
+
+        # Retry PASV with server-advertised IPv4 if peer-IP data socket failed on multi-homed FTP host.
+        elif stage == "transfer" and passive and (isinstance(first_exc, (TimeoutError, ConnectionRefusedError)) or "425" in str(first_exc)):
+            try:
+                return _attempt(use_tls=used_tls, trust_pasv=True)
+            except FTP_ERRORS:
+                pass
+
+        raise RequestError(502, _format_ftp_error(stage, first_exc, ftp_cfg, used_tls=used_tls)) from first_exc
+
+
 def _upload_ftp(cfg, storage_name, data):
     ftp_cfg = cfg["ftp"]
     if not (ftp_cfg["host"] and ftp_cfg["username"]):
         raise RequestError(503, "远程 FTP 尚未完成配置，请在后台「上传配置 → FTP模式」补全参数")
     if not cfg["publicBaseUrl"]:
-        raise RequestError(503, "使用 FTP 模式时，请先在「上传设置」填写访问地址")
-    ftp_cls = ftplib.FTP_TLS if ftp_cfg["useTls"] else ftplib.FTP
-    client = ftp_cls()
-    try:
-        client.connect(ftp_cfg["host"], int(ftp_cfg["port"]), timeout=15)
-        client.login(ftp_cfg["username"], ftp_cfg["password"])
-        if ftp_cfg["useTls"] and hasattr(client, "prot_p"):
-            client.prot_p()
-        client.set_pasv(bool(ftp_cfg["passive"]))
-        root_dir = ftp_cfg["rootDir"].strip()
-        if root_dir:
-            for part in [p for p in root_dir.split("/") if p]:
-                try:
-                    client.cwd(part)
-                except ftplib.error_perm:
-                    client.mkd(part)
-                    client.cwd(part)
+        raise RequestError(503, "使用 FTP 模式时，请先在「上传设置」填写「本地或 FTP 访问地址」")
+
+    def _do_upload(client, _meta):
         client.storbinary(f"STOR {storage_name}", io.BytesIO(data))
-        client.quit()
-    except (ftplib.all_errors, OSError) as cause:
+        return True
+
+    _ftp_run_with_recovery(ftp_cfg, _do_upload)
+    url = _ftp_public_url(cfg["publicBaseUrl"], ftp_cfg["rootDir"], storage_name, bool(ftp_cfg.get("appendRootDir", False)))
+    return url, storage_name
+
+
+def _probe_http_file(url, expected_token):
+    parsed = urlsplit(url)
+    if parsed.scheme not in ("http", "https") or not _is_public_http_host(parsed.hostname):
+        return None, "跳过公网访问探测（非公网域名或地址）"
+    req = Request(url, method="GET", headers={"User-Agent": "XunweiFeiyi-UploadCheck/1.0"})
+    opener = build_opener(_NoRedirect())
+    try:
+        with opener.open(req, timeout=6) as resp:
+            chunk = resp.read(256)
+            matched = expected_token.encode("ascii") in chunk
+            return (resp.status == 200 and matched), f"HTTP {resp.status}" + ("（内容校验一致）" if matched else "（响应内容不匹配）")
+    except HTTPError as err:
+        return False, f"HTTP {err.code}"
+    except (URLError, ssl.SSLError, OSError) as err:
+        return False, f"请求失败：{getattr(err, 'reason', err)}"
+
+
+def test_upload_connection(data_dir, saved_cfg, body=None):
+    body = body if isinstance(body, dict) else {}
+    section = body.get("section") or saved_cfg.get("mode") or "local"
+    if section not in ("local", "cos", "oss", "qiniu", "ftp"):
+        raise RequestError(400, "不支持检测该上传模式")
+
+    cfg = _merge_upload_settings(saved_cfg)
+    if "publicBaseUrl" in body and isinstance(body["publicBaseUrl"], str):
+        cfg["publicBaseUrl"] = _clean_http_url(body["publicBaseUrl"], "本地或 FTP 访问地址", require_trailing_slash=True)
+    if "localDir" in body and isinstance(body["localDir"], str):
+        local_dir = _clean_text_field(body["localDir"], "本地存储地址", 400)
+        if local_dir and ".." in Path(local_dir).parts:
+            raise RequestError(400, "本地存储地址不能包含上级目录跳转 (..)")
+        cfg["localDir"] = local_dir
+    if section == "ftp" and isinstance(body.get("ftp"), dict):
+        src = body["ftp"]
+        port = src.get("port", cfg["ftp"]["port"])
+        if type(port) is not int or not 1 <= port <= 65535:
+            raise RequestError(400, "FTP 端口号须为 1–65535 的整数")
+        clear = bool(src.get("clearPassword", False))
+        new_pwd = _clean_secret_field(src.get("password", ""), "FTP 密码", 256)
+        root_dir = _clean_text_field(src.get("rootDir", cfg["ftp"]["rootDir"]), "FTP 根目录", 200)
+        if root_dir and (".." in root_dir or "\\" in root_dir):
+            raise RequestError(400, "FTP 根目录格式无效")
+        cfg["ftp"] = {
+            "host": _clean_host(src.get("host", cfg["ftp"]["host"]), "FTP 地址"),
+            "port": port,
+            "username": _clean_text_field(src.get("username", cfg["ftp"]["username"]), "FTP 用户名", 160),
+            "password": "" if clear else (new_pwd or cfg["ftp"]["password"]),
+            "rootDir": root_dir,
+            "passive": bool(src.get("passive", cfg["ftp"]["passive"])),
+            "useTls": bool(src.get("useTls", cfg["ftp"]["useTls"])),
+            "appendRootDir": bool(src.get("appendRootDir", cfg["ftp"].get("appendRootDir", False))),
+        }
+
+    checks = []
+    mode_active = saved_cfg.get("mode") == section
+
+    if section == "local":
+        uploads_dir = Path(cfg["localDir"]).resolve() if cfg["localDir"] else (Path(data_dir) / "uploads").resolve()
+        probe_file = uploads_dir / f".xunwei-write-test-{uuid4().hex[:8]}.tmp"
         try:
-            client.close()
-        except Exception:
-            pass
-        raise RequestError(502, f"远程 FTP 上传失败：{cause}") from cause
-    return f"{cfg['publicBaseUrl'].rstrip('/')}/{storage_name}", storage_name
+            uploads_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            probe_file.write_bytes(b"ok")
+            probe_file.unlink(missing_ok=True)
+            checks.append({"step": "本地存储目录写入", "level": "ok", "detail": f"目录可正常读写：{uploads_dir}"})
+        except OSError as exc:
+            checks.append({
+                "step": "本地存储目录写入", "level": "error",
+                "detail": f"无法写入目录 {uploads_dir}：{exc}（Linux systemd 服务默认仅允许写入数据目录，留空即可使用默认路径）",
+            })
+        if cfg["publicBaseUrl"] and cfg["publicBaseUrl"].startswith("http://"):
+            checks.append({"step": "访问地址协议检查", "level": "warn", "detail": "当前填写的是 http:// 地址；在 HTTPS 站点中可能被浏览器拦截混合内容，建议改用 https:// 或留空使用本站 /api/uploads/。"})
+        if not mode_active:
+            checks.append({"step": "当前生效模式", "level": "warn", "detail": f"全站当前生效模式为「{saved_cfg.get('mode')}」，如需使用本地存储请在「上传设置」切换。"})
+        ok = all(c["level"] != "error" for c in checks)
+        return {"ok": ok, "section": section, "modeActive": mode_active, "summary": "本地存储检测通过" if ok else "本地存储存在写入异常", "checks": checks}
+
+    if section in ("cos", "oss", "qiniu"):
+        if section == "cos":
+            c = cfg["cos"]
+            missing = [n for n, v in (("AccessKey", c["accessKey"]), ("SecretKey", c["secretKey"]), ("地域节点", c["region"]), ("存储桶名称", c["bucket"])) if not v]
+        elif section == "oss":
+            o = cfg["oss"]
+            missing = [n for n, v in (("Endpoint", o["endpoint"]), ("AccessKeyId", o["accessKeyId"]), ("AccessKeySecret", o["accessKeySecret"]), ("存储桶名称", o["bucket"])) if not v]
+        else:
+            q = cfg["qiniu"]
+            missing = [n for n, v in (("访问域名", q["domain"]), ("AccessKey", q["accessKey"]), ("SecretKey", q["secretKey"]), ("存储桶名称", q["bucket"])) if not v]
+        if missing:
+            checks.append({"step": "必填参数校验", "level": "error", "detail": f"缺少必要配置：{'、'.join(missing)}"})
+        else:
+            checks.append({"step": "必填参数校验", "level": "ok", "detail": "必填凭据与存储桶参数已填写完整"})
+        if not mode_active:
+            checks.append({"step": "当前生效模式", "level": "warn", "detail": f"全站当前仍为「{saved_cfg.get('mode')}」模式，保存配置后请切换生效模式。"})
+        ok = all(c["level"] != "error" for c in checks)
+        return {"ok": ok, "section": section, "modeActive": mode_active, "summary": "配置参数完整" if ok else "参数尚未填写完整", "checks": checks}
+
+    # FTP live end-to-end test
+    ftp_cfg = cfg["ftp"]
+    if not ftp_cfg["host"] or not ftp_cfg["username"]:
+        checks.append({"step": "FTP 参数检查", "level": "error", "detail": "请先填写「FTP 地址」与「FTP 用户名」"})
+        return {"ok": False, "section": "ftp", "modeActive": mode_active, "summary": "缺少必要的 FTP 地址或用户名", "checks": checks}
+    if not ftp_cfg["password"]:
+        checks.append({"step": "FTP 密码检查", "level": "warn", "detail": "当前未填写 FTP 密码，将尝试空密码登录"})
+
+    probe_token = f"xunwei-ftp-ok-{uuid4().hex[:10]}"
+    probe_name = f"xunwei-ftp-test-{uuid4().hex[:10]}.txt"
+    suggest_append = None
+    suggest_tls = False
+    http_checked = False
+    http_ok = True
+    deleted_ok = True
+    delete_note = ""
+
+    def _do_test(client, meta):
+        nonlocal suggest_append, http_checked, http_ok, deleted_ok, delete_note
+        client.storbinary(f"STOR {probe_name}", io.BytesIO(probe_token.encode("ascii")))
+        http_info = None
+        if cfg["publicBaseUrl"]:
+            primary_url = _ftp_public_url(cfg["publicBaseUrl"], ftp_cfg["rootDir"], probe_name, ftp_cfg["appendRootDir"])
+            res_ok, res_msg = _probe_http_file(primary_url, probe_token)
+            if res_ok is not None:
+                http_checked = True
+                http_ok = bool(res_ok)
+                http_info = (res_ok, res_msg, primary_url)
+                if not res_ok and ftp_cfg["rootDir"].strip():
+                    alt_append = not ftp_cfg["appendRootDir"]
+                    alt_url = _ftp_public_url(cfg["publicBaseUrl"], ftp_cfg["rootDir"], probe_name, alt_append)
+                    if alt_url != primary_url:
+                        alt_ok, alt_msg = _probe_http_file(alt_url, probe_token)
+                        if alt_ok:
+                            suggest_append = alt_append
+                            http_info = (False, f"当前规则（{primary_url}）返回 {res_msg}，但{'拼接' if alt_append else '不拼接'}根目录后的地址（{alt_url}）返回 {alt_msg}", primary_url)
+        try:
+            client.delete(probe_name)
+        except Exception as del_err:
+            deleted_ok = False
+            delete_note = str(del_err)
+        return http_info
+
+    try:
+        http_info, meta = _ftp_run_with_recovery(ftp_cfg, _do_test)
+    except RequestError as err:
+        checks.append({"step": "FTP 连接与上传测试", "level": "error", "detail": err.message})
+        if not cfg["publicBaseUrl"]:
+            checks.append({"step": "访问地址检查", "level": "error", "detail": "尚未在「上传设置」填写「本地或 FTP 访问地址」"})
+        if not mode_active:
+            checks.append({"step": "当前生效模式", "level": "warn", "detail": f"当前站点上传模式仍为「{saved_cfg.get('mode')}」，尚未切换为「远程 FTP」"})
+        return {"ok": False, "section": "ftp", "modeActive": mode_active, "summary": err.message, "checks": checks}
+
+    proto_note = f"已通过 {meta['protocol']}（{'被动 PASV' if ftp_cfg['passive'] else '主动 PORT'}）连接并认证成功"
+    if meta.get("autoTls"):
+        suggest_tls = True
+        proto_note += "（检测到服务器要求加密连接，已自动升级为 Explicit FTPS，建议勾选「启用加密传输」）"
+    if meta.get("maxTls12"):
+        proto_note += "（已自动兼容 TLS 1.2 数据会话复用）"
+    checks.append({"step": "1. FTP 连接与登录", "level": "warn" if meta.get("autoTls") else "ok", "detail": proto_note})
+    checks.append({"step": "2. FTP 目标目录", "level": "ok", "detail": f"成功进入上传目录：{meta.get('workingDir') or '/'}"})
+    checks.append({
+        "step": "3. 文件上传与清理权限",
+        "level": "ok" if deleted_ok else "warn",
+        "detail": "成功上传测试文件并已自动清理" if deleted_ok else f"上传测试文件成功，但清理临时文件 {probe_name} 失败：{delete_note}",
+    })
+
+    if not cfg["publicBaseUrl"]:
+        checks.append({"step": "4. 外链访问地址", "level": "error", "detail": "尚未填写「本地或 FTP 访问地址」，实际上传将会被拦截，请补全该地址"})
+    else:
+        if cfg["publicBaseUrl"].startswith("http://"):
+            checks.append({
+                "step": "4. HTTPS 混合内容提示", "level": "warn",
+                "detail": "访问地址当前为 http:// 开头；若本站以 https:// 访问，现代浏览器可能会阻止或强制升级加载 http:// 图片和视频，建议为图床域名配置 HTTPS 并改为 https://。",
+            })
+        if http_info is not None:
+            res_ok, res_msg, _url = http_info
+            if res_ok:
+                checks.append({"step": "5. 外链公网访问校验", "level": "ok", "detail": f"测试文件外链访问正常：{res_msg}"})
+            elif suggest_append is not None:
+                action_hint = "勾选" if suggest_append else "取消勾选"
+                checks.append({
+                    "step": "5. 外链路径映射不匹配", "level": "error",
+                    "detail": f"{res_msg}。请{action_hint}「访问地址自动拼接 FTP 根目录」后保存！",
+                })
+            else:
+                checks.append({
+                    "step": "5. 外链公网访问校验", "level": "warn",
+                    "detail": f"FTP 上传本身已成功，但公网访问测试返回 {res_msg}；请确认「访问地址」域名解析与「FTP 根目录」对应的 Web 目录一致。",
+                })
+
+    if not mode_active:
+        checks.append({
+            "step": "6. 全站生效模式检查", "level": "warn",
+            "detail": f"全站当前生效的上传模式仍是「{saved_cfg.get('mode')}」，不是「ftp」；测试通过后请点击「保存并启用 FTP 模式」生效。",
+        })
+
+    ok = all(c["level"] != "error" for c in checks)
+    summary = (
+        "FTP 连接、目录与上传全链路检测通过！"
+        if ok and mode_active and (not http_checked or http_ok)
+        else ("FTP 上传通道正常，但请留意下方提示项" if ok else "检测到配置或外链映射问题，请按下方提示修正")
+    )
+    return {
+        "ok": ok,
+        "section": "ftp",
+        "protocol": meta.get("protocol", ""),
+        "workingDir": meta.get("workingDir", ""),
+        "modeActive": mode_active,
+        "suggestAppendRootDir": suggest_append,
+        "suggestTls": suggest_tls,
+        "summary": summary,
+        "checks": checks,
+    }
 
 
 def upload_url(row):
@@ -1663,7 +2243,7 @@ def upload_payload(row, *, include_uploader=False):
     return payload
 
 
-def save_upload(db, data_dir, user, filename, data, *, allowed_categories=None):
+def prepare_upload(db, user, filename, data, *, allowed_categories=None):
     cfg = upload_settings(db, include_secrets=True)
     raw_ext = Path(filename.replace("\\", "/")).suffix.lower().lstrip(".")
     if raw_ext not in ALLOWED_UPLOADS:
@@ -1687,7 +2267,25 @@ def save_upload(db, data_dir, user, filename, data, *, allowed_categories=None):
     file_id = str(uuid4())
     storage_ext = "jpg" if raw_ext == "jpeg" else raw_ext
     storage_name = f"{file_id}.{storage_ext}"
+    return {
+        "cfg": cfg,
+        "file_id": file_id,
+        "clean_name": _clean_display_name(filename, storage_ext),
+        "category": category,
+        "mime": mime,
+        "storage_ext": storage_ext,
+        "storage_name": storage_name,
+        "size": len(data),
+        "digest": sha256(data).hexdigest(),
+    }
+
+
+def store_upload_bytes(data_dir, plan, data):
+    cfg = plan["cfg"]
     mode = cfg["mode"]
+    file_id = plan["file_id"]
+    storage_name = plan["storage_name"]
+    mime = plan["mime"]
     remote_url = ""
     storage_dir_text = ""
     saved_target = None
@@ -1723,23 +2321,38 @@ def save_upload(db, data_dir, user, filename, data, *, allowed_categories=None):
     else:
         raise RequestError(400, "不支持的上传模式")
 
-    clean_name = _clean_display_name(filename, storage_ext)
-    digest = sha256(data).hexdigest()
+    return {
+        "mode": mode,
+        "storage_name": storage_name,
+        "remote_url": remote_url,
+        "storage_dir_text": storage_dir_text,
+        "saved_target": saved_target,
+    }
+
+
+def record_upload(db, user, plan, stored):
     stamp = now_text()
     try:
         db.execute(
             """INSERT INTO uploaded_files
                (id, uploader, filename, category, mime, ext, size, storage_name, sha256, created_at, storage_mode, remote_url, storage_dir)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (file_id, user["id"], clean_name, category, mime, storage_ext, len(data),
-             storage_name, digest, stamp, mode, remote_url, storage_dir_text),
+            (plan["file_id"], user["id"], plan["clean_name"], plan["category"], plan["mime"], plan["storage_ext"],
+             plan["size"], stored["storage_name"], plan["digest"], stamp, stored["mode"],
+             stored["remote_url"], stored["storage_dir_text"]),
         )
     except Exception:
-        if saved_target:
-            saved_target.unlink(missing_ok=True)
+        if stored.get("saved_target"):
+            stored["saved_target"].unlink(missing_ok=True)
         raise
-    row = db.execute("SELECT * FROM uploaded_files WHERE id=?", (file_id,)).fetchone()
+    row = db.execute("SELECT * FROM uploaded_files WHERE id=?", (plan["file_id"],)).fetchone()
     return upload_payload(row)
+
+
+def save_upload(db, data_dir, user, filename, data, *, allowed_categories=None):
+    plan = prepare_upload(db, user, filename, data, allowed_categories=allowed_categories)
+    stored = store_upload_bytes(data_dir, plan, data)
+    return record_upload(db, user, plan, stored)
 
 
 def get_upload(db, data_dir, file_id):

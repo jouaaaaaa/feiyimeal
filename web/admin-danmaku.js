@@ -493,6 +493,37 @@ export function mountUploadsAdmin(root, params) {
     return settings;
   }
 
+  function previewFtpUrl(baseUrl, rootDir, appendRootDir) {
+    const cleanBase = String(baseUrl || "").trim().replace(/\/+$/, "");
+    if (!cleanBase) return "";
+    if (appendRootDir) {
+      const rel = String(rootDir || "").trim().split("/").filter(Boolean).join("/");
+      if (rel && !(cleanBase.endsWith("/" + rel) || cleanBase === rel)) {
+        return `${cleanBase}/${rel}/example.jpg`;
+      }
+    }
+    return `${cleanBase}/example.jpg`;
+  }
+
+  function renderDiagnosticBox(container, res, { onApplySuggestions } = {}) {
+    const items = Array.isArray(res?.checks) ? res.checks : [];
+    const badge = { ok: "✓", warn: "!", error: "✕" };
+    const hasSuggestions = res && (res.suggestTls || res.suggestAppendRootDir !== null && res.suggestAppendRootDir !== undefined);
+    container.hidden = false;
+    container.className = `ops-diag-box ${res?.ok ? "is-ok" : "is-error"}`;
+    container.innerHTML = `<div class="ops-diag-head">
+        <span>${res?.ok ? "✓ " : "✕ "}${esc(res?.summary || (res?.ok ? "检测通过" : "检测未通过"))}</span>
+        ${hasSuggestions ? '<button type="button" class="button primary" data-diag-apply>按检测建议自动修正并保存</button>' : ""}
+      </div>
+      <ul class="ops-diag-list">${items.map(c => `<li class="ops-diag-item is-${esc(c.level || "ok")}">
+        <span class="ops-diag-dot">${badge[c.level] || "•"}</span>
+        <div><strong>${esc(c.step || "")}：</strong>${esc(c.detail || "")}</div>
+      </li>`).join("")}</ul>`;
+    if (hasSuggestions && typeof onApplySuggestions === "function") {
+      container.querySelector("[data-diag-apply]")?.addEventListener("click", () => onApplySuggestions(res));
+    }
+  }
+
   async function renderConfigForm(sub) {
     globalStatus.textContent = "正在读取上传配置…";
     try {
@@ -510,10 +541,10 @@ export function mountUploadsAdmin(root, params) {
             `<select class="input" name="mode">${uploadModes.map(([k, l]) => `<option value="${k}" ${cfg.mode === k ? "selected" : ""}>${l}</option>`).join("")}</select>`, { narrow: true })}
           ${fieldRow("文件类型上传限制", "控制全站允许上传的文件类别",
             `<select class="input" name="typeLimit">${typeLimits.map(([k, l]) => `<option value="${k}" ${cfg.typeLimit === k ? "selected" : ""}>${l}</option>`).join("")}</select>`, { narrow: true })}
-          ${fieldRow("本地或 FTP 访问地址", "例如：https://img.example.com/（记得加 \"/\"），留空则使用本站 /api/uploads/",
+          ${fieldRow("本地或 FTP 访问地址", "例如：https://img.example.com/（记得加 \"/\"），留空则使用本站 /api/uploads/；HTTPS 站点建议使用 https://",
             `<input class="input" name="publicBaseUrl" value="${esc(cfg.publicBaseUrl)}" maxlength="500" placeholder="https://img.example.com/">`)}
-          ${fieldRow("本地存储地址", "可不填，不填为默认路径（runtime/uploads），填写后存入填写地址",
-            `<input class="input" name="localDir" value="${esc(cfg.localDir)}" maxlength="400" placeholder="留空使用默认目录 runtime/uploads">`)}
+          ${fieldRow("本地存储地址", "可不填，不填为默认路径（站点数据目录 uploads）；Linux systemd 服务仅允许写入数据目录，一般留空即可",
+            `<input class="input" name="localDir" value="${esc(cfg.localDir)}" maxlength="400" placeholder="留空使用默认目录 uploads">`)}
           ${fieldRow("图片最大上传大小", "单位 MB，只允许整数（1–500）",
             `<input class="input" type="number" name="maxImageMb" min="1" max="500" step="1" value="${cfg.maxImageMb}" required>`, { narrow: true })}
           ${fieldRow("媒体最大上传大小", "单位 MB，只允许整数（1–2048，视频/音频）",
@@ -575,24 +606,36 @@ export function mountUploadsAdmin(root, params) {
       } else if (sub === "ftp") {
         const f = cfg.ftp;
         title = "FTP 上传配置";
-        intro = "配置远程 FTP 上传，和其它上传方式五选一配置即可；使用 FTP 时请同时在「上传设置」填写访问地址。";
+        intro = "配置远程 FTP / FTPS 上传。支持自动兼容强制 TLS 的主机与 TLS 会话复用，填写后可点击「测试 FTP 连接」实时校验连接、目录、上传与外链映射。";
         fieldsHtml = `
-          ${fieldRow("FTP 地址", "填写域名或者 IP 地址，不要带 ftp:// 请求头",
+          ${fieldRow("FTP 地址", "填写域名或者 IP 地址，不要带 ftp:// 请求头或端口号",
             `<input class="input" name="host" value="${esc(f.host)}" maxlength="253" placeholder="例如 ftp.example.com">`)}
-          ${fieldRow("FTP 端口号", "默认 21",
+          ${fieldRow("FTP 端口号", "默认 21（隐式 FTPS 通常为 990）",
             `<input class="input" type="number" name="port" min="1" max="65535" step="1" value="${f.port}" required>`, { narrow: true })}
-          ${fieldRow("FTP 用户名", "",
+          ${fieldRow("FTP 用户名", "部分虚拟主机 FTP 用户名需带 @域名",
             `<input class="input" name="username" value="${esc(f.username)}" maxlength="160" placeholder="请输入 FTP 用户名" autocomplete="off">`)}
           ${fieldRow("FTP 密码", f.hasPassword ? "已保存密码，留空保留原值，重新输入将替换" : "仅在服务器端保存，不会回显",
             `<input class="input" type="password" name="password" value="" maxlength="256" placeholder="${f.hasPassword ? "留空保留已保存的 FTP 密码" : "请输入 FTP 密码"}" autocomplete="new-password">
              ${f.hasPassword ? '<label class="check-label ops-clear-secret"><input type="checkbox" name="clearPassword"> 清除已保存的 FTP 密码</label>' : ""}`)}
-          ${fieldRow("FTP 根目录", "例如 /uploads 或 /www（支持多级目录自动创建）",
+          ${fieldRow("FTP 根目录", "例如 /app 或 /uploads（支持自动切换已有目录或逐级创建）",
             `<input class="input" name="rootDir" value="${esc(f.rootDir)}" maxlength="200" placeholder="/uploads">`)}
+          ${fieldRow("FTP 外链访问地址", "与「上传设置 → 本地或 FTP 访问地址」保持同步；HTTPS 站点建议使用 https://",
+            `<input class="input" name="publicBaseUrl" value="${esc(cfg.publicBaseUrl)}" maxlength="500" placeholder="https://img.example.com/uploads/">`)}
           <div class="ops-cfg-checks">
             <label class="check-label"><input type="checkbox" name="passive" ${f.passive ? "checked" : ""}> 启用被动模式 (PASV)</label>
             <label class="check-label"><input type="checkbox" name="useTls" ${f.useTls ? "checked" : ""}> 启用加密传输 (FTPS / TLS)</label>
-          </div>`;
+            <label class="check-label"><input type="checkbox" name="appendRootDir" ${f.appendRootDir ? "checked" : ""}> 访问地址自动拼接 FTP 根目录</label>
+          </div>
+          <div class="ops-url-preview" data-ftp-url-preview></div>`;
       }
+
+      const modeMismatch = sub !== "general" && cfg.mode !== sub;
+      const bannerHtml = modeMismatch
+        ? `<div class="ops-cfg-banner" role="note">
+            <span>当前全站生效模式为「<strong>${esc(uploadModeLabels[cfg.mode] || cfg.mode)}</strong>」，仅保存此处配置不会自动切换生效模式。</span>
+            <button type="button" class="button primary" data-activate-mode>保存并切换为${esc(uploadModeLabels[sub])}</button>
+          </div>`
+        : "";
 
       panel.innerHTML = `<section class="ops-box ops-cfg-card">
         <header class="ops-cfg-head">
@@ -600,96 +643,173 @@ export function mountUploadsAdmin(root, params) {
           <span class="tag">当前生效模式：${esc(uploadModeLabels[cfg.mode] || cfg.mode)}</span>
         </header>
         ${intro ? `<p class="small muted ops-cfg-intro">${intro}</p>` : ""}
+        ${bannerHtml}
         <form class="ops-cfg-form" data-up-cfg-form autocomplete="off">
           ${fieldsHtml}
           <div class="ops-cfg-submit">
             <button type="submit" class="ops-cfg-save">保存修改</button>
-            ${sub === "general" ? '<button type="button" class="button" data-up-reset>还原默认设置</button>' : ""}
+            ${sub === "ftp" ? '<button type="button" class="button" data-up-test>测试 FTP 连接</button>' : ""}
+            ${sub === "general" ? '<button type="button" class="button" data-up-test>检测当前存储</button><button type="button" class="button" data-up-reset>还原默认设置</button>' : ""}
           </div>
           <p class="small form-message" data-cfg-msg role="status"></p>
+          <div data-cfg-diag hidden></div>
         </form>
       </section>`;
 
       const form = panel.querySelector("[data-up-cfg-form]");
       const msg = panel.querySelector("[data-cfg-msg]");
-      form.addEventListener("submit", async event => {
-        event.preventDefault();
+      const diagBox = panel.querySelector("[data-cfg-diag]");
+
+      function buildPayload({ activateMode = false } = {}) {
+        const el = form.elements;
+        if (sub === "general") {
+          return {
+            section: "general",
+            mode: el.mode.value,
+            typeLimit: el.typeLimit.value,
+            publicBaseUrl: el.publicBaseUrl.value.trim(),
+            localDir: el.localDir.value.trim(),
+            maxImageMb: Number(el.maxImageMb.value),
+            maxMediaMb: Number(el.maxMediaMb.value),
+            maxOtherMb: Number(el.maxOtherMb.value),
+          };
+        }
+        if (sub === "cos") {
+          return {
+            section: "cos",
+            activateMode,
+            cos: {
+              accessKey: el.accessKey.value.trim(),
+              secretKey: el.secretKey.value,
+              clearSecretKey: Boolean(el.clearSecretKey?.checked),
+              region: el.region.value.trim(),
+              bucket: el.bucket.value.trim(),
+              domain: el.domain.value.trim(),
+              folder: el.folder.value.trim(),
+            },
+          };
+        }
+        if (sub === "oss") {
+          return {
+            section: "oss",
+            activateMode,
+            oss: {
+              endpoint: el.endpoint.value.trim(),
+              accessKeyId: el.accessKeyId.value.trim(),
+              accessKeySecret: el.accessKeySecret.value,
+              clearAccessKeySecret: Boolean(el.clearAccessKeySecret?.checked),
+              bucket: el.bucket.value.trim(),
+              domain: el.domain.value.trim(),
+              folder: el.folder.value.trim(),
+            },
+          };
+        }
+        if (sub === "qiniu") {
+          return {
+            section: "qiniu",
+            activateMode,
+            qiniu: {
+              domain: el.domain.value.trim(),
+              accessKey: el.accessKey.value.trim(),
+              secretKey: el.secretKey.value,
+              clearSecretKey: Boolean(el.clearSecretKey?.checked),
+              bucket: el.bucket.value.trim(),
+              uploadHost: el.uploadHost.value,
+            },
+          };
+        }
+        return {
+          section: "ftp",
+          activateMode,
+          publicBaseUrl: el.publicBaseUrl.value.trim(),
+          ftp: {
+            host: el.host.value.trim(),
+            port: Number(el.port.value),
+            username: el.username.value.trim(),
+            password: el.password.value,
+            clearPassword: Boolean(el.clearPassword?.checked),
+            rootDir: el.rootDir.value.trim(),
+            passive: el.passive.checked,
+            useTls: el.useTls.checked,
+            appendRootDir: el.appendRootDir.checked,
+          },
+        };
+      }
+
+      if (sub === "ftp") {
+        const previewEl = panel.querySelector("[data-ftp-url-preview]");
+        const updatePreview = () => {
+          const el = form.elements;
+          const base = el.publicBaseUrl.value.trim();
+          const rootVal = el.rootDir.value.trim();
+          const append = el.appendRootDir.checked;
+          const sample = previewFtpUrl(base, rootVal, append);
+          const mixedWarn = location.protocol === "https:" && /^http:\/\//i.test(base);
+          previewEl.innerHTML = sample
+            ? `<span>上传后文件访问链接预览：</span><code>${esc(sample)}</code>
+               ${mixedWarn ? '<span class="ops-url-warn">提示：当前站点使用 HTTPS，若图片/视频外链为 http:// 可能被浏览器混合内容策略拦截或加载失败，建议改用 https://。</span>' : ""}`
+            : '<span class="ops-url-warn">尚未填写「FTP 外链访问地址」，实际上传将会被拦截，请先填写该地址。</span>';
+        };
+        updatePreview();
+        for (const name of ["publicBaseUrl", "rootDir", "appendRootDir"]) {
+          form.elements[name]?.addEventListener("input", updatePreview);
+          form.elements[name]?.addEventListener("change", updatePreview);
+        }
+      }
+
+      async function saveForm({ activateMode = false } = {}) {
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
         msg.textContent = "正在保存…";
         try {
-          let payload = { section: sub };
-          const el = form.elements;
-          if (sub === "general") {
-            payload = {
-              section: "general",
-              mode: el.mode.value,
-              typeLimit: el.typeLimit.value,
-              publicBaseUrl: el.publicBaseUrl.value.trim(),
-              localDir: el.localDir.value.trim(),
-              maxImageMb: Number(el.maxImageMb.value),
-              maxMediaMb: Number(el.maxMediaMb.value),
-              maxOtherMb: Number(el.maxOtherMb.value),
-            };
-          } else if (sub === "cos") {
-            payload = {
-              section: "cos",
-              cos: {
-                accessKey: el.accessKey.value.trim(),
-                secretKey: el.secretKey.value,
-                clearSecretKey: Boolean(el.clearSecretKey?.checked),
-                region: el.region.value.trim(),
-                bucket: el.bucket.value.trim(),
-                domain: el.domain.value.trim(),
-                folder: el.folder.value.trim(),
-              },
-            };
-          } else if (sub === "oss") {
-            payload = {
-              section: "oss",
-              oss: {
-                endpoint: el.endpoint.value.trim(),
-                accessKeyId: el.accessKeyId.value.trim(),
-                accessKeySecret: el.accessKeySecret.value,
-                clearAccessKeySecret: Boolean(el.clearAccessKeySecret?.checked),
-                bucket: el.bucket.value.trim(),
-                domain: el.domain.value.trim(),
-                folder: el.folder.value.trim(),
-              },
-            };
-          } else if (sub === "qiniu") {
-            payload = {
-              section: "qiniu",
-              qiniu: {
-                domain: el.domain.value.trim(),
-                accessKey: el.accessKey.value.trim(),
-                secretKey: el.secretKey.value,
-                clearSecretKey: Boolean(el.clearSecretKey?.checked),
-                bucket: el.bucket.value.trim(),
-                uploadHost: el.uploadHost.value,
-              },
-            };
-          } else if (sub === "ftp") {
-            payload = {
-              section: "ftp",
-              ftp: {
-                host: el.host.value.trim(),
-                port: Number(el.port.value),
-                username: el.username.value.trim(),
-                password: el.password.value,
-                clearPassword: Boolean(el.clearPassword?.checked),
-                rootDir: el.rootDir.value.trim(),
-                passive: el.passive.checked,
-                useTls: el.useTls.checked,
-              },
-            };
-          }
-          settings = await api("/api/admin/upload-settings", payload);
-          toast(`${title}已保存`);
+          settings = await api("/api/admin/upload-settings", buildPayload({ activateMode }));
+          toast(activateMode ? `${title}已保存并设为当前生效模式` : `${title}已保存`);
           renderConfigForm(sub);
         } catch (error) {
           msg.textContent = error.message;
           btn.disabled = false;
+        }
+      }
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        saveForm({ activateMode: false });
+      });
+
+      panel.querySelector("[data-activate-mode]")?.addEventListener("click", () => {
+        saveForm({ activateMode: true });
+      });
+
+      panel.querySelector("[data-up-test]")?.addEventListener("click", async event => {
+        const testBtn = event.currentTarget;
+        const orig = testBtn.textContent;
+        testBtn.disabled = true;
+        testBtn.textContent = "正在检测…";
+        msg.textContent = "正在执行实时连接与写入检测（最多约 15 秒）…";
+        diagBox.hidden = true;
+        try {
+          const payload = buildPayload();
+          const testBody = sub === "general"
+            ? { section: payload.mode, publicBaseUrl: payload.publicBaseUrl, localDir: payload.localDir }
+            : payload;
+          const res = await api("/api/admin/upload-settings/test", testBody, { timeout: 35000 });
+          msg.textContent = "";
+          renderDiagnosticBox(diagBox, res, {
+            onApplySuggestions: async result => {
+              if (sub === "ftp") {
+                if (result.suggestTls) form.elements.useTls.checked = true;
+                if (typeof result.suggestAppendRootDir === "boolean") {
+                  form.elements.appendRootDir.checked = result.suggestAppendRootDir;
+                }
+                await saveForm({ activateMode: !result.modeActive });
+              }
+            },
+          });
+        } catch (error) {
+          msg.textContent = error.message;
+        } finally {
+          testBtn.disabled = false;
+          testBtn.textContent = orig;
         }
       });
 
@@ -732,6 +852,7 @@ export function mountUploadsAdmin(root, params) {
         <span data-up-label>正在上传…</span>
         <progress max="100" value="0" data-up-prog></progress>
       </div>
+      <div class="ops-upload-alert" data-up-alert hidden role="alert"></div>
       <div class="admin-toolbar">
         <div class="actions" data-up-cats>${Object.entries(uploadCats).map(([k, l]) =>
           `<button type="button" class="button${k === category ? " primary" : ""}" data-cat="${k}">${l}</button>`
@@ -750,6 +871,7 @@ export function mountUploadsAdmin(root, params) {
     const upBar = panel.querySelector("[data-up-bar]");
     const upLabel = panel.querySelector("[data-up-label]");
     const upProg = panel.querySelector("[data-up-prog]");
+    const alertEl = panel.querySelector("[data-up-alert]");
     const statusEl = panel.querySelector("[data-up-status]");
     const listEl = panel.querySelector("[data-up-list]");
 
@@ -790,7 +912,10 @@ export function mountUploadsAdmin(root, params) {
       const files = [...(fileList || [])];
       if (!files.length) return;
       upBar.hidden = false;
+      alertEl.hidden = true;
+      alertEl.textContent = "";
       let ok = 0;
+      const errors = [];
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
         upLabel.textContent = `正在上传 (${i + 1}/${files.length})：${f.name}`;
@@ -799,10 +924,15 @@ export function mountUploadsAdmin(root, params) {
           await uploadFile(f, { onProgress: p => { upProg.value = p; } });
           ok++;
         } catch (error) {
-          statusEl.textContent = `${f.name}：${error.message}`;
+          errors.push(`${f.name}：${error.message}`);
         }
       }
       upBar.hidden = true;
+      if (errors.length) {
+        alertEl.hidden = false;
+        alertEl.textContent = errors.join("；");
+        toast(errors[0]);
+      }
       if (ok) {
         toast(`成功上传 ${ok} 个文件`);
         page = 1;

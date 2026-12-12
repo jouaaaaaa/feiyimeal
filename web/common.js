@@ -88,7 +88,7 @@ export function announceCardActivity(id) {
   channel?.close();
 }
 
-export async function api(path, body) {
+export async function api(path, body, { timeout = 12000 } = {}) {
   const headers = {};
   const endpoint = path.split("?")[0];
   if (!["/api/catalog", "/api/session", "/api/login", "/api/register"].includes(endpoint)) {
@@ -107,11 +107,21 @@ export async function api(path, body) {
     headers,
     method: body ? "POST" : "GET",
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(timeout),
   });
-  const result = await response.json();
+  let result = {};
+  try {
+    result = await response.json();
+  } catch {
+    if (!response.ok) {
+      const fallback = response.status === 504 ? "服务器处理超时（HTTP 504），请检查目标连接或稍后重试" : `服务响应异常（HTTP ${response.status}）`;
+      const error = new Error(fallback);
+      error.status = response.status;
+      throw error;
+    }
+  }
   if (!response.ok) {
-    const error = new Error(result.error || "服务暂不可用");
+    const error = new Error(result.error || `服务暂不可用（HTTP ${response.status}）`);
     error.status = response.status;
     throw error;
   }
@@ -138,7 +148,10 @@ export function uploadFile(file, { scope = "", endpoint = "/api/uploads", onProg
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(data);
       } else {
-        const error = new Error(data.error || "文件上传失败");
+        let fallback = `文件上传失败（HTTP ${xhr.status}）`;
+        if (xhr.status === 413) fallback = "文件超出服务器上传大小限制（HTTP 413），请检查后台大小限制或宝塔 Nginx 的 client_max_body_size";
+        else if (xhr.status === 502 || xhr.status === 504) fallback = `上传网关异常或超时（HTTP ${xhr.status}），请检查远程存储连接后重试`;
+        const error = new Error(data.error || fallback);
         error.status = xhr.status;
         reject(error);
       }

@@ -961,6 +961,13 @@ class Handler(BaseHTTPRequestHandler):
         review = re.fullmatch(r"/api/reviews/(dish|workshop)/([A-Za-z0-9-]{1,60})", route)
         if review:
             return self.review(*review.groups(), query)
+        if route == "/api/admin/upload-settings/test":
+            body = self.body(65536)
+            with database() as db:
+                db.execute("BEGIN")
+                self.user(db, admin=True)
+                cfg = admin_catalog.upload_settings(db, include_secrets=True)
+            return self.json_response(admin_catalog.test_upload_connection(DATA_DIR, cfg, body))
         if route.startswith("/api/admin/"):
             with database() as db:
                 db.execute("BEGIN")
@@ -1121,9 +1128,14 @@ class Handler(BaseHTTPRequestHandler):
             scope = fields.get("scope", "")
             allowed = {"image": {"image"}, "video": {"video", "audio"}, "media": {"image", "video", "audio"}}.get(scope)
             with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+                plan = admin_catalog.prepare_upload(db, user, filename, raw_bytes, allowed_categories=allowed)
+            stored = admin_catalog.store_upload_bytes(DATA_DIR, plan, raw_bytes)
+            with database() as db:
                 db.execute("BEGIN IMMEDIATE")
                 user = self.user(db, required=True)
-                result = admin_catalog.save_upload(db, DATA_DIR, user, filename, raw_bytes, allowed_categories=allowed)
+                result = admin_catalog.record_upload(db, user, plan, stored)
             return self.json_response(result, 201)
         upload_delete = re.fullmatch(r"/api/uploads/([0-9a-f-]+)/delete", route)
         if upload_delete:
@@ -1153,6 +1165,13 @@ class Handler(BaseHTTPRequestHandler):
                 user = self.user(db)
                 result = admin_catalog.report_danmaku(db, body, user, self.auth_source())
             return self.json_response(result)
+        if route == "/api/admin/upload-settings/test":
+            body = self.body(65536)
+            with database() as db:
+                db.execute("BEGIN")
+                self.user(db, admin=True)
+                cfg = admin_catalog.upload_settings(db, include_secrets=True)
+            return self.json_response(admin_catalog.test_upload_connection(DATA_DIR, cfg, body))
         if route.startswith("/api/admin/"):
             limit = 262144 if route.startswith("/api/admin/catalog") else 65536
             body = self.body(limit)
