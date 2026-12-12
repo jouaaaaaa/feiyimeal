@@ -105,7 +105,7 @@ curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-ba
 | `data/lessons.json` | 菜谱食材、实做参考时间与工艺展示范围 |
 | `data/cookbook.json` | 菜谱集的 73 个衍生关卡，通过 `dishId` 连回档案 |
 | `rules.py` / `web/rules.js` | 服务器复算和浏览器即时判分 |
-| `app.py`、`community.py`、`catalog_admin.py`、`media_danmaku.py` | 静态文件、档案及账号 API、SQLite、文件上传、DOCX 导入、弹幕后台与可选 AI 点评 |
+| `app.py`、`community.py`、`catalog_admin.py` | 静态文件、档案及账号 API、SQLite、文件上传、多存储配置、DOCX 导入、弹幕后台与可选 AI 点评 |
 | `web/` | 响应式界面、图谱、地图和游戏 |
 | `web/fun-hub.js` / `web/fun-hub.css` | 趣味非遗玩法汇集页 |
 | `web/kitchen-counter.css` | 烹饪工坊台面界面的卡通化样式 |

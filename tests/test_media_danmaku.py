@@ -10,7 +10,7 @@ from uuid import uuid4
 import zipfile
 
 import app
-import media_danmaku
+import catalog_admin
 from test_platform import Api
 
 
@@ -145,7 +145,7 @@ class MediaDanmakuTests(Api):
             '<a href="https://example.org">好链</a>'
             '<span class="re-formula" data-latex="E=mc^2" data-display="inline">x</span></p>'
         )
-        cleaned = media_danmaku.sanitize_rich_html(dirty)
+        cleaned = catalog_admin.sanitize_rich_html(dirty)
         self.assertNotIn("<script>", cleaned)
         self.assertNotIn("onclick", cleaned)
         self.assertNotIn("javascript:", cleaned)
@@ -386,7 +386,7 @@ class MediaDanmakuTests(Api):
             ("qiniu", "https://cdn.example.com/"),
         ]:
             self.request("/api/admin/upload-settings", {"section": "general", "mode": mode}, client=admin)
-            with patch.object(media_danmaku, "urlopen", return_value=fake_resp) as mocked:
+            with patch.object(catalog_admin, "urlopen", return_value=fake_resp) as mocked:
                 st, item = self.upload("/api/uploads", f"{mode}.png", png_bytes, member)
             self.assertEqual(st, 201)
             self.assertEqual(item["storageMode"], mode)
@@ -398,7 +398,7 @@ class MediaDanmakuTests(Api):
             "section": "general", "mode": "ftp", "publicBaseUrl": "https://ftp-img.example.com/",
         }, client=admin)
         fake_ftp = MagicMock()
-        with patch.object(media_danmaku.ftplib, "FTP", return_value=fake_ftp):
+        with patch.object(catalog_admin.ftplib, "FTP", return_value=fake_ftp):
             st, ftp_item = self.upload("/api/uploads", "ftp.png", png_bytes, member)
         self.assertEqual(st, 201)
         self.assertEqual(ftp_item["storageMode"], "ftp")

@@ -29,7 +29,6 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 import catalog_admin as admin_catalog
 import community
 from community import RequestError
-import media_danmaku
 from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score, score_exploration, score_workshop
 
 ROOT = Path(__file__).resolve().parent
@@ -292,10 +291,10 @@ def initialize():
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + admin_catalog.CONTRIBUTION_SCHEMA +
                          community.CARD_SCHEMA + community.KITCHEN_SCHEMA + community.GUESS_SCHEMA +
-                         community.ANALYTICS_SCHEMA + media_danmaku.SCHEMA)
+                         community.ANALYTICS_SCHEMA + admin_catalog.MEDIA_DANMAKU_SCHEMA)
         db.execute("BEGIN IMMEDIATE")
         admin_catalog.migrate_assistant_settings(db)
-        media_danmaku.migrate_uploads(db)
+        admin_catalog.migrate_uploads(db)
         community.maintain_analytics(db)
         community.migrate_accounts(db)
         community.migrate_kitchen_sales(db)
@@ -544,7 +543,7 @@ class Handler(BaseHTTPRequestHandler):
                 remaining -= len(chunk)
         finally:
             self.connection.settimeout(old_timeout)
-        return media_danmaku.parse_multipart_file(content_type, b"".join(chunks))
+        return admin_catalog.parse_multipart_file(content_type, b"".join(chunks))
 
     def json_response(self, value, status=200, cookie=None, *, compress_public=False):
         self.respond(status, json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
@@ -928,19 +927,19 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/danmaku/config":
             with database() as db:
                 db.execute("BEGIN")
-                result = media_danmaku.danmaku_settings(db)
+                result = admin_catalog.danmaku_settings(db)
             return self.json_response(result)
         if route == "/api/danmaku":
             pool = query.get("pool", [""])[0]
             with database() as db:
                 db.execute("BEGIN")
-                result = media_danmaku.list_pool_danmaku(db, pool)
+                result = admin_catalog.list_pool_danmaku(db, pool)
             return self.json_response(result)
         if route == "/api/uploads":
             with database() as db:
                 db.execute("BEGIN")
                 user = self.user(db, required=True)
-                result = media_danmaku.list_uploads(
+                result = admin_catalog.list_uploads(
                     db, page_number(query),
                     q=query.get("q", [""])[0],
                     category=query.get("category", [""])[0],
@@ -951,7 +950,7 @@ class Handler(BaseHTTPRequestHandler):
         if uploaded:
             with database() as db:
                 db.execute("BEGIN")
-                row, file_path = media_danmaku.get_upload(db, DATA_DIR, uploaded[1])
+                row, file_path = admin_catalog.get_upload(db, DATA_DIR, uploaded[1])
             disposition = (
                 f"attachment; filename*=UTF-8''{quote(row['filename'])}"
                 if row["category"] == "document" else None
@@ -1117,14 +1116,14 @@ class Handler(BaseHTTPRequestHandler):
             with database() as db:
                 db.execute("BEGIN")
                 self.user(db, required=True)
-                max_bytes = media_danmaku.upload_max_request_bytes(db)
+                max_bytes = admin_catalog.upload_max_request_bytes(db)
             filename, _ctype, raw_bytes, fields = self.multipart_body(max_bytes)
             scope = fields.get("scope", "")
             allowed = {"image": {"image"}, "video": {"video", "audio"}, "media": {"image", "video", "audio"}}.get(scope)
             with database() as db:
                 db.execute("BEGIN IMMEDIATE")
                 user = self.user(db, required=True)
-                result = media_danmaku.save_upload(db, DATA_DIR, user, filename, raw_bytes, allowed_categories=allowed)
+                result = admin_catalog.save_upload(db, DATA_DIR, user, filename, raw_bytes, allowed_categories=allowed)
             return self.json_response(result, 201)
         upload_delete = re.fullmatch(r"/api/uploads/([0-9a-f-]+)/delete", route)
         if upload_delete:
@@ -1132,27 +1131,27 @@ class Handler(BaseHTTPRequestHandler):
             with database() as db:
                 db.execute("BEGIN IMMEDIATE")
                 user = self.user(db, required=True)
-                result = media_danmaku.delete_upload(db, DATA_DIR, upload_delete[1], user)
+                result = admin_catalog.delete_upload(db, DATA_DIR, upload_delete[1], user)
             return self.json_response(result)
         if route == "/api/import-document":
             with database() as db:
                 db.execute("BEGIN")
                 self.user(db, required=True)
             filename, _ctype, raw_bytes, _fields = self.multipart_body(10 * 1024 * 1024 + 65536)
-            return self.json_response(media_danmaku.import_document(filename, raw_bytes))
+            return self.json_response(admin_catalog.import_document(filename, raw_bytes))
         if route == "/api/danmaku":
             body = self.body(4096)
             with database() as db:
                 db.execute("BEGIN IMMEDIATE")
                 user = self.user(db)
-                result = media_danmaku.add_danmaku(db, body, user, self.auth_source())
+                result = admin_catalog.add_danmaku(db, body, user, self.auth_source())
             return self.json_response(result, 201)
         if route == "/api/danmaku/report":
             body = self.body(4096)
             with database() as db:
                 db.execute("BEGIN IMMEDIATE")
                 user = self.user(db)
-                result = media_danmaku.report_danmaku(db, body, user, self.auth_source())
+                result = admin_catalog.report_danmaku(db, body, user, self.auth_source())
             return self.json_response(result)
         if route.startswith("/api/admin/"):
             limit = 262144 if route.startswith("/api/admin/catalog") else 65536
@@ -1222,10 +1221,10 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/admin/assistant-settings":
             return admin_catalog.assistant_settings(db)
         if route == "/api/admin/danmaku/settings":
-            return media_danmaku.danmaku_settings(db)
+            return admin_catalog.danmaku_settings(db)
         if route == "/api/admin/danmaku/list":
             names = {k: v["name"] for k, v in catalog_snapshot(db)["dish"].items()}
-            return media_danmaku.admin_list_danmaku(
+            return admin_catalog.admin_list_danmaku(
                 db, page_number(query),
                 q=query.get("q", [""])[0],
                 pool_id=query.get("pool", [""])[0],
@@ -1233,15 +1232,15 @@ class Handler(BaseHTTPRequestHandler):
             )
         if route == "/api/admin/danmaku/reports":
             names = {k: v["name"] for k, v in catalog_snapshot(db)["dish"].items()}
-            return media_danmaku.admin_list_reports(
+            return admin_catalog.admin_list_reports(
                 db, page_number(query),
                 q=query.get("q", [""])[0],
                 dish_names=names,
             )
         if route == "/api/admin/upload-settings":
-            return media_danmaku.upload_settings(db)
+            return admin_catalog.upload_settings(db)
         if route == "/api/admin/uploads":
-            return media_danmaku.list_uploads(
+            return admin_catalog.list_uploads(
                 db, page_number(query),
                 q=query.get("q", [""])[0],
                 category=query.get("category", [""])[0],
@@ -1297,22 +1296,22 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/admin/assistant-settings":
             return admin_catalog.save_assistant_settings(db, body)
         if route == "/api/admin/danmaku/settings":
-            return media_danmaku.save_danmaku_settings(db, body)
+            return admin_catalog.save_danmaku_settings(db, body)
         if route == "/api/admin/danmaku/delete":
-            return media_danmaku.admin_delete_danmaku(db, body.get("ids"))
+            return admin_catalog.admin_delete_danmaku(db, body.get("ids"))
         dm_report = re.fullmatch(r"/api/admin/danmaku/reports/([1-9][0-9]{0,17})", route)
         if dm_report:
-            return media_danmaku.admin_handle_report(db, int(dm_report[1]), body.get("action"))
+            return admin_catalog.admin_handle_report(db, int(dm_report[1]), body.get("action"))
         dm_item = re.fullmatch(r"/api/admin/danmaku/([1-9][0-9]{0,17})", route)
         if dm_item:
-            return media_danmaku.admin_edit_danmaku(db, int(dm_item[1]), body)
+            return admin_catalog.admin_edit_danmaku(db, int(dm_item[1]), body)
         if route == "/api/admin/upload-settings":
-            return media_danmaku.save_upload_settings(db, body)
+            return admin_catalog.save_upload_settings(db, body)
         admin_upload = re.fullmatch(r"/api/admin/uploads/([0-9a-f-]+)", route)
         if admin_upload:
             if body.get("action") != "delete":
                 raise RequestError(400, "文件管理操作无效")
-            return media_danmaku.delete_upload(db, DATA_DIR, admin_upload[1], user)
+            return admin_catalog.delete_upload(db, DATA_DIR, admin_upload[1], user)
         prefix = "/api/admin/archive-submissions/"
         if route.startswith(prefix) and admin_catalog.CONTRIBUTION_ID.fullmatch(key := route[len(prefix):]):
             return admin_catalog.review_contribution(db, key, user["id"], body, catalog_snapshot(db, public=True)["dish"],
