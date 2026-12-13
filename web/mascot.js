@@ -1,3 +1,4 @@
+import VOICE from "./mascot-voice.js";
 import { analytics } from "./analytics.js";
 /* ==========================================================================
    寻味非遗 · 吉祥物「笼笼」交互模块
@@ -105,96 +106,25 @@ function appendGuideAnswer(parent, text, cite) {
     },
   };
 
-  /* ---------- 台词 ---------- */
-  const LINES = {
-    greet: [
-      "欢迎来到寻味非遗~",
-      "嗨~今天想吃点什么呀？",
-      "从一味，识一方。跟我来！",
-      "美食地图上有好多非遗味道哦~",
-      "你觉得我的犄角可爱吗？",
-    ],
-    treat: [
-      "刚出炉的非遗点心，趁热~",
-      "小心烫，先吹一吹~",
-      "一笼点心，一段老手艺的故事。",
-      "虾饺、烧卖、豆沙包，先吃哪个？",
-      "手艺人的心意，都在蒸笼里啦~",
-    ],
-    poke: [
-      "嘿嘿，被你抓到了~",
-      "再戳我就要害羞啦！",
-      "想让我表演就点下面的按钮呀~",
-      "嘻嘻，好痒~",
-    ],
-    hop: ["看我的弹跳~", "龙跃云津！"],
-    morphFairy: ["变身！云游仙子，登场~", "仙气模式，启动✦"],
-    morphChibi: ["变回软萌形态啦~", "小小只的我也很能干的！"],
-  };
-
-  /* ---------- 台词语音映射（/assets/voice/ 下的克隆音色片段；键=气泡原文，值=音频文件） ---------- */
-  const VOICE = {
-    "欢迎来到寻味非遗~": "greet-0.mp3",
-    "嗨~今天想吃点什么呀？": "greet-1.mp3",
-    "从一味，识一方。跟我来！": "greet-2.mp3",
-    "美食地图上有好多非遗味道哦~": "greet-3.mp3",
-    "你觉得我的犄角可爱吗？": "greet-4.mp3",
-    "刚出炉的非遗点心，趁热~": "treat-0.mp3",
-    "小心烫，先吹一吹~": "treat-1.mp3",
-    "一笼点心，一段老手艺的故事。": "treat-2.mp3",
-    "虾饺、烧卖、豆沙包，先吃哪个？": "treat-3.mp3",
-    "手艺人的心意，都在蒸笼里啦~": "treat-4.mp3",
-    "嘿嘿，被你抓到了~": "poke-0.mp3",
-    "再戳我就要害羞啦！": "poke-1.mp3",
-    "想让我表演就点下面的按钮呀~": "poke-2.mp3",
-    "嘻嘻，好痒~": "poke-3.mp3",
-    "看我的弹跳~": "hop-0.mp3",
-    "龙跃云津！": "hop-1.mp3",
-    "变身！云游仙子，登场~": "morphFairy-0.mp3",
-    "仙气模式，启动✦": "morphFairy-1.mp3",
-    "变回软萌形态啦~": "morphChibi-0.mp3",
-    "小小只的我也很能干的！": "morphChibi-1.mp3",
-    "先看今天的风味，再去地图里找它的家乡。": "chapter-home.mp3",
-    "想从哪座城出发？点地图上的味道，咱们一起串条路线。": "chapter-map.mp3",
-    "今天的一票，想留给哪道家乡美食？": "chapter-atlas.mp3",
-    "分享家乡美食的海报，邀朋友一起为它打榜。": "chapter-support.mp3",
-    "先看看它从哪里来，再翻翻手艺人是怎么做的。": "chapter-dish.mp3",
-    "发现家乡的味道了？把线索和出处一起记下来吧。": "chapter-contribute.mp3",
-    "这里可以核对各地档案的收录范围。": "chapter-coverage.mp3",
-    "猜菜、下厨还是翻卡册？今天换你掌勺。": "chapter-fun.mp3",
-    "想试一道新菜，还是开张迎客？我在灶边等你。": "chapter-kitchen.mp3",
-    "先认一认这道菜的食材和用具，再动手。": "chapter-cook.mp3",
-    "先看地名，再看食材。我先不剧透！": "chapter-guess.mp3",
-    "看看卡面上是哪道菜，再选三张搭个队。": "chapter-cards.mp3",
-    "绑定家乡美食，看看它今天排在第几名。": "chapter-account.mp3",
-    "欢迎回来。登录后就能继续翻自己的寻味手记。": "chapter-login.mp3",
-    "很高兴认识你！给自己的寻味手记起个名字吧。": "chapter-register.mp3",
-    "看笼笼转一圈！": "spin.mp3",
-    "张开手，跑起来喽！": "runGo.mp3",
-    "笼笼跑累啦，待会儿再试试。": "runTired.mp3",
-    "这套装扮还没准备好，再试一次吧。": "morphFail.mp3",
-    "动作已暂停，笼笼在这里陪你。": "motionOff.mp3",
-  };
-
   const STORE_KEY = "xw-mascot";
   // A first-time visitor meets the local guide for each chapter. A hand-picked
   // form always wins, including choices saved by older versions of the site.
   const CHAPTERS = {
-    home: ["chibi", "先看今天的风味，再去地图里找它的家乡。"],
-    map: ["fairy", "想从哪座城出发？点地图上的味道，咱们一起串条路线。"],
-    atlas: ["fairy", "今天的一票，想留给哪道家乡美食？"],
-    support: ["chibi", "分享家乡美食的海报，邀朋友一起为它打榜。"],
-    dish: ["fairy", "先看看它从哪里来，再翻翻手艺人是怎么做的。"],
-    contribute: ["fairy", "发现家乡的味道了？把线索和出处一起记下来吧。"],
-    coverage: ["fairy", "这里可以核对各地档案的收录范围。"],
-    fun: ["chibi", "猜菜、下厨还是翻卡册？今天换你掌勺。"],
-    kitchen: ["chibi", "想试一道新菜，还是开张迎客？我在灶边等你。"],
-    cook: ["chibi", "先认一认这道菜的食材和用具，再动手。"],
-    guess: ["chibi", "先看地名，再看食材。我先不剧透！"],
-    cards: ["chibi", "看看卡面上是哪道菜，再选三张搭个队。"],
-    account: ["fairy", "绑定家乡美食，看看它今天排在第几名。"],
-    login: ["chibi", "欢迎回来。登录后就能继续翻自己的寻味手记。"],
-    register: ["chibi", "很高兴认识你！给自己的寻味手记起个名字吧。"],
+    home: "chibi",
+    map: "fairy",
+    atlas: "fairy",
+    support: "chibi",
+    dish: "fairy",
+    contribute: "fairy",
+    coverage: "fairy",
+    fun: "chibi",
+    kitchen: "chibi",
+    cook: "chibi",
+    guess: "chibi",
+    cards: "chibi",
+    account: "fairy",
+    login: "chibi",
+    register: "chibi",
   };
   function chapter() {
     const view = W.location.hash.slice(1).split(/[/?]/, 1)[0];
@@ -202,7 +132,8 @@ function appendGuideAnswer(parent, text, cite) {
     if (view === "cards" && new URLSearchParams(W.location.hash.split("?")[1]).get("tab") === "trail") return "guess";
     return Object.hasOwn(CHAPTERS, view) || view === "admin" ? view : "home";
   }
-  const chapterLine = () => CHAPTERS[chapter()]?.[1] || pick(LINES.greet);
+  const chapterLine = () => "chapter-" + chapter();
+  const randomLine = group => pick(Object.keys(VOICE).filter(key => key.startsWith(group + "-")));
 
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const motionQuery = W.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1249,7 +1180,7 @@ function appendGuideAnswer(parent, text, cite) {
 
   function start() {
     /* ---------- 状态 ---------- */
-    const state = { form: CHAPTERS[chapter()]?.[0] || "chibi", autoForm: true, min: !hash.startsWith("#xw-"), pos: null, voice: true };
+    const state = { form: CHAPTERS[chapter()] || "chibi", autoForm: true, min: !hash.startsWith("#xw-"), pos: null, voice: true };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
       if ((saved.form === "fairy" || saved.form === "chibi") && saved.autoForm !== true) {
@@ -1339,6 +1270,7 @@ function appendGuideAnswer(parent, text, cite) {
     mkBtn("spin", "转圈圈", "让笼笼开心转一圈");
     mkBtn("run", "跑一跑", "让笼笼张开手跑几步");
     const voiceButton = mkBtn("voice", state.voice ? "🔊" : "🔇", state.voice ? "关闭笼笼的语音" : "开启笼笼的语音");
+    voiceButton.setAttribute("aria-label", "笼笼语音");
     voiceButton.setAttribute("aria-pressed", String(state.voice));
     mkBtn("min", "收起", "收起吉祥物");
 
@@ -1361,29 +1293,41 @@ function appendGuideAnswer(parent, text, cite) {
     let blinkTimer = 0;
     let idleTimer = 0;
 
-    /* ---------- 语音：say 时按台词播放克隆音色片段；被浏览器拦截/文件缺失则静默降级 ---------- */
+    // Only an explicit interaction speaks. A failed play still leaves the caption readable.
     let currentVoice = null;
-    function playVoice(text) {
-      if (!state.voice) return;
-      const file = VOICE[text];
-      if (!file) return;
-      try {
-        const audio = new Audio(`/assets/voice/${file}`);
-        audio.volume = 0.85;
-        currentVoice?.pause();
-        currentVoice = audio;
-        audio.play().catch(() => { if (currentVoice === audio) currentVoice = null; });
-        audio.addEventListener("ended", () => { if (currentVoice === audio) currentVoice = null; }, {once: true});
-      } catch { /* 无音频支持的环境 */ }
+    function stopVoice() {
+      currentVoice?.pause();
+      currentVoice = null;
+    }
+    function dismissSpeech() {
+      stopVoice();
+      clearTimeout(bubbleTimer);
+      bubble.classList.remove("is-show");
     }
 
-    function say(text, ms = 2800) {
-      if (assistant.isOpen() || root.classList.contains("is-min") || chapter() === "admin") return;
+    function say(key, ms = 2800) {
+      if (D.hidden || assistant.isOpen() || state.min || chapter() === "admin") return;
+      const [text, revision] = VOICE[key];
+      dismissSpeech();
       bubble.textContent = text;
       bubble.classList.add("is-show");
-      playVoice(text);
-      clearTimeout(bubbleTimer);
-      bubbleTimer = setTimeout(() => bubble.classList.remove("is-show"), ms);
+      function hideAfter(delay) {
+        clearTimeout(bubbleTimer);
+        bubbleTimer = setTimeout(() => bubble.classList.remove("is-show"), Math.max(ms, delay));
+      }
+      hideAfter(text.length * 210);
+      if (!state.voice || !W.Audio) return;
+      const audio = new Audio(`/assets/voice/${key}.mp3?v=${revision.slice(0, 12)}`);
+      currentVoice = audio;
+      audio.volume = 0.85;
+      audio.onplaying = () => {
+        if (currentVoice === audio && Number.isFinite(audio.duration)) {
+          hideAfter((audio.duration - audio.currentTime) * 1000 + 250);
+        }
+      };
+      const finish = () => { if (currentVoice === audio) currentVoice = null; };
+      audio.onended = audio.onerror = finish;
+      audio.play().catch(finish);
     }
 
     function endAction() {
@@ -1488,11 +1432,11 @@ function appendGuideAnswer(parent, text, cite) {
         save();
         reflectForm();
         animateArrival();
-        if (announce) say(pick(key === "fairy" ? LINES.morphFairy : LINES.morphChibi));
+        if (announce) say(randomLine(key === "fairy" ? "morphFairy" : "morphChibi"));
       } catch {
         if (generation !== request) return;
         wanted = state.form;
-        if (announce) say("这套装扮还没准备好，再试一次吧。");
+        if (announce) say("morphFail");
       }
     }
 
@@ -1510,25 +1454,25 @@ function appendGuideAnswer(parent, text, cite) {
 
     function treat() {
       act("is-treat", 1850);
-      say(pick(LINES.treat));
+      say(randomLine("treat"));
     }
 
     function hop() {
       act("is-hop", 1000);
-      say(pick(LINES.hop), 2000);
+      say(randomLine("hop"), 2000);
     }
 
     function spin() {
-      if (!motionAllowed()) return say("动作已暂停，笼笼在这里陪你。");
+      if (!motionAllowed()) return say("motionOff");
       endAction();
       if (act("is-spinning", 1080)) {
-        say("看笼笼转一圈！");
+        say("spin");
         sparkles(6);
       }
     }
 
     function runTogether() {
-      if (!motionAllowed()) return say("动作已暂停，笼笼在这里陪你。");
+      if (!motionAllowed()) return say("motionOff");
       if (!canIdle()) return;
       endAction();
       const token = runToken;
@@ -1547,12 +1491,12 @@ function appendGuideAnswer(parent, text, cite) {
         bodySlot.replaceChildren(moving);
         sprite.classList.add("is-running");
         actTimer = setTimeout(endAction, 2100);
-        say("张开手，跑起来喽！");
+        say("runGo");
       };
       const fail = () => {
         if (token !== runToken) return;
         endAction();
-        say("笼笼跑累啦，待会儿再试试。");
+        say("runTired");
       };
       gif.src = "/assets/mascot/longlong-run.gif";
       if (gif.decode) gif.decode().then(show, fail);
@@ -1566,10 +1510,11 @@ function appendGuideAnswer(parent, text, cite) {
     function poke() {
       if (busy) return;
       const roll = Math.random();
-      if (roll < 0.2) return blink();
-      if (roll < 0.5) return greet();
+      if (roll < 0.15) return blink();
+      if (roll < 0.3) return hop();
+      if (roll < 0.5) return say(randomLine("greet"));
       if (roll < 0.75) return treat();
-      say(pick(LINES.poke));
+      say(randomLine("poke"));
     }
 
     function canIdle() {
@@ -1591,6 +1536,7 @@ function appendGuideAnswer(parent, text, cite) {
     }
     // Each page has its own illustration. Keep the interactive guide available on demand.
     function compact() {
+      if (state.min) dismissSpeech();
       root.classList.toggle("is-min", state.min);
     }
     function syncChapter() {
@@ -1598,13 +1544,11 @@ function appendGuideAnswer(parent, text, cite) {
       if (next !== activeChapter) {
         endAction();
         state.min = true;
-        clearTimeout(bubbleTimer);
-        bubble.classList.remove("is-show");
       }
       activeChapter = next;
       compact();
-      greetButton.title = CHAPTERS[activeChapter]?.[1] || "挥手问好";
-      if (state.autoForm && CHAPTERS[activeChapter] && !hash.includes("xw-fairy")) switchForm(CHAPTERS[activeChapter][0]);
+      greetButton.title = VOICE[chapterLine()]?.[0] || "挥手问好";
+      if (state.autoForm && CHAPTERS[activeChapter] && !hash.includes("xw-fairy")) switchForm(CHAPTERS[activeChapter]);
       syncMotion();
       if (state.pos) place(state.pos.x, state.pos.y);
     }
@@ -1674,11 +1618,11 @@ function appendGuideAnswer(parent, text, cite) {
 
     /* ---------- 事件 ---------- */
     D.getElementById("main")?.addEventListener("click", e => {
-      if (e.target.closest("button[data-open-heritage-chat]")) { endAction(); assistant.open(); }
+      if (e.target.closest("button[data-open-heritage-chat]")) { endAction(); dismissSpeech(); assistant.open(); }
     });
     bar.addEventListener("click", (e) => {
       const name = e.target.closest("[data-act]")?.dataset.act;
-      if (name === "chat") { endAction(); assistant.open(); }
+      if (name === "chat") { endAction(); dismissSpeech(); assistant.open(); }
       else if (name === "transform") transform();
       else if (name === "greet") greet();
       else if (name === "treat") treat();
@@ -1689,7 +1633,8 @@ function appendGuideAnswer(parent, text, cite) {
         voiceButton.textContent = state.voice ? "🔊" : "🔇";
         voiceButton.title = state.voice ? "关闭笼笼的语音" : "开启笼笼的语音";
         voiceButton.setAttribute("aria-pressed", String(state.voice));
-        if (!state.voice) { currentVoice?.pause(); currentVoice = null; }
+        if (state.voice) say("voiceOn");
+        else stopVoice();
       }
       else if (name === "min") {
         state.min = true; save(); compact(); syncMotion();
@@ -1708,7 +1653,10 @@ function appendGuideAnswer(parent, text, cite) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); poke(); }
     });
 
-    D.addEventListener("visibilitychange", syncMotion);
+    D.addEventListener("visibilitychange", () => {
+      if (D.hidden) dismissSpeech();
+      syncMotion();
+    });
     motionQuery.addEventListener("change", syncMotion);
 
     new MutationObserver(syncMotion).observe(D.documentElement, {attributes: true, attributeFilter: ["data-background-motion"]});
@@ -1731,7 +1679,7 @@ function appendGuideAnswer(parent, text, cite) {
     if (hash.includes("xw-wave")) setTimeout(greet, 60);
     if (hash.includes("xw-treat")) setTimeout(treat, 60);
     if (hash.includes("xw-hop")) setTimeout(hop, 60);
-    if (hash.includes("xw-say")) setTimeout(() => say("欢迎来到寻味非遗~", 60000), 60);
+    if (hash.includes("xw-say")) setTimeout(() => say("greet-0", 60000), 60);
     if (hash.includes("xw-morph")) setTimeout(transform, 60);
 
     /* ---------- 启动 ---------- */

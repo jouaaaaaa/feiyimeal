@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 from gzip import compress as gzip_compress
 from getpass import getpass
+from hashlib import sha256
 from hmac import compare_digest
 from http.client import HTTPException
 from http.cookies import CookieError, SimpleCookie
@@ -427,6 +428,22 @@ HOME_VIDEOS = frozenset({
     "/assets/home-cinema-wide.mp4", "/assets/home-cinema-tall.mp4",
 })
 
+MASCOT_VOICES = frozenset(
+    f"/assets/voice/{key}.mp3"
+    for key in json.loads((ROOT / "data/mascot-voice.json").read_text(encoding="utf-8"))
+    if re.fullmatch(r"[A-Za-z0-9-]+", key)
+)
+
+
+def verify_mascot_voice_pack(root):
+    # Existing automatic updates keep their original installer. Reject an
+    # incomplete release before its HTTP health check can succeed.
+    paths = ["data/mascot-voice.json", "web/mascot-voice.js", *("web" + url for url in MASCOT_VOICES)]
+    expected = {f"{sha256((root / name).read_bytes()).hexdigest()}  {name}" for name in paths}
+    manifest = (root / "data/mascot-voice.sha256").read_text(encoding="utf-8")
+    if set(manifest.splitlines()) != expected:
+        raise ValueError("笼笼配音包校验失败，请重新生成配音并检查发布文件。")
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "Xunwei"
@@ -464,7 +481,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             try:
                 self.wfile.write(data)
-            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError):
                 pass
 
     def home_video(self, path):
@@ -520,7 +537,7 @@ class Handler(BaseHTTPRequestHandler):
                             break
                         self.wfile.write(chunk)
                         remaining -= len(chunk)
-            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError):
                 pass
 
     def multipart_body(self, max_size):
@@ -1130,7 +1147,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(result)
         if route == "/":
             path = WEB / "index.html"
-        elif route in HOME_VIDEOS or route in DRAGON_GIFS or route in (
+        elif route in MASCOT_VOICES or route in HOME_VIDEOS or route in DRAGON_GIFS or route in (
             "/assets/OFL-noto.txt", "/assets/logo.svg", "/assets/home-detail-longjing.gif", "/assets/home-detail-duck.gif",
             "/assets/mascot-life-welcome.gif", "/assets/heritage-mist-ridges.svg",
             "/assets/mascot/longlong-run.gif", "/assets/mascot/longlong-run.webp",
@@ -1144,6 +1161,8 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestError(404, "文件不存在")
         if route in HOME_VIDEOS:
             return self.home_video(path)
+        if route in MASCOT_VOICES:
+            return self.stream_file(path, "audio/mpeg", cache="public, max-age=3600")
         content_type = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
         self.respond(200, path.read_bytes(), content_type, "no-cache" if path.suffix in (".html", ".css", ".js")
                      else "public, max-age=3600",
@@ -1761,6 +1780,8 @@ if __name__ == "__main__":
     administration.add_argument("--reset-admin-password", metavar="用户名", help="重置现有管理员密码并退出")
     args = parser.parse_args()
     os.umask(0o077)
+    if (ROOT / ".git-revision").is_file() and not (args.create_admin or args.reset_admin_password):
+        verify_mascot_voice_pack(ROOT)
     initialize()
     resetting = args.reset_admin_password is not None
     if resetting or args.create_admin is not None:

@@ -36,3 +36,21 @@
 1. 在 `web/assets` 中配对放置透明循环动图 `dragon-动作名.gif` 和同构图静态图 `dragon-动作名.webp`。
 2. 在 [dragon-guide.css](../web/dragon-guide.css) 中为 `data-dragon` 声明两种资源，并在 [app.py](../app.py) 的 `DRAGON_GIFS` 中登记动作名。外观设置或系统要求减少动态效果时，网页自动使用静态图。
 3. 在对应模板的标题或横幅中放入装饰元素。切换动作时更新 `dataset.dragon`，保持位置和尺寸不变。在窄屏、大字号和深色模式下检查文字与按钮。
+
+## 笼笼的语音
+
+展开笼笼或点「打招呼」可听当前页面的提示。点立绘、请吃点心、变身、转圈和跑步都有对应台词。语音按钮记住静音状态，重新开启时播放一句试听。收起、进入对话或切到后台会停止播放。网页加载和待机时保持安静。
+
+台词统一维护在 [mascot-voice.json](../data/mascot-voice.json)。两个形态共用一套原创合成音色。变身、跑步、跳跃和转圈的短铃声由脚本合成。试听 [问候](../web/assets/voice/greet-0.mp3)、[点心](../web/assets/voice/treat-3.mp3) 和 [变身](../web/assets/voice/morphFairy-0.mp3)。
+
+在开发机的 Python 3.12 虚拟环境中安装依赖，并确保能直接运行带 libmp3lame 的 FFmpeg。首次生成会下载并校验 [Kokoro 中文模型和音色](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1)，默认缓存在 `runtime/mascot-tts/`。
+
+```sh
+python -m pip install "kokoro-onnx==0.6.1" "misaki[zh]==0.9.4"
+python tools/build_mascot_voice.py
+python tools/build_mascot_voice.py --check
+```
+
+默认只合成改动、缺失或校验不符的台词。调整音色、语速或音效后用 `--all` 全量生成。`--check` 只依赖 Python 标准库。新增动作需在 [mascot.js](../web/mascot.js) 中通过台词 ID 触发，删除台词时一并移除对应 MP3。
+
+将台词、`web/assets/voice/`、生成的 `web/mascot-voice.js` 和 `data/mascot-voice.sha256` 一起提交。自动更新服务从 GitHub main 同步 `web` 和 `data`，服务器无需合成模型。新版安装脚本在切换版本前检查文件，带 Git 版本号的应用在启动时也会校验，校验失败会触发原有部署回滚机制。浏览器按音频内容摘要更新缓存。

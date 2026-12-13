@@ -67,6 +67,10 @@ release="$(mktemp -d "$target/releases/$(date -u +%Y%m%dT%H%M%S)-XXXXXX")"
 chmod 0755 "$release"
 install -m 0644 "$source_dir/app.py" "$source_dir/rules.py" "$source_dir/community.py" "$source_dir/catalog_admin.py" "$release/"
 cp -R -- "$source_dir/data" "$source_dir/web" "$release/"
+# Only check package paths, including during automatic --application upgrades.
+voice_path='^([0-9a-f]{64})  (data/mascot-voice\.json|web/mascot-voice\.js|web/assets/voice/[A-Za-z0-9-]+\.mp3)$'
+(cd "$release" && LC_ALL=C grep -E "$voice_path" data/mascot-voice.sha256 | sha256sum --check --quiet -) ||
+  die "笼笼配音包不完整或与台词不符，保留现有版本。"
 if [[ -n "$commit" ]]; then printf '%s\n' "$commit" > "$release/.git-revision"; fi
 find "$release" -type d -exec chmod 0755 {} +
 find "$release" -type f -exec chmod 0644 {} +

@@ -143,6 +143,42 @@ class MascotBrowser(unittest.TestCase):
         self.toggle.click()
         self.selected("fairy")
 
+    def test_mobile_voice_plays_mutes_and_stops_when_collapsed(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.add_init_script("""window.clips = [];
+            window.Audio = class extends Audio {
+              constructor(src) {
+                super(src);
+                window.clips.push(this);
+              }
+            };""")
+        self.page.goto(self.origin + "/#map")
+        self.assertEqual(self.page.evaluate("clips.length"), 0)
+        self.page.locator(".xw-min").click()
+        def playing(key):
+            self.assertIn(f"/assets/voice/{key}.mp3?v=", self.page.evaluate("clips.at(-1).src"))
+            self.assertTrue(self.page.evaluate("""async () => {
+              const audio = clips.at(-1);
+              if (audio.currentTime > 0) return !audio.paused;
+              return new Promise(resolve => {
+                audio.ontimeupdate = () => resolve(audio.currentTime > 0 && !audio.paused);
+                setTimeout(() => resolve(false), 4000);
+              });
+            }"""))
+        playing("chapter-map")
+        button = self.page.get_by_role("button", name="笼笼语音")
+        button.click()
+        self.assertTrue(self.page.evaluate("clips[0].paused"))
+        self.page.reload()
+        self.page.locator(".xw-min").click()
+        self.assertEqual(button.get_attribute("aria-pressed"), "false")
+        self.assertEqual(self.page.evaluate("clips.length"), 0)
+        self.page.locator(".xw-bubble.is-show").wait_for()
+        button.click()
+        playing("voiceOn")
+        self.page.locator("[data-act=min]").click()
+        self.assertTrue(self.page.evaluate("clips.at(-1).paused"))
+
     def test_route_defaults_manual_choice_and_mobile_compact_account(self):
         self.visit()
         self.page.locator("header [data-nav=map]").click()

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
+import VOICE from "../web/mascot-voice.js";
 
 const read = (file) => fs.readFileSync(new URL("../web/" + file, import.meta.url), "utf8");
 
@@ -30,7 +31,7 @@ test("跑步只显示一张立绘，结束后恢复之前的形态，取消后�
         if (tag === "img") node.decode = () => new Promise(resolve => { decode = resolve; });
         return node;
       },
-      say: s => labels.push(s),
+      say: key => labels.push(VOICE[key][0]),
     }
   );
   api.runTogether();

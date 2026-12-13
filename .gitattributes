@@ -1,0 +1,4 @@
+data/mascot-voice.json text eol=lf
+data/mascot-voice.sha256 text eol=lf
+web/mascot-voice.js text eol=lf
+web/assets/voice/*.mp3 binary
