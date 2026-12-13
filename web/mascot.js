@@ -1330,7 +1330,7 @@ function appendGuideAnswer(parent, text, cite) {
       audio.play().catch(finish);
     }
 
-    /* ---------- 语音预加载：首次互动后逐条拉取台词音频，之后每次播放零延迟 ---------- */
+    /* ---------- 语音预加载：页面打开即逐条拉取台词音频，之后每次播放零延迟 ---------- */
     const voicePool = [];
     function preloadVoicePool() {
       if (!W.Audio || !state.voice || voicePool.length) return;
@@ -1680,10 +1680,8 @@ function appendGuideAnswer(parent, text, cite) {
     W.addEventListener("hashchange", syncChapter);
     W.addEventListener("resize", () => { if (state.pos) place(state.pos.x, state.pos.y); });
 
-    // 首次任意点击/按键后开始预载语音（音频下载不需要手势，只有限制播放；关着语音的用户不浪费流量）
-    const kickPreload = () => preloadVoicePool();
-    D.addEventListener("pointerdown", kickPreload, { once: true, capture: true });
-    D.addEventListener("keydown", kickPreload, { once: true, capture: true });
+    // 打开页面即开始预载（下载音频不需要用户手势，只有限制播放；关着语音的用户不浪费流量）
+    preloadVoicePool();
 
     // Even a failed first image leaves a compact, usable guide and chat. A
     // failure while switching never affects the already painted character.
