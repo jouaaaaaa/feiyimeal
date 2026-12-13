@@ -1,6 +1,7 @@
 """Opt-in UI regression: XUNWEI_MASCOT_BROWSER=/path/to/chromium python -m unittest discover -s tests -p test_mascot_browser.py
 Requires Python Playwright. No live accounts, providers or production services are used.
 """
+import json
 import os
 import tempfile
 import unittest
@@ -18,6 +19,7 @@ class MascotBrowser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from playwright.sync_api import sync_playwright
+        cls.lines = json.loads((app.ROOT / "data/mascot-voice.json").read_text(encoding="utf-8"))
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         data = patch.object(app, "DATA_DIR", Path(tmp.name))
@@ -133,7 +135,7 @@ class MascotBrowser(unittest.TestCase):
         self.visit()
         self.page.route("**/mascot-fairy.webp", lambda route: route.abort())
         self.toggle.click()
-        self.page.get_by_text("这套装扮还没准备好，再试一次吧。").wait_for()
+        self.page.get_by_text(self.lines["morphFail"], exact=True).wait_for()
         self.selected("chibi")
         self.assertEqual(self.page.locator(".xw-img:visible").count(), 1)
         self.page.locator("[data-act=chat]").click()
@@ -185,7 +187,7 @@ class MascotBrowser(unittest.TestCase):
         self.selected("fairy")
         self.page.locator(".xw-min").click()
         self.page.locator("[data-act=greet]").click()
-        self.page.get_by_text("想从哪座城出发？点地图上的味道，咱们一起串条路线。").wait_for()
+        self.page.get_by_text(self.lines["chapter-map"], exact=True).wait_for()
         self.toggle.click()
         self.selected("chibi")
         self.page.goto(self.origin + "/#atlas")

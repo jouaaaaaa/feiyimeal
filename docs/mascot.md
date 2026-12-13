@@ -41,16 +41,18 @@
 
 展开笼笼或点「打招呼」可听当前页面的提示。点立绘、请吃点心、变身、转圈和跑步都有对应台词。语音按钮记住静音状态，重新开启时播放一句试听。收起、进入对话或切到后台会停止播放。网页加载和待机时保持安静。
 
-台词统一维护在 [mascot-voice.json](../data/mascot-voice.json)。两个形态共用一套原创合成音色。变身、跑步、跳跃和转圈的短铃声由脚本合成。试听 [问候](../web/assets/voice/greet-0.mp3)、[点心](../web/assets/voice/treat-3.mp3) 和 [变身](../web/assets/voice/morphFairy-0.mp3)。
+台词统一维护在 [mascot-voice.json](../data/mascot-voice.json)。两个形态共用同一段[原创音色样本](../tools/longlong.flac)，由 [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) 根据中文文字描述生成。短句要轻快、有笑意，保留自然换气。动作由人声表现，句尾不叠加电子铃声。试听 [问候](../web/assets/voice/greet-0.mp3)、[点心](../web/assets/voice/treat-3.mp3) 和 [变身](../web/assets/voice/morphFairy-0.mp3)。
 
-在开发机的 Python 3.12 虚拟环境中安装依赖，并确保能直接运行带 libmp3lame 的 FFmpeg。首次生成会下载并校验 [Kokoro 中文模型和音色](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1)，默认缓存在 `runtime/mascot-tts/`。
+在开发机的 Python 虚拟环境中准备 PyTorch 和带 libmp3lame 的 FFmpeg。按 [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) 的说明配置运行环境。首次合成会加载 `Qwen/Qwen3-TTS-12Hz-0.6B-Base`，已有模型时可以用 `--model 本地目录` 离线运行。
 
 ```sh
-python -m pip install "kokoro-onnx==0.6.1" "misaki[zh]==0.9.4"
+python -m pip install "qwen-tts==0.1.1"
 python tools/build_mascot_voice.py
 python tools/build_mascot_voice.py --check
 ```
 
-默认只合成改动、缺失或校验不符的台词。调整音色、语速或音效后用 `--all` 全量生成。`--check` 只依赖 Python 标准库。新增动作需在 [mascot.js](../web/mascot.js) 中通过台词 ID 触发，删除台词时一并移除对应 MP3。
+默认只合成改动、缺失或校验不符的台词。可换用 `--seed` 试听不同语气，或用 `--takes 目录` 导入按台词 ID 命名、已试听的单声道 WAV。导入只需 NumPy、SoundFile 和 FFmpeg。`--all` 会覆盖整套成品，重新合成可能与已挑选的版本有差异。发布前要听实际 MP3，检查停顿、重音、气声及角色音色的一致性。`--check` 只校验文件和台词，使用 Python 标准库。
+
+新增动作需在 [mascot.js](../web/mascot.js) 中通过台词 ID 触发，删除台词时一并移除对应 MP3。
 
 将台词、`web/assets/voice/`、生成的 `web/mascot-voice.js` 和 `data/mascot-voice.sha256` 一起提交。自动更新服务从 GitHub main 同步 `web` 和 `data`，服务器无需合成模型。新版安装脚本在切换版本前检查文件，带 Git 版本号的应用在启动时也会校验，校验失败会触发原有部署回滚机制。浏览器按音频内容摘要更新缓存。
