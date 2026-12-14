@@ -189,7 +189,7 @@ function atlas(params) {
     const tokens = q.split(/\s+/).filter(Boolean);
     const results = dishes.filter(dish => {
       const words = [dish.name, dish.city, dish.province, dish.category, dish.flavor, dish.title,
-        dish.registry?.title, dish.registry?.applicant, dish.registry?.code, dish.archive?.distribution,
+        dish.registry?.title, dish.registry?.applicant, dish.registry?.code, dish.archive?.distribution, ...(dish.searchTerms ?? []),
         ...dish.techniques, ...dish.ingredients].join(" ").toLocaleLowerCase();
       const connections = { city: [dish.city], ingredient: dish.ingredients, technique: dish.techniques };
       return (!province.value || dish.province === province.value) &&
@@ -276,6 +276,7 @@ function detail(item) {
         <p class="dish-lead">${esc(item.archive?.overview || item.introduction || story?.flavor || description(item))}</p>
         <div class="actions">
           <a class="button" href="#map/${esc(item.id)}">查看地域</a>
+          ${item.id.startsWith("archive-") ? "" : `<a class="button" href="#cards?tab=collection&amp;dish=${esc(item.id)}">查看卡牌</a>`}
           <a class="button tinted" href="#contribute?dish=${encodeURIComponent(item.id)}">编辑档案</a>
           <button class="button" type="button" data-share-archive="${esc(item.id)}">${icon("share", { size: 16 })} 分享档案</button>
           ${reviewShortcut(catalog.ratings.dish[item.id])}
@@ -309,9 +310,19 @@ function detail(item) {
   mountReviews(main.querySelector(".review-panel"), "dish", item.id, user, summary => { catalog.ratings.dish[item.id] = summary; });
   mountArchiveHistory(main.querySelector("[data-archive-history]"), item.id);
   const articleHost = main.querySelector("[data-rich-article]");
-  if (articleHost && item.archive?.richContent) {
-    enhanceRichArticle(articleHost, item.archive.richContent, { showToc: Boolean(item.archive.richToc) });
+  async function loadArticle() {
+    articleHost.setAttribute("aria-busy", "true");
+    try {
+      const article = item.archive.richContent ? item.archive : await api(`/api/archive-article/${encodeURIComponent(item.id)}`);
+      if (articleHost.isConnected) enhanceRichArticle(articleHost, article.richContent, { showToc: Boolean(article.richToc) });
+    } catch {
+      articleHost.innerHTML = '<p>图文详述暂时无法加载。<button class="text-link" type="button">重试</button></p>';
+      articleHost.querySelector("button").addEventListener("click", loadArticle, { once: true });
+    } finally {
+      articleHost.removeAttribute("aria-busy");
+    }
   }
+  if (articleHost) loadArticle();
   const playerSlot = main.querySelector("[data-danmaku-player-slot]");
   let unmountPlayer;
   if (playerSlot && item.archive?.videoUrl) {
@@ -326,14 +337,17 @@ function detail(item) {
 }
 
 function mapDescription(item) {
-  return `<article class="map-intro">${dishMedia(item)}
-    <div class="map-intro-copy"><h3>${esc(item.name)}</h3>
+  return `<article class="map-intro">
+    <a class="map-archive-link" href="#dish/${esc(item.id)}">
+      ${dishIllustration(item)}
+      <span><strong>${esc(item.name)}</strong>查看完整档案 ${icon("chevronRight", { size: 14 })}</span>
+    </a>
+    <div class="map-intro-copy">
       <span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}
       <p>${esc(description(item))}</p>
       ${archiveFacts(item)}
       ${item.registry ? `<p class="muted small">${esc([item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
       <div class="actions">
-        <a href="#dish/${esc(item.id)}" class="button">查看完整介绍</a>
         ${supportButton(item)}
         <button class="button" type="button" data-share-archive="${esc(item.id)}" aria-label="分享${esc(item.name)}档案">${icon("share", { size: 16 })} 分享档案</button>
         ${recipeLinks(item)}
@@ -1167,7 +1181,7 @@ function sharePage(button) {
 }
 
 async function refreshCatalog() {
-  const data = await api("/api/catalog");
+  const data = await api("/api/catalog?compact=1");
   catalog = data;
   byId = new Map(data.dishes.map(dish => [dish.id, dish]));
   byDish = new Map();

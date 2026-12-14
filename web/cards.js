@@ -98,7 +98,8 @@ export function mountCards(main, user, params, dishes) {
   let selected = [];
   let deckEdited = false;
   let collectionPage = 1;
-  let filter = { term: (params.get("q") ?? "").slice(0, 80), grade: "", owned: params.get("owned") === "1" };
+  let exactDish = dishes.get(params.get("dish"));
+  let filter = { term: (exactDish?.name ?? params.get("q") ?? "").slice(0, 80), grade: "", owned: params.get("owned") === "1" };
   let battlePending = false;
   let resultPending = false;
   let deckPending = false;
@@ -303,7 +304,8 @@ export function mountCards(main, user, params, dishes) {
     const needle = filter.term.trim().toLowerCase();
     const all = [...cards.values()].filter(card => (card.available || profile?.owned[card.id]) &&
       (!filter.grade || filter.grade === card.grade) && (!filter.owned || profile?.owned[card.id]) &&
-      (!needle || `${card.name} ${card.dish?.province ?? ""} ${card.dish?.city ?? ""}`.toLowerCase().includes(needle)));
+      (exactDish ? card.dish?.id === exactDish.id : !needle ||
+        [card.name, card.dish?.province, card.dish?.city, card.dish?.registry?.title, ...(card.dish?.searchTerms ?? [])].join(" ").toLowerCase().includes(needle)));
     const pages = Math.max(1, Math.ceil(all.length / pageSize));
     collectionPage = Math.max(1, Math.min(collectionPage, pages));
     const shown = all.slice((collectionPage - 1) * pageSize, collectionPage * pageSize);
@@ -561,7 +563,8 @@ export function mountCards(main, user, params, dishes) {
     if (invite) query.set("invite", invite);
     else invitation.hidden = true;
     if (tab === "collection" && filter.owned) query.set("owned", "1");
-    if (tab === "collection" && filter.term.trim()) query.set("q", filter.term.trim());
+    if (tab === "collection" && exactDish) query.set("dish", exactDish.id);
+    else if (tab === "collection" && filter.term.trim()) query.set("q", filter.term.trim());
     history.replaceState(null, "", `#cards?${query}`);
     panelTransition?.cancel();
     panel.setAttribute("aria-busy", "true");
@@ -616,7 +619,8 @@ export function mountCards(main, user, params, dishes) {
     openDialog(card.name, `<div class="taste-detail-card">${face(card, owned)}</div>
       <div class="taste-detail-links"><p>${ownership}</p>
       ${card.dish?.verified === "待核实" ? '<p class="small muted">非遗认定待核实</p>' : ""}
-      ${card.dish ? `<a class="text-link" href="#dish/${esc(card.dish.id)}">查看非遗档案 ${icon("chevronRight", { size: 14 })}</a>` : ""}
+      ${card.dish ? `<a class="text-link" href="#dish/${esc(card.dish.id)}">查看非遗档案 ${icon("chevronRight", { size: 14 })}</a>
+        <a class="text-link" href="#map/${esc(card.dish.id)}">地图定位 ${icon("chevronRight", { size: 14 })}</a>` : ""}
       ${params.get("invite") && !user ? `<a class="text-link" href="${esc(loginLink())}">登录支持分享者</a>` : ""}</div>
       <div class="actions taste-share-draw">${cardShareButton(card.id)}</div>
       ${canSell ? `<div class="taste-detail-sale"><span class="small muted">1 张 · +${price} 积分</span>
@@ -984,6 +988,7 @@ export function mountCards(main, user, params, dishes) {
 
   root.addEventListener("input", event => {
     if (!event.target.matches("[data-card-search]")) return;
+    exactDish = undefined;
     filter.term = event.target.value;
     collectionPage = 1;
     results();
@@ -1021,6 +1026,7 @@ export function mountCards(main, user, params, dishes) {
       selected = draft?.every(id => cards.has(id) && profile.owned[id]) ? [...draft] : [];
       const shared = cards.get(params.get("card"));
       if (tab === "collection" && shared?.available) {
+        exactDish = shared.dish;
         filter = { term: shared.name, grade: "", owned: false };
       }
       showPanel();

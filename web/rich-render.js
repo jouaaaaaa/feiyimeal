@@ -377,7 +377,12 @@ export function markdownToHtml(md) {
     if (imgOnly) {
       const href = safeUrl(imgOnly[2]);
       if (href) {
-        out.push(`<figure class="re-figure" data-size="large"><img src="${esc(href)}" alt="${esc(imgOnly[1])}" loading="lazy">${imgOnly[1] ? `<figcaption>${esc(imgOnly[1])}</figcaption>` : ""}</figure>`);
+        const tile = href.match(/#tile=(4-4|3-4|3-2)-([0-3])-([0-3])$/);
+        const crop = tile ? `re-tile re-grid-${tile[1]} re-x-${tile[2]} re-y-${tile[3]}` : "";
+        const img = `<img src="${esc(tile ? href.slice(0, tile.index) : href)}" alt="${esc(imgOnly[1])}" loading="lazy">`;
+        const caption = imgOnly[1] ? `<figcaption>${esc(imgOnly[1])}</figcaption>` : "";
+        out.push(crop ? `<figure class="re-figure re-archive-figure" data-size="medium"><span class="${crop}">${img}</span>${caption}</figure>`
+          : `<figure class="re-figure" data-size="large">${img}${caption}</figure>`);
         i++;
         continue;
       }
@@ -480,7 +485,12 @@ export function htmlToMarkdown(html) {
     if (tag === "figure") {
       const img = node.querySelector("img");
       const cap = node.querySelector("figcaption")?.textContent.trim() || img?.getAttribute("alt") || "";
-      if (img) return `![${cap}](${img.getAttribute("src") || ""})`;
+      if (img) {
+        // Keep the atlas crop when switching between the rich editor and Markdown.
+        const tile = img.closest(".re-tile")?.className.match(/re-grid-(\d-\d) re-x-(\d) re-y-(\d)/);
+        const crop = tile ? `#tile=${tile.slice(1).join("-")}` : "";
+        return `![${cap}](${img.getAttribute("src") || ""}${crop})`;
+      }
       return walkInline(node).trim();
     }
     if (tag === "table") {

@@ -795,6 +795,56 @@ class Api(unittest.TestCase):
         self.request("/api/admin/catalog/dish/test-dish", {"hidden": False}, client=admin)
         self.assertIn("test-workshop", self.request("/api/catalog")["recipes"])
 
+    def test_illustrated_articles_cover_catalog_and_follow_visibility(self):
+        compact = self.request("/api/catalog?compact=1")["dishes"]
+        self.assertEqual(len(compact), len(app.BY_ID))
+        self.assertTrue(all(d["archive"]["hasArticle"] and "richContent" not in d["archive"] for d in compact))
+        topics = ("基础信息 认定信息 地理信息 项目概述 历史渊源 文化背景 核心技艺 文化价值 传承谱系 代表性传承人 "
+                  "传承现状 保护措施 荣誉与成果 影像档案 参考资料 档案管理 美食简介 美食起源 地域特色 原料组成 "
+                  "传统器具 制作工艺 技艺秘诀 传统配方 制作时长 食用方式 饮食习俗 民间故事 地域流派 古今演变 "
+                  "营养与食用提示 产业发展 实地体验").split()
+        for key, dish in app.ILLUSTRATED.items():
+            with self.subTest(key=key):
+                article = dish["archive"]["richContent"]
+                self.assertIn("<h1>一、标准非遗档案</h1>", article)
+                self.assertIn("<h1>二、非遗美食专项档案</h1>", article)
+                self.assertTrue(all(label in article for label in topics))
+                self.assertIn('<img src="/assets/', article)
+                self.assertEqual(app.admin_catalog.sanitize_rich_html(article), article)
+        key = "hb-421003-p2-11"
+        endpoint = "/api/archive-article/" + key
+        self.status(404, "/api/archive-article/missing")
+        article = self.request(endpoint)
+        self.assertIn("张积华", article["richContent"])
+        self.assertTrue(article["richToc"])
+        admin = self.admin()
+        entry = "/api/admin/catalog/dish/" + key
+        record = self.request(entry, client=admin)
+        self.assertEqual(record["archive"]["richContent"], article["richContent"])
+        record["archive"]["richContent"] = "<p>经审核的新正文</p>"
+        self.request(entry, record, client=admin)
+        self.assertEqual(self.request(endpoint)["richContent"], "<p>经审核的新正文</p>")
+        self.request(entry, {"hidden": True}, client=admin)
+        self.status(404, endpoint)
+
+    def test_regional_levels_art_cards_and_guess_pool(self):
+        for province in ("江西", "湖北", "内蒙古"):
+            levels = {dish["level"] for dish in app.DISHES if dish["province"] == province}
+            self.assertTrue({"国家级", "省级", "市级", "县级"} <= levels)
+        notes = json.loads((app.ROOT / "data/archive-articles.json").read_text(encoding="utf-8"))
+        for page, province in enumerate(("江西", "湖北", "内蒙古"), 76):
+            src = f"/assets/heritage-plate-{page}.webp"
+            self.assertTrue((app.WEB / src.lstrip("/")).is_file())
+            added = {k: v["art"][3] for k, v in notes.items() if v["art"][0] == src}
+            self.assertEqual(sorted(added.values()), list(range(16)))
+            for key in added:
+                dish = app.BY_ID[key]
+                self.assertEqual(dish["province"], province)
+                self.assertTrue(dish["registry"]["title"] and dish["source"].startswith("https://"))
+                self.assertTrue(app.community._guess_eligible(dish))
+                for grade in "BAS":
+                    self.assertIn(f"{key}:{grade}", app.CARD_POOL.powers)
+
     def test_archive_details_cover_national_records_and_survive_catalog_edits(self):
         self.assertLessEqual(app.ARCHIVE_DETAILS.keys(), app.BY_ID.keys())
         for item, dish in app.BY_ID.items():

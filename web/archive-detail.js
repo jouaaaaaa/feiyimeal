@@ -4,8 +4,8 @@ import { dishImageCaption } from "./dish-images.js";
 
 const sections = [
   ["archive-video", "非遗视频"],
-  ["archive-overview", "项目概况"],
   ["archive-article", "图文详述"],
+  ["archive-overview", "项目概况"],
   ["archive-transmission", "传承信息"],
   ["archive-materials", "相关资料"],
 ];
@@ -105,8 +105,9 @@ function materials(item, archive, story, recipes) {
 export function archiveSections(item, story, level, recipes) {
   const archive = item.archive ?? {};
   const videoBody = archive.videoUrl ? `<div data-danmaku-player-slot></div>` : "";
-  const articleBody = archive.richContent ? `<div data-rich-article></div>` : "";
-  const content = [videoBody, overview(item, archive, level), articleBody, transmission(item, archive, story), materials(item, archive, story, recipes)];
+  const articleBody = archive.richContent || archive.hasArticle
+    ? '<div data-rich-article><p class="small muted" role="status">正在加载图文详述…</p></div>' : "";
+  const content = [videoBody, articleBody, overview(item, archive, level), transmission(item, archive, story), materials(item, archive, story, recipes)];
   const available = sections.map(([id, title], index) => [id, title, content[index]]).filter(([, , body]) => body);
   return `<nav class="archive-jumps" aria-label="档案目录">${available.map(([id, title]) =>
     `<button type="button" class="text-link" data-archive-jump="${id}" aria-controls="${id}">${title} ${icon("chevronRight", { size: 13 })}</button>`).join("")}</nav>

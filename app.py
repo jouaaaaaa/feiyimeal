@@ -30,6 +30,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 import catalog_admin as admin_catalog
 import community
 from community import RequestError
+from data.archive_articles import illustrated_catalog
 from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score, score_exploration, score_workshop
 
 ROOT = Path(__file__).resolve().parent
@@ -47,6 +48,7 @@ for recipe_id, lesson in json.loads((ROOT / "data/lessons.json").read_text(encod
 BY_ID = {item["id"]: item for item in DISHES}
 if len(BY_ID) != len(DISHES):
     raise ValueError("Duplicate heritage archive ID in the catalog")
+ILLUSTRATED = illustrated_catalog(BY_ID, admin_catalog.sanitize_rich_html)
 ARCHIVE_PROVINCES = admin_catalog.province_locations(WEB / "assets/china-administrative.json")
 CARD_POOL = community.CardPool(BY_ID)
 workshops = json.loads((ROOT / "data/workshops.json").read_text(encoding="utf-8"))
@@ -303,7 +305,20 @@ def initialize():
 
 
 def catalog_snapshot(db, public=False):
-    return admin_catalog.snapshot(db, BY_ID, RECIPES, public)
+    catalog = admin_catalog.snapshot(db, BY_ID, RECIPES, public)
+    # Leave staff revisions and approved submissions intact, including intentional deletions.
+    for key, item in catalog["dish"].items():
+        if item is BY_ID.get(key):
+            catalog["dish"][key] = ILLUSTRATED.get(key, item)
+    return catalog
+
+
+def compact_dish(item):
+    archive = item.get("archive", {})
+    if not archive.get("richContent"):
+        return item
+    fields = {key: value for key, value in archive.items() if key != "richContent"}
+    return {**item, "archive": {**fields, "hasArticle": True}}
 
 
 def create_admin(username, password):
@@ -914,6 +929,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.archive_photo(photo[1])
         with database() as db:
             db.execute("BEGIN")
+            article = re.fullmatch(r"/api/archive-article/([A-Za-z0-9-]{1,60})", route)
+            if article:
+                item = catalog_snapshot(db, public=True)["dish"].get(article[1])
+                archive = (item or {}).get("archive", {})
+                if not archive.get("richContent"):
+                    raise RequestError(404, "找不到这篇图文详述")
+                return self.json_response({"richContent": archive["richContent"], "richToc": bool(archive.get("richToc"))},
+                                          compress_public=True)
             history = re.fullmatch(r"/api/archive-history/([A-Za-z0-9-]{1,60})", route)
             if history:
                 if history[1] not in catalog_snapshot(db, public=True)["dish"]:
@@ -969,7 +992,10 @@ class Handler(BaseHTTPRequestHandler):
                 ratings = community.all_ratings(db)
             recipes = {key: {**recipe, "revision": admin_catalog.revision(recipe)}
                        for key, recipe in catalog["workshop"].items()}
-            return self.json_response({"dishes": list(catalog["dish"].values()), "recipes": recipes, "ratings": ratings,
+            dishes = list(catalog["dish"].values())
+            if query.get("compact") == ["1"]:
+                dishes = [compact_dish(item) for item in dishes]
+            return self.json_response({"dishes": dishes, "recipes": recipes, "ratings": ratings,
                                        "version": RULESET_VERSION, "explorationVersion": EXPLORATION_VERSION,
                                        "workshopVersion": WORKSHOP_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0}, compress_public=True)
         if route == "/api/session":
@@ -1107,7 +1133,7 @@ class Handler(BaseHTTPRequestHandler):
                 if row["category"] == "document" else None
             )
             return self.stream_file(file_path, row["mime"], disposition=disposition)
-        if route.startswith(("/api/archive-submissions", "/api/archive-edit/", "/api/archive-history/", "/api/archive-photos/")):
+        if route.startswith(("/api/archive-article/", "/api/archive-submissions", "/api/archive-edit/", "/api/archive-history/", "/api/archive-photos/")):
             return self.archive_get(route, query)
         review = re.fullmatch(r"/api/reviews/(dish|workshop)/([A-Za-z0-9-]{1,60})", route)
         if review:

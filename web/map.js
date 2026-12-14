@@ -75,9 +75,22 @@ export function mountMap(root, dishes, showCard, openingId) {
     }
   }
 
-  let shownEntry;
+  let shownEntry, shownPlace;
   function showDetails(place) {
-    if (place && entry === shownEntry && !selectedView.hidden) return false;
+    if (place && place === shownPlace && !selectedView.hidden) {
+      if (entry === shownEntry) return;
+      shownEntry = entry;
+      for (const control of selectedView.querySelectorAll("[data-entry]")) {
+        const active = control.dataset.entry === entry.id;
+        control.setAttribute("aria-pressed", String(active));
+        control.closest(".place-entry").classList.toggle("is-current", active);
+      }
+      const preview = selectedView.querySelector(".place-description");
+      preview.innerHTML = showCard(entry);
+      preview.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    shownPlace = place;
     shownEntry = place ? entry : undefined;
     selectedView.hidden = !place;
     if (!place) {
@@ -91,13 +104,19 @@ export function mountMap(root, dishes, showCard, openingId) {
       <button class="icon-button" type="button" data-close aria-label="关闭地点详情">${icon("close", { size: 17 })}</button>
     </div>
     ${place.dishes.length > 1 ? `<div class="place-dish-list" aria-label="此地项目">${place.dishes.map(dish =>
-      `<button type="button" data-entry="${esc(dish.id)}" class="place-entry" aria-pressed="${dish === entry}">
-        <strong>${esc(dish.name)}</strong><span>${esc(dish.level ?? "国家级")}</span>
-      </button>`).join("")}</div>` : ""}
+      `<div class="place-entry${dish === entry ? " is-current" : ""}">
+        <a href="#dish/${esc(dish.id)}"><strong>${esc(dish.name)}</strong>
+          <span>${esc(dish.registry?.originalLevel ?? dish.level ?? "国家级")} · 查看档案 ${icon("chevronRight", { size: 12 })}</span>
+        </a>
+        <button type="button" data-entry="${esc(dish.id)}" aria-label="预览${esc(dish.name)}" aria-pressed="${dish === entry}">预览</button>
+      </div>`).join("")}</div>` : ""}
     <div class="place-description">${showCard(entry)}</div>`;
     dockDetails();
     animateFeedback(selectedView.querySelector(".place-description"), { duration: 195 });
-    return true;
+    selectedView.scrollTop = 0;
+    if (sheet.open) sheet.scrollTop = 0;
+    const active = selectedView.querySelector(".place-entry.is-current");
+    if (active) active.parentElement.scrollTop = active.offsetTop;
   }
 
   function select(place, fromMap = false) {
@@ -120,7 +139,7 @@ export function mountMap(root, dishes, showCard, openingId) {
     return (!province.value || dish.province === province.value)
       && (!level.value || (dish.level ?? "国家级") === level.value)
       && (!query || [dish.name, dish.title, dish.province, dish.city, dish.place?.name, dish.registry?.title,
-        dish.registry?.applicant, dish.registry?.code, dish.archive?.distribution,
+        dish.registry?.applicant, dish.registry?.code, dish.archive?.distribution, ...(dish.searchTerms ?? []),
         dish.category, ...dish.ingredients, ...dish.techniques].join(" ").toLowerCase().includes(query));
   }
 
@@ -207,10 +226,7 @@ export function mountMap(root, dishes, showCard, openingId) {
       const place = visible.find(item => item.key === selected);
       if (!place) return;
       entry = place.dishes.find(dish => dish.id === option.dataset.entry) ?? entry;
-      if (!showDetails(place)) return;
-      for (const control of selectedView.querySelectorAll("[data-entry]")) {
-        if (control.dataset.entry === entry.id) control.focus({ preventScroll: true });
-      }
+      showDetails(place);
     } else if (zoomButton) {
       zoomAction(zoomButton.dataset.zoom);
     } else if (event.target.closest("[data-close]")) {
@@ -228,6 +244,11 @@ export function mountMap(root, dishes, showCard, openingId) {
   level.addEventListener("change", filter);
   retry.addEventListener("click", () => loadMap(true));
   root.addEventListener("click", click);
+  // ECharts handles a tap on touchend. Cancel the follow-up synthetic click
+  // only when the map just opened a sheet over the tapped position.
+  canvas.addEventListener("touchend", event => {
+    if (sheet.open && event.cancelable) event.preventDefault();
+  }, { passive: false });
   canvas.addEventListener("keydown", event => {
     const action = { "+": "in", "=": "in", "-": "out", Home: "reset" }[event.key];
     if (action) { event.preventDefault(); zoomAction(action); }

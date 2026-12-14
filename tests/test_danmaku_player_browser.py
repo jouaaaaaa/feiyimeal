@@ -50,7 +50,7 @@ class DanmakuPlayerBrowser(unittest.TestCase):
         self.addCleanup(page.close)
         page.route("https://**/*", lambda route: route.abort())
         page.route("**/api/analytics", lambda route: route.fulfill(json={"ok": True}))
-        page.route("**/api/catalog", add_local_video)
+        page.route("**/api/catalog?compact=1", add_local_video)
         page.goto(self.origin + "/#dish/luosifen")
         self.player = page.locator("[data-ay-player]")
         self.full = self.player.locator("[data-fullscreen]")

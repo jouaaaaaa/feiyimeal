@@ -5,6 +5,11 @@ globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 
 const { renderLatexHtml, highlightCode, markdownToHtml, safeUrl } = await import("../web/rich-render.js");
 
+const cropped = markdownToHtml("![南昌瓦罐煨汤](/assets/heritage-plate-76.webp#tile=4-4-2-1)");
+assert.match(cropped, /re-grid-4-4 re-x-2 re-y-1/);
+assert.match(cropped, /src="\/assets\/heritage-plate-76.webp"/);
+assert.doesNotMatch(cropped, /#tile=/);
+
 // 1. LaTeX rendering
 const frac = renderLatexHtml("\\frac{a+b}{2} + \\sqrt{x} + \\alpha", true);
 assert.match(frac, /re-math-frac/);

@@ -89,11 +89,22 @@ function openShortcutsHelp() {
   { wide: true, submitText: "" });
 }
 
-async function openImageStudio(imgUrl) {
+async function openImageStudio(imgUrl, tile) {
   return new Promise(resolve => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = async () => {
+      if (tile) {
+        const [, columns, rows, x, y] = tile.map(Number);
+        const cell = document.createElement("canvas");
+        cell.width = img.naturalWidth / columns;
+        cell.height = img.naturalHeight / rows;
+        cell.getContext("2d").drawImage(img, x * cell.width, y * cell.height, cell.width, cell.height,
+          0, 0, cell.width, cell.height);
+        tile = null;
+        img.src = cell.toDataURL();
+        return;
+      }
       let crop = { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
       let dragging = null;
       const annotations = [];
@@ -1091,8 +1102,11 @@ export function mountRichEditor(host, {
       } else if (btn.hasAttribute("data-fig-studio")) {
         const imgEl = fig.querySelector("img");
         if (!imgEl) return;
-        const saved = await openImageStudio(imgEl.src);
+        const wrapper = imgEl.closest(".re-tile");
+        const crop = wrapper?.className.match(/re-grid-([34])-([24]) re-x-([0-3]) re-y-([0-3])/);
+        const saved = await openImageStudio(imgEl.src, crop);
         if (saved?.url) {
+          if (crop) wrapper.replaceWith(imgEl);
           imgEl.src = saved.url;
           toast("已更新编辑后的图片");
           snapshot(true);
