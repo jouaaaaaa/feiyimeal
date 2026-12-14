@@ -65,6 +65,14 @@ export function createKitchenTable(view, input, { transfer = false, sell = false
     draw(enter);
   }
 
+  function showDish(art, title) {
+    setFood([]);
+    top.innerHTML = art;
+    board.setAttribute("aria-label", "成品 · " + title);
+    board.dataset.cookEnabled = "false";
+    board.tabIndex = -1;
+  }
+
   function addPortion(name) {
     if (portions.length < 10) {
       portions.push({ name, action: "" });
@@ -195,7 +203,7 @@ export function createKitchenTable(view, input, { transfer = false, sell = false
   }
 
   return {
-    configure, setFood, addPortion, setSample, perform, select, refreshTargets,
+    configure, setFood, showDish, addPortion, setSample, perform, select, refreshTargets,
     dispose() {
       clearDrag();
       effect?.cancel();

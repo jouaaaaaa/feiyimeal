@@ -3,8 +3,9 @@ import { announceCardActivity, api, esc, forget, store, stored } from "./common.
 import { loginLink } from "./account.js";
 import { icon } from "./icons.js";
 import { foodSprite, recipeDishSprite, toolSprite } from "./kitchen-sprites.js";
+import { stepProduct } from "./kitchen-art.js";
 import { usesHeat } from "./workshop-tools.js";
-import { advance, customers, isDone, nextOrder, openDay, operate } from "./shop-day.js";
+import { advance, customers, isDone, nextOrder, openDay, operate, panPhase } from "./shop-day.js";
 
 const dayNames = ["初开张", "熟客来", "赶早集", "满堂客", "灯市夜"];
 const paths = {
@@ -41,18 +42,22 @@ function shopMenu(id, title, recipe, recipes, byId) {
     const name = (key === id ? title : dish.label || byId.get(dish.dishId || key)?.name)?.replace(/练习$/, "");
     if (!name || items.some(item => item.name === name)) continue;
     const step = dish.workshop.find(usesHeat) || dish.workshop.find(s => s.action !== "put") || dish.workshop[0];
-    const ingredient = /小笼|汤包/.test(name) ? "小笼包" : dish.amounts[0]?.name || step.ingredients[0];
+    const ingredient = /小笼|汤包/.test(name) ? "南翔小笼包生坯" : dish.amounts[0]?.name || step.ingredients[0];
     const method = { boil: "煮制", simmer: "炖煮", flip: "翻炒", fry: "煎炸", steam: "蒸制", bake: "烤制" };
+    const last = dish.workshop.at(-1);
+    const cooked = stepProduct(key, dish.workshop.length - 2, dish)[0];
+    const finish = { pour: "淋汁", wrap: "包裹", cut: "切配", mix: "拌匀", brush: "刷酱", filter: "过滤" };
     items.push({
+      finish: finish[last.action] || "收尾", cooked: foodSprite(cooked ?? ingredient),
       name, art: recipeDishSprite(key, name, dish), material: foodSprite(ingredient),
       tool: toolSprite(step.tool), action: method[step.action] || "加工",
     });
     if (items.length === 3) return items;
   }
   // The public catalogue can be curated down to fewer than three workshops.
-  for (const [name, ingredient, tool] of [["锅包肉", "猪里脊肉", "wok"], ["潮州蚝烙", "鲜蚝", "skillet"], ["葱油面", "面条", "stockpot"]]) {
+  for (const [name, ingredient, tool] of [["锅包肉", "猪里脊肉", "wok"], ["潮州蚝烙", "鲜蚝", "skillet"], ["葱油面", "碱水面", "stockpot"]]) {
     if (items.some(item => item.name === name)) continue;
-    items.push({ name, material: foodSprite(ingredient), art: recipeDishSprite("", name, {}), tool: toolSprite(tool), action: "烹饪" });
+    items.push({ name, material: foodSprite(ingredient), finish: "收尾", cooked: foodSprite(ingredient), art: recipeDishSprite("", name, {}), tool: toolSprite(tool), action: "烹饪" });
     if (items.length === 3) return items;
   }
 }
@@ -193,24 +198,26 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
   function help() {
     showSheet("help", "小馆手记", `<ol class="stall-guide">
       <li><b>看客单，点料篮</b>每道菜对应一篮食材。先做耐心条快变红的那单，空篮再点一下就能补满。</li>
-      <li><b>点灶台，再点空盘</b>做好后点盘子装盘。可以同时备下一份，空档时点门口的客单提前招客。</li>
+      <li><b>备料、烹饪、收尾</b>取料后等备料条走完，点灶台烹饪，完成后再点一次收尾。做好点空盘装盘。</li>
+      <li><b>成品区可以提前存菜</b>点空格放下成品，点有菜的格子取回或交换。也可以把菜从盘子拖到空格，或直接拖给客人。</li>
       <li><b>点客人，或把菜拖给他</b>送错会流失这位客人。菜可以留给下一位，也可以回收补回一份食材。</li>
       <li><b>点柜台金币收钱</b>看到小偷就点他或赶紧收钱，打烊时未收的金币会丢失。</li>
-      <li><b>每天打烊后升级</b>买齐自动灶台、快火炉芯和自动装盘机，第五天达到营收目标即可通关。未通关可保留金币和设备重试。</li>
+      <li><b>每天打烊后升级</b>每天同时完成出餐和实收目标才能晋级。第五天还需买齐自动灶台、快火炉芯和自动装盘机。未通关可保留金币和设备重试。</li>
       </ol><p>登录后，日结实收可兑换寻味积分，每天最多 120 分。每道招牌菜单独存档。</p>`);
   }
 
   function upgrades(kind) {
     const staff = kind === "staff";
     const canBuy = shop.phase === "prep";
-    const rows = Object.entries(shop.upgrades).filter(([key]) => ["cashier", "restock"].includes(key) === staff);
+    const rows = Object.entries(shop.upgrades).filter(([key]) => ["cashier", "restock", "chef"].includes(key) === staff);
     showSheet(kind, staff ? "招募伙计" : "小店升级", `<p class="stall-balance">${coin} ${shop.coins + (day?.revenue || 0)} 金币 · ${canBuy ? "升级后立即生效" : "开门前可购买"}</p>
       <div class="stall-upgrades">${rows.map(([key, node]) => {
         const owned = shop.owned.includes(key);
         const requires = node.requires && !shop.owned.includes(node.requires);
         const locked = owned || requires || !canBuy || shop.coins < node.price;
-        const face = staff ? `<span class="counter-guest-art" style="--guest-x:${key === "cashier" ? "100%" : "33.3333%"}"></span>` :
-          toolSprite(({ start:"wok", fast:"claypot", pack:"plate", bin:"basket", tea:"cup", set:"steamer" })[key]);
+        const face = staff ? `<span class="counter-guest-art" style="--guest-x:${key === "cashier" ? "100%" : key === "chef" ? "66.6667%" : "33.3333%"}"></span>` :
+          toolSprite(({ start:"wok", fast:"claypot", pack:"plate", bin:"basket", tea:"cup", set:"steamer",
+            rack:"rack", knife:"noodleKnife", seat:"tray", lock:"tin", dessert:"tart" })[key]);
         return `<div class="stall-upgrade">${face}<span><b>${esc(node.name)}</b>
           <small>${esc(node.effect)}</small>${requires ? `<em>需要先买${esc(shop.upgrades[node.requires].name)}</em>` : shop.plan.missing.includes(key) ? "<em>通关设备</em>" : ""}</span>
           <button data-do="buy" data-key="${key}" ${locked ? "disabled" : ""} aria-label="${esc(node.name)} ${node.price} 金币">
@@ -244,11 +251,11 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
     const points = receipt?.revenue && !receipt.credited ? "今日积分已达上限" : "寻味积分 +" + (receipt?.credited || 0);
     const sign = receipt ? won ? "五日圆满" : "今日打烊" : "寻味小馆";
     let action = "开门营业";
-    if (receipt) action = number === 5 ? "再战第五天" : "筹备第 " + (number + 1) + " 天";
+    if (receipt) action = receipt.passed ? "筹备第 " + (number + 1) + " 天" : "保留收益 · 重试第 " + number + " 天";
     if (won) action = "新一轮 · 从头经营";
     const result = receipt && `<div class="stall-result">
       <div><span>实收金币</span><strong>${coin}${receipt.revenue}</strong></div>
-      <b>${missingCore ? "还差 " + plan.missing.length + " 件设备" : (receipt.passed ? "达成目标" : "未达目标") + " · " + goal}</b></div>
+      <b>${missingCore ? "还差 " + plan.missing.length + " 件设备" : (receipt.passed ? "达成目标" : "未达目标") + " · " + goal + " 金 / " + plan.quota + " 单"}</b></div>
       <div class="stall-stats">${[["完成",receipt.sold],["流失",receipt.lost],["未收",receipt.unclaimed],["被偷",receipt.stolen]].map(([key, value]) =>
         `<div><small>${key}</small><b>${value}</b></div>`).join("")}</div>
       <p>累计实收 ${shop.total} 金币 · ${user ? points : "游客试营业"}</p>`;
@@ -257,10 +264,10 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
     const suggested = plan.missing.find(key => shop.upgrades[key].price <= coins) || affordable[0]?.[0];
     if (suggested) tip = affordable.length + " 项可升级 · " + shop.upgrades[suggested].name;
     if (missingCore) tip = "通关还需 " + plan.missing.length + " 件设备 · 查看";
-    const section = ["restock", "cashier"].includes(suggested) && !missingCore ? "staff" : "pot";
+    const section = ["restock", "cashier", "chef"].includes(suggested) && !missingCore ? "staff" : "pot";
     const prep = `<div class="stall-stats">
       <div><small>目标金币</small><b>${coin}${goal}</b></div>
-      <div><small>预计客流</small><b>${plan.count} <em>位</em></b></div>
+      <div><small>目标单数 / 客流</small><b>${plan.quota} / ${plan.count}</b></div>
       <div><small>营业时长</small><b>3 <em>分钟</em></b></div>
       </div>${suggested || missingCore ? `<button class="stall-suggest" data-do="${section}">${esc(tip)} ${symbol("chevronRight", 16)}</button>` :
         `<p>${esc(tip)}</p>`}`;
@@ -296,19 +303,28 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
             <span class="stall-basket">${toolSprite("mixbowl")}${item.material}<b></b></span>
             <span class="stall-tag">${esc(item.name)}</span>
           </button>`).join("")}</div>
-        <button data-do="clear" class="stall-recycle">${symbol("return", 16)} 回收</button>
+        <div class="stall-counter">
+          ${day.shelf.length ? `<div class="stall-shelf" role="group" aria-label="成品区"><b>成品区</b>
+            ${day.shelf.map((_, i) => `<button data-do="shelve" data-key="${i}"></button>`).join("")}</div>` : ""}
+          <button data-do="clear" class="stall-recycle">${symbol("return", 16)} 回收</button>
+        </div>
       </div>`;
     paint();
   }
 
   function hint(waiting, next) {
     if (day.threat !== null && day.now >= day.threat) return "小偷来了！快收钱或点他赶走";
-    if (day.tray !== null) return waiting.some(o => o.item === day.tray) ? "点对应的客人，或把成品拖给他" : "可以留给下位客人，或回收补回食材";
+    if (waiting.some(o => o.item === day.tray || day.shelf.includes(o.item))) return "点亮起的客人上菜，也可以把成品拖给他";
     if (day.pan !== null) {
-      if (day.ready === null) return "点左边的灶台开始" + menu[day.pan].action;
-      if (day.now >= day.ready) return "做好了！点中间的盘子装盘";
-      if (!day.pending) return menu[day.pan].name + "制作中…";
+      const { action } = panPhase(day);
+      const dish = menu[day.pan];
+      if (action === "cook") return "点左侧灶台开始" + dish.action;
+      if (action === "season") return "再点灶台，完成" + dish.finish;
+      if (action === "pack" && day.tray === null) return "做好了！点中间的盘子装盘";
+      if (!day.pending && day.tray === null) return dish.name + (action === "preparing" ? " · 正在备料" : " · 制作中");
     }
+    if (day.tray !== null && day.shelf.includes(null)) return "点成品区空格存菜，腾出盘子";
+    if (day.tray !== null && !day.pending) return "暂时没人点这道菜，可回收或换菜";
     if (day.pending) return "点右侧金币收款，打烊时未收的会丢失";
     if (!waiting.length) return next ? "可以先备菜，点门口的客单提前招客" : "今日客单已完成";
     const target = waiting[0].item;
@@ -341,7 +357,7 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
       const ratio = 1 - (day.now - order.at) / order.patience;
       el.querySelector(".stall-track i").style.transform = `scaleX(${ratio})`;
       el.dataset.mood = ratio < .24 ? "rush" : ratio < .52 ? "wait" : "happy";
-      el.classList.toggle("match", day.tray === order.item);
+      el.classList.toggle("match", day.tray === order.item || day.shelf.includes(order.item));
     }
     if (!waiting.length && next) {
       if (!button("invite")) host.innerHTML = `<button class="stall-invite" data-do="invite" data-key="${next.id}">
@@ -352,32 +368,43 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
   }
 
   function paint() {
-    const { now, pan, tray, ready, pending, revenue, plan } = day;
+    const { now, pan, tray, pending, revenue, plan } = day;
     const waiting = customers(day).sort((a,b) => a.at + a.patience - b.at - b.patience);
     const next = nextOrder(day);
     setText(wallet, shop.coins + revenue);
     setText(timer.querySelector("b"), clock(plan.duration - now));
     setText(q("[data-earned]"), `实收 ${revenue} / ${plan.target}`);
     q(".stall-goal i").style.transform = `scaleX(${Math.min(1, revenue / plan.target)})`;
-    setText(q("[data-count]"), `已售 ${day.sold} 单`);
+    setText(q("[data-count]"), plan.quota ? `已售 ${day.sold} / ${plan.quota} 单` : `已售 ${day.sold} 单`);
     paintGuests(waiting, next);
     if (now >= messageUntil) setText(q(".stall-hint"), hint(waiting, next));
-    const done = ready !== null && now >= ready;
+    const { action, until, duration } = panPhase(day);
     const dish = menu[pan ?? waiting[0]?.item ?? next?.item ?? 0];
-    const cooking = ready !== null && !done;
-    swap(button("pan"), [pan, dish.name, cooking, done].join("/"), () =>
-      `<span class="stall-tool ${cooking ? "hot" : ""}">${dish.tool}
-        ${pan === null ? "" : dish.material}${steam}</span>
-        <span class="stall-tag">${pan === null ? "灶台" : done ? "已做好" : dish.action + (cooking ? "中" : "")}</span>
-        ${cooking ? '<span class="stall-track"><i></i></span>' : ""}`);
-    if (cooking) {
-      button("pan").querySelector(".stall-track i").style.transform = `scaleX(${1 - (ready - now) / plan.cookMs})`;
+    const labels = { empty: "灶台", preparing: "备料中", cook: "点按" + dish.action, cooking: dish.action + "中",
+      season: "点按" + dish.finish, finishing: dish.finish + "中", pack: "已做好" };
+    const cooked = action === "finishing" || action === "season";
+    const hot = action === "cooking";
+    const done = action === "pack";
+    swap(button("pan"), [pan, dish.name, action].join("/"), () =>
+      `<span class="stall-tool ${hot ? "hot" : ""}">${done ? dish.art : dish.tool}
+        ${pan === null || done ? "" : cooked ? dish.cooked : dish.material}${steam}</span>
+        <span class="stall-tag">${labels[action]}</span>
+        ${until ? '<span class="stall-track"><i></i></span>' : ""}`);
+    if (until) {
+      button("pan").querySelector(".stall-track i").style.transform = `scaleX(${1 - (until - now) / duration})`;
+    }
+    for (const slot of scene.querySelectorAll("[data-do=shelve]")) {
+      const item = day.shelf[slot.dataset.key];
+      swap(slot, String(item), () => item === null ? "+" : menu[item].art);
+      slot.setAttribute("aria-label", "成品区第" + (Number(slot.dataset.key) + 1) + "格，" +
+        (item === null ? "空位，点击存放" : menu[item].name + "，点击取回或交换"));
+      slot.classList.toggle("needed", item !== null && waiting.some(order => order.item === item));
     }
     swap(button("tray"), String(tray), () =>
       `<span class="stall-tool">${tray === null ? toolSprite("plate") : menu[tray].art}</span>
       <span class="stall-tag">${tray === null ? "装盘" : esc(menu[tray].name)}</span>`);
     button("tray").classList.toggle("stall-ready", tray !== null || done);
-    button("pan").classList.toggle("stall-ready", pan !== null && ready === null);
+    button("pan").classList.toggle("stall-ready", action === "cook" || action === "season");
     swap(button("cash"), String(pending), () => `<span class="stall-money">${toolSprite("tray")}${pending ? coin.repeat(3) : coin}</span>
       <span class="stall-tag">${pending ? "收 " + pending : shop.owned.includes("cashier") ? "自动收银" : "收钱"}</span>`);
     button("cash").classList.toggle("has-money", pending > 0);
@@ -389,7 +416,7 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
       const empty = day.stock[i] === 0;
       setText(el.querySelector("b"), empty ? "补货" : day.stock[i]);
       el.classList.toggle("empty", empty);
-      el.classList.toggle("needed", pan === null && tray === null && waiting.some(o => o.item === i));
+      el.classList.toggle("needed", pan === null && tray !== i && !day.shelf.includes(i) && waiting.some(o => o.item === i));
       const label = (empty ? "补货" : "取料") + menu[i].name + "，余" + day.stock[i] + "份";
       if (el.getAttribute("aria-label") !== label) el.setAttribute("aria-label", label);
     }
@@ -489,19 +516,34 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
       { duration: 260, easing: "cubic-bezier(.18,.65,.26,1)" }).onfinish = () => sprite.remove();
   }
 
-  function play(action, key, el) {
+  function play(action, key, el, sourceSlot) {
     if (!running) return;
     tick();
     if (!running) return;
     if (action === "pick" && !day.stock[key]) action = "fill";
-    if (action === "pan") action = day.ready !== null && day.now >= day.ready ? "pack" : "cook";
+    if (action === "pan") {
+      const phase = panPhase(day).action;
+      action = phase === "pack" || phase === "season" ? phase : "cook";
+    }
     if (action === "tray") {
       if (day.tray !== null) {
-        const guest = q("[data-do=serve].match");
+        const guest = [...scene.querySelectorAll("[data-do=serve]")].find(node => day.orders[node.dataset.key].item === day.tray);
         if (!guest) return notice("还没人点这道菜，可以留着或回收");
         return play("serve", Number(guest.dataset.key), guest);
       }
       action = "pack";
+    }
+    let source = button("tray");
+    if (action === "serve") {
+      const order = day.orders[key];
+      if (!order || order.done) return notice("这位客人已经离开了");
+      const slot = sourceSlot ?? (order.item === day.tray ? -1 : day.shelf.indexOf(order.item));
+      if (slot >= 0) {
+        if (day.events.length >= 2047) return notice("本轮操作已满，请在暂停菜单打烊");
+        const error = operate(day, "shelve", slot);
+        if (error) return notice(error);
+        source = q(`[data-do=shelve][data-key="${slot}"]`);
+      }
     }
     const { pan, tray, sold, pending } = day;
     const error = operate(day, action, key);
@@ -514,6 +556,10 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
     toast.hidden = true;
     messageUntil = 0;
     if (action === "pick") fly(menu[key].material, el, button("pan"));
+    if (action === "shelve") {
+      if (tray !== null) fly(menu[tray].art, button("tray"), el);
+      else fly(menu[day.tray].art, el, button("tray"));
+    }
     if (action === "pack") fly(menu[pan].art, button("pan"), button("tray"));
     if (action === "cash") {
       fly(coin, el, wallet);
@@ -521,7 +567,7 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
     }
     if (action === "serve") {
       if (day.sold > sold) {
-        fly(menu[tray].art, button("tray"), el);
+        fly(menu[tray].art, source, el);
         fly(coin, el, shop.owned.includes("cashier") ? wallet : button("cash"));
         messageUntil = day.now + 1100;
         setText(q(".stall-hint"), day.pending ? "客人付款了，点右侧金币收钱" : "已自动收款 +" + day.plan.prices[tray]);
@@ -574,12 +620,13 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
   function onDown(event) {
     swallowClick = 0;
     if (!running || !event.isPrimary || event.button !== 0) return;
-    const el = event.target.closest("[data-do=pick],[data-do=pan],[data-do=tray]");
+    const el = event.target.closest("[data-do=pick],[data-do=pan],[data-do=tray],[data-do=shelve]");
     if (!el) return;
     const from = el.dataset.do;
     const key = Number(el.dataset.key || 0);
     if (from === "tray" && day.tray === null || from === "pan" && day.pan === null) return;
     if (from === "pick" && !day.stock[key]) return;
+    if (from === "shelve" && day.shelf[key] === null) return;
     el.setPointerCapture(event.pointerId);
     dragging = { from, el, key, pointer: event.pointerId, x: event.clientX, y: event.clientY };
   }
@@ -592,13 +639,14 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
     if (!drag.ghost) {
       drag.ghost = document.createElement("span");
       drag.ghost.className = "stall-flight";
-      drag.ghost.innerHTML = drag.from === "pick" ? menu[drag.key].material : menu[day.tray ?? day.pan]?.art || "";
+      drag.ghost.innerHTML = drag.from === "pick" ? menu[drag.key].material :
+        menu[drag.from === "shelve" ? day.shelf[drag.key] : drag.from === "tray" ? day.tray : day.pan]?.art || "";
       root.append(drag.ghost);
     }
     drag.ghost.style.transform = `translate(${x}px,${y - 22}px)`;
     drag.target?.classList.remove("drop-here");
     const target = document.elementFromPoint(x,y)?.closest("[data-do]");
-    const allowed = { pick: ["pan"], pan: ["tray", "clear"], tray: ["serve", "clear"] };
+    const allowed = { pick: ["pan"], pan: ["tray", "clear"], tray: ["serve", "shelve", "clear"], shelve: ["serve", "tray"] };
     drag.target = allowed[drag.from].includes(target?.dataset.do) ? target : null;
     drag.target?.classList.add("drop-here");
   }
@@ -612,6 +660,8 @@ export function mountBusinessKitchen(stage, dishId, recipe, { user, title, recip
     swallowClick = performance.now() + 350;
     if (!target) return;
     if (from === "pick") play("pick", key, el);
+    else if (from === "shelve" && target.dataset.do === "tray") play("shelve", key, el);
+    else if (target.dataset.do === "serve") play("serve", Number(target.dataset.key), target, from === "shelve" ? key : -1);
     else if (from === "pan" && target.dataset.do === "clear" && day.tray !== null) notice("先处理已经装盘的菜");
     else if (from === "pan" && target.dataset.do === "tray") play("pack", 0, el);
     else play(target.dataset.do, Number(target.dataset.key || 0), target);

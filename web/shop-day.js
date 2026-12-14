@@ -5,6 +5,7 @@ export function openDay(shop, saved) {
   const day = {
     plan, owned, now: 0, events: [], stock: Array(3).fill(plan.capacity),
     orders: orders.map((order, id) => ({ ...order, id, done: false })),
+    prepUntil: 0, finishing: false, shelf: Array(plan.slots ?? 0).fill(null),
     pan: null, ready: null, tray: null, pending: 0, revenue: 0,
     threat: null, stolen: 0, sold: 0, lost: 0,
   };
@@ -43,9 +44,25 @@ export function advance(day, time) {
     day.pending = 0;
     day.threat = null;
   }
-  if (day.owned.includes("pack") && day.tray === null && day.ready !== null && day.now >= day.ready) {
+  if (day.owned.includes("pack") && day.finishing && day.tray === null && day.ready !== null && day.now >= day.ready) {
     pack(day);
   }
+}
+
+function startCooking(day, at) {
+  const finishMs = day.plan.finishMs ?? 0;
+  day.finishing = !finishMs || day.owned.includes("chef");
+  day.ready = at + day.plan.cookMs + (day.finishing ? finishMs : 0);
+}
+
+export function panPhase({ now, pan, prepUntil, ready, finishing, plan }) {
+  if (pan === null) return { action: "empty" };
+  if (now < prepUntil) return { action: "preparing", until: prepUntil, duration: plan.prepMs };
+  if (ready === null) return { action: "cook" };
+  if (now >= ready) return { action: finishing ? "pack" : "season" };
+  const end = ready - (finishing ? plan.finishMs ?? 0 : 0);
+  return now < end ? { action: "cooking", until: end, duration: plan.cookMs } :
+    { action: "finishing", until: ready, duration: plan.finishMs };
 }
 
 function pack(day) {
@@ -64,7 +81,9 @@ export function operate(day, action, key = 0) {
       stock[key]--;
       if (!stock[key] && owned.includes("restock")) stock[key] = plan.capacity;
       day.pan = key;
-      if (owned.includes("start")) day.ready = now + plan.cookMs;
+      day.prepUntil = now + (plan.prepMs ?? 0);
+      day.finishing = false;
+      if (owned.includes("start")) startCooking(day, day.prepUntil);
       break;
     case "fill":
       if (stock[key] >= plan.capacity) return "料篮已满";
@@ -72,12 +91,23 @@ export function operate(day, action, key = 0) {
       break;
     case "cook":
       if (pan === null) return "先点下方的食材篮取料";
+      if (now < day.prepUntil) return "还在备料，请稍候";
       if (ready !== null) return "正在制作，趁现在可以收钱";
-      day.ready = now + plan.cookMs;
+      startCooking(day, now);
+      break;
+    case "season":
+      if (ready === null || now < ready || day.finishing) return "请等烹饪完成再收尾";
+      day.finishing = true;
+      day.ready = now + plan.finishMs;
+      break;
+    case "shelve":
+      if (!Number.isInteger(key) || key < 0 || key >= day.shelf.length) return "没有这个位置";
+      if (tray === null && day.shelf[key] === null) return "装盘后点这里暂存成品";
+      [day.tray, day.shelf[key]] = [day.shelf[key], tray];
       break;
     case "pack":
-      if (pan === null || ready === null || now < ready) return "做好后再装盘";
-      if (tray !== null) return "先把盘里的菜送给客人";
+      if (!day.finishing || pan === null || ready === null || now < ready) return "做好后再装盘";
+      if (tray !== null) return "先把盘里的菜送给客人或放到成品区";
       pack(day);
       break;
     case "clear": {
@@ -106,7 +136,7 @@ export function operate(day, action, key = 0) {
       if (owned.includes("cashier")) day.revenue += plan.prices[tray];
       else {
         day.pending += plan.prices[tray];
-        if (order.risk && day.threat === null) day.threat = now + 2500;
+        if (order.risk && day.threat === null) day.threat = now + (plan.safeMs ?? 2500);
       }
       break;
     }

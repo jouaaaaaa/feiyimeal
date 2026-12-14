@@ -1316,28 +1316,38 @@ def kitchen_leaderboard(db, shop=False):
 SHOP_SECONDS = 180
 SHOP_CORE = ("start", "fast", "pack")
 SHOP_UPGRADES = {
-    "start": {"name": "自动灶台", "price": 55, "effect": "取料后自动开工，少点一次灶台"},
-    "fast": {"name": "快火炉芯", "price": 95, "effect": "每份制作从 2.4 秒缩短到 1 秒"},
+    "start": {"name": "自动灶台", "price": 55, "effect": "备料完成后自动开火"},
+    "fast": {"name": "快火炉芯", "price": 95, "effect": "每份烹饪缩短 1.1 秒"},
     "pack": {"name": "自动装盘机", "price": 125, "requires": "start", "effect": "出锅后自动装盘，空盘就能接下一份"},
     "bin": {"name": "双层料箱", "price": 50, "effect": "每格从 3 份扩到 7 份，减少补货"},
     "tea": {"name": "随餐茶饮", "price": 90, "effect": "每份搭配一杯茶，多收 3 金币"},
     "set": {"name": "招牌套餐", "price": 195, "requires": "tea", "effect": "加送点心，每份再多收 5 金币"},
     "restock": {"name": "备料伙计", "price": 135, "requires": "bin", "effect": "食材用完立即补满，免去手动补货"},
+    "rack": {"name": "加宽出菜架", "price": 45, "effect": "成品区从 2 格扩到 3 格，可以提前备菜"},
+    "knife": {"name": "快切砧板", "price": 65, "effect": "每份备料时间减半"},
+    "seat": {"name": "候餐茶座", "price": 75, "effect": "客人最多多等 3 秒，下一位到店前让座"},
+    "lock": {"name": "带锁钱箱", "price": 60, "effect": "小偷出现推迟 4 秒，留出收款时间"},
+    "dessert": {"name": "时令甜品", "price": 155, "requires": "tea", "effect": "每份加收 4 金币，可与招牌套餐叠加"},
+    "chef": {"name": "收尾师傅", "price": 145, "requires": "start", "effect": "烹饪后自动完成最后一道工序"},
     "cashier": {"name": "收银掌柜", "price": 190, "effect": "成交立刻收钱，免去收款和防盗"},
 }
 
 
 def _shop_plan(state):
     day, owned = state["day"], state["owned"]
-    labor = len(set(owned) - {"tea", "set"})
-    # Only labour-saving purchases raise the traffic ceiling.
-    count = 18 + min(labor * 3, (day - 1) * 4)
-    extra = 3 * ("tea" in owned) + 5 * ("set" in owned)
+    labor = len(set(owned) & {"start", "pack", "fast", "knife", "chef", "restock", "cashier"})
+    count = (18, 20, 23, 26, 29)[day - 1] + min(labor, (day - 1) * 2)
+    quota = (11, 13, 16, 19, 23)[day - 1]
+    extra = 3 * ("tea" in owned) + 5 * ("set" in owned) + 4 * ("dessert" in owned)
     prices = [base + day - 1 + extra for base in (10, 8, 9)]
     return {"duration": SHOP_SECONDS * 1000, "count": count, "prices": prices,
             "missing": [key for key in SHOP_CORE if key not in owned],
-            "target": count * prices[1] * (45 + 5 * day) // 100,
-            "capacity": 7 if "bin" in owned else 3, "cookMs": 1000 if "fast" in owned else 2400}
+            "target": quota * (8 + day), "quota": quota,
+            "capacity": 7 if "bin" in owned else 3, "slots": 3 if "rack" in owned else 2,
+            "prepMs": (1100 + 100 * (day - 1)) // (2 if "knife" in owned else 1),
+            "cookMs": (1650 if "fast" in owned else 2750) + 125 * (day - 1),
+            "finishMs": 1050 + 125 * (day - 1), "safeMs": 6500 if "lock" in owned else 2500,
+            "patience": 23500 - 2300 * (day - 1) + 3000 * ("seat" in owned)}
 
 
 def _shop_orders(plan, day):
@@ -1350,7 +1360,7 @@ def _shop_orders(plan, day):
         slot = index % 3
         limit = arrivals[index + 3] - 500 if index + 3 < len(arrivals) else plan["duration"]
         item = index if index < 3 else secrets.randbelow(3)
-        patience = min(26000 - 2200 * (day - 1) - secrets.randbelow(3500), limit - at)
+        patience = min(plan["patience"] - secrets.randbelow(3000), limit - at)
         orders.append({"at": at, "patience": patience, "slot": slot, "item": item,
                        "risk": secrets.randbelow(100) < 30 + day * 7})
     return orders
@@ -1365,6 +1375,17 @@ def _shop_receipt(state, events, elapsed):
         raise RequestError(400, "营业时间或记录有误")
     stock = [plan["capacity"]] * 3
     pan = tray = ready = threat = None
+    # Active days issued before the three-stage kitchen keep their original timing.
+    shelf = [None] * plan.get("slots", 0)
+    finish_ms = plan.get("finishMs", 0)
+    prep_until = 0
+    finishing = False
+
+    def start_cooking(at):
+        nonlocal ready, finishing
+        finishing = not finish_ms or "chef" in owned
+        ready = at + plan["cookMs"] + (finish_ms if finishing else 0)
+
     pending = collected = stolen = sold = last = 0
     resolved = set()
     arrivals = [order["at"] for order in orders]
@@ -1385,7 +1406,7 @@ def _shop_receipt(state, events, elapsed):
         if threat is not None and now >= threat + 4000:
             stolen += pending
             pending, threat = 0, None
-        if "pack" in owned and tray is None and ready is not None and now >= ready:
+        if "pack" in owned and finishing and tray is None and ready is not None and now >= ready:
             tray, pan, ready = pan, None, None
         if action == "pick":
             check(key < 3 and pan is None and stock[key] > 0)
@@ -1393,16 +1414,25 @@ def _shop_receipt(state, events, elapsed):
             if not stock[key] and "restock" in owned:
                 stock[key] = plan["capacity"]
             pan = key
+            prep_until = now + plan.get("prepMs", 0)
+            finishing = False
             if "start" in owned:
-                ready = now + plan["cookMs"]
+                start_cooking(prep_until)
         elif action == "fill":
             check(key < 3 and stock[key] < plan["capacity"])
             stock[key] = plan["capacity"]
         elif action == "cook":
-            check(pan is not None and ready is None)
-            ready = now + plan["cookMs"]
+            check(pan is not None and ready is None and now >= prep_until)
+            start_cooking(now)
+        elif action == "season":
+            check(ready is not None and now >= ready and not finishing)
+            finishing = True
+            ready = now + finish_ms
+        elif action == "shelve":
+            check(key < len(shelf) and (tray is not None or shelf[key] is not None))
+            tray, shelf[key] = shelf[key], tray
         elif action == "pack":
-            check(ready is not None and now >= ready and tray is None)
+            check(finishing and ready is not None and now >= ready and tray is None)
             tray, pan, ready = pan, None, None
         elif action == "clear":
             item = tray if tray is not None else pan
@@ -1428,7 +1458,7 @@ def _shop_receipt(state, events, elapsed):
                 else:
                     pending += price
                     if order["risk"] and threat is None:
-                        threat = now + 2500
+                        threat = now + plan.get("safeMs", 2500)
                 tray = None
         elif action == "cash":
             check(pending > 0)
@@ -1446,7 +1476,7 @@ def _shop_receipt(state, events, elapsed):
     complete = state["day"] < 5 or not plan["missing"]
     return {"revenue": collected, "sold": sold, "lost": visitors - sold,
             "unclaimed": pending, "stolen": stolen, "credited": 0, "goal": plan["target"],
-            "passed": complete and collected >= plan["target"]}
+            "passed": complete and collected >= plan["target"] and sold >= plan.get("quota", 0)}
 
 
 def run_shop(db, player, user_id, dish, body):
@@ -1486,10 +1516,11 @@ def run_shop(db, player, user_id, dish, body):
         state["owned"].append(key)
         state["coins"] -= node["price"]
     elif action == "next" and state["phase"] == "summary":
-        if state["day"] < 5:
-            state["day"] += 1
-        elif state["receipt"]["passed"]:
-            state = initial.copy()
+        if state["receipt"]["passed"]:
+            if state["day"] < 5:
+                state["day"] += 1
+            else:
+                state = initial.copy()
         state.pop("receipt", None)
         state["phase"] = "prep"
     else:

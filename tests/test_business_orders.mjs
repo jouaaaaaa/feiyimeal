@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {counterShelf, practiceTicket, techniquePuzzle, ticketPlate, ticketPrice, updateOrderStreak} from "../web/business-orders.js";
-import {advance, customers, isDone, openDay, operate} from "../web/shop-day.js";
+import {advance, customers, isDone, openDay, operate, panPhase} from "../web/shop-day.js";
 
 const shop = {
   plan: {capacity: 3, cookMs: 2400, prices: [10, 8, 9], duration: 180000},
@@ -59,6 +59,57 @@ test("装盘机等待空盘，伙计自动收钱补货", () => {
   assert.deepEqual([day.pending, day.threat, day.revenue, day.sold], [0, null, 18, 2]);
   assert.deepEqual(day.stock, [1,1,1]);
   assert.ok(isDone(day));
+});
+
+const staged = {...shop, plan: {...shop.plan, slots: 2, prepMs: 1100, finishMs: 1050, cookMs: 2750}};
+
+test("三段制作不能跳过备料或收尾，成品可存取并在暂停后恢复", () => {
+  const day = openDay(staged);
+  assert.ok(operate(day, "shelve", 0));
+  operate(day, "pick", 0);
+  assert.equal(panPhase(day).action, "preparing");
+  assert.ok(operate(day, "cook"));
+  advance(day, 1100);
+  assert.equal(operate(day, "cook"), "");
+  assert.ok(operate(day, "season"));
+  advance(day, 3850);
+  assert.equal(panPhase(day).action, "season");
+  assert.ok(operate(day, "pack"));
+  assert.equal(operate(day, "season"), "");
+  advance(day, 4899);
+  assert.ok(operate(day, "pack"));
+  advance(day, 4900);
+  assert.equal(operate(day, "pack"), "");
+  assert.ok(operate(day, "shelve", 2));
+  assert.equal(operate(day, "shelve", 0), "");
+  assert.deepEqual(day.shelf, [0, null]);
+  assert.equal(day.tray, null);
+  const restored = openDay(staged, {id: staged.revision, events: day.events, elapsed: 4900});
+  assert.deepEqual(restored, day);
+  operate(restored, "shelve", 0);
+  operate(restored, "serve", 0);
+  assert.equal(restored.sold, 1);
+  assert.deepEqual(restored.shelf, [null, null]);
+});
+
+test("自动化不会跳过制作时间，成品区换盘不会复制菜品", () => {
+  const shift = {...staged, owned: ["chef", "start", "pack"], plan: {...staged.plan, safeMs: 6500, slots: 3}};
+  const day = openDay(shift);
+  operate(day, "pick", 0);
+  advance(day, 1200);
+  assert.equal(panPhase(day).action, "cooking");
+  advance(day, 4899);
+  assert.equal(panPhase(day).action, "finishing");
+  assert.equal(day.tray, null);
+  advance(day, 4900);
+  operate(day, "shelve", 2);
+  operate(day, "pick", 1);
+  advance(day, 9800);
+  operate(day, "shelve", 2);
+  assert.deepEqual([day.tray, ...day.shelf], [0, null, null, 1]);
+  operate(day, "serve", 0);
+  assert.equal(day.threat, 16300);
+  assert.deepEqual(openDay(shift, {id: shift.revision, events: day.events, elapsed: 9800}), day);
 });
 
 const data = JSON.parse(readFileSync(new URL("../data/workshops.json",import.meta.url)));

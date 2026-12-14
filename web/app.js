@@ -873,21 +873,21 @@ function cook(item, recipe, id, openShop) {
           <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}自由下厨</strong>
           <span class="kitchen-mode-badge">开放工作台</span>
         </div>
-        <span>在同一张台面备料、烹饪和装盘，把成品拖给顾客。</span>
+        <span>看图选料，切配、烹饪、装盘，点出餐窗口或拖给顾客。</span>
       </button>
       <button class="button kitchen-mode" type="button" data-mode="guided" aria-pressed="false">
         <div class="kitchen-mode-head">
           <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("compass", { size: 18 })}跟着学</strong>
           <span class="kitchen-mode-badge">步骤引导</span>
         </div>
-        <span>跟着配料、用具和手势提示逐步练习</span>
+        <span>按图称量和加工，用手势或按钮练习每一步。</span>
       </button>
       <button class="button kitchen-mode" type="button" data-mode="business" aria-pressed="false">
         <div class="kitchen-mode-head">
           <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}开店营业</strong>
           <span class="kitchen-mode-badge">${modeBadge.business}</span>
         </div>
-        <span>用这道菜当招牌，接单出餐、收金币、雇伙计，日结赚寻味积分。</span>
+        <span>取料、烹饪、收尾，提前存菜应对客流。达成每日单数和实收目标，升级小店。</span>
       </button>
     </div>
     <p class="scope-note">开店营业适合竖屏单手玩，自由下厨和跟着学使用横屏工作台。</p>

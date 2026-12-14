@@ -716,22 +716,33 @@ class Api(unittest.TestCase):
         with patch("community.secrets.randbelow", return_value=0):
             state = shop("start")
         self.assertEqual(shop("view"), state)
-        self.assertEqual((state["day"], len(state["upgrades"]), state["plan"]["duration"]), (1, 8, 180000))
+        self.assertEqual((state["day"], len(state["upgrades"]), state["plan"]["duration"]), (1, 14, 180000))
         finish = {"dish": "mapo", "revision": state["revision"], "action": "finish"}
         self.status(409, path, {**finish, "elapsed": 0, "events": []})
         self.status(422, path, {**finish, "elapsed": 1, "events": [[1, "serve", 0]]}, client=cook)
         self.status(422, path, {**finish, "elapsed": 1, "events": [[0, "pick", 0], [1, "pack", 0]]}, client=cook)
         self.status(400, path, {**finish, "elapsed": 180000, "events": []}, client=cook)
 
+        plan = state["plan"]
+        prep, cook_ms, finish_ms = plan["prepMs"], plan["cookMs"], plan["finishMs"]
+        for premature in ([[0, "pick", 0], [prep - 1, "cook", 0]],
+                          [[0, "pick", 0], [prep, "cook", 0], [prep + cook_ms, "pack", 0]],
+                          [[0, "shelve", plan["slots"]]]):
+            with patch("community.time.time", return_value=state["opened"] / 1000 + 180):
+                self.status(422, path, {**finish, "elapsed": premature[-1][0], "events": premature}, client=cook)
+
         events = []
+        available = 0
         for i, order in enumerate(state["orders"]):
-            time, item = order["at"], order["item"]
+            time, item = max(available, order["at"]), order["item"]
             if item == 0 and i > 2:
                 events.append([time, "fill", item])
-            events.extend([[time, "pick", item], [time, "cook", 0], [time + 2400, "pack", 0],
-                           [time + 2400, "serve", i]])
+            ready = time + prep + cook_ms + finish_ms
+            events.extend([[time, "pick", item], [time + prep, "cook", 0], [time + prep + cook_ms, "season", 0],
+                           [ready, "pack", 0], [ready, "shelve", 1], [ready, "shelve", 1], [ready, "serve", i]])
+            available = ready + 50
             if i < len(state["orders"]) - 1:
-                events.append([time + 2450, "cash", 0])
+                events.append([available, "cash", 0])
         expected = sum(state["plan"]["prices"][order["item"]] for order in state["orders"][:-1])
         with patch("community.time.time", return_value=state["opened"] / 1000 + 180):
             request = {**finish, "events": events, "elapsed": 180000, "revenue": 99999}
@@ -750,6 +761,13 @@ class Api(unittest.TestCase):
         self.assertGreater(upgraded["plan"]["count"], next_day["plan"]["count"])
         self.assertEqual(upgraded["coins"], expected - upgraded["upgrades"]["start"]["price"])
         self.status(409, path, {**buy, "upgrade": "start"}, client=cook)
+        expanded = shop("buy", upgraded["revision"], upgrade="rack")
+        self.assertEqual(expanded["plan"]["slots"], 3)
+        opened = shop("start", expanded["revision"])
+        failed = shop("finish", opened["revision"], events=[], elapsed=0)
+        retry = shop("next", failed["revision"])
+        self.assertFalse(failed["receipt"]["passed"])
+        self.assertEqual((retry["day"], retry["coins"], retry["owned"]), (2, expanded["coins"], expanded["owned"]))
 
 
     def test_admin_catalog_updates_preserve_history(self):

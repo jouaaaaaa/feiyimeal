@@ -1153,7 +1153,7 @@ class Handler(BaseHTTPRequestHandler):
             "/assets/mascot/longlong-run.gif", "/assets/mascot/longlong-run.webp",
         ) or re.fullmatch(
             r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route
-        ) or re.fullmatch(r"/assets/kitchen-2d/(?:(?:tools|ingredients)-[1-3]|dishes-[1-5])\.webp", route):
+        ) or re.fullmatch(r"/assets/kitchen-2d/(?:tools-[1-3]|ingredients-[1-9]|dishes-[1-5])\.webp", route):
             path = WEB / route.lstrip("/")
         else:
             raise RequestError(404, "页面不存在")

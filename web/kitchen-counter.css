@@ -33,6 +33,10 @@
   max-width: 100%;
   gap: .25rem;
   padding: .55rem .85rem;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
   border-inline-start: .2rem solid #dba569;
   border-radius: .3rem;
   color: #3a291f;
@@ -40,7 +44,8 @@
   box-shadow: 0 4px 8px #251a1666;
 }
 .counter-practice-ticket strong { font-size: clamp(.84rem, 2vw, 1.33rem); }
-.counter-practice-ticket small { font-size: clamp(.65rem, 1.25vw, .85rem); }
+.counter-practice-ticket:hover { background: #ffedc6; }
+.counter-practice-ticket small { min-width:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size: clamp(.65rem, 1.25vw, .85rem); }
 .counter-queue { display: flex; align-items: end; justify-content: space-evenly; gap: .4rem; height: 100%; min-height: 0; overflow: hidden; }
 .counter-guest-art {
   display: block;
@@ -124,7 +129,7 @@
 .counter-zone[data-current=true] { border-color: #997048; background: #fff1d558; }
 .counter-zone[data-drag-over] { outline: 2px solid #71472b; outline-offset: -2px; background: #fff0c987; }
 .counter-zone-label { z-index: 1; color: #442c20; font-size: clamp(.65rem, 1.4vw, .89rem); }
-.counter-zone-hint { z-index: 1; color: #574131; font-size: clamp(.6rem, 1.35vw, .81rem); font-weight: 550; }
+.counter-zone-hint { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; z-index: 1; color: #574131; font-size: clamp(.6rem, 1.35vw, .81rem); font-weight: 550; }
 .counter-surface {
   width: min(82%, 79cqh, 20rem);
   aspect-ratio: 1;
@@ -293,6 +298,23 @@
   color: #f4dec2;
   font-size: clamp(.65rem, 1.3vw, .86rem);
 }
+.counter-status-bar output { flex:1; }
+.counter-reference:disabled { opacity:.48; text-decoration:none; }
+.counter-recipe ol { padding-inline-start:1.6rem; }
+.counter-recipe [data-recipe-step] {
+  display:grid; width:100%; text-align:left; gap:.4rem; padding:.65rem; margin:.4rem 0;
+  color:inherit; background:#b7915914; border:1px solid #ad8a5344; border-radius:.6rem;
+}
+.counter-recipe [data-recipe-step]:is(:hover,:focus-visible) { border-color:#ad7944; }
+.counter-recipe [data-complete] strong::before { content:"✓ "; color:#36764c; }
+.counter-recipe-art, .counter-recipe-art > span { display:flex; align-items:center; flex-wrap:wrap; gap:.25rem; font-size:.85rem; }
+.counter-recipe-art > span { margin-inline-end:.5rem; }
+.counter-recipe-art .cook-sprite { width:2.3rem; }
+.counter-pantry .cook-pantry-tile[data-needed] { border-color:#8f4014; background:#ffe1a0; }
+.counter-piece:has(.cook-sprite:nth-child(2)) { display:flex; align-items:center; }
+.counter-piece .cook-sprite { min-width:0; }
+.counter-surface[data-finished] .counter-tool-art { visibility:hidden; }
+.counter-surface[data-finished] .counter-food:has(.counter-piece:only-child) { inset:8%; }
 .counter-reference {
   border: 0;
   background: transparent;

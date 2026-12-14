@@ -1,6 +1,7 @@
 import { animateEntrance, esc } from "./common.js";
 import { createKitchenTable } from "./kitchen-table.js";
-import { foodSprite } from "./kitchen-sprites.js";
+import { stepProduct } from "./kitchen-art.js";
+import { foodSprite, recipeDishSprite } from "./kitchen-sprites.js";
 import { mountFreeKitchen } from "./free-kitchen.js";
 import { methodFor, stationNames, usesHeat } from "./workshop-tools.js";
 
@@ -91,7 +92,12 @@ export function mountKitchen(stage, dishId, recipe, mode, context) {
     const progress = state();
     const method = methodFor(step);
     const loading = progress.loaded.size < step.ingredients.length;
-    directions.textContent = progress.done ? "本步已完成。"
+    const performButton = controls.querySelector('[data-action="perform"]');
+    if (performButton) {
+      performButton.disabled = loading;
+      performButton.hidden = progress.done;
+    }
+    directions.textContent = progress.done ? "已完成 · " + (stepProduct(dishId, position, recipe).join("、") || context.title)
       : loading ? `点选原料或拖到${stationNames[step.tool]}。`
         : `${method.hint}，也可以按下方的操作按钮。`;
     counter.textContent = loading || step.action === "put" || progress.done ?
@@ -101,6 +107,17 @@ export function mountKitchen(stage, dishId, recipe, mode, context) {
       const added = progress.loaded.has(index);
       option.disabled = added;
       option.lastElementChild.textContent = added ? `${name} ✓` : name;
+    }
+  }
+
+  function showProduct(index) {
+    const products = stepProduct(dishId, index, recipe);
+    delete view.dataset.heating;
+    if (products.length) {
+      scene.setFood(products.map(name => ({ name, action: steps[index].action })));
+    } else {
+      query(".kitchen-station").textContent = "成品 · " + context.title;
+      scene.showDish(recipeDishSprite(dishId, context.title, recipe), context.title);
     }
   }
 
@@ -123,7 +140,7 @@ export function mountKitchen(stage, dishId, recipe, mode, context) {
       view.dataset.tool = shown.tool;
       query(".kitchen-station").textContent = stationNames[shown.tool];
       scene.configure("events", shown.tool, false);
-      if (completed >= 0) shown.ingredients.forEach(name => scene?.addPortion(name));
+      if (completed >= 0) showProduct(completed);
       view.hidden = false;
       controls.replaceChildren();
       materials.replaceChildren();
@@ -141,11 +158,12 @@ export function mountKitchen(stage, dishId, recipe, mode, context) {
       const props = step.ingredients.map((name, i) => ({ id: `portion:${i}`, name }));
       title.textContent = optionName(step, position);
       scene.configure("events", step.tool, step.action !== "put");
-      for (const index of progress.loaded) {
+      if (progress.done) showProduct(position);
+      else for (const index of progress.loaded) {
         scene?.addPortion(step.ingredients[index]);
       }
       materials.innerHTML = props.map(ingredient).join("");
-      controls.replaceChildren();
+      controls.innerHTML = step.action === "put" ? "" : button("perform", methodFor(step).label, "primary");
       actions.innerHTML = button("back", position === 0 ? "去称量" : "上一步") +
         button("next", position < steps.length - 1 ? "下一步 →" : "完成练习", "primary");
     }
@@ -162,6 +180,7 @@ export function mountKitchen(stage, dishId, recipe, mode, context) {
   function markDone() {
     state().done = true;
     order.push(current().id);
+    showProduct(position);
     status.textContent = position < steps.length - 1 ?
       `完成！接下来是「${steps[position + 1].name}」。` : "这一步完成了。";
   }
