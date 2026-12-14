@@ -149,9 +149,10 @@ class MascotBrowser(unittest.TestCase):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.add_init_script("""window.clips = [];
             window.Audio = class extends Audio {
-              constructor(src) {
-                super(src);
+              // Preloading creates Audio instances too. Track actual playback attempts.
+              play() {
                 window.clips.push(this);
+                return super.play();
               }
             };""")
         self.page.goto(self.origin + "/#map")
