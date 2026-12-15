@@ -827,6 +827,34 @@ class Api(unittest.TestCase):
         self.request(entry, {"hidden": True}, client=admin)
         self.status(404, endpoint)
 
+    def test_national_places_articles_and_playable_cards(self):
+        areas = json.loads((app.WEB / "assets/administrative-index.json").read_text(encoding="utf-8"))
+        self.assertEqual([sum(row[2] == level for row in areas.values()) for level in (1, 2, 3)],
+                         [34, 333, 2847])
+        for code, (_, parent, level) in areas.items():
+            self.assertEqual(len(code), 6)
+            if level > 1:
+                self.assertLess(areas[parent][2], level)
+                self.assertEqual(parent[:2], code[:2])
+        self.assertEqual(areas["653132"][1], "653100")
+        self.assertEqual(areas["659013"][1], "650000")
+        added = json.loads((app.ROOT / "data/national-dishes.json").read_text(encoding="utf-8"))
+        self.assertEqual(len({d["province"] for d in added}), 34)
+        self.assertEqual(len(app.BY_ID), len(app.DISHES))
+        notes = json.loads((app.ROOT / "data/archive-articles.json").read_text(encoding="utf-8"))
+        for d in added:
+            key = d["id"]
+            with self.subTest(dish=key):
+                self.assertIn(d["place"]["code"], areas)
+                self.assertTrue(d["registry"]["title"] and d["source"].startswith("https://"))
+                self.assertIn("图文整理", app.ILLUSTRATED[key]["archive"]["richContent"])
+                src, cols, rows, tile, label = notes[key]["art"]
+                self.assertTrue((app.WEB / src.lstrip("/")).is_file())
+                self.assertTrue(0 <= tile < cols * rows and label)
+                self.assertTrue(app.community._guess_eligible(d))
+                for grade in "BAS":
+                    self.assertIn(f"{key}:{grade}", app.CARD_POOL.powers)
+
     def test_regional_levels_art_cards_and_guess_pool(self):
         for province in ("江西", "湖北", "内蒙古"):
             levels = {dish["level"] for dish in app.DISHES if dish["province"] == province}

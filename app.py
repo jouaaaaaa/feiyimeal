@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parent
 WEB = (ROOT / "web").resolve()
 DISHES = json.loads((ROOT / "data/dishes.json").read_text(encoding="utf-8"))
 DISHES.extend(json.loads((ROOT / "data/regional-dishes.json").read_text(encoding="utf-8")))
+DISHES.extend(json.loads((ROOT / "data/national-dishes.json").read_text(encoding="utf-8")))
 ARCHIVE_DETAILS = json.loads((ROOT / "data/archive-details.json").read_text(encoding="utf-8"))
 for dish in DISHES:
     if dish["id"] in ARCHIVE_DETAILS:

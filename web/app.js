@@ -14,6 +14,7 @@ import { archiveStories } from "./archive-stories.js";
 import { archiveSections } from "./archive-detail.js";
 import { mountDanmakuPlayer } from "./danmaku-player.js";
 import { enhanceRichArticle } from "./rich-render.js";
+import { areaCodes, mountCoverage } from "./coverage.js";
 import { closeDishImage, dishIllustration, dishImageCaption, dishMedia, dishShareArtwork, openDishImage } from "./dish-images.js";
 import { recipeView } from "./recipe-view.js";
 import { mountReviews, ratingText, reviewPanel, reviewShortcut } from "./reviews.js";
@@ -60,7 +61,9 @@ function archiveFacts(item) {
 }
 
 function levelLabel(item) {
-  return item.related ? "非遗关联示例" : `${item.registry?.originalLevel ?? item.level ?? "国家级"}非遗`;
+  if (item.related) return "非遗关联示例";
+  const level = item.registry?.originalLevel ?? item.level ?? "国家级";
+  return level.endsWith("名录") ? level : `${level}非遗`;
 }
 
 // Records taken from a compiled list rather than a checked announcement say so.
@@ -105,7 +108,7 @@ function page(title, subtitle, content, className = "", pose = "guess") {
 
 function atlas(params) {
   const { dishes } = catalog;
-  const relationNames = { city: "城市", ingredient: "食材", technique: "技法" };
+  const relationNames = { area: "区划", city: "城市", ingredient: "食材", technique: "技法" };
   let relation = Object.keys(relationNames).find(key => params.get(key));
   let playableOnly = false;
   let viewMode = stored("xunwei-atlas-view") === "list" ? "list" : "grid";
@@ -152,7 +155,7 @@ function atlas(params) {
       </div>
         </div>
             <div class="active-relation"${relation ? "" : " hidden"}>
-      <button class="chip" type="button">${relation ? esc(relationNames[relation] + " · " + params.get(relation)) : ""} ×</button>
+      <button class="chip" type="button">${relation ? esc(relationNames[relation] + " · " + (relation === "area" && params.get("areaName") || params.get(relation))) : ""} ×</button>
     </div><div class="grid${viewMode === "list" ? " is-list-view" : ""}" id="atlas-list"></div><button class="button more-items" id="more-atlas" type="button" hidden>显示更多</button>
       </div>
     </div>
@@ -196,7 +199,7 @@ function atlas(params) {
         (!category.value || dish.category === category.value) &&
         (!level.value || dish.level === level.value) &&
         (!playableOnly || byDish.has(dish.id)) &&
-        (!relation || connections[relation].includes(params.get(relation))) &&
+        (!relation || (relation === "area" ? areaCodes(dish) : connections[relation]).includes(params.get(relation))) &&
         tokens.every(token => words.includes(token));
     });
     syncQuickChips();
@@ -211,6 +214,7 @@ function atlas(params) {
       const query = new URLSearchParams();
       for (const field of [search, province, category, level]) if (field.value) query.set(field.name, field.value);
       if (relation) query.set(relation, params.get(relation));
+      if (relation === "area" && params.get("areaName")) query.set("areaName", params.get("areaName"));
       const searchParams = query.toString();
       history.replaceState(null, "", "#atlas" + (searchParams ? "?" + searchParams : ""));
     }
@@ -1029,7 +1033,7 @@ function cook(item, recipe, id, openShop) {
   };
 }
 
-function coverage() {
+function coverage(params) {
   const levelOrder = ["国家级", "省级", "市级", "县级", "相关示例"];
   const totals = new Map();
   for (const item of catalog.dishes) {
@@ -1039,7 +1043,8 @@ function coverage() {
     group.provinces.add(item.province);
   }
   main.innerHTML = page("名录收录范围", "以公开名录的地域子项为单位。一个地点可包含多个项目，同一技艺的不同申报地分别保留。",
-    `<div class="panel"><table class="coverage-table">
+    `<section class="panel area-index" aria-label="区划收录情况">正在核对各地收录情况…</section>
+    <div class="panel"><h2>按非遗级别查档案</h2><table class="coverage-table">
       <thead><tr><th scope="col">级别</th><th scope="col">收录数</th><th scope="col">已收录省级地区</th></tr></thead>
       <tbody>${levelOrder.filter(name => totals.has(name)).map(name => {
         const group = totals.get(name);
@@ -1048,6 +1053,7 @@ function coverage() {
       <p class="subtitle">国家级项目选自五批公开名录。地方档案按省级、市级、县级分批核对，认定出处可在详情页查看。市辖区和县级市的本级名录可在县级筛选中查看。</p>
       <p class="source"><a class="text-link" href="https://www.ihchina.cn/project" target="_blank" rel="noopener noreferrer">查看国家级公开名录 ↗</a></p>
     </div>`, "coverage-page", "compass");
+  mountCoverage(main.querySelector(".area-index"), catalog.dishes, params);
 }
 
 function notFound() {
@@ -1104,7 +1110,7 @@ function render(navigating = false) {
     case "login": mountAccount(main, user, route, new URLSearchParams(query), useProfile, { catalog, favorites, card, refreshCatalog }); break;
     case "settings": dispose = mountSettings(main, user, useProfile); break;
     case "admin": dispose = mountAdmin(main, user, new URLSearchParams(query), refreshCatalog); break;
-    case "coverage": coverage(); break;
+    case "coverage": coverage(new URLSearchParams(query)); break;
     default: notFound();
   }
   const unloadPage = dispose;

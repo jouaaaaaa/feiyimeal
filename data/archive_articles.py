@@ -20,12 +20,12 @@ def _link(label, address):
     return f'<a href="{escape(address)}">{escape(label)}</a>'
 
 
-def _illustration(item, image):
+def _illustration(image):
     src, columns, rows, index, caption = image
     y, x = divmod(index, columns)
     classes = f"re-tile re-grid-{columns}-{rows} re-x-{x} re-y-{y}"
     return (f'<figure class="re-figure re-archive-figure" data-size="medium">'
-            f'<span class="{classes}"><img src="{escape(src)}" alt="{escape(item["name"])}示意图" loading="lazy"></span>'
+            f'<span class="{classes}"><img src="{escape(src)}" alt="{escape(caption)}" loading="lazy"></span>'
             f'<figcaption>{escape(caption)}</figcaption></figure>')
 
 
@@ -115,7 +115,7 @@ def _article(item, note):
         ("影像与出处", [
             ("影像档案", p("文首配图为 AI 生成示意图。" + ("本页另有项目视频。" if a.get("videoUrl") else ""))),
             ("参考资料", f"<ul>{refs}</ul>"),
-            ("档案管理", fields(本站建档=note["created"], 图文整理="2026-12-14", 资料来源=source, 认定核实=state)),
+            ("档案管理", fields(本站建档=note["created"], 图文整理=max("2026-12-14", note["created"]), 资料来源=source, 认定核实=state)),
         ]),
     ])
     food = _chapter("二、非遗美食专项档案", [
@@ -145,19 +145,25 @@ def _article(item, note):
             ("实地体验", prose("visit")),
         ]),
     ])
+    caption = ("下文的风味与工序是同类食品的阅读参考，具体做法因地方和传承人而异。"
+               if note.get("guide") else "风味与工艺为编辑导读。")
     return (f'<p class="re-byline">{escape(place)}　·　{escape(name)}</p>'
-            + _illustration(item, note["art"])
-            + '<p class="re-caption">风味与工艺为编辑导读。认定信息以所附名录或公告为准。</p>'
+            + _illustration(note["art"])
+            + f'<p class="re-caption">{caption}认定信息以所附名录或公告为准。</p>'
             + standard + food)
 
 
 def illustrated_catalog(dishes, sanitize):
     notes = json.loads(Path(__file__).with_name("archive-articles.json").read_text(encoding="utf-8"))
+    guides = json.loads(Path(__file__).with_name("culinary-guides.json").read_text(encoding="utf-8"))
     catalog = {}
     for key, item in dishes.items():
         archive = item.get("archive", {})
         if key in notes and not archive.get("richContent"):
-            html = sanitize(_article(item, notes[key]))
+            note = notes[key]
+            if "guide" in note:
+                note = {**guides[note["guide"]], **note}
+            html = sanitize(_article(item, note))
             item = {**item, "archive": {**archive, "richContent": html, "richToc": True}}
             aliases = [notes[key][field] for field in ("alias", "prefecture") if notes[key].get(field)]
             if aliases:
