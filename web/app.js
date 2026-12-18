@@ -32,6 +32,11 @@ let user;
 let catalog;
 let byId;
 let byDish;
+
+// Reuse the public catalog snapshot when the guide opens, including later refreshes.
+export function guideCatalog() {
+  return byId && byDish ? { byId, byDish } : null;
+}
 let dispose;
 let route = "home";
 let navigation = 0;

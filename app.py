@@ -1193,7 +1193,8 @@ class Handler(BaseHTTPRequestHandler):
         content_type = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
         self.respond(200, path.read_bytes(), content_type, "no-cache" if path.suffix in (".html", ".css", ".js")
                      else "public, max-age=3600",
-                     compress_public=route in ("/assets/china-administrative.json", "/assets/echarts-map.js"))
+                     compress_public=route in ("/assets/china-administrative.json", "/assets/echarts-map.js",
+                                               "/assets/guide-parser.js"))
 
     def do_POST(self):
         self.guarded(self.post)

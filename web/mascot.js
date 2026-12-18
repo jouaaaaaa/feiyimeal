@@ -1,3 +1,5 @@
+import { guideCatalog } from "./app.js";
+import { dishIllustration } from "./dish-images.js";
 import VOICE from "./mascot-voice.js";
 import { analytics } from "./analytics.js";
 /* ==========================================================================
@@ -222,18 +224,30 @@ function appendGuideAnswer(parent, text, cite) {
     const scroll = node("div", "xw-chat-scroll");
     const intro = node("section", "xw-chat-intro");
     intro.append(node("h3", "", "今天想去哪里寻味？"),
-      node("p", "", "告诉我你从哪儿出发、有几天时间，或者说一道你想了解的美食。我会从站内非遗档案里帮你找线索。"));
+      node("p", "", "挑一道菜学做法，或告诉我出发地和天数，一起安排寻味路线。"));
     const prompts = node("div", "xw-chat-prompts");
-    for (const [kind, label, question] of [
-      ["规划路线", "从柳州出发，逛吃两天", "我想从柳州出发，在广西用两天尝几种非遗美食。可以按天规划路线，并按天列出对应档案和有来源的代表性店铺或品牌吗？"],
-      ["了解技艺", "螺蛳粉的酸香从哪来？", "柳州螺蛳粉的酸香来自什么？请结合档案讲讲它的制作技艺。"],
+    for (const [dish, kind, label, question] of [
+      ["gx-450200-1", "规划路线", "从柳州出发，逛吃两天", "我想从柳州出发，在广西用两天尝几种非遗美食。可以按天规划路线，并按天列出对应档案和有来源的代表性店铺或品牌吗？"],
+      ["mapo", "跟着做", "麻婆豆腐怎么做？", "麻婆豆腐怎么做？请分步骤讲解，并列出要准备的食材。"],
+      ["guilin", "比一比", "螺蛳粉和桂林米粉", "柳州螺蛳粉和桂林米粉的制作技艺与风味有什么区别？"],
+      ["luosifen", "了解风味", "螺蛳粉的酸香从哪来？", "柳州螺蛳粉的酸香来自什么？请结合档案讲讲它的制作技艺。"],
     ]) {
       const prompt = button("xw-chat-prompt", "");
+      prompt.dataset.dish = dish;
       prompt.append(node("small", "", kind), node("span", "", label));
       prompt.addEventListener("click", () => { input.value = question; updateSend(); input.focus(); });
       prompts.append(prompt);
     }
-    intro.append(prompts);
+    const suggestions = node("div", "xw-chat-suggestions");
+    for (const [label, question] of [
+      ["全国档案分布", "全国收录的美食档案各级分布"],
+      ["四川风味图鉴", "四川有哪些非遗美食值得一尝？"],
+    ]) {
+      const suggest = button("xw-chat-suggest", label);
+      suggest.addEventListener("click", () => { input.value = question; updateSend(); input.focus(); });
+      suggestions.append(suggest);
+    }
+    intro.append(prompts, suggestions);
     const log = node("div", "xw-chat-log");
     log.setAttribute("role", "log");
     log.setAttribute("aria-label", "对话记录");
@@ -564,6 +578,49 @@ function appendGuideAnswer(parent, text, cite) {
       ["no_verified_answer", "已联网检索，但答案未能对应到来源。以下根据站内档案回答。"],
     ]);
 
+    let renderer;
+    function loadViews() {
+      renderer ??= import("./guide-view.js").catch(() => null);
+      const catalog = guideCatalog();
+      for (const prompt of prompts.children) {
+        const dish = catalog?.byId.get(prompt.dataset.dish);
+        if (dish && !prompt.querySelector(".dish-art")) {
+          const picture = node("div", "xw-prompt-art");
+          picture.setAttribute("aria-hidden", "true");
+          picture.innerHTML = dishIllustration(dish);
+          prompt.prepend(picture);
+        }
+      }
+      return renderer;
+    }
+
+    // Keep the same controls (including checked items) from the first SSE view
+    // through the verified answer. A fallback response may change the layout.
+    async function showView(turn, data) {
+      const previous = turn.querySelector(".xg-view");
+      const sources = Array.isArray(data.sources) ? data.sources : [];
+      if (!sources.length && !data.layout) {
+        delete turn.viewKey;
+        previous?.remove();
+        return;
+      }
+      const key = JSON.stringify([data.layout, sources.map(item => item?.id), data.days, data.chartArea]);
+      if (turn.viewKey === key) return;
+      turn.viewKey = key;
+      const module = await (renderer || loadViews());
+      if (!module || !turn.isConnected || turn.viewKey !== key) return;
+      try {
+        const view = module.renderGuideView({ ...data, sources }, guideCatalog(), () => dialog.close());
+        previous?.remove();
+        if (view) {
+          view.addEventListener("focusin", () => { turn.usingView = true; });
+          turn.querySelector(".xw-chat-answer").before(view);
+        }
+      } catch {
+        previous?.remove(); // Text, citations and native archive links remain usable.
+      }
+    }
+
     function finalizeAssistantTurn(turn, data, { onVision, thoughtEl } = {}) {
       turn.classList.remove("is-streaming");
       const by = turn.querySelector(".xw-chat-by");
@@ -588,6 +645,7 @@ function appendGuideAnswer(parent, text, cite) {
         const anchor = thoughtEl && thoughtEl.parentElement === turn ? thoughtEl : by;
         anchor.after(node("p", "xw-chat-store-note", searchNote));
       }
+      showView(turn, data);
       addShops(turn, data.shops, data.webSources, data.shopsStatus, data.shopsMissingDays, data.landmarkSources);
       addSources(turn, data.sources);
       if (addWebSources(turn, data.webSources, data.mode === "archive") && data.mode !== "archive" && by) {
@@ -801,8 +859,11 @@ function appendGuideAnswer(parent, text, cite) {
         clear.hidden = log.childElementCount === 0;
         histStatus.textContent = "";
         setHistoryOpen(false);
-        scrollEnd();
-        input.focus();
+        await loadViews();
+        if (activeSessionId !== sessionId) return;
+        if (log.lastElementChild?.querySelector(".xg-view")) reveal(log.lastElementChild);
+        else scrollEnd();
+        if (!W.matchMedia("(pointer: coarse)").matches) input.focus({ preventScroll: true });
       } catch (err) {
         histStatus.textContent = err.message;
       }
@@ -917,7 +978,7 @@ function appendGuideAnswer(parent, text, cite) {
         const tail = message.lastElementChild;
         if (tail && /^(P|LI|H3|H4)$/.test(tail.tagName)) tail.append(caret);
         else message.append(caret);
-        if (stick && dialog.open) scrollEnd();
+        if (stick && dialog.open && !turn.usingView) scrollEnd();
       }
 
       return {
@@ -1015,6 +1076,7 @@ function appendGuideAnswer(parent, text, cite) {
         if (!evt || typeof evt !== "object") return;
         if (evt.type === "status") live.setStatus(evt.text, evt.stage);
         else if (evt.type === "reasoning") live.appendReasoning(evt.delta);
+        else if (evt.type === "view") showView(live.turn, evt);
         else if (evt.type === "delta") live.appendContent(evt.text);
         else if (evt.type === "done") finalData = evt.data;
         else if (evt.type === "error") streamError = evt.error || "服务暂时不可用，请稍后再试。";
@@ -1078,6 +1140,7 @@ function appendGuideAnswer(parent, text, cite) {
         if (typeof data?.answer !== "string" || !data.answer.trim()) throw new Error("暂未收到回答，请再试一次。");
         if (pending !== controller) return;
         if (!live.hasStreamed()) {
+          showView(live.turn, data);
           await live.typewriter(data.answer, controller.signal);
           if (pending !== controller) return;
         }
@@ -1123,7 +1186,7 @@ function appendGuideAnswer(parent, text, cite) {
           imageRequest = false;
           portrait.classList.remove("is-thinking");
           updateSend();
-          if (latest && nearBottom()) reveal(latest);
+          if (latest && !latest.usingView && nearBottom()) reveal(latest);
         }
       }
     }
@@ -1169,6 +1232,7 @@ function appendGuideAnswer(parent, text, cite) {
         // Don't automatically open a soft keyboard over the welcome panel.
         close.autofocus = W.matchMedia("(pointer: coarse)").matches;
         input.autofocus = !close.autofocus;
+        loadViews();
         dialog.showModal();
         analytics.assistant(true);
         loadSessions({ reset: true, silent: !historyOpen });

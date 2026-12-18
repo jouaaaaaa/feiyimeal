@@ -52,7 +52,13 @@ python3 app.py --reset-admin-password admin
 
 在「管理员后台」打开「笼笼 · AI 设置」。填入服务商的完整 HTTPS Chat Completions 请求地址（例如 `https://api.openai.com/v1/chat/completions`）、模型标识和 API 密钥，设置日调用上限，启用并保存。保存后无需重启。密钥仅供服务端调用，管理页面不会回显；更新配置时密钥留空会保留原值。
 
-在「笼笼 · AI 设置」保存 DeepSeek 官方地址 `https://api.deepseek.com/chat/completions`、模型（如 `deepseek-flash`）和对应的 API Key。每条正常的文字提问先直接调用一次 [DeepSeek 搜索 API](https://api-docs.deepseek.com/zh-cn/guides/search/)，再结合站内公开档案和本轮网页摘要回答，不设独立联网开关。带可识别隐私信息或涉及食物过敏的提问不会送去搜索。搜索无结果、超时或无可靠引用时明确回退；已有第三方 Key 不会被发给 DeepSeek。按 DeepSeek 官方案例，有结果的搜索每千次 0.75 美元，另计模型用量；站内日限额按提问轮次计算，不是服务商费用上限。
+在「笼笼 · AI 设置」保存 DeepSeek 官方地址 `https://api.deepseek.com/chat/completions`、模型（如 `deepseek-flash`）和对应的 API Key。需要联网的文字提问先直接调用一次 [DeepSeek 搜索 API](https://api-docs.deepseek.com/zh-cn/guides/search/)，再结合站内公开档案和本轮网页摘要回答，不设独立联网开关。带可识别隐私信息或涉及食物过敏的提问不会送去搜索。搜索无结果、超时或无可靠引用时明确回退；已有第三方 Key 不会被发给 DeepSeek。按 DeepSeek 官方案例，有结果的搜索每千次 0.75 美元，另计模型用量；站内日限额按提问轮次计算，不是服务商费用上限。
+
+### 笼笼的互动回答
+
+点笼笼打开对话。问「麻婆豆腐怎么做」可逐步翻看做法、勾选备料，问「柳州螺蛳粉和桂林米粉有什么区别」可并排对比用料与技法。分日路线支持展开档案地图、调整当天的顺序、勾选尝过的美食和复制剩余行程。选「全国档案分布」可按地区、级别和类别查看本站当前收录量，点击条形图进入对应图谱。此类站内统计直接从公开目录计算，不消耗模型额度。
+
+流式问答沿用现有模型配置。服务端校验组件类型和本轮档案编号，网页只从公开目录取图、文字和链接。历史记录保留组件布局和档案引用，勾选进度和手动排序仅在当前对话视图中保留。未启用模型时仍可根据检索结果展示互动卡片，组件加载失败时保留文字和来源。部署使用仓库内的解析器，无需安装 Node.js。更新解析器时参见 [构建脚本](tools/build_guide_parser.mjs)。
 
 ### 图片识菜与路线店铺
 

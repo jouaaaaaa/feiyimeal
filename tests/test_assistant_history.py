@@ -187,6 +187,33 @@ class AssistantChatHistory(test_platform.Api):
         self.assertNotIn("换一批", js)
         self.assertIn("/api/heritage-assistant/stream", js)
 
+    def test_only_local_archive_refs_can_be_used_in_a_view(self):
+        parse = community._guide_view
+        self.assertEqual(parse("root=Col([Steps(1), Checklist(1)])", 1, []),
+                         "root = Col([Steps(1),Checklist(1)])")
+        for bad in ("Steps(0)", "Checklist(99)", "Steps(1),Steps(1)", "Compare(1,1)",
+                    "Itinerary()", 'HtmlView("anything")', "Steps($x)", "Steps(1),Compare(1,2),Carousel(1)"):
+            self.assertIsNone(parse(f"root = Col([{bad}])", 2, []))
+        self.assertIsNone(parse("root=Col([Steps(1)])", 1, [{"day": 1}]))
+        events = []
+        stream = community._GuideShopLineFilter(events.append)
+        for c in "【展板】" + "x" * 500 + "\n正文":
+            stream.feed(c)
+        stream.flush()
+        self.assertEqual("".join(e["text"] for e in events), "正文")
+
+    def test_public_views_without_model_and_cross_region_comparison(self):
+        def ask(question):
+            return community.heritage_answer_stream(question, [], app.BY_ID, {}, None, lambda _: None)
+        self.assertIn("Steps(1),Checklist(1)", ask("麻婆豆腐怎么做？")["layout"])
+        result = ask("西湖龙井和碧螺春有什么区别？")
+        self.assertIn("Compare(1,2)", result["layout"])
+        self.assertEqual({s["name"] for s in result["sources"]}, {"西湖龙井", "碧螺春"})
+        counts = ask("广西收录了多少份美食档案？")
+        self.assertEqual(counts["chartArea"], "广西")
+        self.assertIn(str(sum(d["province"] == "广西" for d in app.BY_ID.values())), counts["answer"])
+        self.assertNotIn("layout", ask("太阳的质量是多少？"))
+
     def test_shop_line_filter_streams_prose_and_hides_raw_shop_lines(self):
         events = []
         flt = community._GuideShopLineFilter(events.append)
@@ -226,10 +253,13 @@ class AssistantChatHistory(test_platform.Api):
             self.assertEqual(payload["thinking"], {"type": "enabled"})
             self.assertEqual(payload["reasoning_effort"], "max")
             on_chunk("reasoning", "先核对南宁核心城区路线，避免绕去武鸣远郊。")
+            self.assertIn("Itinerary()", payload["messages"][0]["content"])
+            on_chunk("content", "【展")
+            on_chunk("content", "板】root = Col([Itinerary(), Carousel(1)])\n")
             on_chunk("content", "### 第1天 · 南宁市区\n优先品尝**南宁老友粉**[1]，")
             on_chunk("content", "推荐打卡舒记老友粉〔网1〕。\n【店铺】1 | 舒记老友粉 | 旺火现炒〔网1〕\n")
             return {
-                "content": "### 第1天 · 南宁市区\n优先品尝**南宁老友粉**[1]，推荐打卡舒记老友粉〔网1〕。\n【店铺】1 | 舒记老友粉 | 旺火现炒〔网1〕\n",
+                "content": "【展板】root = Col([Itinerary(), Carousel(1)])\n### 第1天 · 南宁市区\n优先品尝**南宁老友粉**[1]，推荐打卡舒记老友粉〔网1〕。\n【店铺】1 | 舒记老友粉 | 旺火现炒〔网1〕\n",
                 "reasoning": "先核对南宁核心城区路线，避免绕去武鸣远郊。",
                 "finish_reason": "stop",
             }
@@ -263,7 +293,16 @@ class AssistantChatHistory(test_platform.Api):
         self.assertIn("南宁老友粉", streamed_prose)
         self.assertNotIn("【店铺】", streamed_prose)
 
+        self.assertLess(types.index("view"), types.index("delta"))
+        self.assertNotIn("【展板】", raw_sse)
+        view = events[types.index("view")]
+        self.assertEqual(view["layout"], "root = Col([Itinerary(),Carousel(1)])")
+        self.assertTrue(view["days"])
         done_data = events[-1]["data"]
+        self.assertEqual(done_data["layout"], view["layout"])
+        detail = self.request("/api/heritage-assistant/sessions/" + done_data["sessionId"], client=member)
+        for key in ("days", "layout", "sources"):
+            self.assertEqual(detail["messages"][-1][key], view[key])
         self.assertEqual(done_data["mode"], "ai")
         self.assertTrue(done_data.get("sessionId"))
         self.assertTrue(any("舒记" in s["name"] for s in done_data.get("shops", [])))

@@ -26,7 +26,7 @@ const markerData = places => places.map(({ name, position, dishes }) => ({
   name: `${name} · ${dishes.length} 项`, value: position,
 }));
 
-function mountGeographicMap(charts, container, onZoom, { places, select, center }) {
+function mountGeographicMap(charts, container, onZoom, { places, select, center, zoom = 5, markerSize = 7 }) {
   const chart = charts.init(container, null, { renderer: "canvas", devicePixelRatio: Math.min(window.devicePixelRatio, 2) });
   let visible = places, selectPlace = select;
   function palette() {
@@ -49,12 +49,12 @@ function mountGeographicMap(charts, container, onZoom, { places, select, center 
     animation: false,
     tooltip: { renderMode: "richText", trigger: "item", ...colors.tooltip },
     geo: {
-      map: mapName, roam: true, zoom: center ? 5 : 1, center: center ?? null, scaleLimit: { min: 1, max: 14 },
+      map: mapName, roam: true, zoom: center ? zoom : 1, center: center ?? null, scaleLimit: { min: 1, max: 14 },
       layoutCenter: ["50%", "50%"], layoutSize: "94%", aspectScale: .8, silent: false,
       tooltip: { show: false }, ...colors.geo,
     },
     series: [{
-      type: "scatter", coordinateSystem: "geo", symbolSize: 7,
+      type: "scatter", coordinateSystem: "geo", symbolSize: markerSize,
       itemStyle: colors.point, emphasis: { scale: 1.5 },
       tooltip: { formatter: item => item.data.name }, data: markerData(visible),
     }],
@@ -81,7 +81,7 @@ function mountGeographicMap(charts, container, onZoom, { places, select, center 
   return {
     minZoom: 1, maxZoom: 14,
     getZoom,
-    focusPlace: position => setView(5, position),
+    focusPlace: (position, level = 5) => setView(level, position),
     changeZoom: direction => setView(Math.max(1, Math.min(14, getZoom() * (direction > 0 ? 1.5 : 1 / 1.5))), chart.getOption().geo[0].center),
     reset: () => setView(1, null),
     replaceMarkers(places, select, fit) {

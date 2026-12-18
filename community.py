@@ -2024,6 +2024,9 @@ def _guide_records(question, history, dishes):
     return records, route
 
 
+_GUIDE_COMPARE = re.compile(r"对比|比较|区别|不同|差异|哪种|[vV][sS]")
+
+
 def _guide_retrieval(question, history, dishes):
     previous = next((h["content"] for h in reversed(history) if h["role"] == "user"), "")
     follow = bool(previous and (_GUIDE_FOLLOW.search(question) or _GUIDE_STORE_QUERY.search(question)))
@@ -2045,6 +2048,12 @@ def _guide_retrieval(question, history, dishes):
     route = bool(_GUIDE_ROUTE.search(question) or
                  (follow and _GUIDE_ROUTE.search(previous) and not re.search("怎么做|工序|做法|级别|哪年|用料|原料|传承人", question)))
     origin, cities, scope, label, anchors = _guide_scope(query, places, route)
+    # A place name inside a dish (e.g. 西湖龙井) must not discard the
+    # other explicitly named dish in a cross-region comparison.
+    if not route and _GUIDE_COMPARE.search(question):
+        named = {d["id"] for d, _, _ in places if d["name"] in question}
+        if len({dishes[i]["name"] for i in named}) >= 2:
+            scope, label = named, "指定美食"
     days = _guide_trip_days(question) or (_guide_trip_days(previous) if follow else 0)
     statuses = [dishes[i].get("verified") for i in scope]
     meta = {"catalogTotal": len(dishes), "scopeLabel": label, "scopeTotal": len(scope), "pendingTotal": statuses.count("待核实"),
@@ -2580,8 +2589,74 @@ def _guide_post_sse(target, key, payload, deadline, on_chunk, limit=1024 * 1024)
     }
 
 
+# A deliberately small OpenUI vocabulary. Only local source positions are
+# addressable. No model text, URLs, expressions or actions enter the renderer.
+_GUIDE_VIEW_RULES = """
+有公开档案时，在正文前单独写一行【展板】root = Col([Carousel(1)])，随后换行写正常回答。此行不算正文。
+根据用户需求选一至两个组件放进 Col，数字是本轮公开档案编号，禁止字符串、变量及其它语法。
+Carousel(1) 从该编号开始浏览图片，Steps(1) 逐步学做，Checklist(1) 核对食材，Compare(1,2) 比较两道不同的菜，
+问档案地点用 Map()，分日行程必须用 Itinerary()，行程已包含地图。示例：问做法用【展板】root = Col([Steps(1),Checklist(1)])。
+正文不提组件、展板和代码。没有档案时省略此行。
+"""
+_GUIDE_VIEW_LINE = re.compile(r"(?m)^[ \t]*(?:[-*•][ \t]*)?\*{0,2}【展板】[^\n]*(?:\n|$)")
+_GUIDE_COMPONENT = r"(?:Carousel|Steps|Checklist)\([1-9][0-9]?\)|Compare\([1-9][0-9]?,[1-9][0-9]?\)|(?:Itinerary|Map)\(\)"
+
+
+def _guide_view(program, count, days):
+    if not count or len(program) > 160:
+        return None
+    compact = re.sub(r"[ \t]", "", program)
+    call = f"(?:{_GUIDE_COMPONENT})"
+    if not re.fullmatch(rf"root=Col\(\[{call}(?:,{call})?\]\)", compact):
+        return None
+    components = re.findall(_GUIDE_COMPONENT, compact)
+    if len({part.split("(")[0] for part in components}) != len(components):
+        return None
+    for part in components:
+        refs = [int(n) for n in re.findall(r"[0-9]+", part)]
+        if any(n > count for n in refs) or len(set(refs)) != len(refs):
+            return None
+    if bool(days) != ("Itinerary()" in components) or (days and "Map()" in components):
+        return None
+    return "root = Col([" + ",".join(components) + "])"
+
+
+def _guide_catalog_chart(question, dishes):
+    """Only answer explicit catalog totals locally, never national registry counts."""
+    if not re.search(r"档案|本站|站内|平台|收录", question) or not re.search(r"数量|统计|多少|占比|分布", question):
+        return None
+    short = re.sub(r"(?:请问|帮我|看看|统计|一下|全国|平台|本站|站内|收录|了|总共|一共|有|的|非遗|美食|档案|数量|"
+                   r"各级|级别|等级|分布|占比|多少|份|个|条|项|[？?。！!，,\s])", "", question)
+    provinces = {d["province"] for d in dishes.values()}
+    if short and short not in provinces and short.removesuffix("省") not in provinces:
+        return None
+    province = short if short in provinces else short.removesuffix("省")
+    total = sum(1 for d in dishes.values() if not province or d["province"] == province)
+    if not total:
+        return None
+    return {"mode": "archive", "sources": [], "layout": "root = Col([Chart()])",
+            "chartArea": province, "answer": f"本站共收录{province or '全国'}美食档案 **{total} 条**，"
+            "包含不同核实状态的资料。点击图中条目可以查看对应档案。"}
+
+
+def _guide_default_view(question, count, days):
+    if days:
+        panel = "Itinerary()"
+    elif re.search(r"地图|分布在哪|分布在什么|标出地点|标出位置|产地在哪", question):
+        panel = "Map()"
+    elif count > 1 and _GUIDE_COMPARE.search(question):
+        panel = "Compare(1,2)"
+    elif re.search(r"做法|怎么做|制作|工序|工艺|技艺|下厨|步骤|教程", question):
+        panel = "Steps(1),Checklist(1)"
+    elif re.search(r"食材|用料|配料|原料|备料", question):
+        panel = "Checklist(1)"
+    else:
+        panel = "Carousel(1)"
+    return f"root = Col([{panel}])"
+
+
 class _GuideShopLineFilter:
-    """Stream normal prose tokens immediately while suppressing raw 【店铺】 lines."""
+    """Separate UI and shop control lines from the live answer, even across chunks."""
 
     def __init__(self, emit):
         self._emit = emit
@@ -2590,12 +2665,11 @@ class _GuideShopLineFilter:
         self._buf = ""
         self._shops_notified = False
 
-    def _could_be_shop_prefix(self, text):
+    def _could_be_control_prefix(self, text):
         stripped = re.sub(r"^[ \t]*(?:[-*•][ \t]*)?\*{0,2}", "", text)
         if not stripped:
             return True
-        target = "【店铺】"
-        return target.startswith(stripped) or stripped.startswith(target)
+        return any(target.startswith(stripped) for target in ("【店铺】", "【展板】"))
 
     def feed(self, piece):
         if not piece:
@@ -2614,6 +2688,15 @@ class _GuideShopLineFilter:
             if self._at_start:
                 self._buf += seg
                 stripped = re.sub(r"^[ \t]*(?:[-*•][ \t]*)?\*{0,2}", "", self._buf)
+                if stripped.startswith("【展板】"):
+                    if not seg.endswith("\n") and len(self._buf) <= 180:
+                        continue
+                    if len(self._buf) <= 180:
+                        self._emit({"type": "layout", "program": stripped[4:].strip()})
+                    self._buf = ""
+                    self._at_start = seg.endswith("\n")
+                    self._suppress = not self._at_start
+                    continue
                 if stripped.startswith("【店铺】"):
                     self._buf = ""
                     self._at_start = seg.endswith("\n")
@@ -2622,7 +2705,7 @@ class _GuideShopLineFilter:
                         self._shops_notified = True
                         self._emit({"type": "status", "stage": "shops", "text": "正在整理核实到的标志性店铺…"})
                     continue
-                if self._could_be_shop_prefix(self._buf) and not seg.endswith("\n") and len(self._buf) <= 14:
+                if self._could_be_control_prefix(self._buf) and not seg.endswith("\n") and len(self._buf) <= 14:
                     continue
                 self._emit({"type": "delta", "text": self._buf})
                 self._buf = ""
@@ -2635,7 +2718,7 @@ class _GuideShopLineFilter:
     def flush(self):
         if self._buf and not self._suppress:
             stripped = re.sub(r"^[ \t]*(?:[-*•][ \t]*)?\*{0,2}", "", self._buf)
-            if not stripped.startswith("【店铺】"):
+            if not stripped.startswith(("【店铺】", "【展板】")):
                 self._emit({"type": "delta", "text": self._buf})
         self._buf = ""
 
@@ -3166,7 +3249,7 @@ def _guide_search_turn_stream(settings, question, history, records, emit):
             urlsplit(settings["endpoint"]), key,
             {"model": settings["model"], "max_tokens": 32768, "stream": True,
              "thinking": {"type": "enabled"}, "reasoning_effort": "max",
-             "messages": [{"role": "system", "content": rules},
+             "messages": [{"role": "system", "content": rules + _GUIDE_VIEW_RULES},
                           {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]},
             deadline, on_chunk, limit=1024 * 1024,
         )
@@ -3180,7 +3263,7 @@ def _guide_search_turn_stream(settings, question, history, records, emit):
     raw = streamed.get("content") or ""
     if not isinstance(raw, str) or not raw.strip() or key in raw or streamed.get("finish_reason") != "stop":
         return {"webStatus": "model_failed"}
-    answer, refs = _guide_search_draft(raw, len(evidence))
+    answer, refs = _guide_search_draft(_GUIDE_VIEW_LINE.sub("", raw), len(evidence))
     if not answer or not refs:
         return {"webStatus": "no_verified_answer"}
     remap = {n: i for i, n in enumerate(refs, 1)}
@@ -3223,7 +3306,7 @@ def _guide_provider_stream(settings, question, history, records, emit):
     payload = {"model": model, token_param: thinking_tokens or 2000, "stream": True}
     if thinking_extra:
         payload.update(thinking_extra)
-    payload["messages"] = [{"role": "system", "content": system},
+    payload["messages"] = [{"role": "system", "content": system + _GUIDE_VIEW_RULES},
                            {"role": "user", "content": json.dumps(inputs, ensure_ascii=False)}]
     emit({"type": "status", "stage": "thinking", "text": "笼笼正在深度思考并组织回答…"})
     line_filter = _GuideShopLineFilter(emit)
@@ -3247,7 +3330,7 @@ def _guide_provider_stream(settings, question, history, records, emit):
     text = streamed.get("content")
     if not isinstance(text, str) or not text.strip():
         return None
-    cleaned = _guide_clean(text.replace(settings["apiKey"], "〔已隐去〕"), 4000)
+    cleaned = _guide_clean(_GUIDE_VIEW_LINE.sub("", text).replace(settings["apiKey"], "〔已隐去〕"), 4000)
     answer = _guide_shop_parts(cleaned, {}, [], {})[0] if route_has_days else cleaned
     return answer
 
@@ -3258,13 +3341,38 @@ def heritage_answer_stream(question, history, dishes, settings, database, emit):
     context = " ".join([question, *(h["content"] for h in history if h["role"] == "user")])
     if re.search(r"过敏|过敏原|过敏体质|不耐受|allerg|intoleran", context, re.I):
         return heritage_answer(question, history, dishes, settings, database)
+    chart = _guide_catalog_chart(question, dishes)
+    if chart:
+        return chart
     matches, route, meta = _guide_retrieval(question, history, dishes)
     excerpts = [_guide_excerpt(d, i + 1) for i, d in enumerate(matches)]
     sources = [{"id": d["id"], "name": r["名称"], "province": r["省区"], "city": r["地点"],
                 "level": r["级别"], "verification": r["依据"]} for d, r in zip(matches, excerpts)]
 
+    days = meta.get("days") or []
+    fallback = _guide_default_view(question, len(sources), days)
+    layout = None
+
+    def with_view(result, program):
+        if sources:
+            result["layout"] = program
+            if days:
+                result["days"] = days
+        return result
+
+    def stream_event(event):
+        nonlocal layout
+        if event["type"] != "layout":
+            emit(event)
+            return
+        program = _guide_view(event["program"], len(sources), days)
+        if program and not layout:
+            layout = program
+            emit(with_view({"type": "view", "sources": sources}, layout))
+
     def local(reason):
         result = {"mode": "archive", "sources": sources, "answer": _guide_local(question, excerpts, route, reason, meta=meta)}
+        with_view(result, fallback)
         if web_status:
             result["webStatus"] = web_status
         return _guide_route_shops(result, meta, matches, context) if route else result
@@ -3287,7 +3395,7 @@ def heritage_answer_stream(question, history, dishes, settings, database, emit):
             return local("今天的智能讲解额度已用完，仍可查阅这些档案。\n")
         try:
             worker = _guide_search_turn_stream if try_web else _guide_provider_stream
-            result = worker({**settings, "webEnabled": False, "catalogContext": meta}, question, history, excerpts, emit)
+            result = worker({**settings, "webEnabled": False, "catalogContext": meta}, question, history, excerpts, stream_event)
         except (OSError, http.client.HTTPException, RequestError, ValueError, TypeError, KeyError, IndexError, RecursionError):
             result = None
         answer = result.get("answer") if isinstance(result, dict) else result
@@ -3303,6 +3411,7 @@ def heritage_answer_stream(question, history, dishes, settings, database, emit):
                 answer = (f'站内「{meta["scopeLabel"]}」共有 {meta["scopeTotal"]} 份公开档案（不同依据状态均计入），'
                           f'下面是本次路线参考，不是完整名录。\n\n' + answer)
             response = {"mode": "ai", "answer": answer, "sources": sources}
+            with_view(response, layout or fallback)
             if web:
                 response["webSources"] = web
                 if route and isinstance(result, dict) and result.get("shops"):

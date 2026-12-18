@@ -54,6 +54,92 @@ class MascotBrowser(unittest.TestCase):
     def selected(self, key):
         self.page.locator(f'.xw-form[data-form="{key}"]').wait_for(state="attached")
 
+    def open_guide(self, width=390):
+        self.page.set_viewport_size({"width": width, "height": 844})
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.set_default_timeout(10000)
+        self.visit()
+        self.page.locator("[data-act=chat]").click()
+        self.page.locator(".xw-prompt-art").first.wait_for()
+
+    def ask_guide(self, question):
+        field = self.page.locator(".xw-chat-input")
+        field.fill(question)
+        self.page.locator(".xw-chat-send").click()
+        reply = self.page.locator(".xw-chat-guide").last
+        reply.locator(".xg-view").wait_for()
+        reply.locator(".xw-chat-answer:not(.is-streaming)").wait_for()
+        self.assertNotIn("【展板】", reply.inner_text())
+        self.assertTrue(self.page.locator(".xw-chat-scroll").evaluate("e=>e.scrollWidth <= e.clientWidth"))
+        return reply
+
+    def test_guide_steps_checklist_compare_and_navigation(self):
+        self.open_guide()
+        steps = self.ask_guide("麻婆豆腐怎么做？")
+        steps.get_by_role("button", name="下一步").click()
+        self.assertIn("第 2 步", steps.locator(".xg-step").inner_text())
+        steps.locator(".xg-checks label").first.click()
+        self.assertIn("已备 1", steps.inner_text())
+        self.assertEqual(steps.get_by_text("去下厨", exact=True).get_attribute("href"), "#cook/mapo")
+        compared = self.ask_guide("比较柳州螺蛳粉和桂林米粉的区别")
+        left, right = compared.locator("select").all()
+        former = left.input_value()
+        left.select_option(right.input_value())
+        self.assertEqual(right.input_value(), former)
+        href = compared.locator(".xg-art").first.get_attribute("href")
+        compared.locator(".xg-art").first.click()
+        self.page.wait_for_url("**/" + href)
+        self.assertFalse(self.page.locator("dialog.xw-chat").is_visible())
+
+    def test_guide_route_and_chart_are_interactive_and_reopen(self):
+        self.open_guide(340)
+        reply = self.ask_guide("我想从柳州出发，在广西用两天尝几种非遗美食。可以按天规划路线吗？")
+        self.assertEqual(reply.locator(".xg-day").count(), 2)
+        preview = reply.locator(".xg-map")
+        preview.locator("summary").click()
+        preview.locator("canvas").wait_for()
+        preview.get_by_label("切换档案地点").select_option(index=1)
+        preview.get_by_label("放大地图").click()
+        self.assertTrue(preview.locator(".xg-map-links a").count())
+        preview.locator("summary").click()
+        preview.locator("canvas").wait_for(state="detached")
+        stop = reply.locator(".xg-stop").first
+        old = stop.inner_text()
+        stop.locator("input").check()
+        reply.get_by_text("换顺序").first.click()
+        self.assertNotEqual(stop.inner_text(), old)
+        self.assertIn("已尝 1", reply.inner_text())
+        self.assertTrue(stop.get_by_text("地图").get_attribute("href").startswith("#map/"))
+        self.page.locator(".xw-chat-clear").click()
+        chart = self.ask_guide("全国收录的美食档案各级分布")
+        self.assertGreater(chart.locator(".xg-bar").count(), 2)
+        self.page.locator(".xw-chat-history-btn").click()
+        self.page.locator(".xw-chat-session-main").filter(has_text="各级分布").click()
+        self.page.locator(".xg-bars").wait_for()
+        chart.get_by_label("统计地区").select_option("广西")
+        chart.get_by_label("统计维度").select_option("category")
+        total = sum(int(n) for n in chart.locator(".xg-bar strong").all_inner_texts())
+        self.assertEqual(total, sum(d["province"] == "广西" for d in app.BY_ID.values()))
+        chart.locator(".xg-bar").first.click()
+        self.page.wait_for_url("**/#atlas?category=*&province=*")
+
+    def test_guide_carousel_and_plain_text_fallback(self):
+        self.open_guide(1280)
+        reply = self.ask_guide("四川有哪些非遗美食值得一尝？")
+        before = reply.locator(".xg-art").get_attribute("href")
+        reply.get_by_role("button", name="下一道").click()
+        self.assertNotEqual(reply.locator(".xg-art").get_attribute("href"), before)
+        self.page.route("**/guide-parser.js", lambda route: route.abort())
+        self.page.reload(wait_until="domcontentloaded")
+        if self.page.locator(".xw-min").first.is_visible():
+            self.page.locator(".xw-min").first.click()
+        self.page.locator("[data-act=chat]").click()
+        self.page.locator(".xw-chat-input").fill("麻婆豆腐怎么做？")
+        self.page.locator(".xw-chat-send").click()
+        self.page.locator(".xw-chat-sources a").first.wait_for()
+        self.assertIn("麻婆豆腐", self.page.locator(".xw-chat-answer").inner_text())
+        self.assertFalse(self.page.locator(".xg-view").count())
+
     def test_inline_poses_follow_page_focus_and_motion_preferences(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.goto(self.origin + "/#login")

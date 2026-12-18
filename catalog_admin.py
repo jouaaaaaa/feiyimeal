@@ -4421,7 +4421,7 @@ def _chat_message_payload(row):
         "webStatus": row["web_status"] or "",
         "createdAt": row["created_at"],
     }
-    for key in ("sources", "webSources", "shops", "shopsStatus", "shopsMissingDays", "landmarkSources"):
+    for key in ("sources", "webSources", "shops", "shopsStatus", "shopsMissingDays", "landmarkSources", "layout", "days", "chartArea"):
         if key in meta and meta[key]:
             out[key] = meta[key]
     return out
@@ -4441,7 +4441,7 @@ def record_assistant_turn(
     reply_model = (str(model or "")[:120] if reply_mode in ("ai", "vision") else "")
     web_status = str(reply.get("webStatus") or "")[:40]
     meta = {}
-    for key in ("sources", "webSources", "shops", "shopsStatus", "shopsMissingDays", "landmarkSources"):
+    for key in ("sources", "webSources", "shops", "shopsStatus", "shopsMissingDays", "landmarkSources", "layout", "days", "chartArea"):
         val = reply.get(key)
         if val:
             meta[key] = val
