@@ -579,9 +579,9 @@ function appendGuideAnswer(parent, text, cite) {
     ]);
 
     let renderer;
-    function loadViews() {
+    async function loadViews() {
       renderer ??= import("./guide-view.js").catch(() => null);
-      const catalog = guideCatalog();
+      const catalog = await guideCatalog();
       for (const prompt of prompts.children) {
         const dish = catalog?.byId.get(prompt.dataset.dish);
         if (dish && !prompt.querySelector(".dish-art")) {
@@ -607,10 +607,10 @@ function appendGuideAnswer(parent, text, cite) {
       const key = JSON.stringify([data.layout, sources.map(item => item?.id), data.days, data.chartArea]);
       if (turn.viewKey === key) return;
       turn.viewKey = key;
-      const module = await (renderer || loadViews());
+      const [module, catalog] = await Promise.all([renderer || loadViews(), guideCatalog()]);
       if (!module || !turn.isConnected || turn.viewKey !== key) return;
       try {
-        const view = module.renderGuideView({ ...data, sources }, guideCatalog(), () => dialog.close());
+        const view = module.renderGuideView({ ...data, sources }, catalog, () => dialog.close());
         previous?.remove();
         if (view) {
           view.addEventListener("focusin", () => { turn.usingView = true; });

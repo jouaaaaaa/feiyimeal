@@ -73,6 +73,22 @@ class MascotBrowser(unittest.TestCase):
         self.assertTrue(self.page.locator(".xw-chat-scroll").evaluate("e=>e.scrollWidth <= e.clientWidth"))
         return reply
 
+    def test_guide_view_waits_for_slow_initial_catalog(self):
+        pending = []
+        self.page.route("**/api/catalog?compact=1", lambda route: pending.append(route))
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(self.origin, wait_until="domcontentloaded")
+        self.page.locator(".xw-min").click()
+        self.page.locator("[data-act=chat]").click()
+        self.page.get_by_role("button", name="全国档案分布").click()
+        self.page.locator(".xw-chat-send").click()
+        self.page.locator(".xw-chat-answer:not(.is-streaming)").wait_for()
+        self.assertFalse(self.page.locator(".xg-view").count())
+        self.assertEqual(len(pending), 1)
+        pending[0].continue_()
+        self.page.locator(".xg-bars").wait_for(timeout=8000)
+        self.assertEqual(self.page.locator(".xg-view").count(), 1)
+
     def test_guide_steps_checklist_compare_and_navigation(self):
         self.open_guide()
         steps = self.ask_guide("麻婆豆腐怎么做？")

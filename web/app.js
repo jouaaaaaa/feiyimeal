@@ -34,8 +34,10 @@ let byId;
 let byDish;
 
 // Reuse the public catalog snapshot when the guide opens, including later refreshes.
-export function guideCatalog() {
-  return byId && byDish ? { byId, byDish } : null;
+export async function guideCatalog() {
+  // The assistant is available while the initial catalog is still downloading.
+  try { await initialCatalog; } catch { return null; }
+  return { byId, byDish };
 }
 let dispose;
 let route = "home";
@@ -1192,7 +1194,7 @@ function sharePage(button) {
 }
 
 async function refreshCatalog() {
-  const data = await api("/api/catalog?compact=1");
+  const data = await api("/api/catalog?compact=1", undefined, { timeout: 60000 });
   catalog = data;
   byId = new Map(data.dishes.map(dish => [dish.id, dish]));
   byDish = new Map();
@@ -1220,7 +1222,8 @@ async function navigate() {
   if (step === navigation) render(true);
 }
 
-Promise.all([refreshCatalog(), api("/api/session")]).then(([, profile]) => {
+const initialCatalog = refreshCatalog();
+Promise.all([initialCatalog, api("/api/session")]).then(([, profile]) => {
   useProfile(profile);
   render();
   addEventListener("hashchange", navigate);
