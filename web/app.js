@@ -787,13 +787,14 @@ function map(id) {
     <div class="map-heading museum-mast">
       <span class="dragon-banner" data-dragon="compass" aria-hidden="true"></span>
       <div><p class="museum-brow">寻味展馆 / 寻访</p><h1 id="map-title">中国非遗美食地图</h1>
-    <p class="subtitle">点开地图上的地点，看看当地的饮食技艺。</p></div>
+    <p class="subtitle">点选市域筛选档案，点开地点标记查看当地美食。</p></div>
       <a class="text-link" href="#coverage">查看收录范围 ${icon("chevronRight", { size: 14 })}</a></div>
     <div class="map-toolbar" role="search" aria-label="搜索与筛选地点">
       <h2 class="desktop-rail-label">筛选地点</h2>
       <div class="search-field">${icon("search", { size: 16 })}<input class="input" id="map-search" type="search" aria-label="搜索地点或美食" placeholder="搜索地点、项目或食材"></div>
       <select class="input" id="map-province" aria-label="筛选省级地区"><option value="">全国地区</option></select>
       <select class="input" id="map-level" aria-label="筛选非遗级别"><option value="">全部级别</option></select>
+      <select class="input" id="map-city" aria-label="筛选地市或省直辖县" disabled><option value="">全部地市</option></select>
       <p id="map-count" class="small muted" role="status"></p>
     </div>
     <div class="museum-map-switch" role="group" aria-label="地图展示方式">
@@ -811,7 +812,7 @@ function map(id) {
             <button type="button" class="icon-button" data-zoom="reset" aria-label="返回全图">全图</button>
           </div>
         </div>
-        <div id="live-map" role="region" aria-label="阿里云 DataV 中国行政区地图">
+        <div id="live-map" role="region" aria-label="阿里云 DataV 中国市级行政区地图">
           <div id="map-canvas" hidden tabindex="0" role="group" aria-label="地图，按加减键缩放，按 Home 回到全图"></div>
           <div id="map-status" class="map-status">
             <span class="map-loading-indicator" aria-hidden="true"></span>
@@ -820,7 +821,7 @@ function map(id) {
           </div>
         </div>
         <div class="map-bottom">
-          <p class="small muted">行政区边界：阿里云 DataV.GeoAtlas</p>
+          <p class="small muted"><span data-map-layer>市级行政区</span> · 阿里云 DataV.GeoAtlas</p>
         </div>
       </section>
       <aside class="atlas-index" id="museum-map-index" aria-label="地点与项目">
@@ -898,14 +899,14 @@ function cook(item, recipe, id, openShop) {
           <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("flame", { size: 18 })}自由下厨</strong>
           <span class="kitchen-mode-badge">开放工作台</span>
         </div>
-        <span>看图选料，切配、烹饪、装盘，点出餐窗口或拖给顾客。</span>
+        <span>按份取料，调火、换锅、接着加工。装盘后拖给顾客，看看这次的配比和手法。</span>
       </button>
       <button class="button kitchen-mode" type="button" data-mode="guided" aria-pressed="false">
         <div class="kitchen-mode-head">
           <strong style="display:inline-flex;align-items:center;gap:.4rem">${icon("compass", { size: 18 })}跟着学</strong>
           <span class="kitchen-mode-badge">步骤引导</span>
         </div>
-        <span>按图称量和加工，用手势或按钮练习每一步。</span>
+        <span>看秤称量、选火候，用手势或按钮练习。每一步都能重练，完成后看评分。</span>
       </button>
       <button class="button kitchen-mode" type="button" data-mode="business" aria-pressed="false">
         <div class="kitchen-mode-head">
