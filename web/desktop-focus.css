@@ -142,7 +142,7 @@
     margin: 0;
     padding: 1rem;
   }
-  :root #main .map-page .map-toolbar :is(.desktop-rail-label,.search-field,#map-count) { grid-column: 1 / -1; }
+  :root #main .map-page .map-toolbar :is(.desktop-rail-label,.search-field,#map-city,#map-count) { grid-column: 1 / -1; }
   :root #main .map-page .map-toolbar :is(#map-province,#map-level) { min-width: 0; width: 100%; }
   :root #main .map-page .map-toolbar #map-count { margin: 0; padding: 0; white-space: normal; }
   :root #main .map-page .atlas-map { grid-area: canvas; }

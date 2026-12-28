@@ -456,3 +456,66 @@ body:has(.cook-player[open]) { overflow: hidden; }
     overflow: auto;
   }
 }
+
+/* Keep the gauge and heat controls beside the food, including in rotated play. */
+.guided-kitchen .kitchen-guide progress {
+  width: clamp(5rem, 21vw, 16rem);
+  align-self: center;
+  accent-color: var(--jade);
+  height: .7rem;
+}
+.guided-kitchen .kitchen-view:has(.practice-panel:not([hidden])) .cook-countertop { bottom: 4.9rem; }
+.guided-kitchen .practice-panel:not([hidden]) {
+  position: absolute;
+  display: grid;
+  gap: .22rem;
+  justify-items: center;
+  bottom: .38rem;
+  width: min(90%, 23rem);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: .75rem;
+  background: #39291ef5;
+  color: #ffebcc;
+  font-weight: 600;
+  font-size: .82rem;
+  padding: .35rem .75rem;
+  box-shadow: 0 3px 6px #40261633;
+}
+.practice-panel input {
+  width: 100%;
+  height: 1.6rem;
+  appearance: none;
+  cursor: pointer;
+  margin: 0;
+  background: linear-gradient(to right, #b09b86 var(--low), #5ce0a5 var(--low) var(--high), #e79a71 var(--high)) center / 100% .47rem no-repeat;
+  accent-color: #ffe5b4;
+}
+.practice-panel div { display: flex; gap: .45rem; }
+:root .guided-kitchen .practice-panel .button {
+  padding: .15rem .85rem;
+  min-height: 2rem;
+  color: #ffeac4;
+  font-size: .85rem;
+  background: #533923;
+  border: 1px solid #d1a282;
+}
+:root .guided-kitchen .practice-panel .button[aria-pressed=true] { background: #ffda94; color: #4d2916; }
+.guided-kitchen .exploration-result { margin: 0; padding: .55rem; }
+.guided-kitchen .workshop-nav label { gap: 0; }
+.guided-kitchen .workshop-actions { gap: .3rem; }
+:root .guided-kitchen :is(.kitchen-controls,.workshop-actions) .button {
+  padding: .25rem .55rem;
+  font-size: .83rem;
+  flex: auto;
+}
+.guided-kitchen .workshop-materials { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(4.65rem,100%),1fr)); }
+.guided-kitchen .workshop-materials .cook-pantry-tile { min-height: 3.5rem; font-size: .76rem; }
+.guided-kitchen .workshop-materials .cook-pantry-tile:disabled { opacity: .82; color: var(--jade); }
+@media (max-height: 500px), (max-width: 500px) {
+  .guided-kitchen .kitchen-guide p { font-size: .77rem; }
+  .guided-kitchen .workshop-materials .cook-pantry-tile { min-height: 2.75rem; font-size: .68rem; }
+  .guided-kitchen .workshop-materials .cook-sprite { width: 1.45rem; }
+  :root .guided-kitchen :is(.kitchen-controls,.workshop-actions) .button { padding: .1rem .35rem; font-size: .74rem; }
+  .guided-kitchen .workshop-actions { padding-top: .25rem; margin: 0; }
+}

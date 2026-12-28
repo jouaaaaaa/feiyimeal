@@ -46,6 +46,90 @@ class ArchiveBrowser(unittest.TestCase):
     def test_store_and_retrieve_dishes_on_mobile(self):
         self.run_browser_check(self.check_shelf)
 
+    def test_kitchen_practice(self):
+        self.run_browser_check(self.check_kitchen)
+
+    def check_kitchen(self, browser, base):
+        page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                has_touch=True, reduced_motion="reduce")
+        page.set_default_timeout(8000)
+        page.route("https://**/*", lambda route: route.abort())
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+        def tap(selector):
+            page.locator(selector).first.tap()
+
+        def action(name, times=1):
+            for _ in range(times):
+                tap(f'[data-action="{name}"]')
+
+        try:
+            page.goto(base + "#cook/mapo")
+            tap("[data-mode=guided]")
+            self.assertTrue(page.locator("[data-action=next]").is_disabled())
+            action("weigh", 3)
+            action("next")
+            action("portion:0")
+            action("perform")
+            action("redo")
+            self.assertTrue(page.locator("[data-action=perform]").is_disabled())
+            action("portion:0")
+            action("perform", 3)
+            action("next")
+            action("portion:0")
+            action("heat:1")
+            self.assertTrue(page.locator("[data-action=perform]").is_disabled())
+            action("heat:2")
+            action("perform", 3)
+            action("next")
+            for index in (3, 4, 5):
+                action("portion:0")
+                action("portion:1")
+                if index == 4:
+                    for _ in range(5):
+                        if page.locator("[data-action=next]").is_enabled():
+                            break
+                        action("perform")
+                action("next")
+            page.wait_for_selector('[data-total]:text("100 / 100")')
+            action("restart")
+            self.assertTrue(page.locator("[data-action=next]").is_disabled())
+            tap("[aria-label=退出厨房]")
+            tap("[data-mode=free]")
+            tap("[data-counter-next]")
+            tap("[data-counter-portion]")
+            tap("[data-needed]")
+            tap("[data-counter-undo]")
+            self.assertEqual(page.locator("[data-portion]").count(), 0)
+            for _ in range(2):
+                tap("[data-free-ingredient='0']")
+            tap("[data-counter-tool-key=board]")
+            tap("[data-counter-next]")
+            tap("[data-counter-portion]")
+            tap("[data-counter-portion]")
+            tap("[data-needed]")
+            tap("[data-counter-tool-key=wok]")
+            page.wait_for_selector("[data-cooking] progress")
+            tap("[data-counter-undo]")
+            self.assertEqual(page.locator("[data-cooking]").count(), 0)
+            tap("[data-counter-tool-key=wok]")
+            page.wait_for_selector("[data-cooking]", state="detached")
+            tap("[data-counter-next]")
+            tap("[data-counter-reuse]")
+            tap("[data-needed]")
+            tap("[data-counter-next]")
+            tap("[data-needed]")
+            tap("[data-counter-tool-key=wok]")
+            tap("[data-counter-next]")
+            tap("[data-counter-reuse]")
+            tap("[data-needed]")
+            tap(".counter-window")
+            page.wait_for_selector('[data-total]:text("100 / 100")')
+            self.assertFalse(errors)
+        finally:
+            page.close()
+
     def check_map(self, browser, base, width):
         mobile = width < 820
         page = browser.new_page(viewport={"width": width, "height": 844}, has_touch=mobile,
@@ -70,12 +154,20 @@ class ArchiveBrowser(unittest.TestCase):
             activate(".place-entry:nth-child(2) a")
             page.wait_for_selector(".re-article .re-figure")
             self.assertTrue(page.url.endswith("#dish/" + key))
-            key = "hb-421003-p2-11"
+            page.goto(base + "#map")
+            page.locator("#map-canvas").scroll_into_view_if_needed()
+            page.select_option("#map-province", "福建")
+            page.select_option("#map-city", "350100")
+            page.wait_for_selector('#map-zoom-value:text("1000%")')
+            self.assertGreater(page.locator("[data-place]").count(), 0)
+            self.assertTrue(all(code.startswith("3501") for code in
+                                page.locator("[data-place]").evaluate_all("items => items.map(x => x.dataset.place)")))
+            key = "food-350112-dcc4484069" if mobile else "hb-421003-p2-11"
             page.goto(base + "#map/" + key)
             activate(f'.map-archive-link[href="#dish/{key}"] .dish-art')
             page.locator(".re-article img").evaluate("img => { img.loading = 'eager'; return img.decode(); }")
             self.assertEqual(page.locator(".re-article h1").all_text_contents(), ["一、标准非遗档案", "二、非遗美食专项档案"])
-            self.assertIn("荆州鱼糕", page.locator(".re-article figcaption").inner_text())
+            self.assertIn("长乐黄酒" if mobile else "荆州鱼糕", page.locator(".re-article figcaption").inner_text())
             self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
             activate(f'a[href="#cards?tab=collection&dish={key}"]')
             page.wait_for_selector("[data-card-results] .taste-grid")

@@ -1,4 +1,5 @@
 import { animateFeedback, esc } from "./common.js";
+import { areaCodes } from "./coverage.js";
 import { icon } from "./icons.js";
 import { prepareGeographicMap } from "./geographic-map.js";
 
@@ -34,6 +35,47 @@ export function mountMap(root, dishes, showCard, openingId) {
   const search = root.querySelector("#map-search");
   const province = root.querySelector("#map-province");
   const level = root.querySelector("#map-level");
+  const city = root.querySelector("#map-city");
+  const provinceCodes = new Map();
+  for (const dish of dishes) {
+    const [code] = areaCodes(dish);
+    if (code) provinceCodes.set(dish.province, code);
+  }
+  let areas = {};
+  const areaName = dish => areas[areaCodes(dish)[1]]?.[0] ?? "";
+
+  function updateCities(code = "") {
+    const parent = provinceCodes.get(province.value);
+    const options = Object.entries(areas).filter(([, [, owner, tier]]) =>
+      (!parent || parent === owner) && (tier === 2 || (tier === 3 && areas[owner]?.[2] === 1
+        && !["110000", "120000", "310000", "500000"].includes(owner))));
+    city.innerHTML = '<option value="">全部地市及省直辖县</option>' + options.map(([key, [name]]) =>
+      `<option value="${key}">${esc(name)}</option>`).join("");
+    city.disabled = !options.length;
+    if (city.disabled) city.options[0].textContent = "无下辖地市";
+    if (options.some(([key]) => key === code)) city.value = code;
+  }
+
+  function focusArea() {
+    if (!map) return;
+    const parent = provinceCodes.get(province.value);
+    const missing = city.value && !map.hasRegion(city.value);
+    // DataV may predate a newly assigned county. Keep the index usable then.
+    map.focusRegion(missing ? parent : city.value || parent);
+    if (missing && markerPlaces().length) map.focusPlace(markerPlaces()[0].position);
+    root.querySelector("[data-map-layer]").textContent = !map.hasCities ? "市级边界加载失败，显示省级地图" :
+      missing ? "该地暂无单独边界，显示所在省域" : "市级行政区";
+  }
+
+  function selectRegion(code) {
+    const parent = areas[code]?.[1] || code;
+    const item = [...provinceCodes].find(([, key]) => key === parent);
+    if (!item) return;
+    province.value = item[0];
+    updateCities(code);
+    filter();
+    focusArea();
+  }
   const result = root.querySelector("#map-count");
   const places = root.querySelector("#map-places");
   const selectedView = root.querySelector("#map-selected");
@@ -130,15 +172,16 @@ export function mountMap(root, dishes, showCard, openingId) {
   }
 
   const markerPlaces = () => visible.filter(place => Array.isArray(place.position));
-  const hasFilter = () => Boolean(province.value || level.value || search.value.trim());
+  const hasFilter = () => Boolean(province.value || city.value || level.value || search.value.trim());
   function drawMarkers() {
     map?.replaceMarkers(markerPlaces(), select, hasFilter());
   }
 
   function matchesFilters(dish, query) {
     return (!province.value || dish.province === province.value)
+      && (!city.value || areaCodes(dish).includes(city.value))
       && (!level.value || (dish.level ?? "国家级") === level.value)
-      && (!query || [dish.name, dish.title, dish.province, dish.city, dish.place?.name, dish.registry?.title,
+      && (!query || [dish.name, dish.title, dish.province, areaName(dish), dish.city, dish.place?.name, dish.registry?.title,
         dish.registry?.applicant, dish.registry?.code, dish.archive?.distribution, ...(dish.searchTerms ?? []),
         dish.category, ...dish.ingredients, ...dish.techniques].join(" ").toLowerCase().includes(query));
   }
@@ -172,8 +215,12 @@ export function mountMap(root, dishes, showCard, openingId) {
 
   function zoomAction(action) {
     if (!map) return;
-    if (action === "reset") map.reset();
-    else map.changeZoom(action === "in" ? 1 : -1);
+    if (action === "reset") {
+      province.value = "";
+      updateCities();
+      filter();
+      focusArea();
+    } else map.changeZoom(action === "in" ? 1 : -1);
   }
 
   async function loadMap(retrying = false) {
@@ -194,8 +241,10 @@ export function mountMap(root, dishes, showCard, openingId) {
       canvas.hidden = false;
       const points = markerPlaces();
       const place = points.find(candidate => candidate.key === selected);
-      map = mount(canvas, updateZoomControls, { places: points, select,
+      map = mount(canvas, updateZoomControls, { places: points, select, selectRegion,
         center: place?.position ?? (hasFilter() && points.length === 1 ? points[0].position : undefined) });
+      if (!map.hasCities) root.querySelector("[data-map-layer]").textContent = "市级边界加载失败，显示省级地图";
+      if (!place && (province.value || city.value)) focusArea();
       status.hidden = true;
       updateZoomControls();
       if (retrying) canvas.focus({ preventScroll: true });
@@ -221,7 +270,7 @@ export function mountMap(root, dishes, showCard, openingId) {
     const zoomButton = event.target.closest("[data-zoom]");
     if (placeButton) {
       const place = visible.find(item => item.key === placeButton.dataset.place);
-      if (place) select(place);
+      if (place) { select(place); if (place.position) map?.focusPlace(place.position, 10); }
     } else if (option) {
       const place = visible.find(item => item.key === selected);
       if (!place) return;
@@ -240,7 +289,17 @@ export function mountMap(root, dishes, showCard, openingId) {
   }
 
   search.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(filter, 70); });
-  province.addEventListener("change", filter);
+  fetch("/assets/administrative-index.json").then(response => response.json()).then(index => {
+    if (!alive) return;
+    areas = index;
+    updateCities(city.value);
+    if (search.value.trim()) filter();
+  }).catch(() => { city.options[0].textContent = "地市索引不可用"; });
+  province.addEventListener("change", () => { updateCities(); filter(); focusArea(); });
+  city.addEventListener("change", () => {
+    if (city.value && !province.value) selectRegion(city.value);
+    else { filter(); focusArea(); }
+  });
   level.addEventListener("change", filter);
   retry.addEventListener("click", () => loadMap(true));
   root.addEventListener("click", click);

@@ -46,7 +46,6 @@
 .counter-practice-ticket strong { font-size: clamp(.84rem, 2vw, 1.33rem); }
 .counter-practice-ticket:hover { background: #ffedc6; }
 .counter-practice-ticket small { min-width:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size: clamp(.65rem, 1.25vw, .85rem); }
-.counter-queue { display: flex; align-items: end; justify-content: space-evenly; gap: .4rem; height: 100%; min-height: 0; overflow: hidden; }
 .counter-guest-art {
   display: block;
   height: 100%;
@@ -54,8 +53,6 @@
   background: url("/assets/kitchen-counter-guests.webp") var(--guest-x, 0%) var(--guest-y, 0%) / 400% 200% no-repeat;
   pointer-events: none;
 }
-.counter-waiter { height: 88%; filter: brightness(.8) saturate(.85) drop-shadow(0 .25rem .15rem #1b170e44); }
-.counter-waiter:first-child { transform: translateY(.22rem); }
 .counter-window {
   position: relative;
   justify-self: end;
@@ -358,4 +355,53 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .counter-zone[data-cooking] .counter-vapor, .counter-dial-face::after { animation: none; transition: none; }
+}
+
+.counter-assist {
+  align-self: center; display: flex; flex-wrap: wrap; justify-content: center;
+  gap: .35rem; min-width: 0;
+}
+.counter-assist button, .counter-shelf > button {
+  background: #3f2b1cef; border: 1px solid #d8b286; color: #ffe8ba;
+  padding: .4rem .65rem; border-radius: .5rem; font: inherit;
+  font-weight: 650; font-size: clamp(.72rem, 1.3vw, .94rem);
+}
+.counter-assist [data-counter-reuse] {
+  flex: 1 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; background: #275348; color: #fff6dc;
+}
+.counter-assist button:disabled { opacity: .58; }
+.counter-assist button:enabled:hover, .counter-shelf > button:hover { background: #71472b; }
+.counter-practice-ticket { width: 100%; }
+.counter-practice-ticket > :is(strong,[data-counter-plan]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.counter-practice-ticket [data-counter-plan] {
+  font-size: clamp(.68rem, 1.25vw, .9rem);
+  color: #24594b; font-weight: 700;
+}
+.counter-shelf { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: .18rem; }
+.counter-shelf > button { font-size: 1.35rem; padding: .12rem .45rem; }
+.counter-pantry .cook-pantry-tile[data-needed] { box-shadow: inset 0 0 0 2px #af5922; }
+.counter-tool-switch[data-occupied]::after {
+  content: ""; width: .48rem; height: .48rem; background: #2e7357; border-radius: 50%;
+}
+.counter-tool-switch[data-busy]::after { background: #b64220; }
+.counter-cook-progress {
+  position: absolute; z-index: 2; top: 17%; width: 58%; height: .65rem;
+  accent-color: #b64921; pointer-events: none;
+}
+.counter-plate-tag { bottom: auto; top: .3rem; pointer-events: none; }
+.counter-status-bar output { overflow-wrap: anywhere; }
+.counter-status-bar .counter-reference { min-height: 2.25rem; }
+@container (max-height: 420px) {
+  .counter-room { padding-inline: .5rem; grid-template-columns: 1.3fr 1fr .7fr; }
+  .counter-assist { gap: .18rem; }
+  .counter-assist button { padding: .25rem .42rem; }
+  .counter-practice-ticket { padding: .23rem .45rem; gap: .05rem; }
+  .counter-status-bar { gap: .1rem; padding-inline: .5rem; }
+  .counter-status-bar .counter-reference { min-height: 1.85rem; }
+  .counter-zone { margin: .08rem; padding: 0; }
+  .counter-plate-tag { display: none; }
+  .counter-dial { bottom: 25%; }
+  .counter-pantry .cook-pantry-tile { flex-basis: 4.2rem; font-size: .63rem; }
+  .counter-pantry .cook-pantry-tile .cook-sprite { width: 1.4rem; }
 }
