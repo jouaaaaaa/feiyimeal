@@ -52,7 +52,7 @@ function pack() {
   </span>`;
 }
 
-export function mountCards(main, user, params, dishes) {
+export function mountCards(main, user, params, dishes, customs) {
   main.innerHTML = `<div class="wrap page taste-page">
     <header class="taste-heading">
       <span class="dragon-banner" data-dragon="foil" aria-hidden="true"></span>
@@ -262,7 +262,7 @@ export function mountCards(main, user, params, dishes) {
     return `<section class="taste-draw" aria-labelledby="taste-draw-title">
       <div class="taste-draw-copy">
         <h2 id="taste-draw-title">打开一包<br>山河风味。</h2>
-        <p>${data.projects.length} 个饮食非遗项目，每项 B / A / S 三种卡面，共 ${cards.size.toLocaleString("zh-CN")} 张卡。每张卡拥有独立战力。</p>
+        <p>${data.projects.length} 个饮食非遗项目，每项 B / A / S 三种卡面，共 ${(data.projects.length * data.tiers.length).toLocaleString("zh-CN")} 张卡。每张卡拥有独立战力。</p>
         <div class="taste-odds" aria-label="单张稀有度概率">${odds}</div>
         <div class="actions taste-draw-actions">${profile ?
           `<button class="button" type="button" data-open-pack="1" ${ordinaryCost(1).points > profile.points ? "disabled" : ""}>单抽</button>
@@ -638,7 +638,8 @@ export function mountCards(main, user, params, dishes) {
       ${card.dish?.summary ? `<p class="taste-flavor small">${esc(card.dish.summary)}</p>` : ""}
       <div class="taste-detail-links"><p>${ownership}</p>
       ${card.dish?.verified === "待核实" ? '<p class="small muted">非遗认定待核实</p>' : ""}
-      ${card.dish ? `<a class="text-link" href="#dish/${esc(card.dish.id)}">查看非遗档案 ${icon("chevronRight", { size: 14 })}</a>
+      ${card.dish?.category === "饮食习俗" ? `<a class="text-link" href="#dish/${esc(card.dish.id)}">纪念卡 · 查看节日专题</a>` :
+        card.dish ? `<a class="text-link" href="#dish/${esc(card.dish.id)}">查看非遗档案 ${icon("chevronRight", { size: 14 })}</a>
         <a class="text-link" href="#map/${esc(card.dish.id)}">地图定位 ${icon("chevronRight", { size: 14 })}</a>` : ""}
       ${params.get("invite") && !user ? `<a class="text-link" href="${esc(loginLink())}">登录支持分享者</a>` : ""}</div>
       <div class="actions taste-share-draw">${cardShareButton(card.id)}</div>
@@ -1037,9 +1038,10 @@ export function mountCards(main, user, params, dishes) {
     try {
       const snapshot = await api("/api/cards");
       if (!root.isConnected) return;
-      cards = new Map(snapshot.projects.flatMap(project => snapshot.tiers.map(({ grade }) => {
+      const legacy = Object.entries(snapshot.legacyPowers ?? {}).map(([id, powers]) => ({id, powers, available:false, legacy:true}));
+      cards = new Map([...snapshot.projects, ...legacy].flatMap(project => snapshot.tiers.map(({ grade }) => {
         const id = `${project.id}:${grade}`;
-        const dish = project.available ? dishes.get(project.id) : undefined;
+        const dish = project.available ? dishes.get(project.id) : project.legacy ? customs.get(project.id) : undefined;
         return [id, { id, dish, name: dish?.name ?? "已下架档案", grade, power: project.powers[grade], available: project.available }];
       })));
       data = snapshot;

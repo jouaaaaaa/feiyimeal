@@ -1,0 +1,122 @@
+/* Festival guides, shared with the calendar's local records. */
+.season-topics-link, .season-to-topic, .topic-nav a, .topic-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+  text-decoration: none; color: var(--jade); font-weight: 650;
+}
+.season-mast .season-topics-link { float: right; font-size: .9rem; }
+.season-to-topic { margin-left: auto; font-size: .87rem; }
+.season-mast .season-topics-link { background: #fff5dfde; padding: .3rem .55rem; border-radius: .5rem; }
+.season-results [data-season-more] { display: block; margin: 0 auto; }
+.season-intro .dish-art { flex: none; width: 5rem; border-radius: .65rem; }
+.season-meal { display: block; color: var(--jade); font-size: .86rem; font-weight: 600; }
+.season-craft { border-top: 1px solid var(--line); }
+.season-craft summary { cursor: pointer; padding: .75rem 1rem; font-size: .9rem; color: var(--jade); }
+.season-tile p a.season-source { display: flex; width: fit-content; align-items: center; gap: .3rem; color: var(--rust-dark); margin-top: .55rem; font-size: .82rem; }
+a.season-intro:hover h3, .season-to-topic:hover, .topic-nav a:hover { text-decoration: underline; }
+.topic-page { padding-block: 1.2rem 5rem; overflow-wrap: anywhere; }
+.topic-page [hidden] { display: none; }
+.topic-page h1 { font: 700 clamp(2.2rem,4vw,3.2rem)/1.25 var(--serif); margin: .4rem 0; }
+.topic-page h2 { margin: 2rem 0 1rem; font: 700 1.48rem/1.45 var(--serif); }
+.topic-page p { line-height: 1.7; }
+.topic-mast, .topic-nav, .topic-actions, .topic-chooser { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.topic-mast, .topic-nav { justify-content: space-between; margin: .7rem 0 1.3rem; }
+.topic-mast p, .topic-stats, .topic-warning, .topic-card small, .topic-cover figcaption { color: var(--muted); }
+.topic-mast p, .topic-copy p { margin: .5rem 0 0; }
+.topic-page .topic-action {
+  padding: .6rem .95rem; border: 1px solid var(--line); border-radius: 2rem; font-size: .91rem; line-height: 1.4;
+  color: var(--jade); background: var(--panel); min-height: 42px; cursor: pointer;
+}
+.topic-page .topic-action:hover { border-color: var(--jade); }
+.topic-page .topic-action[aria-pressed=true] { color: var(--panel); background: var(--jade); border-color: var(--jade); }
+.topic-form { grid-template-columns: 2fr 1fr 1fr 1fr auto; align-items: end; }
+.topic-form button { min-height: 44px; }
+.topic-stats, .topic-warning { margin: .9rem 0; font-size: .89rem; }
+.topic-featured, .topic-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.1rem; }
+.topic-card, .topic-cover { border-radius: 1rem; border: 1px solid var(--line); background: var(--panel); overflow: hidden; }
+.topic-card { color: var(--ink); text-decoration: none; }
+.topic-card:hover { border-color: var(--jade); color: var(--jade); }
+.topic-scene {
+  display: block; width: 100%; aspect-ratio: 3/2;
+  background: url("/assets/festival-scenes.webp") no-repeat; background-size: 202% 303%;
+}
+.topic-featured .topic-card > div { padding: 1rem 1.2rem 1.15rem; }
+.topic-card h3, .topic-page .season-group header h3 { margin: .22rem 0 0; font: 700 1.13rem/1.45 var(--serif); }
+.topic-card h3 svg { color: var(--jade); vertical-align: middle; }
+.topic-featured h3 { font-size: 1.5rem; }
+.topic-card p { margin: .25rem 0 0; font-size: .94rem; }
+.topic-list { gap: .75rem; }
+.topic-list .topic-card { display: flex; align-items: center; gap: .9rem; padding: .85rem; }
+.topic-list .dish-art { flex: none; width: 4.6rem; border-radius: .7rem; }
+.topic-page .topic-more { display: flex; width: fit-content; padding-inline: 1.6rem; margin: 1.5rem auto; }
+.topic-cover {
+  display: grid; grid-template-columns: minmax(0,1fr) 10rem; align-items: center;
+  gap: 1.6rem; padding: clamp(1.2rem,3vw,2.4rem);
+}
+.topic-cover.has-scene { grid-template-columns: minmax(0,1fr) 42%; }
+.topic-copy small { font-weight: bold; color: var(--rust-dark); letter-spacing: .06em; }
+.topic-copy h2 { margin: .65rem 0 0; color: var(--rust-dark); font-size: 1.3rem; }
+.topic-cover figure { margin: 0; position: relative; }
+.topic-cover figure > span { width: 100%; border-radius: .85rem; }
+.topic-cover figcaption {
+  position: absolute; bottom: .5rem; right: .5rem; background: #29190bbe; color: #fffaed;
+  padding: .2rem .5rem; border-radius: 1rem; font-size: .69rem;
+}
+.topic-actions { gap: .6rem; margin-top: 1.3rem; }
+.topic-status { color: var(--jade); font-size: .86rem; }
+.topic-status:not(:empty) { display: block; margin-top: .6rem; }
+.topic-status input { width: 100%; border-radius: .35rem; padding: .4rem; }
+.topic-watch { margin: 1.5rem 0 2rem; padding-left: 1rem; border-left: 3px solid var(--rust-dark); }
+.topic-watch strong { font: bold 1.12rem var(--serif); color: var(--rust-dark); }
+.topic-watch p { margin: .35rem 0 0; }
+.topic-chooser { margin-top: 1.8rem; }
+.topic-chooser h2 { margin: 0 auto 0 0; }
+.topic-chooser label { display: flex; align-items: center; font-size: .87rem; gap: .45rem; color: var(--muted); }
+.topic-chooser select { padding: .5rem; min-height: 42px; color: var(--ink); border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
+.topic-detail .season-grid:has(> :only-child) { grid-template-columns: 1fr; }
+.topic-detail .season-grid:has(> :only-child) .season-intro { padding-bottom: .75rem; }
+.topic-detail .season-grid:has(> :only-child) p { font-size: 1rem; }
+@media (max-width: 940px) {
+  .topic-featured, .topic-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 820px) {
+  .topic-page { padding-top: .75rem; }
+  .topic-form { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .topic-form label:first-child { grid-column: 1 / 3; }
+  .topic-form button { grid-area: 1/3; }
+  .topic-cover.has-scene { grid-template-columns: 1fr; gap: .2rem; padding: 0; }
+  .topic-cover.has-scene figure { order: -1; }
+  .topic-cover.has-scene .topic-scene { border-radius: 0; }
+  .topic-cover.has-scene .topic-copy { padding: 1rem; }
+  .topic-stats { font-size: .81rem; }
+  .season-tabs { gap: clamp(.5rem,2.4vw,1rem); }
+  .season-tools { font-size: .88rem; gap: .35rem; }
+  .topic-chooser h2 { width: 100%; }
+}
+@media (max-width: 580px) {
+  .topic-mast { position: relative; margin: .55rem 0 .85rem; }
+  .topic-mast h1 { font-size: 1.95rem; }
+  .topic-mast p { font-size: .9rem; }
+  .topic-mast .topic-action { position: absolute; top: .25rem; right: 0; }
+  .topic-page .topic-action { padding: .45rem .62rem; font-size: .82rem; gap: .25rem; }
+  .topic-featured { gap: .65rem; }
+  .topic-featured .topic-card > div { padding: .65rem; }
+  .topic-featured .topic-card small { display: block; font-size: .73rem; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  .topic-featured .topic-card h3 { font-size: 1.08rem; }
+  .topic-featured .topic-card p { font-size: .8rem; line-height: 1.5; }
+  .topic-list { grid-template-columns: 1fr; }
+  .topic-nav { font-size: .88rem; margin-block: 0 .9rem; min-height: 36px; }
+  .topic-cover:not(.has-scene) { display: block; position: relative; padding: 1rem; }
+  .topic-cover:not(.has-scene) figure { position: absolute; top: 1rem; right: 1rem; width: 5rem; }
+  .topic-cover:not(.has-scene) figcaption { position: static; text-align: center; color: var(--muted); font-size: .64rem; background: none; padding-inline: 0; }
+  .topic-cover:not(.has-scene) .topic-copy > :is(small,h1,p) { display: block; max-width: calc(100% - 5.6rem); }
+  .topic-copy h1 { font-size: 1.92rem; }
+  .topic-copy h2 { font-size: 1.1rem; }
+  .topic-copy p { font-size: .88rem; }
+  .topic-copy .topic-actions { gap: .35rem; margin-top: 1rem; }
+  .topic-chooser label { font-size: .8rem; }
+  .topic-chooser select { font-size: 1rem; }
+}
+@media (max-width: 365px) {
+  .season-tools, .season-page .season-toggle { font-size: .8rem; }
+  .topic-actions .topic-action svg { display: none; }
+}

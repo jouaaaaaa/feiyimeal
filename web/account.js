@@ -138,6 +138,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   if (user || view === "account") {
     const { catalog, favorites, card, refreshCatalog } = ctx;
     const savedDishes = catalog.dishes.filter(item => favorites.has(item.id));
+    const savedCustoms = (catalog.customs ?? []).filter(item => favorites.has(item.id));
     const canImport = user && (stored("xunwei-player") || browserFavorites().length);
     const name = user?.nickname || user?.username;
     const initial = avatarArt(user?.avatarId, name) || icon("user", { size: 26 });
@@ -196,6 +197,9 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         </div>
         <div data-support-home></div>
         <div data-support-history></div>
+        ${savedCustoms.length ? `<details class="past-saves"><summary>已转到节日专题的收藏（${savedCustoms.length}）</summary>
+          ${savedCustoms.map(item => `<p><a class="text-link" href="#dish/${esc(item.id)}">${esc(item.name)}</a></p>`).join("")}
+        </details>` : ""}
         ${savedDishes.length ? `<details class="past-saves"><summary>以前收藏的档案（${savedDishes.length}）</summary>
           <div data-account-favorites><div class="grid">${savedDishes.map(item => card(item)).join("")}</div></div>
         </details>` : ""}

@@ -135,7 +135,7 @@ class MascotBrowser(unittest.TestCase):
         chart.get_by_label("统计地区").select_option("广西")
         chart.get_by_label("统计维度").select_option("category")
         total = sum(int(n) for n in chart.locator(".xg-bar strong").all_inner_texts())
-        self.assertEqual(total, sum(d["province"] == "广西" for d in app.BY_ID.values()))
+        self.assertEqual(total, sum(d["province"] == "广西" for d in app.FOOD_BY_ID.values()))
         chart.locator(".xg-bar").first.click()
         self.page.wait_for_url("**/#atlas?category=*&province=*")
 

@@ -13,6 +13,7 @@ const shortlist = [
 const shortcuts = [
   ["#map", "mapPin", "地图", "按地方找美食"],
   ["#atlas", "book", "图谱", "查看完整档案"],
+  ["#topics", "calendar", "节日", "节日专题与食俗"],
   ["#kitchen", "flame", "工坊", "动手学做菜"],
   ["#cards", "grid", "卡牌", "收藏特色风味"],
 ];

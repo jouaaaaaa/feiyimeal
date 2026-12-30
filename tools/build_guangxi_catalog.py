@@ -485,7 +485,7 @@ def main():
     path = ROOT / "data/dishes.json"
     dishes = json.loads(path.read_text(encoding="utf-8"))
     existing = {item["id"] for item in dishes}
-    fresh = [record for record in build() if record["id"] not in existing]
+    fresh = [record for record in build() if record["category"] != "饮食习俗" and record["id"] not in existing]
     dishes.extend(fresh)
     # Keep the original one-record-per-line layout so diffs stay readable.
     rows = ",\n  ".join(json.dumps(item, ensure_ascii=False, separators=(",", ":")) for item in dishes)

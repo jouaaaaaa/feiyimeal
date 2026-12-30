@@ -38,7 +38,7 @@ test("regional card illustrations match the article image, tile and attribution"
     const expected = page === 94 ? 15 : page === 97 ? 13 : 16;
     assert.ok(pages.get(page).size >= expected, "plate " + page);
   }
-  for (const dish of load("data/national-dishes")) {
+  for (const dish of [...load("data/national-dishes"), ...load("data/food-customs")]) {
     if (articles[dish.id].created >= "2026-12-29") {
       const [page, tile, label] = regionalArtwork[dish.id];
       assert.ok(label === dish.name || label.startsWith("同类参考（"), dish.id);
@@ -47,10 +47,10 @@ test("regional card illustrations match the article image, tile and attribution"
   }
 });
 
-test("new festival and regional entries have distinct, named card illustrations", () => {
+test("new festival and regional entries have distinct, named illustrations", () => {
   const articles = load("data/archive-articles");
   const tiles = new Set();
-  for (const dish of load("data/national-dishes")) {
+  for (const dish of [...load("data/national-dishes"), ...load("data/food-customs")]) {
     if (articles[dish.id].created !== "2026-12-30") continue;
     const [page, tile, label] = regionalArtwork[dish.id];
     assert.equal(label, dish.name);

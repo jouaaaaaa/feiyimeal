@@ -12,7 +12,8 @@ import { mountArchiveHistory, mountContributions } from "./archive-editor.js";
 import { recipeIntroductions } from "./dish-introductions.js";
 import { archiveStories } from "./archive-stories.js";
 import { archiveSections } from "./archive-detail.js";
-import { festivalDetails, mountFestivals } from "./festivals.js";
+import { customLink, festivalDetails, mountFestivals, relatedCustoms } from "./festivals.js";
+import { mountTopic, mountTopics } from "./festival-topics.js";
 import { mountDanmakuPlayer } from "./danmaku-player.js";
 import { enhanceRichArticle } from "./rich-render.js";
 import { areaCodes, mountCoverage } from "./coverage.js";
@@ -32,13 +33,15 @@ let favorites;
 let user;
 let catalog;
 let byId;
+let customsById;
+const recipeProject = id => byId.get(id) ?? customsById.get(id);
 let byDish;
 
 // Reuse the public catalog snapshot when the guide opens, including later refreshes.
 export async function guideCatalog() {
   // The assistant is available while the initial catalog is still downloading.
   try { await initialCatalog; } catch { return null; }
-  return { byId, byDish };
+  return { byId, byDish, customsById };
 }
 let dispose;
 let route = "home";
@@ -93,7 +96,7 @@ function card(item, recipeId, { showLocation = false } = {}) {
   const link = `<a class="text-link" href="${url}">${level ? "进入厨房" : "查看档案"} ${icon("chevronRight", { size: 14 })}</a>`;
   return `<article class="card" data-card="${esc(recipeId ?? item.id)}">
     ${dishMedia(item, recipeId, name)}
-    ${supportButton(item, "card")}
+    ${byId.has(item.id) ? supportButton(item, "card") : ""}
     <div class="card-content">
       <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(level?.difficulty ?? item.category)}</span></div>
       <h3><a href="${url}">${esc(name)}</a></h3>
@@ -151,6 +154,7 @@ function atlas(params) {
               <div class="atlas-quick-chips" role="group" aria-label="快捷筛选">
         <button type="button" class="chip" data-quick-filter="all" aria-pressed="true">全部档案</button>
         <a class="chip season-entry" href="#festivals">${icon("calendar", {size: 16})} 节令食历</a>
+        <a class="chip" href="#topics">节日专题与饮食习俗</a>
         <button type="button" class="chip" data-quick-filter="国家级" aria-pressed="false">国家级非遗</button>
         <button type="button" class="chip" data-quick-filter="省级" aria-pressed="false">省级非遗</button>
         <button type="button" class="chip" data-quick-filter="playable" aria-pressed="false">可进厨房</button>
@@ -216,7 +220,7 @@ function atlas(params) {
     form.querySelector(".museum-filter-count").textContent = selectedFilters ? `已选 ${selectedFilters} 项` : "";
     main.querySelector(".results").textContent = `找到 ${results.length} 条档案`;
     listEl.innerHTML = results.length ? results.slice(0, shown).map(item => card(item)).join("") :
-      '<p class="muted">试试其他关键词或清除筛选。</p>';
+      `<p class="muted">试试其他关键词或清除筛选。${q ? `<br><a class="text-link" href="#topics?${esc(new URLSearchParams({q}))}">去节日专题查找「${esc(q)}」</a>` : ""}</p>`;
     more.hidden = results.length <= shown;
     if (updateUrl) {
       motionOnResults();
@@ -288,6 +292,7 @@ function detail(item, seasonYear) {
         <span class="tag">${esc(item.category)}</span>
         <p class="dish-lead">${esc(item.archive?.overview || item.introduction || story?.flavor || description(item))}</p>
         ${festivalDetails(item, seasonYear)}
+        ${relatedCustoms(item, catalog.customs ?? [], seasonYear)}
         <div class="actions">
           <a class="button" href="#map/${esc(item.id)}">查看地域</a>
           ${item.id.startsWith("archive-") ? "" : `<a class="button" href="#cards?tab=collection&amp;dish=${esc(item.id)}">查看卡牌</a>`}
@@ -508,6 +513,7 @@ function homeExplore() {
           <div><dt>查原文</dt><dd>沿「相关资料」查看名录公告、项目说明及出处。</dd></div>
         </dl>
         <a class="edition-more" href="#atlas">进入美食图谱 ${icon("chevronRight",{size:15})}</a>
+        <a class="edition-more" href="#topics">节日专题 ${icon("calendar",{size:15})}</a>
         <a class="edition-more" href="#coverage">查看收录范围 ${icon("chevronRight",{size:15})}</a>
       </article>
     </div></section>`;
@@ -785,7 +791,7 @@ function home() {
   dispose = () => { stopHomeGuess(); stopCabinet(); };
 }
 
-function map(id) {
+function map(id, area) {
   main.innerHTML = `<section class="wrap map-page" id="map-explore" aria-labelledby="map-title" tabindex="-1">
     <div class="map-heading museum-mast">
       <span class="dragon-banner" data-dragon="compass" aria-hidden="true"></span>
@@ -833,7 +839,7 @@ function map(id) {
         <div id="map-places"></div>
       </aside>
     </div><dialog class="expo-map-sheet" aria-label="地点与非遗档案"><div class="expo-sheet-grip" aria-hidden="true"></div></dialog></section>`;
-  const mapControls = mountMap(main.querySelector("#map-explore"), catalog.dishes, mapDescription, id);
+  const mapControls = mountMap(main.querySelector("#map-explore"), catalog.dishes, mapDescription, id, area);
   dispose = () => mapControls.destroy();
 }
 
@@ -857,11 +863,11 @@ function kitchen(host = main) {
   function filter() {
     const term = search.value.trim().toLocaleLowerCase("zh-CN");
     const visible = entries.filter(([id, recipe]) => {
-      const item = byId.get(recipe.dishId ?? id);
+      const item = recipeProject(recipe.dishId ?? id);
       return [recipe.label, item.name, item.city, item.province, item.title]
         .some(value => value?.toLocaleLowerCase("zh-CN").includes(term));
     });
-    grid.innerHTML = visible.map(([id, recipe]) => card(byId.get(recipe.dishId ?? id), id)).join("");
+    grid.innerHTML = visible.map(([id, recipe]) => card(recipeProject(recipe.dishId ?? id), id)).join("");
     count.textContent = term ? `找到 ${visible.length} 个关卡` : "";
   }
   search.addEventListener("input", filter);
@@ -873,7 +879,7 @@ function fun(tab, params) {
   main.innerHTML = funShell(tab);
   const panel = main.querySelector("[data-fun-panel]");
   if (tab === "kitchen") kitchen(panel);
-  else if (tab === "cards") dispose = mountCards(panel, user, params, byId);
+  else if (tab === "cards") dispose = mountCards(panel, user, params, byId, customsById);
   else if (tab === "guess") dispose = mountGuess(panel, user, byId);
   else { panel.innerHTML = funOverview(byId); mountProgramList(panel); }
 }
@@ -1080,6 +1086,11 @@ function render(navigating = false) {
     history.replaceState(null, "", `#${hash}`);
   }
   const [legacyView, legacyQuery] = hash.split("?", 2);
+  const custom = /^(dish|map)\//.test(legacyView) && customsById.get(legacyView.split("/")[1]);
+  if (custom) {
+    hash = customLink(custom, new URLSearchParams(legacyQuery).get("year")).slice(1);
+    history.replaceState(history.state, "", "#" + hash);
+  }
   if (legacyView === "cards" && new URLSearchParams(legacyQuery).get("tab") === "trail") {
     hash = "guess";
     history.replaceState(history.state, "", "#guess");
@@ -1092,7 +1103,7 @@ function render(navigating = false) {
   const [view, id] = path.split("/", 2);
   route = view || "home";
   document.body.dataset.museumView = route;
-  const activeNav = ["dish", "contribute", "support", "festivals"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
+  const activeNav = ["dish", "contribute", "support", "festivals", "festival", "topics"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
     route === "coverage" ? "map" : ["login", "register", "admin", "settings"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
     const isCurrent = element.dataset.nav === activeNav || (route === "contribute" && element.dataset.nav === "contribute");
@@ -1102,18 +1113,20 @@ function render(navigating = false) {
   switch (route) {
     case "home": home(); break;
     case "atlas": atlas(new URLSearchParams(query)); break;
-    case "festivals": mountFestivals(main, catalog.dishes, new URLSearchParams(query)); break;
+    case "festivals": mountFestivals(main, catalog.dishes, new URLSearchParams(query), catalog.traditions, catalog.customs); break;
+    case "topics": mountTopics(main, catalog, new URLSearchParams(query)); break;
+    case "festival": mountTopic(main, catalog, new URLSearchParams(query)); break;
     case "support": main.innerHTML = supportBoard(); break;
     case "dish": if (byId.has(id)) detail(byId.get(id), new URLSearchParams(query).get("year")); else notFound(); break;
     case "contribute": dispose = mountContributions(main, user, new URLSearchParams(query)); break;
-    case "map": map(id); break;
+    case "map": map(id, new URLSearchParams(query).get("area")); break;
     case "fun": fun("overview", new URLSearchParams(query)); break;
     case "kitchen": fun("kitchen", new URLSearchParams(query)); break;
     case "cards": fun("cards", new URLSearchParams(query)); break;
     case "guess": fun("guess", new URLSearchParams(query)); break;
     case "cook": {
       const recipe = Object.hasOwn(catalog.recipes, id) && catalog.recipes[id];
-      const item = recipe && byId.get(recipe.dishId ?? id);
+      const item = recipe && recipeProject(recipe.dishId ?? id);
       if (item) cook(item, recipe, id, new URLSearchParams(query).get("mode") === "business"); else notFound();
       break;
     }
@@ -1131,6 +1144,8 @@ function render(navigating = false) {
   dispose = () => { unloadSupport?.(); unloadLedger(); unloadPage?.(); };
   document.title = route === "support" ? "家乡美食支持榜 · 寻味非遗" :
     route === "festivals" ? "节令食历 · 寻味非遗" :
+    route === "topics" ? "节日专题 · 寻味非遗" :
+    route === "festival" ? (main.querySelector("h1")?.textContent || "节日专题") + " · 寻味非遗" :
     route === "settings" ? "设置 · 寻味非遗" :
     route === "map" ? "中国非遗美食地图 · 寻味非遗" : "寻味非遗 · 从一味，识一方";
   // Count actual page transitions, not filter changes or a re-render of the same dish.
@@ -1164,7 +1179,7 @@ main.addEventListener("click", event => {
   }
   const imageButton = event.target.closest("[data-dish-image]");
   if (imageButton) {
-    const item = byId.get(imageButton.dataset.dishImage);
+    const item = recipeProject(imageButton.dataset.dishImage);
     if (item) openDishImage(item, imageButton);
     return;
   }
@@ -1174,7 +1189,7 @@ function sharePage(button) {
   const { shareArchive, shareWorkshop, sharePlay } = button.dataset;
   if (shareArchive || shareWorkshop) {
     const recipe = shareWorkshop && catalog.recipes[shareWorkshop];
-    const item = byId.get(shareArchive || recipe?.dishId || shareWorkshop);
+    const item = recipeProject(shareArchive || recipe?.dishId || shareWorkshop);
     if (!item) return;
     const pictures = [dishShareArtwork(item, shareWorkshop)].filter(Boolean);
     openSharePoster({
@@ -1203,6 +1218,7 @@ async function refreshCatalog() {
   const data = await api("/api/catalog?compact=1", undefined, { timeout: 60000 });
   catalog = data;
   byId = new Map(data.dishes.map(dish => [dish.id, dish]));
+  customsById = new Map((data.customs ?? []).map(item => [item.id, item]));
   byDish = new Map();
   for (const entry of Object.entries(data.recipes)) {
     const dishId = entry[1].dishId ?? entry[0];
@@ -1214,7 +1230,7 @@ async function refreshCatalog() {
 async function navigate() {
   const step = ++navigation;
   const [view, item] = location.hash.slice(1).split("?", 1)[0].split("/", 2);
-  if (view === "support" || (view === "dish" && (!byId.has(item) || ["contribute", "admin"].includes(route)))) {
+  if (view === "support" || (view === "dish" && (!recipeProject(item) || ["contribute", "admin"].includes(route)))) {
     try { await refreshCatalog(); } catch { /* Existing cached archives remain available. */ }
   }
   if (user && ["account", "settings", "saved", "login", "register", "admin", "cards", "guess", "fun", "contribute"].includes(view)) {

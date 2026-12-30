@@ -29,7 +29,10 @@ def calendar_days(folder, start, end):
             yield "公历" + key.split("年")[1], day
             yield "农历" + month + lunar, day
             if terms:
-                yield terms[0], day
+                yield terms[0].replace("種", "种"), day
+                if terms[0] == "清明":
+                    for offset, label in ((7, "第七天"), (9, "第九天"), (10, "第十天")):
+                        yield "清明后" + label, day + timedelta(days=offset)
             if month + lunar == "正月初一":
                 yield "除夕", day - timedelta(days=1)
                 yield "除夕前一日", day - timedelta(days=2)
