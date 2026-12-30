@@ -855,6 +855,60 @@ class Api(unittest.TestCase):
                 for grade in "BAS":
                     self.assertIn(f"{key}:{grade}", app.CARD_POOL.powers)
 
+    def test_festival_archives_keep_the_registered_custom_and_its_food_distinct(self):
+        for key, title, food, detail in [
+            ("cn-14932", "中秋节（中秋博饼）", "月饼", "掷骰"),
+            ("cn-15063", "农历二十四节气（三门祭冬）", "赤小豆", "冬至"),
+            ("cn-15292", "歌会（瑞云四月八）", "糯米", "牛角粽"),
+        ]:
+            dish = app.ILLUSTRATED[key]
+            with self.subTest(dish=key):
+                self.assertEqual(dish["registry"]["title"], title)
+                self.assertEqual(dish["archive"]["category"], "民俗")
+                self.assertIn(food, dish["ingredients"])
+                self.assertIn(detail, dish["archive"]["richContent"])
+                self.assertIn("project_details/" + key[3:] + ".html", dish["source"])
+
+    def test_festival_calendar_has_valid_dates_places_and_search_terms(self):
+        calendar = json.loads((Path(__file__).resolve().parents[1] / "data" / "festival-foods.json").read_text())
+        for when, dates in calendar["dates"].items():
+            self.assertEqual([datetime.fromisoformat(day).year for day in dates], list(range(2025, 2033)), when)
+        seen = set()
+        for row in calendar["events"]:
+            key = row["id"], row["festival"], row["when"]
+            self.assertNotIn(key, seen)
+            seen.add(key)
+            dish = app.ILLUSTRATED[row["id"]]
+            event = next(e for e in dish["festivals"] if (e["festival"], e["when"]) == key[1:])
+            self.assertEqual(event["dates"], calendar["dates"].get(row["when"], []))
+            self.assertIn(dish["province"], event["place"])
+            self.assertIn(event["place"], dish["archive"]["richContent"])
+            for name in ("festival", "food", "when"):
+                self.assertIn(row[name], dish["searchTerms"])
+        self.assertEqual(app.ILLUSTRATED["cn-15117"]["festivals"][0]["dates"], [])
+        self.assertEqual(app.ILLUSTRATED["cn-15292"]["festivals"][0]["place"], "福建 · 宁德市 · 福鼎市 · 硖门畲族乡瑞云村")
+        self.assertEqual(app.ILLUSTRATED["cn-23622"]["festivals"][0]["place"], "浙江")
+        self.assertIn("深圳市", app.ILLUSTRATED["mooncake"]["festivals"][0]["place"])
+
+    def test_archive_ingredient_corrections_reach_article_and_card_data(self):
+        for key, correct, wrong in [
+            ("cn-14652", "豆腐皮", "鲫鱼"), ("cn-23798", "菌菇", "牛肉"),
+            ("cn-23788", "胡麻油", "牛肉"), ("cn-23786", "黑毛茶", "花生"),
+            ("cn-14656", "鸭", "桂花"),
+        ]:
+            with self.subTest(dish=key):
+                dish = app.ILLUSTRATED[key]
+                self.assertIn(correct, dish["ingredients"])
+                self.assertNotIn(wrong, dish["ingredients"])
+                self.assertNotIn(wrong, dish["summary"])
+                self.assertNotIn(wrong, dish["archive"]["richContent"])
+                self.assertGreater(len(dish["techniques"]), 1)
+        self.assertNotIn("已列用料涉及鱼", app.ILLUSTRATED["cn-14652"]["archive"]["richContent"])
+        for dish in app.DISHES:
+            if dish["category"] == "传统工艺":
+                self.assertFalse(dish["ingredients"])
+                self.assertTrue(dish["techniques"])
+
     def test_hk_macao_inventories_distinguish_listed_projects(self):
         cases = [
             ("hk-ich-5-34", "香港", "清单", "www.icho.hk"),

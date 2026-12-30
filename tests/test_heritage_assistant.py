@@ -42,6 +42,26 @@ class ArchiveGuide(unittest.TestCase):
         self.assertEqual(guide._guide_records("第二个怎么做", history, FAKE_DB), ([TEA], False))
         self.assertEqual(guide._guide_records("那海宁呢？", history, FAKE_DB)[0], [BUN])
 
+    def test_custom_keywords_and_short_food_queries_survive_partial_match_filter(self):
+        custom = dish("spring", "山泉迎春节", "桐庐县", searchTerms=["迎春米糕"], ingredients=["红豆"])
+        catalog = {custom["id"]: custom}
+        self.assertEqual(guide._guide_records("山泉的流量有多大", [], catalog)[0], [])
+        for query in ("迎春米糕", "红豆", "山泉迎春节吃什么"):
+            self.assertEqual(guide._guide_records(query, [], catalog)[0], [custom])
+
+    def test_guide_uses_selected_festival_year_and_local_calendar_without_a_model(self):
+        def ask(question):
+            return guide.heritage_answer(question, [], app.ILLUSTRATED, {"enabled": False}, None)["answer"]
+        answer = ask("2026年厦门中秋博饼是哪天，吃什么？")
+        for word in ("农历八月十五", "2026-09-25", "厦门市", "博饼月饼", "传统节期"):
+            self.assertIn(word, answer)
+        self.assertIn("2025-10-06", ask("2025年厦门中秋博饼是哪天？"))
+        self.assertIn("苗历岁首", ask("雷山县苗年在什么时候？"))
+        self.assertNotIn("2035-", ask("2035年厦门中秋博饼是哪天？"))
+        answer = ask("2026年秭归屈原故里端午分别是哪天？")
+        for day in ("2026-06-19", "2026-06-29", "2026-07-09"):
+            self.assertIn(day, answer)
+
     def test_dietary_route_does_not_promote_known_conflicts_or_guarantee_safety(self):
         nut = dish("nut", "桃花酥", "杭州市", ingredients=["花生油", "面粉"])
         pork = dish("pork", "老街肥肠粉", "杭州市", ingredients=[])

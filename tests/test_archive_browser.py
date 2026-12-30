@@ -43,6 +43,49 @@ class ArchiveBrowser(unittest.TestCase):
     def test_search_coverage_and_open_atlas(self):
         self.run_browser_check(self.check_coverage)
 
+    def test_festival_dates_filters_and_archive_links(self):
+        def check(browser, base):
+            page = browser.new_page(viewport={"width": 375, "height": 812}, is_mobile=True, has_touch=True)
+            page.set_default_timeout(12000)
+            page.route("https://**/*", lambda route: route.abort())
+            try:
+                page.goto(base + "#atlas")
+                page.tap(".season-entry")
+                page.select_option(".season-filters [name=year]", "2026")
+                page.select_option(".season-filters [name=month]", "09")
+                page.select_option(".season-filters [name=province]", "福建")
+                page.fill(".season-filters [name=q]", "博饼")
+                page.wait_for_selector('.season-group time[datetime="2026-09-25"]')
+                self.assertEqual(page.locator(".season-tile").count(), 1)
+                self.assertEqual(page.locator(".season-map").get_attribute("href"), "#map/cn-14932")
+                page.select_option(".season-filters [name=year]", "2025")
+                page.wait_for_selector(".season-empty")
+                page.select_option(".season-filters [name=month]", "10")
+                page.wait_for_selector('.season-group time[datetime="2025-10-06"]')
+                self.assertTrue(page.locator(".season-page").evaluate("el => el.scrollWidth <= el.clientWidth + 1"))
+                page.tap(".season-food")
+                self.assertIn("农历八月十五", page.locator(".season-detail").inner_text())
+                self.assertEqual(page.locator(".season-detail time").get_attribute("datetime"), "2025-10-06")
+                page.tap(".season-detail a")
+                page.wait_for_selector(".season-filters")
+                self.assertEqual(page.input_value(".season-filters [name=festival]"), "中秋节")
+                self.assertEqual(page.input_value(".season-filters [name=year]"), "2025")
+                page.tap(".season-summary button")
+                page.select_option(".season-filters [name=month]", "variable")
+                self.assertEqual(page.locator(".season-group time").count(), 0)
+                page.select_option(".season-filters [name=festival]", "苗年")
+                page.locator(".season-group header").scroll_into_view_if_needed()
+                self.assertIn("苗历岁首", page.locator(".season-group header").inner_text())
+                page.tap(".season-map")
+                page.wait_for_selector('.map-archive-link[href="#dish/cn-15117"]')
+                page.go_back()
+                page.wait_for_selector(".season-filters")
+                self.assertEqual(page.input_value(".season-filters [name=festival]"), "苗年")
+                self.assertEqual(page.input_value(".season-filters [name=month]"), "variable")
+            finally:
+                page.close()
+        self.run_browser_check(check)
+
     def test_store_and_retrieve_dishes_on_mobile(self):
         self.run_browser_check(self.check_shelf)
 
@@ -58,6 +101,9 @@ class ArchiveBrowser(unittest.TestCase):
                 count = sum(d.get("archiveDate") == latest for d in app.ILLUSTRATED.values())
                 self.assertIn(f"共 {count * 3} 张卡牌", page.locator("[data-card-results] [role=status]").inner_text())
                 page.select_option("[data-card-batch]", "all")
+                for term, key in [("牛角粽", "cn-15292"), ("赤小豆", "cn-15063")]:
+                    page.fill("[data-card-search]", term)
+                    page.wait_for_selector(f'[data-card-results] [data-taste-card="{key}:B"]')
                 page.fill("[data-card-search]", "菠萝包")
                 card = page.locator('[data-card-results] [data-taste-card="hk-ich-5-34:B"]')
                 card.tap()

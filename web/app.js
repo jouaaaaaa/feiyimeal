@@ -12,6 +12,7 @@ import { mountArchiveHistory, mountContributions } from "./archive-editor.js";
 import { recipeIntroductions } from "./dish-introductions.js";
 import { archiveStories } from "./archive-stories.js";
 import { archiveSections } from "./archive-detail.js";
+import { festivalDetails, mountFestivals } from "./festivals.js";
 import { mountDanmakuPlayer } from "./danmaku-player.js";
 import { enhanceRichArticle } from "./rich-render.js";
 import { areaCodes, mountCoverage } from "./coverage.js";
@@ -149,6 +150,7 @@ function atlas(params) {
       <div class="museum-atlas-results">
               <div class="atlas-quick-chips" role="group" aria-label="快捷筛选">
         <button type="button" class="chip" data-quick-filter="all" aria-pressed="true">全部档案</button>
+        <a class="chip season-entry" href="#festivals">${icon("calendar", {size: 16})} 节令食历</a>
         <button type="button" class="chip" data-quick-filter="国家级" aria-pressed="false">国家级非遗</button>
         <button type="button" class="chip" data-quick-filter="省级" aria-pressed="false">省级非遗</button>
         <button type="button" class="chip" data-quick-filter="playable" aria-pressed="false">可进厨房</button>
@@ -257,7 +259,7 @@ function atlas(params) {
   apply();
 }
 
-function detail(item) {
+function detail(item, seasonYear) {
   rememberArchive(item,user);
   const story = Object.hasOwn(archiveStories, item.id) ? archiveStories[item.id] : undefined;
   const artworkCaption = dishImageCaption(item);
@@ -285,6 +287,7 @@ function detail(item) {
       <section class="museum-dish-note" aria-label="档案概要">
         <span class="tag">${esc(item.category)}</span>
         <p class="dish-lead">${esc(item.archive?.overview || item.introduction || story?.flavor || description(item))}</p>
+        ${festivalDetails(item, seasonYear)}
         <div class="actions">
           <a class="button" href="#map/${esc(item.id)}">查看地域</a>
           ${item.id.startsWith("archive-") ? "" : `<a class="button" href="#cards?tab=collection&amp;dish=${esc(item.id)}">查看卡牌</a>`}
@@ -1089,7 +1092,7 @@ function render(navigating = false) {
   const [view, id] = path.split("/", 2);
   route = view || "home";
   document.body.dataset.museumView = route;
-  const activeNav = ["dish", "contribute", "support"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
+  const activeNav = ["dish", "contribute", "support", "festivals"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
     route === "coverage" ? "map" : ["login", "register", "admin", "settings"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
     const isCurrent = element.dataset.nav === activeNav || (route === "contribute" && element.dataset.nav === "contribute");
@@ -1099,8 +1102,9 @@ function render(navigating = false) {
   switch (route) {
     case "home": home(); break;
     case "atlas": atlas(new URLSearchParams(query)); break;
+    case "festivals": mountFestivals(main, catalog.dishes, new URLSearchParams(query)); break;
     case "support": main.innerHTML = supportBoard(); break;
-    case "dish": if (byId.has(id)) detail(byId.get(id)); else notFound(); break;
+    case "dish": if (byId.has(id)) detail(byId.get(id), new URLSearchParams(query).get("year")); else notFound(); break;
     case "contribute": dispose = mountContributions(main, user, new URLSearchParams(query)); break;
     case "map": map(id); break;
     case "fun": fun("overview", new URLSearchParams(query)); break;
@@ -1126,6 +1130,7 @@ function render(navigating = false) {
   const unloadLedger = visitLedger(main, route, user);
   dispose = () => { unloadSupport?.(); unloadLedger(); unloadPage?.(); };
   document.title = route === "support" ? "家乡美食支持榜 · 寻味非遗" :
+    route === "festivals" ? "节令食历 · 寻味非遗" :
     route === "settings" ? "设置 · 寻味非遗" :
     route === "map" ? "中国非遗美食地图 · 寻味非遗" : "寻味非遗 · 从一味，识一方";
   // Count actual page transitions, not filter changes or a re-render of the same dish.

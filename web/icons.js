@@ -1,5 +1,6 @@
 // SF-Symbols-inspired unified SVG icon library (1.75px rounded strokes).
 const PATHS = {
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h2m3 0h1m3 0h1M7 17h2m3 0h1"/>',
   heart: '<path d="M12 20.4s-7.2-4.6-9.2-8.7C1.4 8.8 2.9 5.3 6.2 4.6c2-.4 4 .5 5.1 2.1L12 7.7l.7-1c1.1-1.6 3.1-2.5 5.1-2.1 3.3.7 4.8 4.2 3.4 7.1-2 4.1-9.2 8.7-9.2 8.7z"/>',
   heartFill: '<path fill="currentColor" stroke="currentColor" d="M12 20.4s-7.2-4.6-9.2-8.7C1.4 8.8 2.9 5.3 6.2 4.6c2-.4 4 .5 5.1 2.1L12 7.7l.7-1c1.1-1.6 3.1-2.5 5.1-2.1 3.3.7 4.8 4.2 3.4 7.1-2 4.1-9.2 8.7-9.2 8.7z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.1M12 19.1v2.1M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M2.8 12h2.1M19.1 12h2.1M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/>',
