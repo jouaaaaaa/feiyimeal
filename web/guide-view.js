@@ -1,5 +1,6 @@
 import { createStreamingParser } from "./assets/guide-parser.js";
 import { dishIllustration, dishImageCaption } from "./dish-images.js";
+import { customLink, dayLabel, festivalEntries, period, mealLabel } from "./festivals.js";
 import { icon } from "./icons.js";
 import { prepareGeographicMap } from "./geographic-map.js";
 
@@ -11,11 +12,11 @@ const schema = { $defs: {
   Col: component({ children: { type: "array" } }),
   Carousel: component({ item: ref }), Steps: component({ item: ref }),
   Checklist: component({ item: ref }), Compare: component({ left: ref, right: ref }),
-  Itinerary: component({}), Map: component({}), Chart: component({}),
+  Itinerary: component({}), Map: component({}), Chart: component({}), Festivals: component({}),
 } };
 
 export function parseLayout(source) {
-  const item = /(?:(?:Carousel|Steps|Checklist)\(\d{1,2}\)|Compare\(\d{1,2},\d{1,2}\)|(?:Itinerary|Map|Chart)\(\))/.source;
+  const item = /(?:(?:Carousel|Steps|Checklist)\(\d{1,2}\)|Compare\(\d{1,2},\d{1,2}\)|(?:Itinerary|Map|Chart|Festivals)\(\))/.source;
   if (typeof source !== "string" || source.length > 160 ||
       !new RegExp(`^root = Col\\(\\[${item}(?:,${item})?\\]\\)$`).test(source)) return [];
   const tree = createStreamingParser(schema, "Col").set(source, true);
@@ -100,7 +101,14 @@ function pager(header, count, start, label, draw, wrap = false) {
   show(start);
 }
 
-function carousel(items, start, recipes) {
+function ask(label, question, suggest) {
+  const button = el("button", "ask", label);
+  button.type = "button";
+  button.addEventListener("click", () => suggest(question));
+  return button;
+}
+
+function carousel(items, start, recipes, suggest) {
   const { box, header } = panel("风味图鉴", "book");
   const body = el("div");
   box.append(body);
@@ -109,6 +117,12 @@ function carousel(items, start, recipes) {
     body.replaceChildren(summary(item, recipes));
     const traits = [...item.ingredients, ...item.techniques].slice(0, 5);
     if (traits.length) body.append(el("div", "traits", traits.join("  ·  ")));
+    if (suggest && item.category !== "饮食习俗") {
+      const actions = el("div", "links");
+      actions.append(ask("问做法", item.name + "怎么做？", suggest),
+        ask("问用料", item.name + "要准备哪些食材？", suggest));
+      body.append(actions);
+    }
   }, true);
   return box;
 }
@@ -380,14 +394,96 @@ function chart(catalog, province) {
   return box;
 }
 
-export function renderGuideView(data, catalog, close) {
+// Only the server's calendar lookup can create these references. Rejoin each one
+// to today's public catalog so a stored turn cannot invent a project or a URL.
+function festivalPanel(data, catalog, suggest) {
+  if (!Array.isArray(data.festivals)) return null;
+  const entries = festivalEntries([...catalog.byId.values()], catalog.traditions,
+    [...(catalog.customsById?.values() ?? [])]);
+  const rows = data.festivals.slice(0, 6).flatMap(ref => {
+    const row = entries.find(({event, custom, dish}) =>
+      ref?.kind === (custom ? "custom" : dish ? "food" : "tradition") &&
+      ref.id === (custom?.id ?? dish?.id ?? event.id) && ref.festival === event.festival &&
+      ref.province === (dish?.province ?? event.province) && ref.when === event.when);
+    return row ? [{...row, year:ref.year}] : [];
+  });
+  if (!rows.length) return null;
+  const { box, header } = panel("节日与食俗", "calendar");
+  const body = el("div", "observance");
+  box.append(body);
+  pager(header, rows.length, 0, "条", index => {
+    const {event, dish, custom, related, year} = rows[index];
+    const province = dish?.province ?? event.province;
+    const head = el("div", "dish");
+    const picture = el("span", "art");
+    if (dish || custom) picture.innerHTML = dishIllustration(dish ?? custom);
+    else {
+      const motif = el("span", "motif");
+      motif.classList.add("season-motif");
+      motif.style.backgroundPosition = `${event.motif % 4 * 100 / 3}% ${Math.floor(event.motif / 4) * 100 / 3}%`;
+      picture.append(motif);
+    }
+    const description = el("div", "description");
+    description.append(el("small", "", event.communities?.join(" · ") || (custom ? "饮食习俗" : "地方节俗")),
+      el("strong", "", event.festival), el("span", "place", event.place));
+    head.append(picture, description);
+    const time = el("div", "date-row");
+    const date = el("strong");
+    const picker = el("select", "picker");
+    picker.setAttribute("aria-label", "切换节期年份");
+    for (const day of event.dates) picker.add(new Option(day.slice(0,4) + " 年", day.slice(0,4)));
+    picker.value = year;
+    if (event.dates.length) time.append(picker);
+    date.setAttribute("aria-live", "polite");
+    time.append(date);
+    const actions = el("div", "links");
+    const topic = el("a", "link", "看专题");
+    actions.append(topic);
+    const seasonal = !custom || custom.festivals?.length;
+    const calendar = el("a", "link", "看食历");
+    if (seasonal) actions.append(calendar);
+    function update() {
+      const value = picker.value || year;
+      const i = event.dates.findIndex(d => d.startsWith(value + "-"));
+      const end = event.ends?.[i];
+      date.textContent = i < 0 ? period(event) :
+        dayLabel(event.dates[i]) + (end ? " 至 " + dayLabel(end) : "") + " · " + period(event);
+      const query = new URLSearchParams({festival:event.festival, province});
+      if (value) query.set("year", value);
+      topic.href = custom ? customLink(custom, value, event) : "#festival?" + query;
+      calendar.href = "#festivals?" + query;
+    }
+    picker.onchange = update;
+    update();
+    const area = event.area ?? dish?.place?.code;
+    if (area) {
+      const map = el("a", "link", "当地美食地图");
+      map.href = "#map?" + new URLSearchParams({area});
+      actions.append(map);
+    }
+    body.replaceChildren(head, time);
+    if (event.food) body.append(el("div", "meal", mealLabel(event)));
+    if (event.note) body.append(el("div", "place", event.note));
+    if (related || dish) actions.append(link(related ?? dish, "dish", (related ?? dish).name));
+    body.append(actions);
+    if (suggest) {
+      const where = (custom ?? dish)?.city || event.place.split(" · ")[1] || province;
+      actions.append(ask("问当地美食", `${province}${where === province ? "" : where}有哪些值得尝的非遗美食？`, suggest));
+    }
+  });
+  return box;
+}
+
+
+export function renderGuideView(data, catalog, close, suggest) {
   if (!catalog || !Array.isArray(data.sources)) return null;
   const get = n => {
     const id = data.sources[n - 1]?.id;
     return catalog.byId.get(id) ?? catalog.customsById?.get(id);
   };
   const items = [...new Set(data.sources.map((_, i) => get(i + 1)).filter(Boolean))];
-  if (!items.length && data.layout !== "root = Col([Chart()])") return null;
+  const calendar = data.layout === "root = Col([Festivals()])";
+  if (!items.length && !calendar && data.layout !== "root = Col([Chart()])") return null;
   const view = el("div", "view");
   view.addEventListener("click", event => {
     if (event.target.closest("a")) close();
@@ -397,15 +493,16 @@ export function renderGuideView(data, catalog, close) {
   for (const { typeName, props } of parts) {
     const item = get(props.item);
     let block;
+    if (typeName === "Festivals" && calendar) block = festivalPanel(data, catalog, suggest);
     if (typeName === "Map") block = mapPanel(items, true);
     if (typeName === "Chart") block = chart(catalog, data.chartArea);
     if (typeName === "Itinerary") block = itinerary(data.days, get);
     if (typeName === "Compare") block = compare(items, get(props.left), get(props.right));
     if (typeName === "Steps" && item) block = steps(item, catalog.byDish);
     if (typeName === "Checklist" && item) block = checklist(item);
-    if (typeName === "Carousel" && item) block = carousel(items, items.indexOf(item), catalog.byDish);
+    if (typeName === "Carousel" && item) block = carousel(items, items.indexOf(item), catalog.byDish, suggest);
     if (block) view.append(block);
   }
-  if (!view.childElementCount && items.length) view.append(carousel(items, 0, catalog.byDish));
+  if (!view.childElementCount && items.length) view.append(carousel(items, 0, catalog.byDish, suggest));
   return view;
 }

@@ -880,8 +880,9 @@ class Api(unittest.TestCase):
                             for key, recipe in catalog["recipes"].items()))
         with app.database() as db:
             self.assertTrue(app.CARD_POOL.retired <= app.CARD_POOL.hidden_dishes(db))
-            self.assertIn("cn-14963", app.guide_catalog(db, "查白歌节吃什么"))
-            self.assertNotIn("cn-14963", app.guide_catalog(db, "贵州有什么美食"))
+            dishes, calendar = app.guide_catalog(db)
+            self.assertIn("cn-14963", calendar["customs"])
+            self.assertNotIn("cn-14963", dishes)
         client = self.client()
         self.member("old_collector", client)
         hand = self.deal_cards(client, ["cn-14963:B", "cn-14932:A", "gx-450110-9:S"])

@@ -41,7 +41,7 @@ let byDish;
 export async function guideCatalog() {
   // The assistant is available while the initial catalog is still downloading.
   try { await initialCatalog; } catch { return null; }
-  return { byId, byDish, customsById };
+  return { byId, byDish, customsById, traditions: catalog.traditions };
 }
 let dispose;
 let route = "home";

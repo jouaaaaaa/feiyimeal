@@ -326,7 +326,7 @@ def catalog_snapshot(db, public=False):
             if category == "饮食习俗":
                 source = ILLUSTRATED.get(key, {})
                 # A staff edit can predate the calendar. Keep its linked observances and tags.
-                metadata = {k: source[k] for k in ("festivals", "communities", "customNote") if k in source}
+                metadata = {k: source[k] for k in ("festivals", "communities", "customNote", "tastes") if k in source}
                 catalog["customs"][key] = {**metadata, **item, "category": category}
                 del catalog["dish"][key]
             elif category == "传统工艺":
@@ -334,12 +334,10 @@ def catalog_snapshot(db, public=False):
     return catalog
 
 
-def guide_catalog(db, question):
+def guide_catalog(db):
     catalog = catalog_snapshot(db, public=True)
-    if re.search("节|食俗|习俗|民俗|庙会|端午|腊八|元宵|清明|中秋|三月三|博饼|查白|苗年|羌年|过年", question) or any(
-            item["name"] in question for item in catalog["customs"].values()):
-        return {**catalog["dish"], **catalog["customs"]}
-    return catalog["dish"]
+    return catalog["dish"], {"customs": catalog["customs"], "traditions": TRADITIONS,
+                             "playable": {r.get("dishId", key) for key, r in catalog["workshop"].items()}}
 
 
 def compact_dish(item):
@@ -1237,7 +1235,7 @@ class Handler(BaseHTTPRequestHandler):
         with database() as db:
             db.execute("BEGIN IMMEDIATE")
             community.assistant_throttle(db, self.auth_source())
-            dishes = guide_catalog(db, question)
+            dishes, calendar = guide_catalog(db)
             settings = admin_catalog.assistant_settings(db, include_key=True)
             actor = self.chat_actor(db)
         self.send_response(200)
@@ -1262,7 +1260,7 @@ class Handler(BaseHTTPRequestHandler):
                 disconnected = True
 
         try:
-            reply = community.heritage_answer_stream(question, history, dishes, settings, database, send_sse)
+            reply = community.heritage_answer_stream(question, history, dishes, settings, database, send_sse, calendar=calendar)
         except Exception:
             send_sse({"type": "error", "error": "服务暂时不可用，请稍后再试。"})
             return
@@ -1384,10 +1382,10 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("BEGIN IMMEDIATE")
                 # No account/session, chat content, or plaintext IP goes into the model budget.
                 community.assistant_throttle(db, self.auth_source())
-                dishes = guide_catalog(db, question)
+                dishes, calendar = guide_catalog(db)
                 settings = admin_catalog.assistant_settings(db, include_key=True)
                 actor = self.chat_actor(db)
-            reply = community.heritage_answer(question, history, dishes, settings, database)
+            reply = community.heritage_answer(question, history, dishes, settings, database, calendar=calendar)
             if isinstance(actor, tuple) and len(actor) == 3 and actor[0]:
                 try:
                     with database() as db:

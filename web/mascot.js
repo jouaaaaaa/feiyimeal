@@ -186,7 +186,7 @@ function appendGuideAnswer(parent, text, cite) {
     } catch { return iso.slice(0, 16).replace("T", " "); }
   }
 
-  function createAssistant(trigger, getForm) {
+  function createAssistant(trigger, getForm, onNavigate) {
     const node = (tag, cls, text) => {
       const n = D.createElement(tag);
       if (cls) n.className = cls;
@@ -224,7 +224,7 @@ function appendGuideAnswer(parent, text, cite) {
     const scroll = node("div", "xw-chat-scroll");
     const intro = node("section", "xw-chat-intro");
     intro.append(node("h3", "", "今天想去哪里寻味？"),
-      node("p", "", "挑一道菜学做法，或告诉我出发地和天数，一起安排寻味路线。"));
+      node("p", "", "告诉我想去的地方和时间，我可以查节日、找美食，也能陪你学做菜。"));
     const prompts = node("div", "xw-chat-prompts");
     for (const [dish, kind, label, question] of [
       ["gx-450200-1", "规划路线", "从柳州出发，逛吃两天", "我想从柳州出发，在广西用两天尝几种非遗美食。可以按天规划路线，并按天列出对应档案和有来源的代表性店铺或品牌吗？"],
@@ -240,6 +240,8 @@ function appendGuideAnswer(parent, text, cite) {
     }
     const suggestions = node("div", "xw-chat-suggestions");
     for (const [label, question] of [
+      ["近期节日", "最近有哪些地方特色节日？"],
+      ["查白歌节吃什么", "贵州兴义查白歌节在哪里、哪天过、吃什么？"],
       ["全国档案分布", "全国收录的美食档案各级分布"],
       ["四川风味图鉴", "四川有哪些非遗美食值得一尝？"],
     ]) {
@@ -604,13 +606,21 @@ function appendGuideAnswer(parent, text, cite) {
         previous?.remove();
         return;
       }
-      const key = JSON.stringify([data.layout, sources.map(item => item?.id), data.days, data.chartArea]);
+      const key = JSON.stringify([data.layout, sources.map(item => item?.id), data.days, data.chartArea, data.festivals]);
       if (turn.viewKey === key) return;
       turn.viewKey = key;
       const [module, catalog] = await Promise.all([renderer || loadViews(), guideCatalog()]);
       if (!module || !turn.isConnected || turn.viewKey !== key) return;
       try {
-        const view = module.renderGuideView({ ...data, sources }, catalog, () => dialog.close());
+        const view = module.renderGuideView({ ...data, sources }, catalog, () => {
+          dialog.close();
+          onNavigate();
+        }, question => {
+          if (pending || attachment) return;
+          input.value = question;
+          updateSend();
+          input.focus();
+        });
         previous?.remove();
         if (view) {
           view.addEventListener("focusin", () => { turn.usingView = true; });
@@ -639,7 +649,7 @@ function appendGuideAnswer(parent, text, cite) {
         if (by) by.textContent = "笼笼 · 图片识别与档案比对";
         if (onVision) onVision();
       }
-      if (data.mode === "archive" && by) by.textContent = "笼笼 · 仅检索站内档案";
+      if (data.mode === "archive" && by) by.textContent = data.festivals?.length ? "笼笼 · 站内节令食历" : "笼笼 · 仅检索站内档案";
       const searchNote = searchNotes.get(data.webStatus);
       if (searchNote && by) {
         const anchor = thoughtEl && thoughtEl.parentElement === turn ? thoughtEl : by;
@@ -1327,7 +1337,11 @@ function appendGuideAnswer(parent, text, cite) {
       return b;
     };
     const chatButton = mkBtn("chat", "问笼笼", "查非遗档案，规划美食路线");
-    const assistant = createAssistant(chatButton, () => state.form);
+    const assistant = createAssistant(chatButton, () => state.form, () => {
+      state.min = true;
+      compact();
+      syncMotion();
+    });
     const transformButton = mkBtn("transform", "变身", "在两种形态间切换");
     const greetButton = mkBtn("greet", "打招呼", "挥手问好");
     mkBtn("treat", "请吃点心", "捧出蒸笼点心");

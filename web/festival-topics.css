@@ -9,6 +9,17 @@
 .season-results [data-season-more] { display: block; margin: 0 auto; }
 .season-intro .dish-art { flex: none; width: 5rem; border-radius: .65rem; }
 .season-meal { display: block; color: var(--jade); font-size: .86rem; font-weight: 600; }
+.season-table { margin: .3rem 1rem .65rem; padding: .65rem .8rem; border-radius: .55rem; font-size: .91rem; background: var(--field); line-height: 1.7; }
+.season-table .season-meal { font-size: .97rem; margin-bottom: .18rem; }
+.season-table small { display: block; margin-top: .18rem; color: var(--muted); }
+.topic-card p.topic-flavors { color: var(--jade); font-size: .83rem; line-height: 1.5; }
+.topic-food-jump {
+  display: flex; align-items: center; text-align: left; gap: .45rem; padding: .45rem 0;
+  min-height: 44px; border: 0; cursor: pointer; background: none; color: var(--jade); font-weight: 650; font-size: .96rem; line-height: 1.5;
+}
+.topic-food-jump svg { flex: none; }
+.topic-food-jump:hover { text-decoration: underline; }
+.topic-detail .season-tile:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
 .season-craft { border-top: 1px solid var(--line); }
 .season-craft summary { cursor: pointer; padding: .75rem 1rem; font-size: .9rem; color: var(--jade); }
 .season-tile p a.season-source { display: flex; width: fit-content; align-items: center; gap: .3rem; color: var(--rust-dark); margin-top: .55rem; font-size: .82rem; }
