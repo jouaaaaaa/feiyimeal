@@ -147,6 +147,7 @@ class MascotBrowser(unittest.TestCase):
         self.assertNotEqual(reply.locator(".xg-art").get_attribute("href"), before)
         self.page.route("**/guide-parser.js", lambda route: route.abort())
         self.page.reload(wait_until="domcontentloaded")
+        self.page.locator(".xw-min:visible, [data-act=chat]:visible").first.wait_for()
         if self.page.locator(".xw-min").first.is_visible():
             self.page.locator(".xw-min").first.click()
         self.page.locator("[data-act=chat]").click()
@@ -191,6 +192,8 @@ class MascotBrowser(unittest.TestCase):
         })
         self.assertTrue(response.ok)
         self.page.goto(self.origin + "/#dish/luosifen")
+        # The article is inserted above the review form after the compact catalog arrives.
+        self.page.locator(".re-article").wait_for()
         self.page.locator("[data-review-jump]").click()
         form = self.page.locator(".review-form")
         guide = self.page.locator(".review-heading [data-dragon]")

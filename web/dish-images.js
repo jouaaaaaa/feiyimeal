@@ -215,7 +215,7 @@ function createViewer() {
       caption.textContent = (info.kind === "contributed" || info.kind === "uploaded") ? dishImageCaption(item)
         : info.subject ? `AI 生成示意图 · ${info.subject}` : "AI 生成菜品示意图";
       const appearance = references[info.key];
-      const reference = appearance ?? (item.source ? ["项目名录", item.source] : null);
+      const reference = appearance ?? (item.source ? ["项目出处", item.source] : null);
       if (reference) {
         const source = document.createElement("a");
         source.className = "text-link";

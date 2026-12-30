@@ -33,5 +33,16 @@ test("regional card illustrations match the article image, tile and attribution"
     if (!pages.has(page)) pages.set(page, new Set());
     pages.get(page).add(tile);
   }
-  for (let page = 82; page <= 87; page++) assert.equal(pages.get(page).size, 16);
+  for (let page = 82; page <= 97; page++) {
+    // Only assigned illustrations are displayed. A few cells were left out after review.
+    const expected = page === 94 ? 15 : page === 97 ? 13 : 16;
+    assert.ok(pages.get(page).size >= expected, "plate " + page);
+  }
+  for (const dish of load("data/national-dishes")) {
+    if (articles[dish.id].created === "2026-12-29") {
+      const [page, tile, label] = regionalArtwork[dish.id];
+      assert.ok(label === dish.name || label.startsWith("同类参考（"), dish.id);
+      assert.ok(pages.get(page).has(tile), dish.id);
+    }
+  }
 });

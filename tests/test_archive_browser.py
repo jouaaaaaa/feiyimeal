@@ -46,6 +46,36 @@ class ArchiveBrowser(unittest.TestCase):
     def test_store_and_retrieve_dishes_on_mobile(self):
         self.run_browser_check(self.check_shelf)
 
+    def test_latest_cards_and_grade_switch_on_mobile(self):
+        def check(browser, base):
+            page = browser.new_page(viewport={"width": 360, "height": 780}, is_mobile=True, has_touch=True)
+            page.set_default_timeout(10000)
+            page.route("https://**/*", lambda route: route.abort())
+            try:
+                page.goto(base + "#cards?tab=collection")
+                page.select_option("[data-card-batch]", "latest")
+                latest = max(item.get("archiveDate", "") for item in app.ILLUSTRATED.values())
+                count = sum(d.get("archiveDate") == latest for d in app.ILLUSTRATED.values())
+                self.assertIn(f"共 {count * 3} 张卡牌", page.locator("[data-card-results] [role=status]").inner_text())
+                page.select_option("[data-card-batch]", "all")
+                page.fill("[data-card-search]", "菠萝包")
+                card = page.locator('[data-card-results] [data-taste-card="hk-ich-5-34:B"]')
+                card.tap()
+                for grade in "ASB":
+                    page.locator(f'.taste-variants [data-taste-card="hk-ich-5-34:{grade}"]').tap()
+                    self.assertEqual(page.locator(".taste-detail-card .taste-card-grade").inner_text(), grade)
+                    self.assertTrue(page.locator(".taste-variants [aria-pressed=true]").evaluate(
+                        "el => el === document.activeElement"))
+                self.assertTrue(page.locator(".taste-flavor").inner_text())
+                self.assertTrue(page.locator(".taste-dialog").evaluate("el => el.scrollWidth <= el.clientWidth + 1"))
+                page.locator('dialog a[href="#dish/hk-ich-5-34"]').tap()
+                page.locator(".re-article img").evaluate("img => { img.loading = 'eager'; return img.decode(); }")
+                self.assertIn("特别行政区非遗清单有载", page.locator(".re-article").inner_text())
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+            finally:
+                page.close()
+        self.run_browser_check(check)
+
     def test_kitchen_practice(self):
         self.run_browser_check(self.check_kitchen)
 

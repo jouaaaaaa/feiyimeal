@@ -306,6 +306,7 @@
   align-items: end;
   gap: .7rem;
 }
+.taste-filters { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 .taste-filters label, .taste-deck-controls label, .taste-quick-sale label, .taste-stock-search, .taste-stock-sort {
   display: grid;
   gap: .3rem;
@@ -496,6 +497,26 @@
 }
 .taste-reveal-batch { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .taste-detail-card { max-width: 15rem; margin-inline: auto; }
+.taste-variants {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .4rem;
+  margin: .9rem auto;
+  max-width: 25rem;
+}
+.taste-variants button {
+  min-height: 2.75rem;
+  padding: .4rem .1rem;
+  color: var(--grade-text);
+  background: var(--grade-surface);
+  border: 2px solid transparent;
+  border-radius: var(--radius-control);
+  font-size: .82rem;
+  cursor: pointer;
+}
+.taste-variants button:is(:hover, [aria-pressed="true"]) { border-color: currentColor; }
+.taste-variants small { display: block; margin-top: .15rem; }
+.taste-flavor { max-width: 34em; line-height: 1.75; margin: .5rem auto; text-align: start; }
 .taste-detail-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem .85rem; margin-block: .85rem .35rem; }
 .taste-detail-sale { display: flex; align-items: center; justify-content: center; gap: .65rem; margin-block-start: .65rem; }
 @keyframes taste-flip {
@@ -623,7 +644,7 @@
   .taste-pack-stage .taste-pack { width: 7.25rem; }
   .taste-pack-stage .taste-pack img { width: 3.45rem; }
   .taste-earn-grid, .taste-result-lineups, .taste-economy-grid { grid-template-columns: minmax(0, 1fr); }
-  .taste-filters { grid-template-columns: minmax(0, 1fr) auto; }
+  .taste-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .taste-filters label:first-child { grid-column: 1 / -1; }
   .taste-deck-controls { grid-template-columns: minmax(0, 1fr); }
   .taste-slot .taste-card-copy { padding: .35rem; font-size: .79rem; }

@@ -70,7 +70,7 @@ function archiveFacts(item) {
 function levelLabel(item) {
   if (item.related) return "非遗关联示例";
   const level = item.registry?.originalLevel ?? item.level ?? "国家级";
-  return level.endsWith("名录") ? level : `${level}非遗`;
+  return /(名录|清单)$/.test(level) ? level : `${level}非遗`;
 }
 
 // Records taken from a compiled list rather than a checked announcement say so.
@@ -1058,7 +1058,7 @@ function coverage(params) {
         const group = totals.get(name);
         return `<tr><th scope="row"><a class="text-link" href="#atlas?level=${encodeURIComponent(name)}">${esc(name)}</a></th><td>${group.count}</td><td>${esc([...group.provinces].sort((a,b) => a.localeCompare(b,"zh-CN")).join("、"))}</td></tr>`;
       }).join("")}</tbody></table>
-      <p class="subtitle">国家级项目选自五批公开名录。地方档案按省级、市级、县级分批核对，认定出处可在详情页查看。市辖区和县级市的本级名录可在县级筛选中查看。</p>
+      <p class="subtitle">国家级项目选自五批公开名录。地方档案按省级、市级、县级分批核对，认定出处可在详情页查看。市辖区和县级市的本级名录归入县级筛选。港澳项目归入省级筛选，清单和名录分别标注。</p>
       <p class="source"><a class="text-link" href="https://www.ihchina.cn/project" target="_blank" rel="noopener noreferrer">查看国家级公开名录 ↗</a></p>
     </div>`, "coverage-page", "compass");
   mountCoverage(main.querySelector(".area-index"), catalog.dishes, params);

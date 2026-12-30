@@ -62,7 +62,7 @@ export function mountGuess(panel, user, dishes, { compact = false } = {}) {
   }
 
   function question(q) {
-    const props = [["名录",q.level], ["类别",q.category], ["食材",(q.ingredients || []).slice(0,3).join("、")],
+    const props = [["收录",q.originalLevel ?? q.level], ["类别",q.category], ["食材",(q.ingredients || []).slice(0,3).join("、")],
       ["技法",(q.techniques || []).slice(0,3).join("、")]].filter(([,v])=>v);
     return `<div class="guess-question">
       <p class="guess-eyebrow">第 ${score(q.index) + 1} / ${score(view.total)} 题 · 地方风味</p>
