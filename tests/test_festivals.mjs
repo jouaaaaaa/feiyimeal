@@ -5,7 +5,7 @@ import test from "node:test";
 globalThis.matchMedia = () => ({matches: false});
 const { chinaToday, festivalDetails, schedule } = await import("../web/festivals.js");
 const load = name => JSON.parse(readFileSync(new URL("../data/" + name + ".json", import.meta.url)));
-const dishes = new Map(["dishes", "regional-dishes", "national-dishes"].flatMap(load).map(d => [d.id, d]));
+const dishes = new Map(["dishes", "regional-dishes", "national-dishes", "food-customs"].flatMap(load).map(d => [d.id, d]));
 const { events, dates } = load("festival-foods");
 const entries = events.map(row => ({
   dish: dishes.get(row.id),
@@ -46,4 +46,74 @@ test("local calendars stay separate from dated records and one dish can mark dif
   assert.deepEqual(select({ q: "食山头" }).map(g => g.date), ["2026-04-05", "2026-10-18"]);
   assert.equal(select({ q: "食山头 清明节" }).length, 1);
   assert.deepEqual(select({ festival: "中秋节", year: "2025", month: "09" }), []);
+});
+
+const { festivalEntries, customLink, monthDays, entryTile } = await import("../web/festivals.js");
+const { topicGroups, topicNotes, localFood } = await import("../web/festival-topics.js");
+const traditions = load("festival-traditions").map(event => ({
+  ...event, dates: dates[event.when] ?? [], ends: dates[event.until],
+}));
+const customs = load("food-customs").map(custom => ({
+  ...custom, festivals: entries.filter(e => e.dish.id === custom.id).map(({event}) => ({
+    ...event, place: [custom.province, custom.city, event.site].filter(Boolean).join(" · "),
+  })),
+}));
+const topics = festivalEntries([], traditions, customs);
+const groupsFor = options => schedule(topics, { year: "2026", ...options });
+
+test("local observances keep their community, source, place, and date range", () => {
+  const fire = groupsFor({festival:"彝族火把节"});
+  assert.equal(fire[0].date, "2026-08-06");
+  assert.deepEqual(fire[0].matches.map(row => row.event.province).sort(), ["四川","贵州","云南"].sort());
+  assert.equal(groupsFor({festival:"苗族姊妹节", month:"05", day:"02"})[0].end, "2026-05-03");
+  assert.equal(groupsFor({festival:"苗族姊妹节", month:"05", day:"04"}).length, 0);
+  const nadun = groupsFor({festival:"土族纳顿节", month:"09"});
+  assert.equal(nadun[0].date, "2026-08-24");
+  assert.equal(nadun[0].end, "2026-10-24");
+  assert.equal(monthDays(nadun,"2026","09").filter(day => day.festivals.length).length, 30);
+  assert.equal(groupsFor({festival:"傣族泼水节",q:"德宏"})[0].date, "2026-04-12");
+  assert.equal(groupsFor({festival:"那达慕",month:"variable"}).length, 2);
+  assert.equal(dates["芒种"][1], "2026-06-05");
+  const text = topicNotes("彝族火把节", fire, "https://example.org/#festival");
+  assert.match(text, /ihchina.cn\/project_details\/14946.html/);
+  assert.match(text, /松明/);
+});
+
+test("a dining custom has a topic but no dish card or article link", () => {
+  const filters = {community:"布依族", province:"贵州", q:"查白村 五色糯米饭", kind:"custom"};
+  const groups = topicGroups(topics, filters);
+  assert.equal(groups.size, 1);
+  const row = groups.get("查白歌节")[0];
+  assert.equal(row.custom.id, "cn-14963");
+  assert.equal(row.dish, undefined);
+  assert.ok(customLink(row.custom, "2026").startsWith("#festival?"));
+  assert.equal(groupsFor({festival:"查白歌节", kind:"food"}).length, 0);
+  const tile = entryTile(row,"2026");
+  assert.doesNotMatch(tile, /#dish\/|#cards/);
+  assert.match(tile, /五色糯米饭/);
+  assert.match(tile, /#map\?area=522301/);
+  assert.equal(topicGroups(topics,{...filters, community:"苗族"}).size,0);
+  const everyday = groupsFor({festival:"梧州早茶习俗"});
+  assert.equal(everyday[0].date, undefined);
+  assert.deepEqual(localFood(everyday[0].matches, [row.custom]), []);
+});
+
+test("all local projects have sources, mapped locations and valid days for each published year", () => {
+  const areas = JSON.parse(readFileSync(new URL("../web/assets/administrative-index.json", import.meta.url)));
+  const seen = new Set();
+  for (const t of traditions) {
+    assert.match(t.id, /^\d+$/);
+    assert.ok(t.project && t.code && t.story && t.place && t.when && t.province, t.id);
+    assert.ok(areas[t.area], t.area);
+    assert.ok(!dishes.has("cn-" + t.id), t.id);
+    const key = [t.id, t.when, t.festival].join("/");
+    assert.ok(!seen.has(key), key);
+    seen.add(key);
+    assert.ok(t.motif >= 0 && t.motif <= 15);
+    if (t.until) {
+      assert.equal(t.ends.length, 8);
+      assert.equal(t.dates.length, t.ends.length);
+      assert.ok(t.dates.every((day, i) => day <= t.ends[i] && day.slice(0,4) === t.ends[i].slice(0,4)), key);
+    }
+  }
 });

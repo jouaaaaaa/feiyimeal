@@ -18,7 +18,7 @@ function groupPlaces(dishes) {
   return [...places.values()].sort((a, b) => b.dishes.length - a.dishes.length || a.name.localeCompare(b.name, "zh-CN"));
 }
 
-export function mountMap(root, dishes, showCard, openingId) {
+export function mountMap(root, dishes, showCard, openingId, openingArea) {
   const deferLoad = !openingId && "IntersectionObserver" in window;
   const compact = matchMedia("(max-width: 820px)");
   const modeButtons = [...root.querySelectorAll("[data-map-mode]")];
@@ -69,6 +69,12 @@ export function mountMap(root, dishes, showCard, openingId) {
 
   function selectRegion(code) {
     const parent = areas[code]?.[1] || code;
+    // Festival locations can precede the first food archive for a province.
+    if (areas[parent]?.[2] === 1 && ![...provinceCodes.values()].includes(parent)) {
+      const label = areas[parent][0].replace(/省$/, "");
+      provinceCodes.set(label, parent);
+      province.add(new Option(label, label));
+    }
     const item = [...provinceCodes].find(([, key]) => key === parent);
     if (!item) return;
     province.value = item[0];
@@ -199,6 +205,13 @@ export function mountMap(root, dishes, showCard, openingId) {
     if (!place) selected = entry = undefined;
     else if (!place.dishes.includes(entry)) entry = place.dishes[0];
     result.textContent = `${visible.length} 个地点 · ${matching.length} 项`;
+    const calendar = document.createElement("a");
+    const params = new URLSearchParams();
+    if (province.value) params.set("province", province.value);
+    if (city.value && areas[city.value]) params.set("q", areas[city.value][0]);
+    calendar.href = params.size ? "#festivals?" + params : "#festivals";
+    calendar.textContent = params.size ? "查看当地节俗" : "节令食历";
+    result.append(" · ", calendar);
     places.innerHTML = visible.length ? visible.map(buttonFor).join("") :
       '<p class="muted small">没有匹配的项目。试试其他关键词或清除筛选。</p>';
     drawMarkers();
@@ -292,6 +305,11 @@ export function mountMap(root, dishes, showCard, openingId) {
   fetch("/assets/administrative-index.json").then(response => response.json()).then(index => {
     if (!alive) return;
     areas = index;
+    if (!openingId && Object.hasOwn(areas, openingArea) && !hasFilter()) {
+      const [, parent, tier] = areas[openingArea];
+      selectRegion(tier === 3 && areas[parent]?.[2] === 2 ? parent : openingArea);
+      return;
+    }
     updateCities(city.value);
     if (search.value.trim()) filter();
   }).catch(() => { city.options[0].textContent = "地市索引不可用"; });

@@ -49,7 +49,7 @@ function link(item, route, label, slug = item.id) {
 function art(item) {
   const pic = link(item, "dish", "");
   pic.className = "xg-art";
-  pic.setAttribute("aria-label", "查看" + item.name + "档案");
+  pic.setAttribute("aria-label", "查看" + item.name + (item.category === "饮食习俗" ? "专题" : "档案"));
   pic.title = dishImageCaption(item);
   pic.innerHTML = dishIllustration(item);
   return pic;
@@ -75,7 +75,8 @@ function summary(item, recipes) {
   body.append(el("small", "", [locationLabel(item), item.level].filter(Boolean).join(" · ")),
     link(item, "dish", item.name));
   const links = el("div", "links");
-  links.append(link(item, "dish", "看档案"), link(item, "map", "看地图"));
+  if (item.category === "饮食习俗") links.append(link(item, "dish", "看节日专题"));
+  else links.append(link(item, "dish", "看档案"), link(item, "map", "看地图"));
   const recipe = recipes.get(item.id)?.[0];
   if (recipe) links.append(link(item, "cook", "去下厨", recipe[0]));
   body.append(links);
@@ -381,7 +382,10 @@ function chart(catalog, province) {
 
 export function renderGuideView(data, catalog, close) {
   if (!catalog || !Array.isArray(data.sources)) return null;
-  const get = n => catalog.byId.get(data.sources[n - 1]?.id);
+  const get = n => {
+    const id = data.sources[n - 1]?.id;
+    return catalog.byId.get(id) ?? catalog.customsById?.get(id);
+  };
   const items = [...new Set(data.sources.map((_, i) => get(i + 1)).filter(Boolean))];
   if (!items.length && data.layout !== "root = Col([Chart()])") return null;
   const view = el("div", "view");

@@ -718,23 +718,27 @@ def accept_card_share(db, visitor_id, token):
 
 
 class CardPool:
-    def __init__(self, dishes):
-        self.projects = tuple(sorted(dishes))
+    def __init__(self, dishes, retired=()):
+        self.retired = frozenset(retired)
+        self.projects = tuple(sorted(set(dishes) - self.retired))
         self.powers = {}
         # Each tier gets its own contiguous block so powers stay unique and ordered
         # no matter how many archives the catalog holds.
         floor = CARD_TIER_FLOOR
         for grade, _, _ in CARD_TIERS:
-            ranked = sorted(self.projects, key=lambda dish: sha256(f"{grade}:{dish}".encode()).digest())
+            # Keep all pre-existing powers stable even after retiring a project.
+            ranked = sorted(dishes, key=lambda dish: sha256(f"{grade}:{dish}".encode()).digest())
             self.powers.update((f"{dish}:{grade}", floor + position) for position, dish in enumerate(ranked))
-            floor += len(self.projects) + CARD_TIER_GAP
+            floor += len(dishes) + CARD_TIER_GAP
 
-    def public(self, db):
+    def public(self, db, include_legacy=False):
         hidden = self.hidden_dishes(db)
+        def powers(dish):
+            return {grade: self.powers[f"{dish}:{grade}"] for grade, _, _ in CARD_TIERS}
         return {
-            "projects": [{"id": dish, "available": dish not in hidden,
-                          "powers": {grade: self.powers[f"{dish}:{grade}"] for grade, _, _ in CARD_TIERS}}
+            "projects": [{"id": dish, "available": dish not in hidden, "powers": powers(dish)}
                          for dish in self.projects],
+            "legacyPowers": {dish: powers(dish) for dish in self.retired} if include_legacy else {},
             "tiers": [{"grade": grade, "chance": chance} for grade, chance, _ in CARD_TIERS],
             "starter": {"draws": CARD_START_DRAWS},
             "reviewLimit": CARD_REVIEW_LIMIT,
@@ -747,9 +751,10 @@ class CardPool:
             },
         }
 
-    @staticmethod
-    def hidden_dishes(db):
-        return {row[0] for row in db.execute("SELECT id FROM catalog_entries WHERE kind='dish' AND hidden=1")}
+    def hidden_dishes(self, db):
+        return self.retired | {row[0] for row in db.execute(
+            "SELECT id FROM catalog_entries WHERE kind='dish' AND "
+            "(hidden=1 OR json_extract(data, '$.category') IN ('饮食习俗','传统工艺'))")}
 
     def pick(self, db, count, exclude=(), *, tiers=None):
         hidden = self.hidden_dishes(db)

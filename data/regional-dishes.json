@@ -529,49 +529,6 @@
     }
   },
   {
-    "id": "xj-pastoral-milk-tea",
-    "name": "特克斯与阿勒泰奶茶习俗",
-    "province": "新疆",
-    "city": "特克斯县",
-    "region": "西北",
-    "category": "茶饮",
-    "level": "省级",
-    "motif": 0,
-    "position": [
-      81.840058,
-      43.214861
-    ],
-    "place": {
-      "code": "654027",
-      "name": "特克斯县"
-    },
-    "ingredients": [
-      "茶",
-      "奶"
-    ],
-    "techniques": [
-      "煮茶",
-      "调入奶"
-    ],
-    "title": "茶俗（奶茶习俗）",
-    "source": "https://www.xinjiang.gov.cn/xinjiang/zfgbml/202512/6e77e41eec4e487da460e81d7017c9f0.shtml",
-    "sourceTitle": "新疆维吾尔自治区人民政府 · 第六批自治区级名录",
-    "verified": "公告",
-    "registry": {
-      "title": "茶俗（奶茶习俗）",
-      "batch": "新疆第六批自治区级名录（2025年）",
-      "number": 363,
-      "code": "Ⅹ—61",
-      "applicant": "伊犁哈萨克自治州特克斯县、阿勒泰地区阿勒泰市",
-      "originalLevel": "自治区级"
-    },
-    "summary": "名录记录的是两地与奶茶相关的饮用习俗。奶入茶是常见做法，饮用场合和调味可因家庭而异。",
-    "archive": {
-      "category": "民俗",
-      "overview": "名录记录的是两地与奶茶相关的饮用习俗。奶入茶是常见做法，饮用场合和调味可因家庭而异。"
-    }
-  },
-  {
     "id": "xj-mongol-milk-wine",
     "name": "新疆蒙古族奶酒",
     "province": "新疆",
@@ -6169,46 +6126,6 @@
     }
   },
   {
-    "id": "sx-shanxi-noodle-folkways",
-    "name": "山西面食技艺与食俗",
-    "province": "山西",
-    "city": "山西",
-    "region": "华北",
-    "category": "饮食习俗",
-    "level": "省级",
-    "motif": 0,
-    "position": [
-      112.549248,
-      37.857014
-    ],
-    "place": {
-      "code": "140000",
-      "name": "山西"
-    },
-    "ingredients": [
-      "面粉"
-    ],
-    "techniques": [
-      "制面",
-      "熟制"
-    ],
-    "title": "山西面食技艺与食俗",
-    "source": "https://www.sxgp.gov.cn/xwzx_358/szfwj_1327/202305/P020230522324003109029.pdf",
-    "sourceTitle": "山西省人民政府 · 晋政函〔2023〕45号名录附件",
-    "verified": "公告",
-    "registry": {
-      "title": "山西面食技艺与食俗",
-      "batch": "山西省第六批省级名录（2023年）",
-      "number": 27,
-      "code": "Ⅷ-172"
-    },
-    "summary": "此项目保护面食技艺与相关食俗，涵盖日常制面与不同场合的吃面传统，名录没有指定一种面条或单一产地。",
-    "archive": {
-      "category": "传统技艺",
-      "overview": "此项目保护面食技艺与相关食俗，涵盖日常制面与不同场合的吃面传统，名录没有指定一种面条或单一产地。"
-    }
-  },
-  {
     "id": "yn-yuanmou-cold-chicken",
     "name": "元谋凉鸡",
     "province": "云南",
@@ -6638,46 +6555,6 @@
     "archive": {
       "category": "传统技艺",
       "overview": "传统制糖从甘蔗取汁，熬煮时使汁液逐渐浓缩，再冷却成形。名录保留的是海口当地的土法制糖手艺。"
-    }
-  },
-  {
-    "id": "hi-haikou-laoba-tea",
-    "name": "海南老爸茶",
-    "province": "海南",
-    "city": "海口市",
-    "region": "华南",
-    "category": "饮食习俗",
-    "level": "省级",
-    "motif": 0,
-    "position": [
-      110.33119,
-      20.031971
-    ],
-    "place": {
-      "code": "460100",
-      "name": "海口市"
-    },
-    "ingredients": [
-      "茶",
-      "茶点"
-    ],
-    "techniques": [
-      "煮茶",
-      "配点心"
-    ],
-    "title": "海南老爸茶",
-    "source": "https://hnhk.wenming.cn/wmlm/202401/t20240103_8385224.html",
-    "sourceTitle": "海口文明网 · 海南省第六批省级名录公布",
-    "verified": "报道",
-    "registry": {
-      "title": "海南老爸茶",
-      "batch": "海南省第六批省级名录（2023年）",
-      "applicant": "海口市"
-    },
-    "summary": "老爸茶围绕一壶茶与几样点心展开。茶店也是街坊日常见面、休息和聊天的地方。",
-    "archive": {
-      "category": "民俗",
-      "overview": "老爸茶围绕一壶茶与几样点心展开。茶店也是街坊日常见面、休息和聊天的地方。"
     }
   },
   {

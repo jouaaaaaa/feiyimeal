@@ -21,12 +21,25 @@ def _location(item, note, site=None):
     return _line(*dict.fromkeys((province, note.get("prefecture"), city, site)))
 
 
+_CALENDAR = json.loads(Path(__file__).with_name("festival-foods.json").read_text(encoding="utf-8"))
+
+
+def local_traditions():
+    records = json.loads(Path(__file__).with_name("festival-traditions.json").read_text(encoding="utf-8"))
+    dates = _CALENDAR["dates"]
+    for record in records:
+        record["dates"] = dates.get(record["when"], [])
+        if "until" in record:
+            record["ends"] = dates[record["until"]]
+    return records
+
+
 def _festival_index():
-    calendar = json.loads(Path(__file__).with_name("festival-foods.json").read_text(encoding="utf-8"))
     index = {}
-    for event in calendar["events"]:
+    for row in _CALENDAR["events"]:
+        event = dict(row)
         key = event.pop("id")
-        event["dates"] = calendar["dates"].get(event["when"], [])
+        event["dates"] = _CALENDAR["dates"].get(event["when"], [])
         index.setdefault(key, []).append(event)
     return index
 
@@ -198,9 +211,15 @@ def illustrated_catalog(dishes, sanitize):
                     if event.get("site"):
                         terms.append(event["site"])
                 item = {**item, "festivals": events}
-            html = sanitize(_article(item, note))
-            item = {**item, "archiveDate": note["created"],
-                    "archive": {**archive, "richContent": html, "richToc": True}}
+            item = {**item, "archiveDate": note["created"]}
+            if item["category"] == "饮食习俗":
+                # Preserve the editorial notes for the topic, without creating a food dossier.
+                item["archive"] = archive
+                if not note.get("guide") and note.get("flavor"):
+                    item["customNote"] = note["flavor"]
+            elif item["category"] != "传统工艺":
+                html = sanitize(_article(item, note))
+                item["archive"] = {**archive, "richContent": html, "richToc": True}
             if terms:
                 item["searchTerms"] = list(dict.fromkeys(terms))
         catalog[key] = item

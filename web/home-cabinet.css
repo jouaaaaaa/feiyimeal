@@ -134,7 +134,7 @@
 .cab-home .cab-guess .guess-sheet .button.primary{background:var(--cab-action);border-color:var(--cab-action);color:var(--cab-action-text);}
 .cab-home .cab-guess .guess-hint-button{background:transparent;border:0;padding-inline:0;text-decoration:underline;text-underline-offset:.16em;}
 .cab-home .cab-quick-rail{
-  grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--cab-line);
+  grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--cab-line);
   background:var(--cab-paper);border-radius:var(--cab-frame-radius);gap:0;overflow:hidden;margin:.5rem 0 0;
 }
 .cab-home .cab-quick-rail .expo-quick{

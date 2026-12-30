@@ -30,7 +30,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 import catalog_admin as admin_catalog
 import community
 from community import RequestError
-from data.archive_articles import illustrated_catalog
+from data.archive_articles import illustrated_catalog, local_traditions
 from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score, score_exploration, score_workshop
 
 ROOT = Path(__file__).resolve().parent
@@ -38,20 +38,27 @@ WEB = (ROOT / "web").resolve()
 DISHES = json.loads((ROOT / "data/dishes.json").read_text(encoding="utf-8"))
 DISHES.extend(json.loads((ROOT / "data/regional-dishes.json").read_text(encoding="utf-8")))
 DISHES.extend(json.loads((ROOT / "data/national-dishes.json").read_text(encoding="utf-8")))
+FOOD_BY_ID = {item["id"]: item for item in DISHES}
+CUSTOMS = json.loads((ROOT / "data/food-customs.json").read_text(encoding="utf-8"))
+RETIRED = json.loads((ROOT / "data/retired-projects.json").read_text(encoding="utf-8"))
+# Keep historical identifiers for revisions, old decks and existing recipe associations.
+PROJECTS = DISHES + CUSTOMS + RETIRED
+NON_FOOD = {item["id"]: item["category"] for item in CUSTOMS + RETIRED}
 ARCHIVE_DETAILS = json.loads((ROOT / "data/archive-details.json").read_text(encoding="utf-8"))
-for dish in DISHES:
+for dish in PROJECTS:
     if dish["id"] in ARCHIVE_DETAILS:
         dish["archive"] = ARCHIVE_DETAILS[dish["id"]]
 RECIPES = json.loads((ROOT / "data/recipes.json").read_text(encoding="utf-8"))
 RECIPES.update(json.loads((ROOT / "data/cookbook.json").read_text(encoding="utf-8")))
 for recipe_id, lesson in json.loads((ROOT / "data/lessons.json").read_text(encoding="utf-8")).items():
     RECIPES[recipe_id]["lesson"] = lesson
-BY_ID = {item["id"]: item for item in DISHES}
-if len(BY_ID) != len(DISHES):
+BY_ID = {item["id"]: item for item in PROJECTS}
+if len(BY_ID) != len(PROJECTS):
     raise ValueError("Duplicate heritage archive ID in the catalog")
 ILLUSTRATED = illustrated_catalog(BY_ID, admin_catalog.sanitize_rich_html)
+TRADITIONS = local_traditions()
 ARCHIVE_PROVINCES = admin_catalog.province_locations(WEB / "assets/china-administrative.json")
-CARD_POOL = community.CardPool(BY_ID)
+CARD_POOL = community.CardPool(BY_ID, retired=NON_FOOD)
 workshops = json.loads((ROOT / "data/workshops.json").read_text(encoding="utf-8"))
 for recipe_id, recipe in RECIPES.items():
     recipe["workshop"] = workshops[recipe_id]
@@ -311,7 +318,28 @@ def catalog_snapshot(db, public=False):
     for key, item in catalog["dish"].items():
         if item is BY_ID.get(key):
             catalog["dish"][key] = ILLUSTRATED.get(key, item)
+    if public:
+        # Split after applying visibility and revisions, before any food search or game.
+        catalog["customs"] = {}
+        for key, item in list(catalog["dish"].items()):
+            category = NON_FOOD.get(key, item.get("category"))
+            if category == "饮食习俗":
+                source = ILLUSTRATED.get(key, {})
+                # A staff edit can predate the calendar. Keep its linked observances and tags.
+                metadata = {k: source[k] for k in ("festivals", "communities", "customNote") if k in source}
+                catalog["customs"][key] = {**metadata, **item, "category": category}
+                del catalog["dish"][key]
+            elif category == "传统工艺":
+                del catalog["dish"][key]
     return catalog
+
+
+def guide_catalog(db, question):
+    catalog = catalog_snapshot(db, public=True)
+    if re.search("节|食俗|习俗|民俗|庙会|端午|腊八|元宵|清明|中秋|三月三|博饼|查白|苗年|羌年|过年", question) or any(
+            item["name"] in question for item in catalog["customs"].values()):
+        return {**catalog["dish"], **catalog["customs"]}
+    return catalog["dish"]
 
 
 def compact_dish(item):
@@ -852,7 +880,7 @@ class Handler(BaseHTTPRequestHandler):
             db.execute("BEGIN IMMEDIATE" if writing else "BEGIN")
             user = self.user(db, required=action not in ("", "market", "leaderboard"))
             if not action:
-                result = CARD_POOL.public(db)
+                result = CARD_POOL.public(db, include_legacy=bool(user))
                 result["profile"] = community.card_profile(db, user["id"]) if user else None
             elif action == "profile":
                 result = {"profile": community.card_profile(db, user["id"])}
@@ -997,6 +1025,8 @@ class Handler(BaseHTTPRequestHandler):
             if query.get("compact") == ["1"]:
                 dishes = [compact_dish(item) for item in dishes]
             return self.json_response({"dishes": dishes, "recipes": recipes, "ratings": ratings,
+                                       "customs": [compact_dish(item) for item in catalog["customs"].values()],
+                                       "traditions": TRADITIONS,
                                        "version": RULESET_VERSION, "explorationVersion": EXPLORATION_VERSION,
                                        "workshopVersion": WORKSHOP_VERSION, "ai": AI_ENABLED and AI_QUOTA > 0}, compress_public=True)
         if route == "/api/session":
@@ -1207,7 +1237,7 @@ class Handler(BaseHTTPRequestHandler):
         with database() as db:
             db.execute("BEGIN IMMEDIATE")
             community.assistant_throttle(db, self.auth_source())
-            dishes = catalog_snapshot(db, public=True)["dish"]
+            dishes = guide_catalog(db, question)
             settings = admin_catalog.assistant_settings(db, include_key=True)
             actor = self.chat_actor(db)
         self.send_response(200)
@@ -1354,7 +1384,7 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("BEGIN IMMEDIATE")
                 # No account/session, chat content, or plaintext IP goes into the model budget.
                 community.assistant_throttle(db, self.auth_source())
-                dishes = catalog_snapshot(db, public=True)["dish"]
+                dishes = guide_catalog(db, question)
                 settings = admin_catalog.assistant_settings(db, include_key=True)
                 actor = self.chat_actor(db)
             reply = community.heritage_answer(question, history, dishes, settings, database)

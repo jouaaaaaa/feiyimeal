@@ -28,7 +28,7 @@ def perfect(recipe):
 class Scoring(unittest.TestCase):
     def test_all_levels_can_reach_full_score(self):
         self.assertGreaterEqual(len(app.RECIPES), 84)
-        self.assertGreaterEqual(len(app.BY_ID), 500)
+        self.assertGreaterEqual(len(app.FOOD_BY_ID), 500)
         for dish, recipe in app.RECIPES.items():
             with self.subTest(dish=dish):
                 self.assertIn(recipe.get("dishId", dish), app.BY_ID)
@@ -199,7 +199,7 @@ class Api(unittest.TestCase):
 
     def test_score_history_ownership_and_retries(self):
         self.assertEqual(self.request("/api/health"), {"ok": True})
-        self.assertEqual(len(self.request("/api/catalog")["dishes"]), len(app.BY_ID))
+        self.assertEqual(len(self.request("/api/catalog")["dishes"]), len(app.FOOD_BY_ID))
         data = self.submission()
         first = self.request("/api/score", data)
         self.assertEqual(first["result"]["total"], 100)
@@ -304,7 +304,7 @@ class Api(unittest.TestCase):
         board = self.request(vote)
         self.assertEqual(board["dailyLimit"], 10)
         self.assertEqual(board["remaining"], 10)
-        self.assertEqual({row["dish"] for row in board["rows"]}, set(app.BY_ID))
+        self.assertEqual({row["dish"] for row in board["rows"]}, set(app.FOOD_BY_ID))
         self.assertTrue(all(row["votes"] == 0 and row["rank"] is None for row in board["rows"]))
         for endpoint in (vote, home):
             self.status(401, endpoint, {"dish": "mapo"})
@@ -797,7 +797,7 @@ class Api(unittest.TestCase):
 
     def test_illustrated_articles_cover_catalog_and_follow_visibility(self):
         compact = self.request("/api/catalog?compact=1")["dishes"]
-        self.assertEqual(len(compact), len(app.BY_ID))
+        self.assertEqual(len(compact), len(app.FOOD_BY_ID))
         self.assertTrue(all(d["archive"]["hasArticle"] and "richContent" not in d["archive"] for d in compact))
         topics = ("基础信息 认定信息 地理信息 项目概述 历史渊源 文化背景 核心技艺 文化价值 传承谱系 代表性传承人 "
                   "传承现状 保护措施 荣誉与成果 影像档案 参考资料 档案管理 美食简介 美食起源 地域特色 原料组成 "
@@ -805,6 +805,9 @@ class Api(unittest.TestCase):
                   "营养与食用提示 产业发展 实地体验").split()
         for key, dish in app.ILLUSTRATED.items():
             with self.subTest(key=key):
+                if key not in app.FOOD_BY_ID:
+                    self.assertNotIn("richContent", dish.get("archive", {}))
+                    continue
                 article = dish["archive"]["richContent"]
                 self.assertIn("<h1>一、标准非遗档案</h1>", article)
                 self.assertIn("<h1>二、非遗美食专项档案</h1>", article)
@@ -839,8 +842,9 @@ class Api(unittest.TestCase):
         self.assertEqual(areas["653132"][1], "653100")
         self.assertEqual(areas["659013"][1], "650000")
         added = json.loads((app.ROOT / "data/national-dishes.json").read_text(encoding="utf-8"))
-        self.assertEqual(len({d["province"] for d in added}), 34)
-        self.assertEqual(len(app.BY_ID), len(app.DISHES))
+        self.assertEqual(len({d["province"] for d in added + app.CUSTOMS}), 34)
+        self.assertEqual(len(app.BY_ID), len(app.PROJECTS))
+        self.assertEqual(len(app.FOOD_BY_ID), len(app.DISHES))
         notes = json.loads((app.ROOT / "data/archive-articles.json").read_text(encoding="utf-8"))
         for d in added:
             key = d["id"]
@@ -855,6 +859,39 @@ class Api(unittest.TestCase):
                 for grade in "BAS":
                     self.assertIn(f"{key}:{grade}", app.CARD_POOL.powers)
 
+    def test_customs_are_separate_from_food_catalog_and_legacy_cards_still_work(self):
+        catalog = self.request("/api/catalog?compact=1")
+        foods = {item["id"] for item in catalog["dishes"]}
+        customs = {item["id"]: item for item in catalog["customs"]}
+        self.assertTrue(foods.isdisjoint(customs))
+        self.assertEqual(foods, set(app.CARD_POOL.projects))
+        self.assertEqual(set(customs), {item["id"] for item in app.CUSTOMS})
+        self.assertFalse({"饮食习俗", "传统工艺"} & {item["category"] for item in catalog["dishes"]})
+        for key in ("cn-14963", "cn-14932", "cq7-127-500241", "tw-penghu-qigui"):
+            self.assertIn(key, customs)
+            self.assertNotIn("richContent", customs[key]["archive"])
+        self.assertIn("gx-450110-9", foods)
+        event = customs["cn-14963"]["festivals"][0]
+        self.assertEqual((event["festival"], event["food"], event["dates"][1]), ("查白歌节", "五色糯米饭", "2026-08-03"))
+        self.assertIn("查白村", event["place"])
+        self.status(404, "/api/archive-article/cn-14963")
+        self.status(404, "/api/reviews/dish/cn-14963")
+        self.assertTrue(all(recipe.get("dishId", key) in foods | customs.keys()
+                            for key, recipe in catalog["recipes"].items()))
+        with app.database() as db:
+            self.assertTrue(app.CARD_POOL.retired <= app.CARD_POOL.hidden_dishes(db))
+            self.assertIn("cn-14963", app.guide_catalog(db, "查白歌节吃什么"))
+            self.assertNotIn("cn-14963", app.guide_catalog(db, "贵州有什么美食"))
+        client = self.client()
+        self.member("old_collector", client)
+        hand = self.deal_cards(client, ["cn-14963:B", "cn-14932:A", "gx-450110-9:S"])
+        self.request("/api/cards/deck", {"cards": hand}, client=client)
+        state = self.request("/api/cards", client=client)
+        self.assertEqual(state["legacyPowers"]["cn-14963"]["B"], app.CARD_POOL.powers[hand[0]])
+        self.assertEqual(state["profile"]["owned"], dict.fromkeys(hand, 1))
+        self.assertNotIn("cn-14963", {p["id"] for p in state["projects"]})
+        self.assertEqual(state["profile"]["defense"], hand)
+
     def test_festival_archives_keep_the_registered_custom_and_its_food_distinct(self):
         for key, title, food, detail in [
             ("cn-14932", "中秋节（中秋博饼）", "月饼", "掷骰"),
@@ -866,7 +903,8 @@ class Api(unittest.TestCase):
                 self.assertEqual(dish["registry"]["title"], title)
                 self.assertEqual(dish["archive"]["category"], "民俗")
                 self.assertIn(food, dish["ingredients"])
-                self.assertIn(detail, dish["archive"]["richContent"])
+                self.assertNotIn("richContent", dish["archive"])
+                self.assertIn(detail, dish["summary"] + dish["archive"].get("craft", ""))
                 self.assertIn("project_details/" + key[3:] + ".html", dish["source"])
 
     def test_festival_calendar_has_valid_dates_places_and_search_terms(self):
@@ -879,10 +917,14 @@ class Api(unittest.TestCase):
             self.assertNotIn(key, seen)
             seen.add(key)
             dish = app.ILLUSTRATED[row["id"]]
+            if row.get("relatedFood"):
+                self.assertIn(row["relatedFood"], app.FOOD_BY_ID)
+                self.assertEqual(dish["province"], app.FOOD_BY_ID[row["relatedFood"]]["province"])
             event = next(e for e in dish["festivals"] if (e["festival"], e["when"]) == key[1:])
             self.assertEqual(event["dates"], calendar["dates"].get(row["when"], []))
             self.assertIn(dish["province"], event["place"])
-            self.assertIn(event["place"], dish["archive"]["richContent"])
+            if row["id"] in app.FOOD_BY_ID:
+                self.assertIn(event["place"], dish["archive"]["richContent"])
             for name in ("festival", "food", "when"):
                 self.assertIn(row[name], dish["searchTerms"])
         self.assertEqual(app.ILLUSTRATED["cn-15117"]["festivals"][0]["dates"], [])
@@ -904,7 +946,7 @@ class Api(unittest.TestCase):
                 self.assertNotIn(wrong, dish["archive"]["richContent"])
                 self.assertGreater(len(dish["techniques"]), 1)
         self.assertNotIn("已列用料涉及鱼", app.ILLUSTRATED["cn-14652"]["archive"]["richContent"])
-        for dish in app.DISHES:
+        for dish in app.RETIRED:
             if dish["category"] == "传统工艺":
                 self.assertFalse(dish["ingredients"])
                 self.assertTrue(dish["techniques"])
@@ -926,6 +968,11 @@ class Api(unittest.TestCase):
                 original = "特别行政区" + status
                 self.assertEqual(dish["registry"]["originalLevel"], original)
                 self.assertEqual(app.community._guide_excerpt(dish, 1)["级别"], original)
+                if dish["category"] == "饮食习俗":
+                    self.assertNotIn("richContent", dish["archive"])
+                    self.assertTrue(dish["festivals"])
+                    self.assertIn("/detail/", dish["archive"]["references"][0]["url"])
+                    continue
                 html = dish["archive"]["richContent"]
                 self.assertIn(original, html)
                 self.assertNotIn("待核实", html)
@@ -1126,9 +1173,9 @@ class Api(unittest.TestCase):
         self.assertIsNone(guest["profile"])
         powers = {f"{row['id']}:{grade}": power for row in guest["projects"]
                   for grade, power in row["powers"].items()}
-        self.assertEqual(len(guest["projects"]), len(app.BY_ID))
-        self.assertEqual(len(powers), len(app.BY_ID) * 3)
-        self.assertEqual(len(set(powers.values())), len(app.BY_ID) * 3)
+        self.assertEqual(len(guest["projects"]), len(app.FOOD_BY_ID))
+        self.assertEqual(len(powers), len(app.FOOD_BY_ID) * 3)
+        self.assertEqual(len(set(powers.values())), len(app.FOOD_BY_ID) * 3)
         draw = {"requestId": str(uuid4()), "count": 1}
         self.status(401, "/api/cards/draw", draw)
         first, second = self.client(), self.client()

@@ -15,6 +15,7 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gx_briefs import BRIEFS  # noqa: E402
+from build_guangxi_catalog import build  # noqa: E402
 
 RAW = ROOT / "runtime/gx-art"
 PAGES = ROOT / "web/assets"
@@ -25,8 +26,10 @@ STYLE = ("自然光写实美食摄影，采用近距离俯拍或四分之三视�
 
 
 def ordered():
-    dishes = json.loads((ROOT / "data/dishes.json").read_text(encoding="utf-8"))
-    return [item for item in dishes if item["id"].startswith("gx-")]
+    # The original sheet order includes the six customs now filed with festivals.
+    dishes = {item["id"]: item for source in ("dishes", "food-customs")
+              for item in json.loads((ROOT / f"data/{source}.json").read_text(encoding="utf-8"))}
+    return [dishes[item["id"]] for item in build()]
 
 
 def sheets():

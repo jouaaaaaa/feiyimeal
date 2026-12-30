@@ -3,6 +3,7 @@
 // Session + X-Account guard against attributing an old tab to the wrong account.
 const BEAT_MS = 15_000, MAX_GAP_MS = 20_000;
 const routes = {
+  festivals:"atlas", festival:"atlas", topics:"atlas",
   home:"home", map:"map", atlas:"atlas", dish:"atlas", support:"atlas", contribute:"atlas", coverage:"map", fun:"fun",
   kitchen:"kitchen", cook:"kitchen", cards:"cards", guess:"guess", account:"account", settings:"account", other:"other", admin:"admin",
 };
