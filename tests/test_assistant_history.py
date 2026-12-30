@@ -12,6 +12,18 @@ import test_platform
 
 
 class AssistantChatHistory(test_platform.Api):
+    def test_festival_history_restores_only_public_references(self):
+        client, player = self.client(), str(uuid4())
+        turn = self.request("/api/heritage-assistant", {"message": "2026年台江姊妹节吃什么？"},
+                            client=client, player=player)
+        self.assertEqual(turn["sources"], [])
+        self.assertIn("姊妹饭", turn["answer"])
+        session = self.request("/api/heritage-assistant/sessions/" + turn["sessionId"], client=client, player=player)
+        saved = session["messages"][-1]
+        self.assertEqual(saved["layout"], "root = Col([Festivals()])")
+        self.assertEqual(saved["festivals"], turn["festivals"])
+        self.assertEqual(saved["festivals"][0]["id"], "14964")
+
     def test_user_and_guest_chat_history_management_and_isolation(self):
         member_a, member_b, guest_a, guest_b = self.client(), self.client(), self.client(), self.client()
         self.member("chat_alice", member_a)
@@ -192,7 +204,7 @@ class AssistantChatHistory(test_platform.Api):
         self.assertEqual(parse("root=Col([Steps(1), Checklist(1)])", 1, []),
                          "root = Col([Steps(1),Checklist(1)])")
         for bad in ("Steps(0)", "Checklist(99)", "Steps(1),Steps(1)", "Compare(1,1)",
-                    "Itinerary()", 'HtmlView("anything")', "Steps($x)", "Steps(1),Compare(1,2),Carousel(1)"):
+                    "Itinerary()", "Festivals()", 'HtmlView("anything")', "Steps($x)", "Steps(1),Compare(1,2),Carousel(1)"):
             self.assertIsNone(parse(f"root = Col([{bad}])", 2, []))
         self.assertIsNone(parse("root=Col([Steps(1)])", 1, [{"day": 1}]))
         events = []

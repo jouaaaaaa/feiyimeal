@@ -62,6 +62,10 @@ export function tile({ dish, event }, year) {
 }
 
 // A project can have several observances. Only a food with its own archive gets a dish link.
+export function mealLabel(event) {
+  return event.food ? (event.foodKind || "节日食物") + " · " + event.food : "";
+}
+
 export function traditionTile(event) {
   const name = event.project.match(/（(.+)）$/)?.[1] ?? event.project;
   const source = "https://www.ihchina.cn/project_details/" + encodeURIComponent(event.id) + ".html";
@@ -72,6 +76,12 @@ export function traditionTile(event) {
       <a class="season-source" href="${source}" target="_blank" rel="noopener noreferrer"
          aria-label="查阅${esc(event.project)}的国家级名录原文">${event.year} 年 · ${esc(event.code)} 名录原文 ${icon("arrowUpRight", {size: 13})}</a></div>
     </div>
+    ${event.food ? `<aside class="season-table">
+      <strong class="season-meal">${esc(mealLabel(event))}</strong>
+      ${esc(event.note)}
+      <small>${event.foodInProject ? "名录原文提及这项食俗" :
+        event.foodKind === "当地风味" ? "当地吃食举例，未确认有固定节食" : "食俗补充 · 各家做法有别"}</small>
+    </aside>` : ""}
     <p>${esc(event.story)}</p>
     <a class="season-map" href="#map?area=${esc(event.area)}" aria-label="在地图上查找${esc(event.place)}所在地区的美食">
       ${icon("mapPin", {size: 15})}<span>${esc(event.place)}</span>${icon("arrowRight", {size: 15})}</a>
@@ -96,8 +106,8 @@ export function relatedCustoms(dish, customs, year) {
 function customTile({custom, event, related}, year, detail) {
   const source = /^https?:\/\//.test(custom.source) ?
     `<a class="season-source" href="${esc(custom.source)}" target="_blank" rel="noopener noreferrer">${esc(custom.registry?.originalLevel || custom.registry?.code || custom.level)} · 查阅出处 ${icon("arrowUpRight", {size:13})}</a>` : "";
-  const food = event.food ? `<strong class="season-meal">节日食物 · ${esc(event.food)}</strong>` : "";
-  const intro = `${detail && !event.food ? "" : dishIllustration(custom)}<div><small>饮食习俗 · ${esc(custom.city)}</small>
+  const food = event.food ? `<strong class="season-meal">${esc(mealLabel(event))}</strong>` : "";
+  const intro = `${detail && !custom.festivals?.length ? "" : dishIllustration(custom)}<div><small>饮食习俗 · ${esc(custom.city)}</small>
     <h3>${esc(custom.name)}</h3>${food}</div>`;
   const notes = [...new Set([event.story, event.note, detail && custom.customNote].filter(Boolean))];
   const craft = detail && custom.archive?.craft;
@@ -150,7 +160,7 @@ export function schedule(entries, { year, month, day, festival, province, kind, 
     const index = event.dates.findIndex(d => d.startsWith(year + "-"));
     const date = event.dates[index];
     const end = event.ends?.[index];
-    const search = [event.festival, event.project, event.food, event.place, period(event), event.note, event.story,
+    const search = [event.festival, event.project, mealLabel(event), event.place, period(event), event.note, event.story,
       ...(event.communities ?? []), event.category, event.code,
       dish?.name, ...(dish?.ingredients ?? []), ...(dish?.techniques ?? [])].join(" ").toLowerCase();
     if (!tokens.every(token => {
@@ -242,6 +252,7 @@ export function festivalEntries(dishes, traditions = [], customs = []) {
   for (const custom of customs) {
     const events = custom.festivals?.length ? custom.festivals : [{
       festival: custom.name, when: "依当地生活礼俗", dates: [],
+      food: custom.tastes, foodKind: "食俗举例",
       place: [...new Set([custom.province, custom.city].filter(Boolean))].join(" · "),
     }];
     for (const event of events) {
@@ -268,7 +279,7 @@ export function mountFestivals(main, dishes, params, traditions, customs) {
   const festivals = unique(entries.map(({event}) => event.festival));
   const provinces = unique(entries.map(({dish, event}) => dish?.province ?? event.province));
   const options = values => values.map(value => `<option>${esc(value)}</option>`).join("");
-  const kinds = { all: "全部", local: "地方非遗", food: "应节美食", custom: "饮食习俗" };
+  const kinds = { all: "全部", local: "地方非遗", food: "美食档案", custom: "饮食习俗" };
   main.innerHTML = `<section class="wrap season-page">
     <header class="season-mast">
       <a class="season-back" href="#atlas">${icon("chevronLeft", {size: 14})} 美食图谱</a>

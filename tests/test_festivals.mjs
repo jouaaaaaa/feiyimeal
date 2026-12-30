@@ -104,6 +104,7 @@ test("all local projects have sources, mapped locations and valid days for each 
   for (const t of traditions) {
     assert.match(t.id, /^\d+$/);
     assert.ok(t.project && t.code && t.story && t.place && t.when && t.province, t.id);
+    assert.ok(t.food && t.note && ["节日食物", "时令吃法", "仪式用食", "当地风味"].includes(t.foodKind), t.id);
     assert.ok(areas[t.area], t.area);
     assert.ok(!dishes.has("cn-" + t.id), t.id);
     const key = [t.id, t.when, t.festival].join("/");
@@ -116,4 +117,24 @@ test("all local projects have sources, mapped locations and valid days for each 
       assert.ok(t.dates.every((day, i) => day <= t.ends[i] && day.slice(0,4) === t.ends[i].slice(0,4)), key);
     }
   }
+});
+
+test("food without an archive is readable, searchable and exported under its actual role", () => {
+  for (const row of topics) assert.ok(row.event.food, row.event.festival);
+  for (const [q, food, role] of [["台江 姊妹饭", "姊妹饭", "节日食物"], ["黎平 茶水", "茶水", "仪式用食"],
+                                 ["赫章 荞粑", "荞粑", "当地风味"]]) {
+    const groups = groupsFor({q});
+    const row = groups[0].matches[0];
+    const html = entryTile(row, "2026", true);
+    assert.ok(html.includes(role + " · " + food));
+    assert.ok(html.includes(row.event.note));
+    assert.doesNotMatch(html, /#dish\/|#cards/);
+    assert.ok(topicGroups(topics, {q}).has(row.event.festival));
+    const text = topicNotes(row.event.festival, groups, "https://example.org/#festival");
+    assert.ok(text.includes(role + " · " + food) && text.includes(row.event.note));
+    if (role === "当地风味") assert.match(text, /未确认有固定节食/);
+  }
+  const everyday = groupsFor({q:"梧州 虾饺"})[0];
+  assert.ok(everyday && !everyday.date);
+  assert.match(entryTile(everyday.matches[0], "2026"), /食俗举例 · 虾饺/);
 });

@@ -2,7 +2,7 @@ import { esc, stored, store } from "./common.js";
 import { icon } from "./icons.js";
 import { areaCodes } from "./coverage.js";
 import { dishIllustration } from "./dish-images.js";
-import { chinaToday, dayLabel, festivalEntries, period, schedule, entryTile } from "./festivals.js";
+import { chinaToday, dayLabel, festivalEntries, period, schedule, entryTile, mealLabel } from "./festivals.js";
 
 const features = {
   彝族火把节: {
@@ -70,7 +70,7 @@ export function topicGroups(entries, {province, community, kind, q = ""} = {}) {
     const {event} = row;
     if (kind === "custom" && !row.custom) continue;
     if ((province && province !== locationOf(row)) || (community && !groupsOf(row).includes(community))) continue;
-    const words = [event.festival, event.place, event.story, event.note, event.food, event.category, labelOf(row),
+    const words = [event.festival, event.place, event.story, event.note, mealLabel(event), event.category, labelOf(row),
       ...groupsOf(row), period(event)].join(" ").toLowerCase();
     if (!tokens.every(token => words.includes(token))) continue;
     if (!groups.has(event.festival)) groups.set(event.festival, []);
@@ -96,6 +96,15 @@ function towns(rows) {
   const provinces = sortNames(rows.map(locationOf));
   return provinces.length > 3 ? provinces.slice(0, 2).join("、") + "等 " + provinces.length + " 地" :
     provinces.length === 1 && rows.length === 1 ? rows[0].event.place : provinces.join(" · ");
+}
+
+function foodPreview(rows) {
+  const meals = rows.filter(row => row.event.food);
+  if (!meals.length) return "";
+  const kinds = new Set(meals.map(({event}) => event.foodKind || "节日食物"));
+  const label = kinds.size === 1 ? [...kinds][0] : "各地食俗";
+  const tastes = [...new Set(meals.flatMap(({event}) => event.food.split("、")))];
+  return label + " · " + tastes.slice(0, 3).join("、") + (tastes.length > 3 ? " 等" : "");
 }
 
 export function mountTopics(main, catalog, params) {
@@ -135,6 +144,7 @@ export function mountTopics(main, catalog, params) {
     const card = name => {
       const rows = groups.get(name);
       const feature = features[name];
+      const tastes = foodPreview(rows);
       const query = new URLSearchParams({festival:name, year});
       if (filters.province) query.set("province", filters.province);
       if (filters.kind) query.set("kind", filters.kind);
@@ -142,7 +152,8 @@ export function mountTopics(main, catalog, params) {
       return `<a class="topic-card" href="#festival?${esc(query)}">
         ${artwork(name, rows)}
         <div><small>${esc(towns(rows))}</small><h3>${esc(name)} ${icon("arrowUpRight", {size:15})}</h3>
-        ${feature ? `<p>${feature.title}</p>` : ""}</div>
+        ${feature ? `<p>${feature.title}</p>` : ""}
+        ${tastes ? `<p class="topic-flavors">${esc(tastes)}</p>` : ""}</div>
       </a>`;
     };
     button.setAttribute("aria-pressed", String(onlySaved));
@@ -224,8 +235,11 @@ export function topicNotes(name, groups, pageURL) {
       const reference = dish ? new URL("#dish/" + encodeURIComponent(dish.id), pageURL).href : custom ? custom.source : official(event);
       lines.push("### " + event.place + " · " + labelOf(row));
       if (dish) lines.push("应节食物 · " + event.food);
-      else if (custom) lines.push(["饮食习俗", custom.registry?.title, event.food && "节日食物 · " + event.food].filter(Boolean).join(" · "));
-      else lines.push([event.category || "民俗", event.code, event.year + "年"].join(" · "));
+      else if (custom) lines.push(["饮食习俗", custom.registry?.title, mealLabel(event)].filter(Boolean).join(" · "));
+      else {
+        lines.push([event.category || "民俗", event.code, event.year + "年"].join(" · "), mealLabel(event));
+        if (event.foodKind === "当地风味") lines.push("当地吃食举例，未确认有固定节食。");
+      }
       lines.push(event.story || event.note || dish?.summary || "", event.story && event.note, custom?.customNote,
         custom?.archive?.craft !== event.story && custom?.archive?.craft, reference);
       if (row.related) lines.push("相关美食 · " + row.related.name, new URL("#dish/" + encodeURIComponent(row.related.id), pageURL).href);
@@ -260,6 +274,7 @@ export function mountTopic(main, catalog, params) {
     <header class="topic-cover ${feature ? "has-scene" : ""}">
       <div class="topic-copy"><small>${esc(tags)}</small><h1>${esc(name)}</h1>
         ${feature ? `<h2>${feature.title}</h2><p>${feature.lead}</p>` : `<p>${esc(placeLabel)}${single ? "" : " · " + records.length + " 条地方记录"}</p>`}
+        <button type="button" class="topic-food-jump" data-food-jump><span></span>${icon("arrowDown", {size: 16})}</button>
         <div class="topic-actions">
           <button class="topic-action" type="button" data-save></button>
           <button class="topic-action" type="button" data-share>${icon("share", {size:15})} 分享链接</button>
@@ -288,6 +303,12 @@ export function mountTopic(main, catalog, params) {
   const date = main.querySelector('[name="year"]');
   const status = main.querySelector(".topic-status");
   const save = main.querySelector("[data-save]");
+  const foodJump = main.querySelector("[data-food-jump]");
+  foodJump.onclick = () => {
+    const first = main.querySelector("[data-schedule] .season-tile");
+    first?.focus({preventScroll:true});
+    first?.scrollIntoView({block:"center"});
+  };
   const current = () => {
     const query = new URLSearchParams({festival: name, year: date.value});
     if (province.value) query.set("province", province.value);
@@ -312,6 +333,11 @@ export function mountTopic(main, catalog, params) {
         <div class="season-grid">${group.matches.map(row => entryTile(row, date.value, true)).join("")}</div>
       </section>`).join("");
     const rows = groups.flatMap(group => group.matches);
+    const first = main.querySelector("[data-schedule] .season-tile");
+    if (first) first.tabIndex = -1;
+    const preview = foodPreview(rows);
+    foodJump.hidden = !preview;
+    foodJump.querySelector("span").textContent = preview;
     const tastes = localFood(rows, catalog.dishes);
     main.querySelector("[data-tastes]").innerHTML = tastes.length ? `<h2>顺路识一味</h2>
       <p class="topic-warning">同一地区的美食档案，供延伸阅读。当地过节吃什么，请看上方节俗记录。</p>

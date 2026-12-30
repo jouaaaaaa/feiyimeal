@@ -930,3 +930,16 @@
 .xg-canvas { height: 12rem; width: 100%; border-radius: .65rem; margin: .6rem 0 .25rem; overflow: hidden; background: var(--field); }
 .xg-map-links { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin: .4rem 0; }
 .xg-map-links a { padding-block: .3rem; }
+
+/* The calendar uses local images and the same keyboard controls as the food guide. */
+.xg-observance .xg-art { aspect-ratio: 1; }
+.xg-observance .season-motif { width: 100%; }
+.xg-observance .xg-description strong { display: block; line-height: 1.4; font-family: var(--serif, serif); font-size: 1.15rem; }
+.xg-place { display: block; color: var(--muted); font-size: .81rem; }
+.xg-date-row { display: flex; align-items: center; gap: .6rem; margin: .7rem 0 .25rem; padding-top: .65rem; border-top: 1px solid var(--line); }
+.xg-date-row strong { font-size: .84rem; line-height: 1.55; font-weight: 600; }
+.xg-view .xg-date-row .xg-picker { flex: none; width: 6.7rem; padding-inline: .42rem 1.7rem; }
+.xg-meal { margin: .45rem 0; color: var(--jade); }
+.xg-links:has(.xg-ask) { align-items: center; gap: .25rem .5rem; margin-top: .5rem; }
+.xg-view .xg-ask { min-height: 2.2rem; padding: .3rem .6rem; border-radius: 1rem; border: 1px solid var(--line); color: var(--jade); background: var(--field); font: inherit; }
+.xg-view .xg-ask:hover { border-color: currentColor; }

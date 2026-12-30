@@ -19,6 +19,7 @@ from threading import BoundedSemaphore, Thread, Timer
 import time
 import unicodedata
 
+import guide_festivals
 from rules import EXPLORATION_VERSION, WORKSHOP_VERSION
 
 
@@ -1684,7 +1685,8 @@ _GUIDE_FILLER = re.compile(
     r"为什么|怎么|如何|可以|介绍|推荐|告诉我|看看|当地|档案|路线|行程|安排|一日游|两日游|"
     r"旅游|旅行|游玩|打卡|品尝|制作技艺|制作工艺|传统|级别|传承人|传承地|制作|技艺|项目|这个|这些|"
     r"工序|步骤|特点|需要|具体|详细|历史|地方|规划|有什么|有没有|吗")
-_GUIDE_FOLLOW = re.compile(r"^(?:那|它|这种|这个|这些|还有|再|其中|第[一二三四五六1-6])|"
+_GUIDE_MORE = re.compile(r"换一批|换一组|换几|换些|还有别的|再推荐|再来几|其他推荐|还有吗")
+_GUIDE_FOLLOW = re.compile(r"^(?:那|它|这种|这个|这些|还有|再|换|只要|不喝|不要|我想吃|想吃|偏好|其中|第[一二三四五六1-6])|"
                            r"^(?:怎么做|怎么吃|做法|用料|工序|历史|传承人|具体|详细|继续)|"
                            r"换成|不吃辣|素食|不吃肉|^(?:顺便|也可以)?(?:推荐|找|说说|列|给我).{0,16}(?:店铺|门店|餐馆|老字号)")
 _GUIDE_SUGGEST = "可以告诉我想去的省市、天数，或直接说菜名，例如「桂林一日游」或「柳州螺蛳粉的酸味从哪里来」。"
@@ -1766,7 +1768,7 @@ def _guide_places(dish):
     return aliases
 
 
-_GUIDE_DIET = re.compile(r"过敏|忌口|不能吃|不吃|不想吃|不要吃|避开|不辣|少辣|清真|素食|吃素|全素|纯素")
+_GUIDE_DIET = re.compile(r"过敏|忌口|不能吃|不吃|不想吃|不要吃|避开|不辣|少辣|不要辣|清真|素食|吃素|全素|纯素|不(?:想喝|喝|要|含)酒")
 _GUIDE_FOODS = (
     ("花生", "落花生"), ("坚果", "核桃", "杏仁", "腰果", "开心果", "榛子"),
     ("奶", "乳酪", "乳制品", "乳糖"), ("蛋", "蛋清", "蛋黄"),
@@ -1787,8 +1789,10 @@ def _guide_exclusions(question):
                          r"([^。；;，,！？!?\n]{1,16})|([^。；;，,！？!?\n]{1,14})过敏", question)
     negative = " ".join(left or right for left, right in clauses)
     excluded = {word for family in _GUIDE_FOODS if any(tag in negative for tag in family) for word in family}
-    if re.search("不辣|少辣", question):
+    if re.search("不辣|少辣|不要辣", question):
         excluded.add("辣")
+    if re.search("不(?:想喝|喝|要|含)酒", question):
+        excluded.add("酒")
     if re.search("素食|吃素|全素|纯素|不吃肉|不吃荤", question):
         excluded.update(("肉", "肥肠", "鱼", "虾", "蟹", "鸡", "鸭", "鹅", "猪", "牛骨", "螺",
                          "火腿", "海参", "蚝", "羊排", "高汤", "骨汤", "明胶"))
@@ -2033,9 +2037,24 @@ def _guide_records(question, history, dishes):
 _GUIDE_COMPARE = re.compile(r"对比|比较|区别|不同|差异|哪种|[vV][sS]")
 
 
-def _guide_retrieval(question, history, dishes):
-    previous = next((h["content"] for h in reversed(history) if h["role"] == "user"), "")
-    follow = bool(previous and (_GUIDE_FOLLOW.search(question) or _GUIDE_STORE_QUERY.search(question)))
+_GUIDE_CATEGORIES = (
+    ("糕点|甜点|甜食|甜品", {"糕点", "糖与蜜饯", "果脯"}),
+    ("面食|面点", {"面点"}), ("米粉", {"米粉"}), ("茶饮|喝茶|茶叶", {"茶饮"}),
+    ("豆制品", {"豆制品"}), ("菜肴|家常菜", {"菜肴"}), ("酿酒|白酒|黄酒", {"酿酒"}),
+)
+_GUIDE_KITCHEN = re.compile(r"跟着学|能下厨|可以下厨|进厨房|可以学做|想学做菜|能学做|能跟做")
+
+
+def _guide_retrieval(question, history, dishes, *, playable=None):
+    prompts = [h["content"] for h in reversed(history) if h["role"] == "user"]
+    previous = next(iter(prompts), "")
+    more = _GUIDE_MORE.search(question)
+    follow = bool(previous and (more or _GUIDE_FOLLOW.search(question) or _GUIDE_STORE_QUERY.search(question)))
+    # A refinement can refer past a short "换一组" to the last explicit request.
+    for i, prompt in enumerate(prompts[1:]):
+        if not re.fullmatch(r"(?:换一批|换一组|还有吗|再推荐几个|再来几个|只要.{1,8}|不要.{1,8}|不喝酒)[呢吗?？。]*", prompts[i]):
+            break
+        previous += " " + prompt
     selected = re.search(r"第([一二三四五六1-6])(?:个|站|道|项|条)", question) if follow else None
     if selected:
         n = "一二三四五六".find(selected[1]) + 1 if not selected[1].isdigit() else int(selected[1])
@@ -2068,13 +2087,31 @@ def _guide_retrieval(question, history, dishes):
     statuses = [dishes[i].get("verified") for i in scope]
     meta = {"catalogTotal": len(dishes), "scopeLabel": label, "scopeTotal": len(scope), "pendingTotal": statuses.count("待核实"),
             "reportedTotal": statuses.count("报道"), "sampleCount": 0, "origin": origin, "daysRequested": days, "days": []}
-    excluded = _guide_exclusions(question)
-    recommending = route or bool(re.search("推荐|替代|哪里|安排|能吃什么|可以吃什么", question))
+    excluded = _guide_exclusions(query)
+    kitchen = playable is not None and _GUIDE_KITCHEN.search(query)
+    recommending = bool(route or more or kitchen or re.search("推荐|替代|哪里|安排|想吃|想喝|吃什么|美食|值得尝|只要|值得一尝|有什么|有哪些", query))
+    categories = set()
+    if recommending and not route:
+        for text in (question, previous if follow else ""):
+            for pattern, types in _GUIDE_CATEGORIES:
+                if re.search(pattern, text):
+                    categories.update(types)
+            if categories:
+                break
+    seen = " ".join(h["content"] for h in history if h["role"] == "assistant") if more else ""
+    # A broad request with no named destination still deserves a varied selection.
+    broad = recommending and not route and label == "全站" and not re.sub(
+        r"请|给我|帮我|笼笼|换一组|换一批|再|来|随便|随意|一些|一点|一下|今天|全国|好吃|小吃|菜品|"
+        r"点|想吃|试试|值得一尝|[一二三四五六几\d]+[个种道份]|[的吧呀呢\s，,。？！?!]",
+        "", _GUIDE_FILLER.sub("", query))
+    meta.update(recommending=recommending, dietary=bool(_GUIDE_DIET.search(query)), kitchen=bool(kitchen), more=bool(more))
     scores = []
     for dish, aliases, _ in places:
         if dish["id"] not in scope:
             continue
         name, province = dish["name"].lower(), dish["province"]
+        if (kitchen and dish["id"] not in playable) or (seen and dish["name"] in seen):
+            continue
         place = 2 if any(a in query for a in aliases) else (1 if province in query else 0)
         # The full public snapshot is searched each turn, not just the bundled seed list.
         archive, registry = dish.get("archive", {}), dish.get("registry", {})
@@ -2085,6 +2122,8 @@ def _guide_retrieval(question, history, dishes):
                          *archive.get("steps", []), *(p.get("name", "") for p in archive.get("people", [])),
                          registry.get("applicant", ""), registry.get("protectionUnit", "")]).lower()
         exact = name in query
+        if categories and not exact and dish.get("category") not in categories:
+            continue
         if route and dish.get("category") == "传统工艺" and not exact:
             continue  # e.g. fishing-rod craft is a cultural archive, not a dish to taste.
         if (not exact or recommending) and any(food in head or food in full for food in excluded):
@@ -2092,14 +2131,26 @@ def _guide_retrieval(question, history, dishes):
         head_hits = {t for t in terms if t in head}
         body_hits = {t for t in terms if t in full}
         festival = any(e["festival"] in query for e in dish.get("festivals", []))
-        if not (place or exact or head_hits or len(body_hits) >= 2 or (route and label != "全站")):
+        if not (place or exact or head_hits or len(body_hits) >= 2 or categories or kitchen or broad or (route and label != "全站")):
             continue
-        if require_overlap and not (route or place or exact or festival) and len(head_hits | body_hits) < 2:
+        if require_overlap and not (route or place or exact or festival or categories or kitchen or broad) and len(head_hits | body_hits) < 2:
             continue
         lexical = 100 * exact + 20 * festival + min(len(head_hits), 8) * 7 + min(len(body_hits), 8) * 2
         if name in question:
             lexical += 75
         score = place * 50 + lexical
+        if recommending and not route and not exact:
+            if playable and dish["id"] in playable:
+                score += 10
+            if "技艺" not in name and "传统工艺" not in name:
+                score += 5
+            if dish.get("category") in ("菜肴", "米粉", "面点", "糕点", "主食"):
+                score += 4
+            if re.search("甜食|甜点|甜品", query) and re.search("甜|糖|蜜|果脯", head):
+                score += 10
+        if recommending and not exact and not re.search("油|盐|醋|酱|酒|调味", query) and dish.get("category") in (
+                "酿酒", "食用油", "调味料", "调味品", "制盐", "醋与酱油"):
+            score -= 25
         if dish.get("verified") in ("待核实", "报道", "投稿") or dish.get("related"):
             score -= 2
         scores.append((score, place, exact, lexical, dish))
@@ -2119,12 +2170,16 @@ def _guide_retrieval(question, history, dishes):
         best = max(r[3] for r in scoped)
         candidates = [r[-1] for r in scoped if route or best < 18 or r[3] >= best * .58]
     result, names = [], set()
-    city_count, province_count = defaultdict(int), defaultdict(int)
+    city_count, province_count, category_count = defaultdict(int), defaultdict(int), defaultdict(int)
     multi_province = len({d["province"] for d in candidates if d["province"] in query}) > 1
     for relaxed in (False, True):
         for dish in candidates:
             name, prov, city = dish["name"], dish["province"], dish["city"]
             key = (name, city)  # Same title can refer to distinct local traditions.
+            if recommending and not route and not relaxed and (
+                    city_count[prov, city] >= 2 or category_count[dish.get("category")] >= 2 or
+                    (label == "全站" and province_count[prov] >= 1)):
+                continue
             if key in names or (route and not relaxed and (city_count[prov, city] >= 2
                                                           or (multi_province and province_count[prov] >= 2))):
                 continue
@@ -2132,6 +2187,7 @@ def _guide_retrieval(question, history, dishes):
             names.add(key)
             city_count[prov, city] += 1
             province_count[prov] += 1
+            category_count[dish.get("category")] += 1
             if len(result) == 6:
                 meta["sampleCount"] = len(result)
                 return result, route, meta
@@ -2187,10 +2243,14 @@ def _guide_excerpt(dish, n, question=""):
 
 
 def _guide_local(question, records, route, reason, meta=None):
-    dietary = bool(_GUIDE_DIET.search(question))
+    dietary = bool(_GUIDE_DIET.search(question) or (meta or {}).get("dietary"))
     diet_note = "档案不含完整配料和交叉接触信息，不能用来判断是否适合你的饮食要求；请事先向店家核实。" if dietary else ""
     if not records and dietary:
         return "暂时没有能按这些饮食条件推荐的公开档案。" + diet_note
+    if not records and meta and meta.get("kitchen"):
+        return "这些条件下还没找到可以跟着学的菜。可以换个地区，或者告诉我想学的菜名。"
+    if not records and meta and meta.get("more"):
+        return "暂时没有找到更多符合条件的美食。可以放宽地区或换一种口味。"
     if not records:
         return "我还没在公开档案里找到能对上这个问题的项目。" + _GUIDE_SUGGEST
     if route:
@@ -2250,6 +2310,11 @@ def _guide_local(question, records, route, reason, meta=None):
         else:
             note = (r.get("简介") or r.get("技艺") or r.get("项目名称") or "")[:155]
         lines.append(f'{r["名称"]}[{r["编号"]}]（{r["省区"]}·{r["地点"]}，{r["级别"]}）：{note}')
+    if meta and meta.get("recommending") and not focus:
+        if meta.get("kitchen"):
+            lines.insert(0, "这些美食有站内课程，点卡片里的「去下厨」就能跟着学。")
+        if len(records) > 3:
+            lines.append("还可以看看 " + "、".join(f'{r["名称"]}[{r["编号"]}]' for r in records[3:]) + "。")
     return reason + "\n".join(lines) + ("\n" + diet_note if dietary else "")
 
 
@@ -3125,7 +3190,15 @@ def _guide_route_shops(result, meta, matches, question):
     return result
 
 
-def heritage_answer(question, history, dishes, settings, database):
+def _guide_local_view(question, history, dishes, calendar):
+    chart = _guide_catalog_chart(question, dishes)
+    if chart:
+        return chart
+    if calendar is not None:
+        return guide_festivals.lookup(question, history, dishes, calendar, datetime.now(BEIJING_TIME).date())
+
+
+def heritage_answer(question, history, dishes, settings, database, *, calendar=None):
     # Archives describe traditions, not all ingredients or cross-contact in a
     # particular serving. For allergy questions don't rank dishes as safe or
     # hand that judgment to the model.
@@ -3142,13 +3215,24 @@ def heritage_answer(question, history, dishes, settings, database):
         note = ("涉及食物过敏或不耐受，非遗档案不是完整配料表，我不能据此推荐可以安全食用的菜。"
                 "请直接向商家核对完整配料、调味料和共用器具造成的交叉接触；不能确认时不要尝试。")
         return {"mode": "archive", "sources": sources, "answer": note + ("\n" + "\n".join(rows) if rows else "")}
-    matches, route, meta = _guide_retrieval(question, history, dishes)
+    local_view = _guide_local_view(question, history, dishes, calendar)
+    if local_view:
+        return local_view
+    matches, route, meta = _guide_retrieval(question, history, dishes, playable=(calendar or {}).get("playable"))
     excerpts = [_guide_excerpt(d, i + 1, question) for i, d in enumerate(matches)]
     sources = [{"id": d["id"], "name": r["名称"], "province": r["省区"], "city": r["地点"],
                 "level": r["级别"], "verification": r["依据"]} for d, r in zip(matches, excerpts)]
 
+    def with_view(result):
+        if sources:
+            result["layout"] = _guide_default_view(question, len(sources), meta["days"])
+            if meta["days"]:
+                result["days"] = meta["days"]
+        return result
+
     def local(reason):
         result = {"mode": "archive", "sources": sources, "answer": _guide_local(question, excerpts, route, reason, meta=meta)}
+        with_view(result)
         if web_status:
             result["webStatus"] = web_status
         return _guide_route_shops(result, meta, matches, context) if route else result
@@ -3187,6 +3271,7 @@ def heritage_answer(question, history, dishes, settings, database):
                 answer = (f'站内「{meta["scopeLabel"]}」共有 {meta["scopeTotal"]} 份公开档案（不同依据状态均计入），'
                           f'下面是本次路线参考，不是完整名录。\n\n' + answer)
             response = {"mode": "ai", "answer": answer, "sources": sources}
+            with_view(response)
             if web:
                 response["webSources"] = web
                 if route and isinstance(result, dict) and result.get("shops"):
@@ -3379,16 +3464,16 @@ def _guide_provider_stream(settings, question, history, records, emit):
     return answer
 
 
-def heritage_answer_stream(question, history, dishes, settings, database, emit):
+def heritage_answer_stream(question, history, dishes, settings, database, emit, *, calendar=None):
     """Streaming version of heritage_answer emitting status, reasoning, and content deltas."""
     emit({"type": "status", "stage": "search", "text": "笼笼正在翻阅站内非遗档案…"})
     context = " ".join([question, *(h["content"] for h in history if h["role"] == "user")])
     if re.search(r"过敏|过敏原|过敏体质|不耐受|allerg|intoleran", context, re.I):
         return heritage_answer(question, history, dishes, settings, database)
-    chart = _guide_catalog_chart(question, dishes)
-    if chart:
-        return chart
-    matches, route, meta = _guide_retrieval(question, history, dishes)
+    local_view = _guide_local_view(question, history, dishes, calendar)
+    if local_view:
+        return local_view
+    matches, route, meta = _guide_retrieval(question, history, dishes, playable=(calendar or {}).get("playable"))
     excerpts = [_guide_excerpt(d, i + 1, question) for i, d in enumerate(matches)]
     sources = [{"id": d["id"], "name": r["名称"], "province": r["省区"], "city": r["地点"],
                 "level": r["级别"], "verification": r["依据"]} for d, r in zip(matches, excerpts)]
