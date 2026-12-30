@@ -52,7 +52,8 @@ def _article(item, note):
     project = r.get("title") or (item["title"] if r.get("id") or item.get("related") else name)
     place = _line(*dict.fromkeys([item["province"], note.get("prefecture"), city]))
     pending = item.get("verified") == "待核实"
-    state = {"公告": "已核对认定公告", "名录": "名录有载", "报道": "据公开报道收录",
+    inventory = item.get("verified") == "清单"
+    state = {"清单": "特别行政区非遗清单有载", "公告": "已核对认定公告", "名录": "名录有载", "报道": "据公开报道收录",
              "待核实": "地方汇总线索，认定信息尚待核实"}.get(item.get("verified"), "国家级名录有载" if r.get("id") else "待核实")
     if item.get("related"):
         state = "关联示例，名录认定针对关联项目"
@@ -94,8 +95,9 @@ def _article(item, note):
     standard = _chapter("一、标准非遗档案", [
         ("名录与地域", [
             ("基础信息", fields(项目名称=project, 别名=note.get("alias"), 非遗级别=level + ("（待核实）" if pending else ""),
-                            项目编号=r.get("code"), 名录序号=r.get("number"), 项目类别=a.get("category"), 饮食分类=item["category"])),
-            ("认定信息", p(state if pending or item.get("related") else "") + recognition),
+                            项目编号=r.get("code"), **{("清单序号" if inventory else "名录序号"): r.get("number")},
+                            项目类别=a.get("category"), 饮食分类=item["category"])),
+            ("认定信息", p(state if pending or inventory or item.get("related") else "") + recognition),
             ("地理信息", fields(收录地点=place, 发源地=note.get("originPlace"), 流传区域=a.get("distribution"))),
             ("项目概述", p(brief)),
         ]),
@@ -115,7 +117,7 @@ def _article(item, note):
         ("影像与出处", [
             ("影像档案", p("文首配图为 AI 生成示意图。" + ("本页另有项目视频。" if a.get("videoUrl") else ""))),
             ("参考资料", f"<ul>{refs}</ul>"),
-            ("档案管理", fields(本站建档=note["created"], 图文整理=max("2026-12-14", note["created"]), 资料来源=source, 认定核实=state)),
+            ("档案管理", fields(本站建档=note["created"], 图文整理=max("2026-12-14", note["created"], note.get("updated", "")), 资料来源=source, 认定核实=state)),
         ]),
     ])
     food = _chapter("二、非遗美食专项档案", [
@@ -147,9 +149,11 @@ def _article(item, note):
     ])
     caption = ("下文的风味与工序是同类食品的阅读参考，具体做法因地方和传承人而异。"
                if note.get("guide") else "风味与工艺为编辑导读。")
+    caption += ("清单收录与代表性名录认定分别标注，收录情况请查阅所附清单。"
+                if inventory else "认定信息以所附名录或公告为准。")
     return (f'<p class="re-byline">{escape(place)}　·　{escape(name)}</p>'
             + _illustration(note["art"])
-            + f'<p class="re-caption">{caption}认定信息以所附名录或公告为准。</p>'
+            + f'<p class="re-caption">{caption}</p>'
             + standard + food)
 
 
@@ -164,7 +168,8 @@ def illustrated_catalog(dishes, sanitize):
             if "guide" in note:
                 note = {**guides[note["guide"]], **note}
             html = sanitize(_article(item, note))
-            item = {**item, "archive": {**archive, "richContent": html, "richToc": True}}
+            item = {**item, "archiveDate": note["created"],
+                    "archive": {**archive, "richContent": html, "richToc": True}}
             aliases = [notes[key][field] for field in ("alias", "prefecture") if notes[key].get(field)]
             if aliases:
                 item["searchTerms"] = aliases

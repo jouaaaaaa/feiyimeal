@@ -10,6 +10,7 @@ const sections = [
   ["archive-materials", "相关资料"],
 ];
 const verificationLabels = {
+  "清单": "特别行政区非遗清单有载",
   "公告": "已核对认定公告",
   "名录": "已核对官方名录",
   "报道": "公开报道确认入选",
@@ -36,13 +37,13 @@ function overview(item, archive, level) {
   const titleIsProject = registry?.id || item.verified === "公告" || item.related;
   const fields = [
     [item.related ? "关联名录项目" : "项目名称", registry?.title ?? (titleIsProject ? item.title : item.name)],
-    ["名录类别", archive.category],
+    [item.verified === "清单" ? "清单类别" : "名录类别", archive.category],
     ["饮食分类", item.category],
     ["非遗级别", level],
     [archive.distribution ? "分布区域" : "收录地点", archive.distribution ?? [...new Set([item.province, item.city])].join(" · ")],
     ["涉及民族或社群", archive.ethnicGroups?.join("、")],
     ["项目编号", registry?.code],
-    ["名录序号", registry?.number],
+    [item.verified === "清单" ? "清单序号" : "名录序号", registry?.number],
     ["公布批次", registry?.batch],
     ["申报地区或单位", registry?.applicant],
     ["保护单位", registry?.protectionUnit],

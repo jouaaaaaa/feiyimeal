@@ -98,6 +98,8 @@ export function mountCards(main, user, params, dishes) {
   let selected = [];
   let deckEdited = false;
   let collectionPage = 1;
+  let latestDate = "";
+  let latestOnly = params.get("latest") === "1" && !params.has("dish") && !params.has("card");
   let exactDish = dishes.get(params.get("dish"));
   let filter = { term: (exactDish?.name ?? params.get("q") ?? "").slice(0, 80), grade: "", owned: params.get("owned") === "1" };
   let battlePending = false;
@@ -303,13 +305,16 @@ export function mountCards(main, user, params, dishes) {
   function results() {
     const needle = filter.term.trim().toLowerCase();
     const all = [...cards.values()].filter(card => (card.available || profile?.owned[card.id]) &&
+      (!latestOnly || card.dish?.archiveDate === latestDate) &&
       (!filter.grade || filter.grade === card.grade) && (!filter.owned || profile?.owned[card.id]) &&
       (exactDish ? card.dish?.id === exactDish.id : !needle ||
-        [card.name, card.dish?.province, card.dish?.city, card.dish?.registry?.title, ...(card.dish?.searchTerms ?? [])].join(" ").toLowerCase().includes(needle)));
+        [card.name, card.dish?.province, card.dish?.city, card.dish?.category, card.dish?.registry?.title,
+          ...(card.dish?.techniques ?? []), ...(card.dish?.searchTerms ?? [])].join(" ").toLowerCase().includes(needle)));
     const pages = Math.max(1, Math.ceil(all.length / pageSize));
     collectionPage = Math.max(1, Math.min(collectionPage, pages));
     const shown = all.slice((collectionPage - 1) * pageSize, collectionPage * pageSize);
-    panel.querySelector("[data-card-results]").innerHTML = `<p class="small muted" role="status">共 ${all.length} 张卡牌</p>
+    const owned = profile ? all.filter(card => profile.owned[card.id]).length : 0;
+    panel.querySelector("[data-card-results]").innerHTML = `<p class="small muted" role="status">${latestOnly ? esc(latestDate) + " 收录 · " : ""}共 ${all.length} 张卡牌${profile ? " · 已收集 " + owned + " 种" : ""}</p>
       ${shown.length ? `<div class="taste-grid">${shown.map(card => profile?.owned[card.id] ? shareableCard(card.id) : cardButton(card.id)).join("")}</div>` :
         '<p class="panel taste-empty">没有符合条件的卡牌。</p>'}
       ${pages > 1 ? `<nav class="actions taste-pagination" aria-label="图鉴分页">
@@ -322,11 +327,14 @@ export function mountCards(main, user, params, dishes) {
   function collectionPageView() {
     return `<div class="taste-section-head"><div><h2 tabindex="-1" data-collection-title>卡牌图鉴</h2><p class="small muted">按名称、地区或等级找卡，点击卡面查看详情。</p></div></div>
     <div class="taste-filters">
-      <label>搜索卡牌<input class="input" type="search" data-card-search maxlength="80" value="${esc(filter.term)}" placeholder="菜名、项目或地区"></label>
+      <label>搜索卡牌<input class="input" type="search" data-card-search maxlength="80" value="${esc(filter.term)}" placeholder="菜名、项目、技法或地区"></label>
       <label>卡牌等级<select class="input" data-card-grade>
         <option value="">全部等级</option>${data.tiers.map(({ grade }) =>
           `<option value="${grade}" ${filter.grade === grade ? "selected" : ""}>${grade} 级</option>`).join("")}
       </select></label>
+      ${latestDate ? `<label>收录范围<select class="input" data-card-batch>
+        <option value="all">全部档案</option><option value="latest" ${latestOnly ? "selected" : ""}>最新一批</option>
+      </select></label>` : ""}
       ${profile ? `<label class="taste-owned-toggle"><input type="checkbox" data-card-owned ${filter.owned ? "checked" : ""}>仅看已拥有</label>` : ""}
     </div><div data-card-results></div>`;
   }
@@ -563,6 +571,7 @@ export function mountCards(main, user, params, dishes) {
     if (invite) query.set("invite", invite);
     else invitation.hidden = true;
     if (tab === "collection" && filter.owned) query.set("owned", "1");
+    if (tab === "collection" && latestOnly) query.set("latest", "1");
     if (tab === "collection" && exactDish) query.set("dish", exactDish.id);
     else if (tab === "collection" && filter.term.trim()) query.set("q", filter.term.trim());
     history.replaceState(null, "", `#cards?${query}`);
@@ -616,7 +625,16 @@ export function mountCards(main, user, params, dishes) {
     const owned = profile?.owned[card.id] ?? 0;
     const canSell = price && owned > (profile?.defense.includes(card.id) ? 1 : 0);
     const ownership = owned ? `已拥有 ${owned} 张` : card.available ? "可从风味卡包抽取" : "已停止发放";
+    const variants = card.dish ? data.tiers.map(({ grade }) => cards.get(`${card.dish.id}:${grade}`)) : [];
+    const grades = variants.map(variant => {
+      const quantity = profile?.owned[variant.id] ?? 0;
+      return `<button type="button" class="grade-${variant.grade.toLowerCase()}" data-taste-card="${esc(variant.id)}"
+        aria-pressed="${variant.id === card.id}"><strong>${variant.grade} 级</strong> · ${variant.power}
+        ${profile ? `<small>${quantity ? "已拥有 ×" + quantity : "未收集"}</small>` : ""}</button>`;
+    }).join("");
     openDialog(card.name, `<div class="taste-detail-card">${face(card, owned)}</div>
+      ${grades ? `<div class="taste-variants" role="group" aria-label="切换同款卡牌等级与战力">${grades}</div>` : ""}
+      ${card.dish?.summary ? `<p class="taste-flavor small">${esc(card.dish.summary)}</p>` : ""}
       <div class="taste-detail-links"><p>${ownership}</p>
       ${card.dish?.verified === "待核实" ? '<p class="small muted">非遗认定待核实</p>' : ""}
       ${card.dish ? `<a class="text-link" href="#dish/${esc(card.dish.id)}">查看非遗档案 ${icon("chevronRight", { size: 14 })}</a>
@@ -950,7 +968,10 @@ export function mountCards(main, user, params, dishes) {
       claimDaily(button);
     } else if (dataset.tasteCard) {
       const card = cards.get(dataset.tasteCard);
+      const switching = button.closest(".taste-variants");
+      if (switching && resultPending) return;
       showCardDetail(card, dialog.open ? trigger : button);
+      if (switching) dialog.querySelector('.taste-variants [aria-pressed="true"]')?.focus({ preventScroll: true });
     } else if (dataset.sellCard) {
       sellFromDetail(button);
     } else if (dataset.cardPage) {
@@ -995,8 +1016,9 @@ export function mountCards(main, user, params, dishes) {
   });
   root.addEventListener("change", event => {
     const target = event.target;
-    if (target.matches("[data-card-grade], [data-card-owned]")) {
+    if (target.matches("[data-card-grade], [data-card-owned], [data-card-batch]")) {
       if (target.matches("[data-card-grade]")) filter.grade = target.value;
+      else if (target.matches("[data-card-batch]")) latestOnly = target.value === "latest";
       else filter.owned = target.checked;
       collectionPage = 1;
       results();
@@ -1020,6 +1042,11 @@ export function mountCards(main, user, params, dishes) {
         return [id, { id, dish, name: dish?.name ?? "已下架档案", grade, power: project.powers[grade], available: project.available }];
       })));
       data = snapshot;
+      for (const project of snapshot.projects) {
+        const date = project.available && dishes.get(project.id)?.archiveDate;
+        if (date && date > latestDate) latestDate = date;
+      }
+      if (!latestDate) latestOnly = false;
       applyProfile(snapshot.profile);
       if (!profile) filter.owned = false;
       const draft = profile?.guide?.step === 2 ? profile.guide.deck : profile?.defense;

@@ -855,6 +855,34 @@ class Api(unittest.TestCase):
                 for grade in "BAS":
                     self.assertIn(f"{key}:{grade}", app.CARD_POOL.powers)
 
+    def test_hk_macao_inventories_distinguish_listed_projects(self):
+        cases = [
+            ("hk-ich-5-34", "香港", "清单", "www.icho.hk"),
+            ("mo-ich-102251", "澳门", "清单", "www.culturalheritage.mo"),
+            ("mo-ich-100035", "澳门", "名录", "www.culturalheritage.mo"),
+        ]
+        for key, province, status, host in cases:
+            with self.subTest(key=key):
+                dish = app.ILLUSTRATED[key]
+                compact = app.compact_dish(dish)
+                self.assertEqual((dish["province"], dish["verified"], dish["level"]), (province, status, "省级"))
+                self.assertEqual(dish["source"].split("/")[2], host)
+                self.assertEqual(compact["archiveDate"], "2026-12-29")
+                self.assertNotIn("richContent", compact["archive"])
+                original = "特别行政区" + status
+                self.assertEqual(dish["registry"]["originalLevel"], original)
+                self.assertEqual(app.community._guide_excerpt(dish, 1)["级别"], original)
+                html = dish["archive"]["richContent"]
+                self.assertIn(original, html)
+                self.assertNotIn("待核实", html)
+                if status == "清单":
+                    self.assertIn("清单收录", html)
+                    self.assertNotIn("名录序号", html)
+                if province == "香港":
+                    self.assertIn("#page=", dish["source"])
+                else:
+                    self.assertIn("/detail/", dish["archive"]["references"][0]["url"])
+
     def test_regional_levels_art_cards_and_guess_pool(self):
         for province in ("江西", "湖北", "内蒙古"):
             levels = {dish["level"] for dish in app.DISHES if dish["province"] == province}

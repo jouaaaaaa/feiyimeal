@@ -32,7 +32,7 @@ export function makePractice(dishes, day, saved) {
       const d = stop?.target;
       const hint = run.hinted && d ? {text: `菜名以「${Array.from(d.name)[0]}」开头。`} : null;
       return { day, total: stops.length, earned: 0, balance: null,
-        current: d ? {id: id(index), index, level:d.level, province:d.province, city:d.city, category:d.category,
+        current: d ? {id: id(index), index, level:d.level, originalLevel:d.registry?.originalLevel, province:d.province, city:d.city, category:d.category,
           ingredients:d.ingredients || [], techniques:techniques(d), hint,
           choices:stop.choices.map(({id,name}) => ({id,name}))} : null,
         results:picks.map(({choice, hinted}, i) => ({id:id(i), index:i, correct:choice === stops[i].target.id,

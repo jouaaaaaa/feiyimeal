@@ -1600,6 +1600,7 @@ def _guess_view(db, user_id, day, questions, dishes):
             hint = None if not q["hinted"] else {"text": (
                 f"菜名以「{name[0]}」开头，共 {len(name)} 个字。" if len(name) > 1 else "菜名只有一个字。")}
             current = {"id": q["id"], "index": index, "level": target["level"],
+                       "originalLevel": target.get("registry", {}).get("originalLevel"),
                        "province": target["province"], "city": target["city"], "category": target.get("category", ""),
                        "ingredients": target.get("ingredients", [])[:3], "techniques": _guess_techniques(target)[:3],
                        "choices": [{"id": key, "name": dishes[key]["name"]} for key in q["choices"]], "hint": hint}
@@ -2129,7 +2130,7 @@ def _guide_retrieval(question, history, dishes):
 def _guide_excerpt(dish, n):
     archive, registry = dish.get("archive", {}), dish.get("registry", {})
     status = dish.get("verified", "站内档案")
-    level = dish.get("level", "")
+    level = registry.get("originalLevel") or dish.get("level", "")
     if dish.get("related") or level == "相关示例":
         level = "相关示例（非独立认定项目）"
     elif status in ("待核实", "报道", "投稿"):
