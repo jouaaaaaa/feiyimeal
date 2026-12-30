@@ -39,10 +39,24 @@ test("regional card illustrations match the article image, tile and attribution"
     assert.ok(pages.get(page).size >= expected, "plate " + page);
   }
   for (const dish of load("data/national-dishes")) {
-    if (articles[dish.id].created === "2026-12-29") {
+    if (articles[dish.id].created >= "2026-12-29") {
       const [page, tile, label] = regionalArtwork[dish.id];
       assert.ok(label === dish.name || label.startsWith("同类参考（"), dish.id);
       assert.ok(pages.get(page).has(tile), dish.id);
     }
   }
+});
+
+test("new festival and regional entries have distinct, named card illustrations", () => {
+  const articles = load("data/archive-articles");
+  const tiles = new Set();
+  for (const dish of load("data/national-dishes")) {
+    if (articles[dish.id].created !== "2026-12-30") continue;
+    const [page, tile, label] = regionalArtwork[dish.id];
+    assert.equal(label, dish.name);
+    assert.ok(!tiles.has(`${page}/${tile}`), dish.id);
+    tiles.add(`${page}/${tile}`);
+    assert.ok(dish.ingredients.length && dish.techniques.length, dish.id);
+  }
+  assert.equal(tiles.size, 173);
 });

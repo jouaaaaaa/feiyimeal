@@ -309,7 +309,8 @@ export function mountCards(main, user, params, dishes) {
       (!filter.grade || filter.grade === card.grade) && (!filter.owned || profile?.owned[card.id]) &&
       (exactDish ? card.dish?.id === exactDish.id : !needle ||
         [card.name, card.dish?.province, card.dish?.city, card.dish?.category, card.dish?.registry?.title,
-          ...(card.dish?.techniques ?? []), ...(card.dish?.searchTerms ?? [])].join(" ").toLowerCase().includes(needle)));
+          ...(card.dish?.ingredients ?? []), ...(card.dish?.techniques ?? []),
+          ...(card.dish?.searchTerms ?? [])].join(" ").toLowerCase().includes(needle)));
     const pages = Math.max(1, Math.ceil(all.length / pageSize));
     collectionPage = Math.max(1, Math.min(collectionPage, pages));
     const shown = all.slice((collectionPage - 1) * pageSize, collectionPage * pageSize);
@@ -327,7 +328,7 @@ export function mountCards(main, user, params, dishes) {
   function collectionPageView() {
     return `<div class="taste-section-head"><div><h2 tabindex="-1" data-collection-title>卡牌图鉴</h2><p class="small muted">按名称、地区或等级找卡，点击卡面查看详情。</p></div></div>
     <div class="taste-filters">
-      <label>搜索卡牌<input class="input" type="search" data-card-search maxlength="80" value="${esc(filter.term)}" placeholder="菜名、项目、技法或地区"></label>
+      <label>搜索卡牌<input class="input" type="search" data-card-search maxlength="80" value="${esc(filter.term)}" placeholder="菜名、节日、食材或地区"></label>
       <label>卡牌等级<select class="input" data-card-grade>
         <option value="">全部等级</option>${data.tiers.map(({ grade }) =>
           `<option value="${grade}" ${filter.grade === grade ? "selected" : ""}>${grade} 级</option>`).join("")}

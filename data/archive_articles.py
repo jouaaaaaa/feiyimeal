@@ -14,6 +14,23 @@ def _terms(values):
     return "、".join(values or [])
 
 
+def _location(item, note, site=None):
+    province, city = item["province"], item["city"]
+    if city in (province + "省", province + "市"):
+        city = None
+    return _line(*dict.fromkeys((province, note.get("prefecture"), city, site)))
+
+
+def _festival_index():
+    calendar = json.loads(Path(__file__).with_name("festival-foods.json").read_text(encoding="utf-8"))
+    index = {}
+    for event in calendar["events"]:
+        key = event.pop("id")
+        event["dates"] = calendar["dates"].get(event["when"], [])
+        index.setdefault(key, []).append(event)
+    return index
+
+
 def _link(label, address):
     if not address:
         return escape(label)
@@ -47,10 +64,10 @@ def _chapter(title, sections):
 def _article(item, note):
     a = item.get("archive", {})
     r = item.get("registry", {})
-    name, city = item["name"], item["city"]
+    name = item["name"]
     level = r.get("originalLevel") or item["level"]
     project = r.get("title") or (item["title"] if r.get("id") or item.get("related") else name)
-    place = _line(*dict.fromkeys([item["province"], note.get("prefecture"), city]))
+    place = _location(item, note)
     pending = item.get("verified") == "待核实"
     inventory = item.get("verified") == "清单"
     state = {"清单": "特别行政区非遗清单有载", "公告": "已核对认定公告", "名录": "名录有载", "报道": "据公开报道收录",
@@ -136,7 +153,9 @@ def _article(item, note):
         ]),
         ("餐桌与民俗", [
             ("食用方式", prose("tasting")),
-            ("饮食习俗", prose("customs")),
+            ("饮食习俗", prose("customs") + "".join(
+                fields(节日=e["festival"], 传统节期=e["when"], 地点=e["place"], 应节食物=e["food"]) + p(e.get("note"))
+                for e in item.get("festivals", []))),
             ("民间故事", prose("legend")),
             ("地域流派", prose("styles")),
             ("古今演变", prose("evolution")),
@@ -161,17 +180,28 @@ def illustrated_catalog(dishes, sanitize):
     notes = json.loads(Path(__file__).with_name("archive-articles.json").read_text(encoding="utf-8"))
     guides = json.loads(Path(__file__).with_name("culinary-guides.json").read_text(encoding="utf-8"))
     catalog = {}
+    festivals = _festival_index()
     for key, item in dishes.items():
         archive = item.get("archive", {})
         if key in notes and not archive.get("richContent"):
             note = notes[key]
             if "guide" in note:
                 note = {**guides[note["guide"]], **note}
+            terms = [note[field] for field in ("alias", "prefecture") if note.get(field)]
+            # Food served at a festival is searchable without being an alias for the registered custom.
+            terms.extend(note.get("keywords", []))
+            if key in festivals:
+                events = []
+                for event in festivals[key]:
+                    events.append({**event, "place": _location(item, note, event.get("site"))})
+                    terms.extend((event["festival"], event["food"], event["when"]))
+                    if event.get("site"):
+                        terms.append(event["site"])
+                item = {**item, "festivals": events}
             html = sanitize(_article(item, note))
             item = {**item, "archiveDate": note["created"],
                     "archive": {**archive, "richContent": html, "richToc": True}}
-            aliases = [notes[key][field] for field in ("alias", "prefecture") if notes[key].get(field)]
-            if aliases:
-                item["searchTerms"] = aliases
+            if terms:
+                item["searchTerms"] = list(dict.fromkeys(terms))
         catalog[key] = item
     return catalog

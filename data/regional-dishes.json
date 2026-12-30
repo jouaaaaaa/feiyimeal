@@ -883,8 +883,16 @@
       "code": "211002",
       "name": "白塔区"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "猪肉",
+      "时蔬"
+    ],
+    "techniques": [
+      "切配",
+      "烹调",
+      "装碗",
+      "排席"
+    ],
     "title": "辽阳满族八中碗制作技艺",
     "source": "https://www.ihchina.cn/Uploads/File/2026/01/22/u697189db9fefb.pdf",
     "sourceTitle": "辽宁省人民政府 · 第七批省级名录正式附件",
@@ -1701,10 +1709,14 @@
       "code": "510000",
       "name": "四川"
     },
-    "ingredients": [],
+    "ingredients": [
+      "豆类",
+      "盐"
+    ],
     "techniques": [
+      "备料",
       "发酵",
-      "调味"
+      "调制"
     ],
     "title": "蓝光鉴川式发酵调味技艺",
     "source": "https://www.ihchina.cn/art/detail/id/31473.html",
@@ -2123,9 +2135,14 @@
       "code": "540124",
       "name": "曲水县"
     },
-    "ingredients": [],
+    "ingredients": [
+      "谷物",
+      "曲种"
+    ],
     "techniques": [
-      "制酒曲"
+      "制坯",
+      "培曲",
+      "干燥"
     ],
     "title": "其奴酒粬制作技艺",
     "source": "https://wlj.lasa.gov.cn/lsslyfzj/tjxx/202311/2bcd3f00b5ad4139a8735a0d1fe9dc11.shtml",
@@ -2354,8 +2371,14 @@
       "code": "150700",
       "name": "呼伦贝尔市"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "面粉"
+    ],
+    "techniques": [
+      "调粉",
+      "造型",
+      "熟制"
+    ],
     "title": "达斡尔族糕点“瓦特”传统制作技艺",
     "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765270/766442/index.html",
     "sourceTitle": "国家民委 · 内蒙古第六批自治区级名录",
@@ -2649,9 +2672,14 @@
       "name": "龙潭区"
     },
     "ingredients": [
-      "乳"
+      "鲜奶"
     ],
-    "techniques": [],
+    "techniques": [
+      "滤乳",
+      "加热",
+      "分离",
+      "制奶食"
+    ],
     "title": "蒙古族奶食品制作技艺",
     "source": "https://xxgk.jlcity.gov.cn/File/PDFfile/202105/957881.pdf",
     "sourceTitle": "吉林市人民政府 · 吉市政函〔2021〕29号",
@@ -2809,9 +2837,15 @@
       "code": "640302",
       "name": "利通区"
     },
-    "ingredients": [],
+    "ingredients": [
+      "粮谷",
+      "醋曲"
+    ],
     "techniques": [
-      "酿醋"
+      "糖化",
+      "酒精发酵",
+      "醋酸发酵",
+      "陈酿"
     ],
     "title": "传统酿醋技艺（强家沙窝老醋）",
     "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765267/766591/index.html",
@@ -3395,9 +3429,13 @@
       "code": "150402",
       "name": "红山区"
     },
-    "ingredients": [],
+    "ingredients": [
+      "肉类"
+    ],
     "techniques": [
-      "坑烤"
+      "调味",
+      "装坑",
+      "焖烤"
     ],
     "title": "德隆坑烤",
     "source": "https://www.hongshanqu.gov.cn/zfgb/c/2026-01-04/174697.shtml",
@@ -3842,10 +3880,15 @@
       "code": "530112",
       "name": "西山区"
     },
-    "ingredients": [],
+    "ingredients": [
+      "黄豆",
+      "糖"
+    ],
     "techniques": [
-      "酿造",
-      "调味"
+      "制曲",
+      "发酵",
+      "取汁",
+      "熬制"
     ],
     "title": "酱油酿造技艺（拓东甜酱油）",
     "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html",
@@ -5612,8 +5655,16 @@
       "code": "630123",
       "name": "湟源县"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "猪肉",
+      "时蔬"
+    ],
+    "techniques": [
+      "切配",
+      "烹调",
+      "装碗",
+      "排席"
+    ],
     "title": "湟源十大碗制作技艺",
     "source": "https://www.huangyuan.gov.cn/index.php?c=show&id=1746&s=special",
     "sourceTitle": "湟源县人民政府 · 丹噶尔古城非遗项目及级别",
@@ -5689,8 +5740,16 @@
       "code": "630100",
       "name": "西宁市"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "猪肉",
+      "时蔬"
+    ],
+    "techniques": [
+      "切配",
+      "烹调",
+      "装碗",
+      "排席"
+    ],
     "title": "西宁老八盘制作技艺",
     "source": "https://www.qhnews.com/newscenter/system/2026/01/06/030499670.shtml",
     "sourceTitle": "青海日报 · 青海家宴里的非遗技艺",
@@ -5825,9 +5884,15 @@
       "code": "530423",
       "name": "通海县"
     },
-    "ingredients": [],
+    "ingredients": [
+      "豆粉",
+      "糖"
+    ],
     "techniques": [
-      "制糖"
+      "炒豆",
+      "磨粉",
+      "熬糖",
+      "成形"
     ],
     "title": "传统面食及糕点制作技艺（豆沫糖制作技艺）",
     "source": "https://www.tonghai.gov.cn/thxzfxxgk/tzgg6772/20230128/1414793.html",
@@ -5955,8 +6020,9 @@
     },
     "ingredients": [],
     "techniques": [
-      "配茶",
-      "冲泡"
+      "配料",
+      "冲泡",
+      "奉茶"
     ],
     "title": "长白山满族三清茶制作技艺",
     "source": "https://xxgk.changbaishan.gov.cn/szf/zfbgs/xxgkml/202609/t20260910_271752.html",
@@ -7131,8 +7197,16 @@
       "code": "430424",
       "name": "衡东县"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "肉类",
+      "时蔬"
+    ],
+    "techniques": [
+      "切配",
+      "炒制",
+      "炖煮",
+      "排席"
+    ],
     "title": "湘菜烹饪技艺（衡东土菜烹饪技艺）",
     "source": "https://www.hunan.gov.cn/xxgk/tzgg/swszf/202201/t20220104_21389305.html",
     "sourceTitle": "湖南省人民政府 · 第五批省级扩展名录",
@@ -7166,8 +7240,16 @@
       "code": "430224",
       "name": "茶陵县"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "肉类",
+      "时蔬"
+    ],
+    "techniques": [
+      "切配",
+      "炒制",
+      "炖煮",
+      "排席"
+    ],
     "title": "湘菜烹饪技艺（祖庵家菜烹饪技艺）",
     "source": "https://www.hunan.gov.cn/xxgk/tzgg/swszf/202201/t20220104_21389305.html",
     "sourceTitle": "湖南省人民政府 · 第五批省级扩展名录",
@@ -7828,8 +7910,16 @@
       "code": "340521",
       "name": "当涂县"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "肉类",
+      "时蔬"
+    ],
+    "techniques": [
+      "切配",
+      "炒制",
+      "炖煮",
+      "排席"
+    ],
     "title": "姑孰菜烹饪技艺",
     "source": "https://fyzx.hsu.edu.cn/63/10/c1073a156432/page.htm",
     "sourceTitle": "黄山学院非遗研究中心 · 安徽省第六批省级名录",
@@ -7864,9 +7954,15 @@
       "code": "340212",
       "name": "繁昌区"
     },
-    "ingredients": [],
+    "ingredients": [
+      "白菜",
+      "辣椒",
+      "盐"
+    ],
     "techniques": [
-      "整理",
+      "晾晒",
+      "切丝",
+      "拌料",
       "腌制"
     ],
     "title": "荻港香菜制作技艺",
@@ -8644,8 +8740,16 @@
       "code": "310101",
       "name": "黄浦区"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "肉类",
+      "时蔬"
+    ],
+    "techniques": [
+      "切配",
+      "炒制",
+      "炖煮",
+      "排席"
+    ],
     "title": "大富贵徽菜烹饪技艺",
     "source": "https://www.shanghai.gov.cn/gwk/search/content/4da467e2f2f3495fa4380adfbe87636d",
     "sourceTitle": "上海市人民政府 · 第七批市级非遗代表性项目名录",
@@ -9228,11 +9332,13 @@
       "code": "441900",
       "name": "东莞市"
     },
-    "ingredients": [],
+    "ingredients": [
+      "蜂蜜"
+    ],
     "techniques": [
       "采蜜",
-      "分离",
-      "加工"
+      "取蜜",
+      "过滤"
     ],
     "title": "东莞荔枝蜜酿造技艺",
     "source": "https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765294/766231/index.html",
@@ -10010,8 +10116,16 @@
       "code": "320500",
       "name": "苏州市"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "肉类",
+      "时蔬"
+    ],
+    "techniques": [
+      "切配",
+      "炒制",
+      "炖煮",
+      "排席"
+    ],
     "title": "苏帮菜制作技艺（吴地年夜饭制作技艺）",
     "source": "https://www.suzhou.gov.cn/szsrmzf/gbzfgfxwj/202408/e5af8d42299245b9aee3e5ef6b4c8f40.shtml",
     "sourceTitle": "苏州市人民政府 · 苏府〔2024〕41号",
@@ -10308,8 +10422,15 @@
       "code": "411524",
       "name": "商城县"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "肉类",
+      "时蔬"
+    ],
+    "techniques": [
+      "切配",
+      "调味",
+      "炖煮"
+    ],
     "title": "商城炖菜烹饪技艺",
     "source": "https://www.henan100.com/e/wap/show.php?bclassid=0&cid=1514&classid=1539&cpage=238&id=1033023&style=0",
     "sourceTitle": "河南新闻 · 第五批省级名录正式公布",
@@ -11691,8 +11812,17 @@
       "code": "110118",
       "name": "密云区"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "肉类",
+      "蔬菜",
+      "汤料"
+    ],
+    "techniques": [
+      "制汤",
+      "码料",
+      "加热",
+      "围食"
+    ],
     "title": "司马台“装锅子”火锅烹饪技艺",
     "source": "https://www.bjmy.gov.cn/zwgk/zcwj/202506/t20250612_498313.html",
     "sourceTitle": "北京市密云区人民政府 · 第八批区级非遗代表性项目名录",
@@ -12056,8 +12186,16 @@
       "code": "340881",
       "name": "桐城市"
     },
-    "ingredients": [],
-    "techniques": [],
+    "ingredients": [
+      "猪肉",
+      "时蔬"
+    ],
+    "techniques": [
+      "切配",
+      "烹调",
+      "装碗",
+      "排席"
+    ],
     "title": "大关水碗制作技艺",
     "source": "https://fyzx.hsu.edu.cn/63/10/c1073a156432/page.htm",
     "sourceTitle": "黄山学院非遗研究中心 · 安徽省第六批省级名录",

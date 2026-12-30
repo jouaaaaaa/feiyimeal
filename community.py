@@ -2046,6 +2046,10 @@ def _guide_retrieval(question, history, dishes):
         follow = False  # A new explicit destination supersedes the earlier one.
     query = (question + (" " + previous if follow else "")).lower()
     terms = _guide_pairs(_GUIDE_FILLER.sub(" ", query))
+    # A single shared pair in a long, unrelated question can be incidental
+    # (e.g. 太阳 in 女子太阳山祭祀). Preserve short and food-specific searches.
+    require_overlap = len(terms) >= 4 and not re.search(
+        r"非遗|美食|吃|喝|菜|食材|用料|配料|做法|口味|制作|技艺|习俗|档案|传承|烹|煮|汤|茶|酒", query)
     route = bool(_GUIDE_ROUTE.search(question) or
                  (follow and _GUIDE_ROUTE.search(previous) and not re.search("怎么做|工序|做法|级别|哪年|用料|原料|传承人", question)))
     origin, cities, scope, label, anchors = _guide_scope(query, places, route)
@@ -2069,7 +2073,7 @@ def _guide_retrieval(question, history, dishes):
         place = 2 if any(a in query for a in aliases) else (1 if province in query else 0)
         # The full public snapshot is searched each turn, not just the bundled seed list.
         archive, registry = dish.get("archive", {}), dish.get("registry", {})
-        head = " ".join([name, dish.get("title", ""), dish.get("category", ""),
+        head = " ".join([name, dish.get("title", ""), dish.get("category", ""), *dish.get("searchTerms", []),
                          *dish.get("ingredients", []), *dish.get("techniques", [])]).lower()
         full = " ".join([dish.get("summary", ""), dish.get("note", ""), dish.get("introduction", ""),
                          *(archive.get(k, "") for k in ("culture", "craft", "overview", "distribution")),
@@ -2080,11 +2084,14 @@ def _guide_retrieval(question, history, dishes):
             continue  # e.g. fishing-rod craft is a cultural archive, not a dish to taste.
         if (not exact or recommending) and any(food in head or food in full for food in excluded):
             continue
-        head_hits = sum(t in head for t in terms)
-        body_hits = sum(t in full for t in terms)
-        if not (place or exact or head_hits or body_hits >= 2 or (route and label != "全站")):
+        head_hits = {t for t in terms if t in head}
+        body_hits = {t for t in terms if t in full}
+        festival = any(e["festival"] in query for e in dish.get("festivals", []))
+        if not (place or exact or head_hits or len(body_hits) >= 2 or (route and label != "全站")):
             continue
-        lexical = 100 * exact + min(head_hits, 8) * 7 + min(body_hits, 8) * 2
+        if require_overlap and not (route or place or exact or festival) and len(head_hits | body_hits) < 2:
+            continue
+        lexical = 100 * exact + 20 * festival + min(len(head_hits), 8) * 7 + min(len(body_hits), 8) * 2
         if name in question:
             lexical += 75
         score = place * 50 + lexical
@@ -2127,7 +2134,33 @@ def _guide_retrieval(question, history, dishes):
     return result, route, meta
 
 
-def _guide_excerpt(dish, n):
+def _guide_festivals(events, question):
+    if not events:
+        return ""
+    today = datetime.now(BEIJING_TIME).date().isoformat()
+    explicit = re.search(r"(?<!\d)(20\d{2})(?!\d)", question)
+    year = explicit[1] if explicit else None
+    if not year:
+        for label, offset in (("今年", 0), ("明年", 1), ("去年", -1)):
+            if label in question:
+                year = str(int(today[:4]) + offset)
+                break
+    groups = defaultdict(list)
+    for event in events:
+        groups[event["festival"], event["place"], event["food"]].append(event)
+    lines = []
+    for (festival, place, food), parts in groups.items():
+        upcoming = min((d for part in parts for d in part["dates"] if d >= today), default="")
+        selected = year or upcoming[:4]
+        periods = []
+        for part in parts:
+            day = next((d for d in part["dates"] if d.startswith(selected + "-")), "")
+            periods.append(part["when"] + (f"（{day}）" if day else ""))
+        lines.append(" · ".join([festival, "、".join(periods), place, food]))
+    return " / ".join(lines)
+
+
+def _guide_excerpt(dish, n, question=""):
     archive, registry = dish.get("archive", {}), dish.get("registry", {})
     status = dish.get("verified", "站内档案")
     level = registry.get("originalLevel") or dish.get("level", "")
@@ -2141,6 +2174,7 @@ def _guide_excerpt(dish, n):
         "保护单位": registry.get("protectionUnit"),
         "简介": archive.get("overview") or dish.get("summary") or dish.get("introduction"),
         "技艺": archive.get("craft") or dish.get("note"), "风俗": archive.get("culture"),
+        "节令": _guide_festivals(dish.get("festivals"), question),
         "用料": "、".join(dish.get("ingredients", [])), "工序": "；".join(archive.get("steps") or dish.get("techniques", [])),
         "传承人": "、".join(row.get("name", "") for row in archive.get("people", [])),
     }
@@ -2200,6 +2234,10 @@ def _guide_local(question, records, route, reason, meta=None):
                ("传承人|代表人物", "传承人"), ("历史|风俗|文化|来历", "风俗"),
                ("几级|级别|认定|名录", "级别"), ("批次|哪年", "批次"), ("保护单位", "保护单位"))
     focus = next((k for regex, k in aspects if re.search(regex, question)), None)
+    if not focus and records[0].get("节令") and re.search(
+            r"节日|节期|节令|哪天|哪一天|几月|几号|什么时候|何时|日期|吃什么|哪里|在哪", question):
+        lines = [f'{r["名称"]}[{r["编号"]}]　{r["节令"]}' for r in records[:3] if r.get("节令")]
+        return reason + "\n".join(lines) + "\n以上为传统节期，实际会期请向当地确认。" + diet_note
     lines = []
     for r in records[:3]:
         if focus:
@@ -3100,7 +3138,7 @@ def heritage_answer(question, history, dishes, settings, database):
                 "请直接向商家核对完整配料、调味料和共用器具造成的交叉接触；不能确认时不要尝试。")
         return {"mode": "archive", "sources": sources, "answer": note + ("\n" + "\n".join(rows) if rows else "")}
     matches, route, meta = _guide_retrieval(question, history, dishes)
-    excerpts = [_guide_excerpt(d, i + 1) for i, d in enumerate(matches)]
+    excerpts = [_guide_excerpt(d, i + 1, question) for i, d in enumerate(matches)]
     sources = [{"id": d["id"], "name": r["名称"], "province": r["省区"], "city": r["地点"],
                 "level": r["级别"], "verification": r["依据"]} for d, r in zip(matches, excerpts)]
 
@@ -3346,7 +3384,7 @@ def heritage_answer_stream(question, history, dishes, settings, database, emit):
     if chart:
         return chart
     matches, route, meta = _guide_retrieval(question, history, dishes)
-    excerpts = [_guide_excerpt(d, i + 1) for i, d in enumerate(matches)]
+    excerpts = [_guide_excerpt(d, i + 1, question) for i, d in enumerate(matches)]
     sources = [{"id": d["id"], "name": r["名称"], "province": r["省区"], "city": r["地点"],
                 "level": r["级别"], "verification": r["依据"]} for d, r in zip(matches, excerpts)]
 
