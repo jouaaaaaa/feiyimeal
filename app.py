@@ -28,13 +28,17 @@ from urllib.parse import parse_qs, quote, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 import catalog_admin as admin_catalog
+import commerce
 import community
 from community import RequestError
 from data.archive_articles import illustrated_catalog, local_traditions
+import places
 from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score, score_exploration, score_workshop
 
 ROOT = Path(__file__).resolve().parent
 WEB = (ROOT / "web").resolve()
+PRODUCTS, PRODUCTS_BY_ID = commerce.load_products(ROOT / "data/products.json")
+PLACES = places.load_places(ROOT / "data/places.json", WEB / "assets/administrative-index.json")
 DISHES = json.loads((ROOT / "data/dishes.json").read_text(encoding="utf-8"))
 DISHES.extend(json.loads((ROOT / "data/regional-dishes.json").read_text(encoding="utf-8")))
 DISHES.extend(json.loads((ROOT / "data/national-dishes.json").read_text(encoding="utf-8")))
@@ -302,7 +306,7 @@ def initialize():
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA + community.SCHEMA + admin_catalog.SCHEMA + admin_catalog.CONTRIBUTION_SCHEMA +
                          community.CARD_SCHEMA + community.KITCHEN_SCHEMA + community.GUESS_SCHEMA +
-                         community.ANALYTICS_SCHEMA + admin_catalog.MEDIA_DANMAKU_SCHEMA)
+                         community.ANALYTICS_SCHEMA + admin_catalog.MEDIA_DANMAKU_SCHEMA + commerce.SCHEMA)
         db.execute("BEGIN IMMEDIATE")
         admin_catalog.migrate_assistant_settings(db)
         admin_catalog.migrate_uploads(db)
@@ -1066,6 +1070,83 @@ class Handler(BaseHTTPRequestHandler):
                 catalog = catalog_snapshot(db)
                 items = community.user_reviews(db, user["id"], catalog["dish"], catalog["workshop"])
             return self.json_response({"rows": items})
+        if route == "/api/places":
+            with database() as db:
+                db.execute("BEGIN")
+                dishes = catalog_snapshot(db, public=True)["dish"]
+                result = places.list_places(PLACES, dishes, PRODUCTS)
+            return self.json_response(result, compress_public=True)
+        if route == "/api/places/detail":
+            province = query.get("province", [""])[0]
+            city = query.get("city", [""])[0]
+            with database() as db:
+                db.execute("BEGIN")
+                snap = catalog_snapshot(db, public=True)
+                result = places.place_detail(
+                    PLACES, snap["dish"], PRODUCTS, CUSTOMS,
+                    province=province, city=city,
+                )
+            return self.json_response(result, compress_public=True)
+        if route == "/api/shop/products":
+            result = commerce.list_products(
+                PRODUCTS,
+                q=query.get("q", [""])[0],
+                category=query.get("category", [""])[0],
+                province=query.get("province", [""])[0],
+                sort=query.get("sort", ["recommend"])[0],
+            )
+            return self.json_response(result)
+        shop_product = re.fullmatch(r"/api/shop/products/([A-Za-z0-9-]{1,60})", route)
+        if shop_product:
+            recent = [x for x in query.get("recent", [""])[0].split(",") if x][:12]
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, check_expected=False)
+                dishes = catalog_snapshot(db, public=True)["dish"]
+                result = commerce.product_detail(
+                    PRODUCTS, PRODUCTS_BY_ID, dishes, shop_product[1],
+                    db=db, user_id=user["id"] if user else None, recent_ids=recent,
+                )
+            return self.json_response(result)
+        if route == "/api/shop/recommendations":
+            recent = [x for x in query.get("recent", [""])[0].split(",") if x][:12]
+            raw_limit = query.get("limit", ["8"])[0]
+            limit = int(raw_limit) if re.fullmatch(r"[1-9][0-9]{0,2}", raw_limit) else 8
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, check_expected=False)
+                dishes = catalog_snapshot(db, public=True)["dish"]
+                result = commerce.recommend_products(
+                    PRODUCTS, dishes, db=db, user_id=user["id"] if user else None,
+                    dish_id=query.get("dish", [""])[0],
+                    recent_ids=recent,
+                    exclude_id=query.get("exclude", [""])[0],
+                    limit=limit,
+                )
+            return self.json_response(result)
+        if route == "/api/addresses":
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+                result = {"addresses": commerce.list_addresses(db, user["id"])}
+            return self.json_response(result)
+        if route == "/api/orders":
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+                result = commerce.list_orders(
+                    db, user["id"],
+                    status=query.get("status", ["all"])[0],
+                    page=page_number(query),
+                )
+            return self.json_response(result)
+        order_get = re.fullmatch(r"/api/orders/([A-Za-z0-9]{6,40})", route)
+        if order_get:
+            with database() as db:
+                db.execute("BEGIN")
+                user = self.user(db, required=True)
+                result = commerce.get_order(db, user["id"], order_get[1])
+            return self.json_response(result)
         if route == "/api/danmaku/config":
             with database() as db:
                 db.execute("BEGIN")
@@ -1208,7 +1289,9 @@ class Handler(BaseHTTPRequestHandler):
             "/assets/mascot/longlong-run.gif", "/assets/mascot/longlong-run.webp",
         ) or re.fullmatch(
             r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route
-        ) or re.fullmatch(r"/assets/kitchen-2d/(?:tools-[1-3]|ingredients-[1-9]|dishes-[1-5])\.webp", route):
+        ) or re.fullmatch(r"/assets/kitchen-2d/(?:tools-[1-3]|ingredients-[1-9]|dishes-[1-5])\.webp", route) or re.fullmatch(
+            r"/assets/(?:places|products)/[a-zA-Z0-9][a-zA-Z0-9_.-]*\.webp", route
+        ):
             path = WEB / route.lstrip("/")
         else:
             raise RequestError(404, "页面不存在")
@@ -1408,6 +1491,36 @@ class Handler(BaseHTTPRequestHandler):
             return self.support("hometown" if route.endswith("/hometown") else "vote")
         if route in ("/api/logout", "/api/favorites", "/api/import-browser", "/api/nickname", "/api/avatar"):
             return self.account_update(route)
+        if route == "/api/addresses":
+            body = self.body()
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                user = self.user(db, required=True)
+                result = commerce.create_address(db, user["id"], body)
+            return self.json_response(result, 201)
+        addr_post = re.fullmatch(r"/api/addresses/([1-9][0-9]{0,17})", route)
+        if addr_post:
+            body = self.body()
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                user = self.user(db, required=True)
+                result = commerce.manage_address(db, user["id"], int(addr_post[1]), body)
+            return self.json_response(result)
+        if route == "/api/orders":
+            body = self.body(16384)
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                user = self.user(db, required=True)
+                result = commerce.create_order(db, user["id"], body, PRODUCTS_BY_ID)
+            return self.json_response(result, 201)
+        order_post = re.fullmatch(r"/api/orders/([A-Za-z0-9]{6,40})", route)
+        if order_post:
+            body = self.body()
+            with database() as db:
+                db.execute("BEGIN IMMEDIATE")
+                user = self.user(db, required=True)
+                result = commerce.update_order_status(db, user["id"], order_post[1], body)
+            return self.json_response(result)
         proposal = re.fullmatch(r"/api/archive-submissions/([a-f0-9-]+)", route)
         if proposal and admin_catalog.CONTRIBUTION_ID.fullmatch(proposal[1]):
             body = self.body(admin_catalog.CONTRIBUTION_BODY_LIMIT)

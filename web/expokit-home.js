@@ -11,8 +11,10 @@ const shortlist = [
   "huotui","cn-14760","cn-15248","cn-14619","cn-14658",
 ];
 const shortcuts = [
+  ["#places", "compass", "风土", "34地风土介绍"],
   ["#map", "mapPin", "地图", "按地方找美食"],
   ["#atlas", "book", "图谱", "查看完整档案"],
+  ["#shop", "shoppingBag", "好物", "非遗特产推荐"],
   ["#topics", "calendar", "节日", "节日专题与食俗"],
   ["#kitchen", "flame", "工坊", "动手学做菜"],
   ["#cards", "grid", "卡牌", "收藏特色风味"],
@@ -40,6 +42,9 @@ export function makeFeatureBatch(items, exclude = [], random = Math.random, size
 
 const locationOf = item => [...new Set([item.province,item.city].filter(Boolean))].join(" · ");
 const itemURL = item => "#dish/" + encodeURIComponent(item.id);
+const placeURL = item => item.city && item.city !== item.province
+  ? `#place/${encodeURIComponent(item.province)}/${encodeURIComponent(item.city)}`
+  : `#place/${encodeURIComponent(item.province || "")}`;
 const switchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 11-2l3 4M4 14l3 4a7 7 0 0 0 11-2"/></svg>';
 
 function featuredArt(item, first=false) {
@@ -86,11 +91,12 @@ export function expoHome(byId) {
       </ul><button class="cab-arrow cab-next" type="button" data-cab-next aria-controls="expo-feature" aria-label="下一道">${icon("chevronRight",{size:19})}</button></div>
       <div class="cab-stage-caption">
         <div><span data-cab-level>${esc(pick.level || "")}</span><p data-cab-copy>${esc(pick.summary || "")}</p></div>
-        <div class="cab-actions"><a data-cab-archive href="${itemURL(pick)}">查看这份档案</a></div>
+        <div class="cab-actions"><a data-cab-place href="${placeURL(pick)}">${esc(pick.city || pick.province)}地方介绍</a><a data-cab-archive href="${itemURL(pick)}">查看这份档案</a></div>
       </div>` : "<p>暂时没有可推荐的档案。</p>"}
       <span class="expo-sr" role="status" data-expo-status></span>
     </section>
     <section class="expo-home-guess cab-guess" id="home-guess" aria-label="首页猜菜挑战" data-home-guess></section>
+    <section class="cab-shop-recs" id="home-shop-recs" aria-labelledby="home-shop-rec-title" data-home-shop-recs></section>
   </div>`;
 }
 
@@ -125,6 +131,8 @@ export function mountExpoHome(root, byId) {
       current=i;
       const a=root.querySelector("[data-cab-archive]");
       a.href=itemURL(item);a.setAttribute("aria-label","查看"+item.name+"档案");
+      const pl=root.querySelector("[data-cab-place]");
+      if(pl){pl.href=placeURL(item);pl.textContent=`${item.city || item.province}地方介绍`;}
       root.querySelector("[data-cab-copy]").textContent=item.summary || "";
       root.querySelector("[data-cab-level]").textContent=item.level || "";
       if(announce) root.querySelector("[data-expo-status]").textContent=prefix+item.name;

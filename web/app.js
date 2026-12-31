@@ -25,6 +25,20 @@ import { mountCards } from "./cards.js";
 import { funOverview, funShell } from "./fun-hub.js";
 import { mountGuess } from "./guess.js";
 import { closeSharePoster, openSharePoster } from "./share.js";
+import {
+  mountBuyPage,
+  mountCheckout,
+  mountDishShopRecommendations,
+  mountHomeShopRecommendations,
+  mountShop,
+} from "./shop.js";
+import {
+  mountDishPlaceCard,
+  mountPlaceDetail,
+  mountPlacesIndex,
+  placeHref,
+  placeInlineLinks,
+} from "./places.js";
 
 const main = document.querySelector("main");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -98,7 +112,7 @@ function card(item, recipeId, { showLocation = false } = {}) {
     ${dishMedia(item, recipeId, name)}
     ${byId.has(item.id) ? supportButton(item, "card") : ""}
     <div class="card-content">
-      <div class="meta"><span>${esc(item.province)} · ${esc(item.city)}</span><span class="tag">${esc(level?.difficulty ?? item.category)}</span></div>
+      <div class="meta"><span>${placeInlineLinks(item.province, item.city)}</span><span class="tag">${esc(level?.difficulty ?? item.category)}</span></div>
       <h3><a href="${url}">${esc(name)}</a></h3>
       <span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}
       <p class="card-rating small${emptyRating ? " is-empty" : ""}">${ratingText(ratingSummary)}</p>
@@ -153,6 +167,7 @@ function atlas(params) {
       <div class="museum-atlas-results">
               <div class="atlas-quick-chips" role="group" aria-label="快捷筛选">
         <button type="button" class="chip" data-quick-filter="all" aria-pressed="true">全部档案</button>
+        <a class="chip" href="#places">${icon("compass", {size: 15})} 地方风土介绍</a>
         <a class="chip season-entry" href="#festivals">${icon("calendar", {size: 16})} 节令食历</a>
         <a class="chip" href="#topics">节日专题与饮食习俗</a>
         <button type="button" class="chip" data-quick-filter="国家级" aria-pressed="false">国家级非遗</button>
@@ -282,7 +297,7 @@ function detail(item, seasonYear) {
     <div class="detail museum-dish-header">
       <header class="museum-dish-meta">
         <span class="dragon-corner" data-dragon="welcome" aria-hidden="true"></span>
-        <p class="museum-brow">馆藏风味 / ${esc(item.province)} · ${esc(item.city)}</p>
+        <p class="museum-brow">馆藏风味 / ${placeInlineLinks(item.province, item.city)}</p>
         <div class="page-head"><h1>${esc(item.name)}</h1><span class="heritage-level">${esc(levelLabel(item))}</span>${pendingBadge(item)}</div>
       </header>
       <figure class="dish-figure">${dishMedia(item)}
@@ -294,8 +309,10 @@ function detail(item, seasonYear) {
         ${festivalDetails(item, seasonYear)}
         ${relatedCustoms(item, catalog.customs ?? [], seasonYear)}
         <div class="actions">
+          <a class="button" href="${placeHref(item.province, item.city)}">${icon("compass", { size: 15 })} ${esc(item.city || item.province)}地方介绍</a>
           <a class="button" href="#map/${esc(item.id)}">查看地域</a>
           ${item.id.startsWith("archive-") ? "" : `<a class="button" href="#cards?tab=collection&amp;dish=${esc(item.id)}">查看卡牌</a>`}
+          <button class="button primary tb-btn-orange" type="button" data-jump-shop-recs>${icon("shoppingBag", { size: 15 })} 好物购买推荐</button>
           <a class="button tinted" href="#contribute?dish=${encodeURIComponent(item.id)}">编辑档案</a>
           <button class="button" type="button" data-share-archive="${esc(item.id)}">${icon("share", { size: 16 })} 分享档案</button>
           ${reviewShortcut(catalog.ratings.dish[item.id])}
@@ -303,14 +320,24 @@ function detail(item, seasonYear) {
         <div class="dish-rally" data-support-detail="${esc(item.id)}"></div>
       </section>
     </div>
+    <section class="panel detail-note dish-place-section" id="dish-place-card" aria-label="产地风土介绍">
+      <div data-dish-place-card></div>
+    </section>
+    <section class="panel detail-note tb-dish-rec-section" id="dish-shop-recs" aria-labelledby="dish-shop-rec-title">
+      <div class="tb-dish-rec-head">
+        <h2 id="dish-shop-rec-title">${icon("shoppingBag", { size: 18 })} 非遗好物 · 购买推荐</h2>
+        <a class="text-link" href="#shop">进入好物市集 ${icon("chevronRight", { size: 14 })}</a>
+      </div>
+      <div data-dish-shop-recs></div>
+    </section>
     ${archiveSections(item, story, levelLabel(item), [...recipes.values()])}
     <details class="panel submission-section archive-history" data-archive-history>
       <summary>修订记录</summary><div data-history-results aria-live="polite">正在加载…</div>
     </details>
     <section class="panel detail-note" aria-labelledby="graph-title">
-      <h2 id="graph-title">关系图谱</h2><p class="small muted">选择节点，查看同一地域、类别、食材或技法的档案。</p>
+      <h2 id="graph-title">关系图谱</h2><p class="small muted">选择地域可进入地方风土介绍，选择类别、食材或技法查看同类档案。</p>
       <div class="graph"><div class="graph-col">
-        <div><h3>地域</h3><div class="chips">${node("province", item.province)}${node("city", item.city)}</div></div>
+        <div><h3>地域 · 地方介绍</h3><div class="chips"><a class="chip" href="${placeHref(item.province)}">${icon("mapPin", { size: 13 })} ${esc(item.province)}风土</a>${item.city && item.city !== item.province ? `<a class="chip" href="${placeHref(item.province, item.city)}">${icon("compass", { size: 13 })} ${esc(item.city)}介绍</a>` : ""}</div></div>
         <div><h3>类别</h3><div class="chips">${node("category", item.category)}</div></div>
       </div><div class="graph-core">${esc(item.name)}</div><div class="graph-col">
         <div><h3>用料线索</h3><div class="chips">${chips("ingredient", item.ingredients)}</div></div>
@@ -319,6 +346,11 @@ function detail(item, seasonYear) {
     </section>
     ${reviewPanel("图谱评分与评论", catalog.ratings.dish[item.id])}
   </div>`;
+  main.querySelector("[data-jump-shop-recs]")?.addEventListener("click", () => {
+    main.querySelector("#dish-shop-recs")?.scrollIntoView({ behavior: reducedMotion.matches ? "instant" : "smooth", block: "start" });
+  });
+  mountDishPlaceCard(main.querySelector("[data-dish-place-card]"), item);
+  mountDishShopRecommendations(main.querySelector("[data-dish-shop-recs]"), item, user, byId);
   main.querySelector(".archive-jumps").addEventListener("click", event => {
     const jump = event.target.closest("[data-archive-jump]");
     if (!jump) return;
@@ -367,6 +399,7 @@ function mapDescription(item) {
       ${archiveFacts(item)}
       ${item.registry ? `<p class="muted small">${esc([item.registry.batch, item.registry.applicant].filter(Boolean).join(" · "))}</p>` : ""}
       <div class="actions">
+        <a class="button" href="${placeHref(item.province, item.city)}">${icon("compass", { size: 15 })} ${esc(item.city || item.province)}地方介绍</a>
         ${supportButton(item)}
         <button class="button" type="button" data-share-archive="${esc(item.id)}" aria-label="分享${esc(item.name)}档案">${icon("share", { size: 16 })} 分享档案</button>
         ${recipeLinks(item)}
@@ -788,6 +821,7 @@ function home() {
   main.innerHTML = expoHome(byId);
   const stopCabinet = mountExpoHome(main, byId);
   const stopHomeGuess = mountGuess(main.querySelector("[data-home-guess]"), user, byId, {compact:true});
+  mountHomeShopRecommendations(main.querySelector("[data-home-shop-recs]"), user, byId);
   dispose = () => { stopHomeGuess(); stopCabinet(); };
 }
 
@@ -796,8 +830,9 @@ function map(id, area) {
     <div class="map-heading museum-mast">
       <span class="dragon-banner" data-dragon="compass" aria-hidden="true"></span>
       <div><p class="museum-brow">寻味展馆 / 寻访</p><h1 id="map-title">中国非遗美食地图</h1>
-    <p class="subtitle">点选市域筛选档案，点开地点标记查看当地美食。</p></div>
-      <a class="text-link" href="#coverage">查看收录范围 ${icon("chevronRight", { size: 14 })}</a></div>
+    <p class="subtitle">点选市域筛选档案，点开地点标记查看当地美食与风土介绍。</p></div>
+      <div class="actions"><a class="text-link" href="#places">${icon("compass", { size: 14 })} 地方风土介绍 ${icon("chevronRight", { size: 14 })}</a>
+      <a class="text-link" href="#coverage">查看收录范围 ${icon("chevronRight", { size: 14 })}</a></div></div>
     <div class="map-toolbar" role="search" aria-label="搜索与筛选地点">
       <h2 class="desktop-rail-label">筛选地点</h2>
       <div class="search-field">${icon("search", { size: 16 })}<input class="input" id="map-search" type="search" aria-label="搜索地点或美食" placeholder="搜索地点、项目或食材"></div>
@@ -892,7 +927,7 @@ function cook(item, recipe, id, openShop) {
     <header class="cook-overview">
       <div>
         <span class="dragon-corner" data-dragon="${/粉|面|麵/.test(title) ? "noodles" : "steam"}" aria-hidden="true"></span>
-        <p class="meta">${esc(item.province)} · ${esc(item.city)}</p>
+        <p class="meta">${placeInlineLinks(item.province, item.city)}</p>
         <h1>${esc(recipe.label ?? item.name)}</h1>
         <span class="heritage-level">${esc(levelLabel(item))}</span>
         <p class="dish-lead">${esc(description(item, id))}</p>
@@ -1100,11 +1135,17 @@ function render(navigating = false) {
   dispose?.();
   dispose = undefined;
   const [path, query] = hash.split("?", 2);
-  const [view, id] = path.split("/", 2);
+  const [view, id, subId] = path.split("/", 3);
+  const decodeSeg = seg => {
+    if (!seg) return "";
+    try { return decodeURIComponent(seg); } catch { return seg; }
+  };
   route = view || "home";
   document.body.dataset.museumView = route;
-  const activeNav = ["dish", "contribute", "support", "festivals", "festival", "topics"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
-    route === "coverage" ? "map" : ["login", "register", "admin", "settings"].includes(route) ? "account" : route;
+  const activeNav = ["dish", "contribute", "support", "festivals", "festival", "topics"].includes(route) ? "atlas" :
+    ["shop", "buy", "checkout"].includes(route) ? "shop" :
+    ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
+    ["coverage", "places", "place"].includes(route) ? "map" : ["login", "register", "admin", "settings"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
     const isCurrent = element.dataset.nav === activeNav || (route === "contribute" && element.dataset.nav === "contribute");
     if (isCurrent) element.setAttribute("aria-current", "page");
@@ -1113,6 +1154,17 @@ function render(navigating = false) {
   switch (route) {
     case "home": home(); break;
     case "atlas": atlas(new URLSearchParams(query)); break;
+    case "places": dispose = mountPlacesIndex(main, new URLSearchParams(query)); break;
+    case "place": {
+      const prov = decodeSeg(id);
+      const city = decodeSeg(subId);
+      if (prov) dispose = mountPlaceDetail(main, prov, city, new URLSearchParams(query), { byId, card });
+      else dispose = mountPlacesIndex(main, new URLSearchParams(query));
+      break;
+    }
+    case "shop": dispose = mountShop(main, user, new URLSearchParams(query), { byId, catalog }); break;
+    case "buy": if (id) dispose = mountBuyPage(main, user, id, new URLSearchParams(query), { byId, catalog }); else notFound(); break;
+    case "checkout": dispose = mountCheckout(main, user, new URLSearchParams(query), { byId, catalog }); break;
     case "festivals": mountFestivals(main, catalog.dishes, new URLSearchParams(query), catalog.traditions, catalog.customs); break;
     case "topics": mountTopics(main, catalog, new URLSearchParams(query)); break;
     case "festival": mountTopic(main, catalog, new URLSearchParams(query)); break;
@@ -1133,7 +1185,7 @@ function render(navigating = false) {
     case "account":
     case "register":
     case "login": mountAccount(main, user, route, new URLSearchParams(query), useProfile, { catalog, favorites, card, refreshCatalog }); break;
-    case "settings": dispose = mountSettings(main, user, useProfile); break;
+    case "settings": dispose = mountSettings(main, user, useProfile, new URLSearchParams(query)); break;
     case "admin": dispose = mountAdmin(main, user, new URLSearchParams(query), refreshCatalog); break;
     case "coverage": coverage(new URLSearchParams(query)); break;
     default: notFound();
@@ -1143,6 +1195,11 @@ function render(navigating = false) {
   const unloadLedger = visitLedger(main, route, user);
   dispose = () => { unloadSupport?.(); unloadLedger(); unloadPage?.(); };
   document.title = route === "support" ? "家乡美食支持榜 · 寻味非遗" :
+    route === "places" ? "地方风土与美食 · 寻味非遗" :
+    route === "place" ? `${decodeSeg(subId) || decodeSeg(id) || "地方风土"}地方介绍 · 寻味非遗` :
+    route === "shop" ? "非遗好物市集 · 寻味非遗" :
+    route === "buy" ? "商品详情 · 寻味好物" :
+    route === "checkout" ? "确认订单 · 寻味好物" :
     route === "festivals" ? "节令食历 · 寻味非遗" :
     route === "topics" ? "节日专题 · 寻味非遗" :
     route === "festival" ? (main.querySelector("h1")?.textContent || "节日专题") + " · 寻味非遗" :
@@ -1152,7 +1209,7 @@ function render(navigating = false) {
   const subject = route === "dish" ? byId.get(id) :
     route === "cook" && Object.hasOwn(catalog.recipes, id) ? catalog.recipes[id] : undefined;
   analytics.visit(["dish", "cook"].includes(route) && !subject ? "other" : route, subject && id);
-  const pageKey = id ? route + "/" + id : route;
+  const pageKey = subId ? `${route}/${id}/${subId}` : id ? `${route}/${id}` : route;
   const changedPage = lastPageKey !== pageKey;
   lastPageKey = pageKey;
   if (navigating) {
