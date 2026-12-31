@@ -25,6 +25,13 @@ import { mountCards } from "./cards.js";
 import { funOverview, funShell } from "./fun-hub.js";
 import { mountGuess } from "./guess.js";
 import { closeSharePoster, openSharePoster } from "./share.js";
+import {
+  mountBuyPage,
+  mountCheckout,
+  mountDishShopRecommendations,
+  mountHomeShopRecommendations,
+  mountShop,
+} from "./shop.js";
 
 const main = document.querySelector("main");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -296,6 +303,7 @@ function detail(item, seasonYear) {
         <div class="actions">
           <a class="button" href="#map/${esc(item.id)}">查看地域</a>
           ${item.id.startsWith("archive-") ? "" : `<a class="button" href="#cards?tab=collection&amp;dish=${esc(item.id)}">查看卡牌</a>`}
+          <button class="button primary tb-btn-orange" type="button" data-jump-shop-recs>${icon("shoppingBag", { size: 15 })} 好物购买推荐</button>
           <a class="button tinted" href="#contribute?dish=${encodeURIComponent(item.id)}">编辑档案</a>
           <button class="button" type="button" data-share-archive="${esc(item.id)}">${icon("share", { size: 16 })} 分享档案</button>
           ${reviewShortcut(catalog.ratings.dish[item.id])}
@@ -303,6 +311,13 @@ function detail(item, seasonYear) {
         <div class="dish-rally" data-support-detail="${esc(item.id)}"></div>
       </section>
     </div>
+    <section class="panel detail-note tb-dish-rec-section" id="dish-shop-recs" aria-labelledby="dish-shop-rec-title">
+      <div class="tb-dish-rec-head">
+        <h2 id="dish-shop-rec-title">${icon("shoppingBag", { size: 18 })} 非遗好物 · 购买推荐</h2>
+        <a class="text-link" href="#shop">进入好物市集 ${icon("chevronRight", { size: 14 })}</a>
+      </div>
+      <div data-dish-shop-recs></div>
+    </section>
     ${archiveSections(item, story, levelLabel(item), [...recipes.values()])}
     <details class="panel submission-section archive-history" data-archive-history>
       <summary>修订记录</summary><div data-history-results aria-live="polite">正在加载…</div>
@@ -319,6 +334,10 @@ function detail(item, seasonYear) {
     </section>
     ${reviewPanel("图谱评分与评论", catalog.ratings.dish[item.id])}
   </div>`;
+  main.querySelector("[data-jump-shop-recs]")?.addEventListener("click", () => {
+    main.querySelector("#dish-shop-recs")?.scrollIntoView({ behavior: reducedMotion.matches ? "instant" : "smooth", block: "start" });
+  });
+  mountDishShopRecommendations(main.querySelector("[data-dish-shop-recs]"), item, user, byId);
   main.querySelector(".archive-jumps").addEventListener("click", event => {
     const jump = event.target.closest("[data-archive-jump]");
     if (!jump) return;
@@ -788,6 +807,7 @@ function home() {
   main.innerHTML = expoHome(byId);
   const stopCabinet = mountExpoHome(main, byId);
   const stopHomeGuess = mountGuess(main.querySelector("[data-home-guess]"), user, byId, {compact:true});
+  mountHomeShopRecommendations(main.querySelector("[data-home-shop-recs]"), user, byId);
   dispose = () => { stopHomeGuess(); stopCabinet(); };
 }
 
@@ -1103,7 +1123,9 @@ function render(navigating = false) {
   const [view, id] = path.split("/", 2);
   route = view || "home";
   document.body.dataset.museumView = route;
-  const activeNav = ["dish", "contribute", "support", "festivals", "festival", "topics"].includes(route) ? "atlas" : ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
+  const activeNav = ["dish", "contribute", "support", "festivals", "festival", "topics"].includes(route) ? "atlas" :
+    ["shop", "buy", "checkout"].includes(route) ? "shop" :
+    ["cook", "kitchen", "cards", "guess", "fun"].includes(route) ? "fun" :
     route === "coverage" ? "map" : ["login", "register", "admin", "settings"].includes(route) ? "account" : route;
   for (const element of document.querySelectorAll("[data-nav]")) {
     const isCurrent = element.dataset.nav === activeNav || (route === "contribute" && element.dataset.nav === "contribute");
@@ -1113,6 +1135,9 @@ function render(navigating = false) {
   switch (route) {
     case "home": home(); break;
     case "atlas": atlas(new URLSearchParams(query)); break;
+    case "shop": dispose = mountShop(main, user, new URLSearchParams(query), { byId, catalog }); break;
+    case "buy": if (id) dispose = mountBuyPage(main, user, id, new URLSearchParams(query), { byId, catalog }); else notFound(); break;
+    case "checkout": dispose = mountCheckout(main, user, new URLSearchParams(query), { byId, catalog }); break;
     case "festivals": mountFestivals(main, catalog.dishes, new URLSearchParams(query), catalog.traditions, catalog.customs); break;
     case "topics": mountTopics(main, catalog, new URLSearchParams(query)); break;
     case "festival": mountTopic(main, catalog, new URLSearchParams(query)); break;
@@ -1133,7 +1158,7 @@ function render(navigating = false) {
     case "account":
     case "register":
     case "login": mountAccount(main, user, route, new URLSearchParams(query), useProfile, { catalog, favorites, card, refreshCatalog }); break;
-    case "settings": dispose = mountSettings(main, user, useProfile); break;
+    case "settings": dispose = mountSettings(main, user, useProfile, new URLSearchParams(query)); break;
     case "admin": dispose = mountAdmin(main, user, new URLSearchParams(query), refreshCatalog); break;
     case "coverage": coverage(new URLSearchParams(query)); break;
     default: notFound();
@@ -1143,6 +1168,9 @@ function render(navigating = false) {
   const unloadLedger = visitLedger(main, route, user);
   dispose = () => { unloadSupport?.(); unloadLedger(); unloadPage?.(); };
   document.title = route === "support" ? "家乡美食支持榜 · 寻味非遗" :
+    route === "shop" ? "非遗好物市集 · 寻味非遗" :
+    route === "buy" ? "商品详情 · 寻味好物" :
+    route === "checkout" ? "确认订单 · 寻味好物" :
     route === "festivals" ? "节令食历 · 寻味非遗" :
     route === "topics" ? "节日专题 · 寻味非遗" :
     route === "festival" ? (main.querySelector("h1")?.textContent || "节日专题") + " · 寻味非遗" :

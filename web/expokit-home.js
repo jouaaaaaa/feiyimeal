@@ -13,6 +13,7 @@ const shortlist = [
 const shortcuts = [
   ["#map", "mapPin", "地图", "按地方找美食"],
   ["#atlas", "book", "图谱", "查看完整档案"],
+  ["#shop", "shoppingBag", "好物", "非遗特产推荐"],
   ["#topics", "calendar", "节日", "节日专题与食俗"],
   ["#kitchen", "flame", "工坊", "动手学做菜"],
   ["#cards", "grid", "卡牌", "收藏特色风味"],
@@ -91,6 +92,7 @@ export function expoHome(byId) {
       <span class="expo-sr" role="status" data-expo-status></span>
     </section>
     <section class="expo-home-guess cab-guess" id="home-guess" aria-label="首页猜菜挑战" data-home-guess></section>
+    <section class="cab-shop-recs" id="home-shop-recs" aria-labelledby="home-shop-rec-title" data-home-shop-recs></section>
   </div>`;
 }
 

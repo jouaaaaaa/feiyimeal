@@ -164,6 +164,7 @@ function mountDesktopHomeColumns(main, fortune) {
   const shortcuts = home?.querySelector(".cab-quick-rail");
   const cabinet = home?.querySelector(".cab-stage");
   const quiz = home?.querySelector(".cab-guess");
+  const shopRecs = home?.querySelector(".cab-shop-recs");
   if (!shortcuts || !cabinet || !quiz || fortune.parentElement !== home) return () => {};
   const desktop = window.matchMedia("(min-width: 1080px) and (hover: hover) and (pointer: fine)");
   let sidebar, content;
@@ -179,8 +180,10 @@ function mountDesktopHomeColumns(main, fortune) {
       home.append(sidebar, content);
       sidebar.append(shortcuts, fortune);
       content.append(cabinet, quiz);
+      if (shopRecs) content.append(shopRecs);
     } else {
       home.append(shortcuts, cabinet, fortune, quiz);
+      if (shopRecs) home.append(shopRecs);
       sidebar.remove();
       content.remove();
       sidebar = content = undefined;

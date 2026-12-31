@@ -1,4 +1,6 @@
 import { avatarArt, avatarPicker } from "./avatars.js";
+import { mountAddressSettings } from "./address-settings.js";
+import { mountAccountOrders } from "./orders.js";
 import { bindRecent, recentSection } from "./reference-pages.js";
 import { animateEntrance, api, displayDate, esc, forget, pagination, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
@@ -159,6 +161,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <span class="dragon-right" data-dragon="fairy" aria-hidden="true"></span>
       </section>
       <div class="expo-profile-strip" role="group" aria-label="寻味手记快捷入口">
+        <button type="button" data-expo-account="orders">${icon("shoppingBag",{size:21})}<strong>我的订单</strong><span data-orders-shortcut>查看购买订单</span></button>
         <button type="button" data-expo-account="support">${icon("heart",{size:21})}<strong>我的支持</strong><span data-support-shortcut>家乡美食</span></button>
         <button type="button" data-expo-account="recent">${icon("list",{size:21})}<strong>足迹</strong><span>最近浏览</span></button>
         <a href="#cards?tab=market">${icon("sparkles",{size:21})}<strong>积分</strong><span>${user ? "查看明细" : "登录可累积"}</span></a>
@@ -168,6 +171,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         <h2 id="museum-profile-title">我的足迹</h2>
         <div class="account-tablist" role="group" aria-label="个人主页内容切换">
           <button type="button" class="account-tab" aria-pressed="true" data-account-tab="all">${icon("book",{size:19})}<span>概览</span></button>
+          <button type="button" class="account-tab" aria-pressed="false" data-account-tab="orders">${icon("shoppingBag",{size:19})}<span>订单</span></button>
           <button type="button" class="account-tab" aria-pressed="false" data-account-tab="recent">${icon("list",{size:19})}<span>浏览记录</span></button>
           <button type="button" class="account-tab" aria-pressed="false" data-account-tab="support">${icon("heart",{size:19})}<span>我的支持</span></button>
           ${user ? `<button type="button" class="account-tab" aria-pressed="false" data-account-tab="reviews">${icon("star",{size:19})}<span>评价</span></button>` : ""}
@@ -175,6 +179,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
           <a class="account-tab hall-cards-shortcut" href="#cards?tab=collection&owned=1">${icon("grid",{size:19})}<span>我的卡牌</span></a>
         </div>
         <dl class="museum-account-stats" aria-label="个人数据概览">
+          <div><dt>购买订单</dt><dd data-stat-orders>—</dd></div>
           <div><dt>累计支持</dt><dd data-support-total>—</dd></div>
           ${user ? '<div><dt>评分与评论</dt><dd data-stat-reviews>—</dd></div>' : ""}
           <div><dt>烹饪练习</dt><dd data-stat-history>—</dd></div>
@@ -189,6 +194,17 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
         </div>
         <button class="button primary" type="button" data-import-browser>一键导入账号</button>
       </section>` : ""}
+
+      <section class="panel account-section" data-section="orders" aria-labelledby="account-orders-title">
+        <div class="account-section-head">
+          <h2 id="account-orders-title">我的订单</h2>
+          <div class="order-section-links">
+            <a class="text-link" href="#settings?section=addresses">${icon("mapPin", { size: 14 })} 收货地址</a>
+            <a class="text-link" href="#shop">好物市集 ${icon("chevronRight", { size: 14 })}</a>
+          </div>
+        </div>
+        <div id="account-orders"></div>
+      </section>
 
       <section class="panel account-section" data-section="support" aria-labelledby="account-support-title">
         <div class="account-section-head">
@@ -229,12 +245,25 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
       </div></div>
     </div>`;
 
+    const ordersHost = main.querySelector("#account-orders");
     const reviewsHost = main.querySelector("#account-reviews");
     const historyHost = main.querySelector("#account-history");
+    const statOrders = main.querySelector("[data-stat-orders]");
+    const ordersShortcut = main.querySelector("[data-orders-shortcut]");
+    const ordersTabBtn = main.querySelector('[data-account-tab="orders"]');
     const statReviews = main.querySelector("[data-stat-reviews]");
     const statHistory = main.querySelector("[data-stat-history]");
     const reviewsTabBtn = main.querySelector('[data-account-tab="reviews"]');
     const historyTabBtn = main.querySelector('[data-account-tab="history"]');
+
+    const byIdMap = new Map((catalog.dishes ?? []).map(d => [d.id, d]));
+    mountAccountOrders(ordersHost, user, byIdMap, {
+      onCountChange: total => {
+        if (statOrders?.isConnected) statOrders.textContent = String(total);
+        if (ordersShortcut?.isConnected) ordersShortcut.textContent = total ? `共 ${total} 笔订单` : "查看购买订单";
+        if (ordersTabBtn?.isConnected) ordersTabBtn.querySelector("span").textContent = total ? `订单 (${total})` : "订单";
+      },
+    });
 
     const tablist = main.querySelector(".account-tablist");
     main.querySelector(".expo-profile-strip").addEventListener("click", event => {
@@ -245,7 +274,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
     });
     const signInLink = main.querySelector("[data-account-sign-in]");
     function applyTab(tab, animate = false) {
-      const poses = { recent: "book", reviews: "letter", history: "wok", support: "heart" };
+      const poses = { orders: "lantern", recent: "book", reviews: "letter", history: "wok", support: "heart" };
       main.querySelector(".dragon-left").dataset.dragon = poses[tab] || "heart";
       for (const button of tablist.querySelectorAll("[data-account-tab]")) {
         button.setAttribute("aria-pressed", String(button.dataset.accountTab === tab));
@@ -404,7 +433,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   const title = registering ? "注册账号" : "登录";
   const requestedReturn = params.get("return");
   const destination = requestedReturn === "#saved" ? "#account?tab=support" : requestedReturn;
-  const accountReturn = /^#(?:(?:dish|cook)\/[A-Za-z0-9_-]+|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|guess|home|settings|account(?:\?tab=(?:recent|favorites|reviews|history))?)$/;
+  const accountReturn = /^#(?:(?:dish|cook|buy)\/[A-Za-z0-9_-]+|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|guess|home|shop|checkout(?:\?from=cart)?|settings(?:\?section=addresses)?|account(?:\?tab=(?:orders|recent|favorites|reviews|history))?)$/;
   const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|trail|battle|market|rank)(?:&card=[A-Za-z0-9_-]+(?:%3[Aa]|:)[BAS])?(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
   const shopReturn = /^#cook\/[A-Za-z0-9_-]+\?mode=business$/;
   const supportReturn = /^#(?:support(?:\?dish=[A-Za-z0-9_-]+)?|account\?tab=support)$/;
@@ -476,7 +505,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   });
 }
 
-export function mountSettings(main, user, onProfile) {
+export function mountSettings(main, user, onProfile, params) {
   const name = user?.nickname || user?.username;
   const initial = avatarArt(user?.avatarId, name) || icon("user", { size: 24 });
   const headerMenu = document.querySelector("#appearance-menu");
@@ -490,7 +519,7 @@ export function mountSettings(main, user, onProfile) {
       <div>
         <p class="folio-kicker">寻味手记 / 偏好与安全</p>
         <h1>设置</h1>
-        <p class="muted">管理账号资料、密码安全、界面外观与使用统计说明。</p>
+        <p class="muted">管理账号资料、用户收货地址、密码安全、界面外观与使用统计说明。</p>
       </div>
     </header>
 
@@ -521,10 +550,12 @@ export function mountSettings(main, user, onProfile) {
           <a class="button" href="#admin">${icon("shieldCheck", { size: 16 })} 进入后台</a>
         </div>` : ""}
       </div>` : `<div class="settings-row">
-        <div><strong>尚未登录账号</strong><small>登录后可更换头像、修改昵称与密码，并同步打榜与练习记录。</small></div>
+        <div><strong>尚未登录账号</strong><small>登录后可更换头像、修改昵称与密码，并同步打榜、订单与收货地址。</small></div>
         <a class="button primary" href="${esc(loginLink("#settings"))}">登录 / 注册</a>
       </div>`}
     </section>
+
+    <section class="panel settings-card settings-address-card" id="settings-addresses" aria-labelledby="settings-address-title"></section>
 
     <section class="panel settings-card" aria-labelledby="settings-display-title">
       <h2 id="settings-display-title">${icon("sliders", { size: 18 })} 外观与显示</h2>
@@ -601,6 +632,10 @@ export function mountSettings(main, user, onProfile) {
       </form>
     </dialog>` : ""}
   </div>`;
+
+  mountAddressSettings(main.querySelector("#settings-addresses"), user, {
+    highlight: params?.get("section") === "addresses",
+  });
 
   // Sync appearance controls bidirectionally with #appearance-menu in header
   const syncFromHeader = ({ detail } = {}) => {
