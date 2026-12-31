@@ -1,0 +1,1676 @@
+{
+  "provinces": [
+    {
+      "slug": "guangxi",
+      "name": "广西",
+      "fullName": "广西壮族自治区",
+      "region": "华南",
+      "tagline": "山水之间，一碗酸辣鲜香的烟火长卷",
+      "overview": "地处祖国南疆，喀斯特峰林与漓江、柳江、郁江水系纵横交错，壮、瑶、苗、侗等十二个世居民族在此交融共生。湿润温热的气候孕育了丰饶的稻米、竹笋、山茶与河鲜。",
+      "foodCulture": "广西饮食善用发酵与现熬鲜汤，形成酸、辣、鲜、香交织的鲜明味型。以各类米粉（螺蛳粉、桂林米粉、老友粉）、瑶乡打油茶、五色糯米饭与传统酸嘢最为传神。",
+      "flavorKeywords": [
+        "酸笋发酵",
+        "米粉江湖",
+        "瑶乡油茶",
+        "五色糯食",
+        "山野鲜味"
+      ],
+      "mustTry": [
+        "柳州螺蛳粉",
+        "桂林米粉",
+        "恭城油茶",
+        "五色糯米饭"
+      ],
+      "bestSeason": "四季皆宜，秋冬喝热油茶、嗦滚烫螺蛳粉，春夏尝清甜糯饭与水果酸嘢。",
+      "image": "/assets/places/prov-guangxi.webp",
+      "imageCaption": "桂林漓江喀斯特山水实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E6%BC%93%E6%B1%9F%E5%B1%B1%E6%B0%B4.jpg",
+        "credit": "Charlie fong",
+        "license": "Public domain",
+        "fileTitle": "File:漓江山水.jpg"
+      }
+    },
+    {
+      "slug": "zhejiang",
+      "name": "浙江",
+      "fullName": "浙江省",
+      "region": "华东",
+      "tagline": "诗画江南，一盏春茶与山海清鲜",
+      "overview": "北接太湖水网、东临东海群岛、西南群山连绵，自古鱼米之乡、丝茶之府。吴越文脉绵延千年，讲求顺应四时物候与精致典雅的生活美学。",
+      "foodCulture": "浙菜以杭帮、宁波、绍兴、温州四支见长，注重选料鲜活、刀工细腻与清鲜本味。善用黄酒、糟醉、霉干菜与嫩春茶入馔，清雅中见深厚底蕴。",
+      "flavorKeywords": [
+        "江南清鲜",
+        "手工炒茶",
+        "黄酒糟醉",
+        "东海渔鲜",
+        "时令点心"
+      ],
+      "mustTry": [
+        "西湖龙井",
+        "金华火腿",
+        "绍兴黄酒",
+        "宁波汤圆"
+      ],
+      "bestSeason": "清明谷雨品明前龙井与春笋，金秋食湖蟹、冬日温一壶绍兴老酒。",
+      "image": "/assets/places/prov-zhejiang.webp",
+      "imageCaption": "杭州西湖三潭印月与雷峰塔实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:West_Lake,_Hangzhou_2025.jpg",
+        "credit": "Takashishin",
+        "license": "CC BY 4.0",
+        "fileTitle": "File:West Lake, Hangzhou 2025.jpg"
+      }
+    },
+    {
+      "slug": "beijing",
+      "name": "北京",
+      "fullName": "北京市",
+      "region": "华北",
+      "tagline": "京华古韵，宫廷御膳与胡同烟火相逢",
+      "overview": "三千余年建城史、八百余年建都史，北依燕山、南望华北平原。多民族与多地域官民汇聚于此，使北京成为融汇鲁菜底蕴、宫廷礼制与清真传统的饮食重镇。",
+      "foodCulture": "京味饮食讲究火候、刀口与时令仪轨：挂炉焖炉烤鸭皮酥肉嫩，铜锅清水涮羊肉以麻酱腐乳提鲜，更有百年酱菜、茉莉花茶与精巧京八件点心。",
+      "flavorKeywords": [
+        "果木烤鸭",
+        "铜锅涮肉",
+        "京味酱菜",
+        "花茶窨制",
+        "清真宫廷"
+      ],
+      "mustTry": [
+        "北京挂炉烤鸭",
+        "东来顺涮羊肉",
+        "六必居酱菜",
+        "吴裕泰茉莉花茶"
+      ],
+      "bestSeason": "秋高气爽逛胡同尝果脯烤鸭，寒冬围炉铜锅涮羊肉配糖蒜最佳。",
+      "image": "/assets/places/prov-beijing.webp",
+      "imageCaption": "北京故宫建筑群实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:The_Forbidden_City_-_View_from_Coal_Hill.jpg",
+        "credit": "Pixelflake",
+        "license": "CC BY-SA 3.0",
+        "fileTitle": "File:The Forbidden City - View from Coal Hill.jpg"
+      }
+    },
+    {
+      "slug": "sichuan",
+      "name": "四川",
+      "fullName": "四川省",
+      "region": "西南",
+      "tagline": "天府之国，一菜一格百菜百味",
+      "overview": "盆地沃野千里，都江堰滋养成都平原两千余年，物产丰饶号称「天府之国」。盆地湿润少风，自明清辣椒传入与川盐井酿交汇后，演化出举世闻名的川味体系。",
+      "foodCulture": "川菜不止麻辣，更有鱼香、怪味、荔枝、陈皮、椒麻等二十四味型。郫县豆瓣、汉源花椒、阆中保宁醋与自贡盐帮技法，构成了层次丰沛的味觉交响。",
+      "flavorKeywords": [
+        "百菜百味",
+        "豆瓣花椒",
+        "井盐川酿",
+        "手工麸醋",
+        "街头名小吃"
+      ],
+      "mustTry": [
+        "麻婆豆腐",
+        "保宁醋",
+        "先市酱油",
+        "五粮液酒"
+      ],
+      "bestSeason": "春秋舒适宜寻味成都与川西，冬日吃沸腾川味热菜最能驱寒暖身。",
+      "image": "/assets/places/prov-sichuan.webp",
+      "imageCaption": "四川九寨沟五花海山水实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:1_jiuzhaigou_valley_wu_hua_hai_2011b.jpg",
+        "credit": "Chensiyuan",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:1 jiuzhaigou valley wu hua hai 2011b.jpg"
+      }
+    },
+    {
+      "slug": "shanghai",
+      "name": "上海",
+      "fullName": "上海市",
+      "region": "华东",
+      "tagline": "江海交汇，浓油赤酱与海派精致",
+      "overview": "枕长江入海口、拥黄浦江两岸，由江南水乡市镇发展为近代通商大埠。既有苏锡杭帮的江南温润，又兼容八方风味，造就精致考究的海派餐桌。",
+      "foodCulture": "上海本帮菜以「浓油赤酱、醇厚鲜美、咸淡适中」著称，重红烧、煨炖与收汁；南翔小笼、功德林素食与城隍庙梨膏糖则展现了老城厢细腻的点心手艺。",
+      "flavorKeywords": [
+        "浓油赤酱",
+        "汤汁小笼",
+        "海派糕团",
+        "古法素食",
+        "本帮鲜甜"
+      ],
+      "mustTry": [
+        "南翔小笼",
+        "上海本帮菜肴",
+        "上海梨膏糖",
+        "功德林素食"
+      ],
+      "bestSeason": "秋风起时大闸蟹肥美，冬春吃热腾腾的南翔小笼与本帮煨面最惬意。",
+      "image": "/assets/places/prov-shanghai.webp",
+      "imageCaption": "上海外滩黄浦江两岸实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:A_picture_from_China_every_day_101.jpg",
+        "credit": "Carsten Ullrich from Shanghai, China",
+        "license": "CC BY-SA 2.0",
+        "fileTitle": "File:A picture from China every day 101.jpg"
+      }
+    },
+    {
+      "slug": "guangdong",
+      "name": "广东",
+      "fullName": "广东省",
+      "region": "华南",
+      "tagline": "食在岭南，不时不食的清鲜本味",
+      "overview": "背靠南岭、面朝南海，珠江三角洲水网密布，兼有广府、潮汕、客家三大民系文化。得天独厚的海洋与亚热带物产，孕育了「食在广东」的饮食美誉。",
+      "foodCulture": "粤菜讲究「清、鲜、嫩、滑、爽、香」，注重食材本味与火候精准。从广府早茶点心、老火靓汤、广式月饼到潮汕牛肉丸、卤鹅与客家酿菜，花样繁复而极致讲究。",
+      "flavorKeywords": [
+        "一盅两件",
+        "老火靓汤",
+        "潮汕鲜卤",
+        "客家酿味",
+        "广式饼艺"
+      ],
+      "mustTry": [
+        "广式月饼",
+        "广式早茶点心",
+        "潮州工夫茶",
+        "顺德鱼生"
+      ],
+      "bestSeason": "全年皆宜寻味，秋冬喝润燥老火汤、吃腊味煲仔饭，四季叹早茶。",
+      "image": "/assets/places/prov-guangdong.webp",
+      "imageCaption": "广州珠江新城与广州塔实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Canton_Tower_20241027.jpg",
+        "credit": "Tim Wu",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Canton Tower 20241027.jpg"
+      }
+    },
+    {
+      "slug": "yunnan",
+      "name": "云南",
+      "fullName": "云南省",
+      "region": "西南",
+      "tagline": "彩云之南，立体山川间的百族风味",
+      "overview": "横断山脉纵贯南北，从雪山峡谷到热带雨林海拔落差巨大，汇聚二十五个少数民族。独特的高原立体气候造就了「野生菌王国」与茶马古道上的千年味觉通道。",
+      "foodCulture": "云南饮食兼具高原醇厚与热带酸香：宣威火腿借高原风干熟成，蒙自过桥米线以滚汤锁鲜，滇红、普洱、白族三道茶与德昂族酸茶更让云南成为世界茶源高地。",
+      "flavorKeywords": [
+        "高原火腿",
+        "过桥米线",
+        "古树名茶",
+        "野生山菌",
+        "民族酸辣"
+      ],
+      "mustTry": [
+        "宣威火腿",
+        "蒙自过桥米线",
+        "滇红茶",
+        "白族三道茶"
+      ],
+      "bestSeason": "6—9 月雨季品鲜美野生菌，冬春晒火腿、喝醇厚普洱与滇红。",
+      "image": "/assets/places/prov-yunnan.webp",
+      "imageCaption": "云南丽江古城实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:1_lijiang_old_town_2012a.jpg",
+        "credit": "chensiyuan",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:1 lijiang old town 2012a.jpg"
+      }
+    },
+    {
+      "slug": "shandong",
+      "name": "山东",
+      "fullName": "山东省",
+      "region": "华东",
+      "tagline": "齐鲁大地，孔府礼食与胶东海味",
+      "overview": "泰山巍峨、黄河入海、胶东半岛三面环海，是儒家文化发源地，也是中国八大菜系之首「鲁菜」的摇篮，深刻影响了北方及宫廷饮食风貌。",
+      "foodCulture": "鲁菜分为济南、胶东、孔府三派，擅长爆、扒、烧、熘与吊制清汤、奶汤，讲求咸鲜纯正、火候老到。德州扒鸡、周村烧饼、龙口粉丝皆是历经百年流传的匠心名产。",
+      "flavorKeywords": [
+        "鲁菜宗师",
+        "葱烧扒煨",
+        "胶东海鲜",
+        "薄脆烧饼",
+        "绿豆粉丝"
+      ],
+      "mustTry": [
+        "德州扒鸡",
+        "周村烧饼",
+        "龙口粉丝",
+        "九转大肠"
+      ],
+      "bestSeason": "夏秋赴胶东尝鲜活海产，四季游齐鲁品传统面食与老汤扒鸡。",
+      "image": "/assets/places/prov-shandong.webp",
+      "imageCaption": "山东泰山玉皇顶山岳实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Jade_Emperor_Peak_50477-Taishan_(49055678751).jpg",
+        "credit": "xiquinhosilva",
+        "license": "CC BY 2.0",
+        "fileTitle": "File:Jade Emperor Peak 50477-Taishan (49055678751).jpg"
+      }
+    },
+    {
+      "slug": "fujian",
+      "name": "福建",
+      "fullName": "福建省",
+      "region": "华东",
+      "tagline": "八山一水一分田，山海相逢闽味鲜",
+      "overview": "武夷山脉与台湾海峡之间丘陵起伏、港湾深邃，泉州与福州曾是海上丝绸之路重要起点。闽南、闽东、客家、莆仙文化交织，将山珍海味融为一炉。",
+      "foodCulture": "闽菜以「重汤、善调味、偏清鲜甜酸」见长，精于红糟、虾油、沙茶与花生酱调味。沙县小吃遍布街头巷尾，武夷岩茶、安溪铁观音与福州茉莉花茶享誉海内外。",
+      "flavorKeywords": [
+        "山海融鲜",
+        "红糟虾油",
+        "乌龙岩茶",
+        "市井小吃",
+        "古早汤羹"
+      ],
+      "mustTry": [
+        "沙县小吃",
+        "佛跳墙",
+        "武夷岩茶",
+        "永春老醋"
+      ],
+      "bestSeason": "春秋气候温和最宜逛泉州、厦门古街，品功夫茶与沙茶、拌面小吃。",
+      "image": "/assets/places/prov-fujian.webp",
+      "imageCaption": "福建永定振成楼土楼实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Zhenchenglou.JPG",
+        "credit": "Gisling唐戈",
+        "license": "CC BY 3.0",
+        "fileTitle": "File:Zhenchenglou.JPG"
+      }
+    },
+    {
+      "slug": "shaanxi",
+      "name": "陕西",
+      "fullName": "陕西省",
+      "region": "西北",
+      "tagline": "十三朝古都，碳水江湖与秦风面食",
+      "overview": "北接黄土高原、中卧八百里秦川关中平原、南跨秦巴山地。周秦汉唐绵延千年的都城文脉与丝绸之路商旅往来，让三秦饮食豪迈厚重又暗藏精微。",
+      "foodCulture": "陕西素称「面食王国」，扯面、臊子面、凉皮、肉夹馍、牛羊肉泡馍变化万千；善用油泼辣子、陈醋与花椒激发焦香，陕南则兼有温润川楚风味。",
+      "flavorKeywords": [
+        "碳水王国",
+        "油泼辣子",
+        "牛羊泡馍",
+        "关中臊子",
+        "丝路古韵"
+      ],
+      "mustTry": [
+        "羊肉泡馍",
+        "岐山臊子面",
+        "腊汁肉夹馍",
+        "西凤酒"
+      ],
+      "bestSeason": "春秋季逛长安古城吃热辣油泼面与肉夹馍，冬日一碗热泡馍最暖心。",
+      "image": "/assets/places/prov-shaanxi.webp",
+      "imageCaption": "陕西西安大雁塔实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Giant_Wild_Goose_Pagoda.jpg",
+        "credit": "Alex Kwok",
+        "license": "CC BY-SA 3.0",
+        "fileTitle": "File:Giant Wild Goose Pagoda.jpg"
+      }
+    },
+    {
+      "slug": "hunan",
+      "name": "湖南",
+      "fullName": "湖南省",
+      "region": "华中",
+      "tagline": "芙蓉国里，鲜辣醇香的湘楚烟火",
+      "overview": "三面环山、洞庭居北，湘资沅澧四水奔流。湖广熟、天下足的丰饶稻作与湘西山地物产，叠加湿润气候，涵养出热辣鲜爽、酣畅淋漓的湖湘饮食气质。",
+      "foodCulture": "湘菜由湘江流域、洞庭湖区、湘西山区三支组成，讲究油重色浓、香辣酸爽、腊味醇厚。跺椒、茶油、湘西腊肉、衡阳鱼粉与臭豆腐令人回味无穷。",
+      "flavorKeywords": [
+        "鲜辣香浓",
+        "剁椒发酵",
+        "湘西腊味",
+        "洞庭湖鲜",
+        "热汤米粉"
+      ],
+      "mustTry": [
+        "剁椒鱼头",
+        "湘西腊肉",
+        "长沙臭豆腐",
+        "衡阳鱼粉"
+      ],
+      "bestSeason": "秋冬腊味飘香、热辣小炒最下饭，春夏逛湘西古镇品酸辣米粉。",
+      "image": "/assets/places/prov-hunan.webp",
+      "imageCaption": "湖南湘西凤凰古城沱江实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Fenghuang_County,_Hunan,_China,_21_December_2016a.jpg",
+        "credit": "凌晨疯子",
+        "license": "CC BY 2.5",
+        "fileTitle": "File:Fenghuang County, Hunan, China, 21 December 2016a.jpg"
+      }
+    },
+    {
+      "slug": "hubei",
+      "name": "湖北",
+      "fullName": "湖北省",
+      "region": "华中",
+      "tagline": "千湖之省，过早江湖与煨汤鲜味",
+      "overview": "长江与汉水交汇于荆楚大地，湖泊星罗棋布，素有「千湖之省」「九省通衢」之称。鱼米菱藕取之不尽，码头的快节奏生活催生了独步全国的「过早」文化。",
+      "foodCulture": "鄂菜善烹淡水鱼鲜与煨制老汤，「无汤不成席」，莲藕排骨汤、清蒸武昌鱼清甜鲜醇；街头过早更将热干面、豆皮、面窝与糊汤粉演绎得淋漓尽致。",
+      "flavorKeywords": [
+        "江汉过早",
+        "铫子煨汤",
+        "淡水鱼鲜",
+        "洪湖莲藕",
+        "荆楚蒸菜"
+      ],
+      "mustTry": [
+        "武汉热干面",
+        "莲藕排骨汤",
+        "武昌鱼",
+        "三鲜豆皮"
+      ],
+      "bestSeason": "春赏樱花、秋品粉糯洪湖莲藕煨汤，一年四季清晨都适合去武汉过早。",
+      "image": "/assets/places/prov-hubei.webp",
+      "imageCaption": "湖北武汉黄鹤楼俯瞰实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E6%AD%A6%E6%B1%89%E9%BB%84%E9%B9%A4%E6%A5%BC%E4%BF%AF%E7%9E%B0.jpg",
+        "credit": "螺钉",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:武汉黄鹤楼俯瞰.jpg"
+      }
+    },
+    {
+      "slug": "jiangsu",
+      "name": "江苏",
+      "fullName": "江苏省",
+      "region": "华东",
+      "tagline": "水韵江南，淮扬刀工与苏式时令",
+      "overview": "跨长江、枕淮河、拥太湖与大运河，南北交融造就金陵、淮扬、苏锡、徐海四大饮食风貌。运河漕运与盐商园林滋养了精雕细琢的文人餐桌。",
+      "foodCulture": "苏菜尤以淮扬菜与苏帮菜闻名，讲究「和、精、清、新」，刀工出神入化、火候绵长。镇江香醋、扬州早茶、南京盐水鸭、阳澄湖蟹与苏式船点皆为典范。",
+      "flavorKeywords": [
+        "淮扬刀工",
+        "苏式时令",
+        "扬州早茶",
+        "金陵鸭馔",
+        "运河香醋"
+      ],
+      "mustTry": [
+        "南京盐水鸭",
+        "扬州炒饭",
+        "松鼠鳜鱼",
+        "镇江香醋"
+      ],
+      "bestSeason": "烟花三月下扬州吃早茶，深秋游苏州品大闸蟹与苏式汤面。",
+      "image": "/assets/places/prov-jiangsu.webp",
+      "imageCaption": "江苏苏州拙政园实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Humble_Administrator%27s_Garden_Suzhou_November_2017_008.jpg",
+        "credit": "King of Hearts",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Humble Administrator's Garden Suzhou November 2017 008.jpg"
+      }
+    },
+    {
+      "slug": "anhui",
+      "name": "安徽",
+      "fullName": "安徽省",
+      "region": "华东",
+      "tagline": "皖山皖水，徽州古村与重火醇香",
+      "overview": "淮河、长江穿境而过，皖南黄山白岳群峰叠翠、粉墙黛瓦。明清徽商行遍天下，将山野干货、火腿腊味与重火炖焖技艺带出徽州，形成独树一帜的徽菜。",
+      "foodCulture": "徽菜善用山珍笋干、火腿与菜籽油，重油重色重火功，尤精红烧、清炖与发酵腌制。臭鳜鱼、毛豆腐、黄山烧饼与六安瓜片、祁门红茶名扬四方。",
+      "flavorKeywords": [
+        "重油重火",
+        "微酵奇香",
+        "山珍干货",
+        "皖南名茶",
+        "徽州饼点"
+      ],
+      "mustTry": [
+        "徽州臭鳜鱼",
+        "黄山毛豆腐",
+        "祁门红茶",
+        "黄山烧饼"
+      ],
+      "bestSeason": "春秋游皖南古村尝春笋与徽菜炖锅，清明前后品祁门红茶与黄山毛峰。",
+      "image": "/assets/places/prov-anhui.webp",
+      "imageCaption": "安徽黟县宏村水墨古村实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Yixian_Hongcun_2016.09.09_18-17-55.jpg",
+        "credit": "Zhangzhugang",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Yixian Hongcun 2016.09.09 18-17-55.jpg"
+      }
+    },
+    {
+      "slug": "jiangxi",
+      "name": "江西",
+      "fullName": "江西省",
+      "region": "华东",
+      "tagline": "物华天宝，鄱阳渔米与鲜辣瓦罐",
+      "overview": "东武夷、西罗霄、北濒鄱阳湖、赣江纵贯全境，自古「文章节义之邦」。山林密布与湿润气候让江西人在鲜辣之外，更擅以米粉、瓦罐煨汤与客家酿菜留住山野原香。",
+      "foodCulture": "赣菜鲜辣香醇、原汁原味，江西米粉品种冠绝江南——南昌拌粉、景德镇冷粉、萍乡炒粉各有千秋，赣南客家米果、擂茶与板鸭更保留了古朴的中原南迁食俗。",
+      "flavorKeywords": [
+        "鲜辣原香",
+        "瓦罐煨汤",
+        "米粉大省",
+        "客家擂茶",
+        "鄱湖水产"
+      ],
+      "mustTry": [
+        "南昌拌粉",
+        "瓦罐汤",
+        "赣南客家擂茶",
+        "景德镇碱水粑"
+      ],
+      "bestSeason": "春秋游婺源、滕王阁品瓦罐汤与拌粉，冬日食赣南腊味与客家烫皮。",
+      "image": "/assets/places/prov-jiangxi.webp",
+      "imageCaption": "江西南昌滕王阁实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E6%BB%95%E7%8E%8B%E9%98%81_2024-08-05_04.jpg",
+        "credit": "xiquinhosilva",
+        "license": "CC BY 4.0",
+        "fileTitle": "File:滕王阁 2024-08-05 04.jpg"
+      }
+    },
+    {
+      "slug": "chongqing",
+      "name": "重庆",
+      "fullName": "重庆市",
+      "region": "西南",
+      "tagline": "山城雾都，江湖码头与沸腾红油",
+      "overview": "长江与嘉陵江在此交汇，层峦叠嶂铸就立体魔幻的巴渝山城。千年水运码头文化孕育了重庆人耿直豪爽的性情，也让麻辣鲜香的江湖菜走向世界。",
+      "foodCulture": "重庆饮食以牛油老火锅、小面、江湖菜与涪陵榨菜最具代表，讲究牛油醇厚、糊辣壳焦香、酸辣劲道与现炒锅气，在滚烫沸腾中见巴渝烟火。",
+      "flavorKeywords": [
+        "牛油火锅",
+        "重庆小面",
+        "巴渝江湖菜",
+        "涪陵榨菜",
+        "麻辣焦香"
+      ],
+      "mustTry": [
+        "重庆火锅",
+        "重庆小面",
+        "涪陵榨菜",
+        "荣昌卤鹅"
+      ],
+      "bestSeason": "秋冬雾气升腾时围坐九宫格老火锅最过瘾，夜游洪崖洞配冰粉小面。",
+      "image": "/assets/places/prov-chongqing.webp",
+      "imageCaption": "重庆洪崖洞夜景实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:202308_Hongya_Cave_at_night_from_Qiansimen_Bridge.jpg",
+        "credit": "Jonashtand",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:202308 Hongya Cave at night from Qiansimen Bridge.jpg"
+      }
+    },
+    {
+      "slug": "hebei",
+      "name": "河北",
+      "fullName": "河北省",
+      "region": "华北",
+      "tagline": "燕赵大地，山海坝上与质朴麦香",
+      "overview": "环抱京津、东临渤海、北倚燕山坝上高原、南接太行平原，是中国唯一兼有高原、山地、丘陵、平原、湖泊与海滨的省份，物产南北兼备。",
+      "foodCulture": "冀菜讲究实惠醇厚、咸鲜适口，既有保定驴肉火烧、石家庄缸炉烧饼、沧州火锅鸡的北方豪气，又有白洋淀全鱼宴与承德宫廷野味点心的雅致。",
+      "flavorKeywords": [
+        "燕赵麦香",
+        "火烧烧饼",
+        "白洋淀鲜",
+        "老汤酱卤",
+        "坝上牛羊"
+      ],
+      "mustTry": [
+        "保定驴肉火烧",
+        "唐山棋子烧饼",
+        "衡水老白干",
+        "沧州火锅鸡"
+      ],
+      "bestSeason": "夏秋赴承德避暑、北戴河尝海鲜，冬日吃酥脆火烧与热气腾腾的羊汤。",
+      "image": "/assets/places/prov-hebei.webp",
+      "imageCaption": "河北承德避暑山庄实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Chengde_Mountain_Resort_22630-Chengde_(42954495010).jpg",
+        "credit": "xiquinhosilva",
+        "license": "CC BY 2.0",
+        "fileTitle": "File:Chengde Mountain Resort 22630-Chengde (42954495010).jpg"
+      }
+    },
+    {
+      "slug": "henan",
+      "name": "河南",
+      "fullName": "河南省",
+      "region": "华中",
+      "tagline": "中原腹地，五味调和与千年面点",
+      "overview": "居天下之中、扼黄河中下游，是华夏文明与中华烹饪文化的重要发源地。商代伊尹「五味调和」之说、北宋汴京夜市繁华，皆深深烙印在中原饮食血脉里。",
+      "foodCulture": "豫菜讲求「中庸平和、五味调和、质味适中」，以扒、烧、炸、熘、烩见长。洛阳水席、开封灌汤包、胡辣汤、河南烩面与道口烧鸡承载着浓厚的中原人情味。",
+      "flavorKeywords": [
+        "五味调和",
+        "中原面汤",
+        "汴梁夜市",
+        "洛阳水席",
+        "古法烧鸡"
+      ],
+      "mustTry": [
+        "道口烧鸡",
+        "逍遥镇胡辣汤",
+        "河南烩面",
+        "开封灌汤包"
+      ],
+      "bestSeason": "四月赏洛阳牡丹品水席，四季清晨喝一碗滚烫胡辣汤配油馍头。",
+      "image": "/assets/places/prov-henan.webp",
+      "imageCaption": "河南洛阳龙门石窟实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:27427-Luoyang_(49067744628).jpg",
+        "credit": "xiquinhosilva",
+        "license": "CC BY 2.0",
+        "fileTitle": "File:27427-Luoyang (49067744628).jpg"
+      }
+    },
+    {
+      "slug": "shanxi",
+      "name": "山西",
+      "fullName": "山西省",
+      "region": "华北",
+      "tagline": "表里山河，面食宇宙与千年老陈醋",
+      "overview": "东太行、西吕梁，黄河奔流而过，保留了全国最密集的古建与晋商古城。旱作杂粮与小麦丰收，加上晋商走西口的交流融合，缔造了叹为观止的「面食艺术」。",
+      "foodCulture": "「世界面食在中国，中国面食在山西」，刀削面、剔尖、莜面栲栳栳、猫耳朵多达数百种；更有清徐老陈醋、汾酒与平遥牛肉，酸香醇厚、回味悠长。",
+      "flavorKeywords": [
+        "面食宇宙",
+        "手工陈醋",
+        "清香汾酒",
+        "平遥牛肉",
+        "杂粮粗作"
+      ],
+      "mustTry": [
+        "山西老陈醋",
+        "平遥牛肉",
+        "山西刀削面",
+        "杏花村汾酒"
+      ],
+      "bestSeason": "夏秋游平遥、大同古建品刀削面配陈醋，冬日喝头脑羊杂割暖胃。",
+      "image": "/assets/places/prov-shanxi.webp",
+      "imageCaption": "山西平遥古城街景实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Pingyao_40.JPG",
+        "credit": "Nicor",
+        "license": "CC BY-SA 3.0",
+        "fileTitle": "File:Pingyao 40.JPG"
+      }
+    },
+    {
+      "slug": "guizhou",
+      "name": "贵州",
+      "fullName": "贵州省",
+      "region": "西南",
+      "tagline": "多彩黔山，天然发酵的酸汤秘境",
+      "overview": "喀斯特群山连绵，气候温润多雾，苗、布依、侗、水族等民族世代依山傍水而居。古代山路艰险少盐，先民以米汤、番茄、辣椒自然发酵出独特「以酸代盐」的智慧。",
+      "foodCulture": "黔菜以「酸辣鲜香、糟辣醇厚」独步西南。凯里红酸汤、遵义羊肉粉、肠旺面、丝娃娃、布依糯食与赤水河酱香美酒，皆散发浓郁的山野与民族气息。",
+      "flavorKeywords": [
+        "自然酸汤",
+        "糟辣油香",
+        "赤水酱酒",
+        "苗侗糯食",
+        "高原山珍"
+      ],
+      "mustTry": [
+        "凯里酸汤鱼",
+        "遵义羊肉粉",
+        "茅台酒",
+        "布依族五色糯米饭"
+      ],
+      "bestSeason": "盛夏避暑最佳，品清冽酸汤鱼与冰浆；秋冬吃遵义羊肉粉驱寒。",
+      "image": "/assets/places/prov-guizhou.webp",
+      "imageCaption": "贵州西江千户苗寨实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Xijiang_Miao_Village.jpg",
+        "credit": "SONG1907",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Xijiang Miao Village.jpg"
+      }
+    },
+    {
+      "slug": "gansu",
+      "name": "甘肃",
+      "fullName": "甘肃省",
+      "region": "西北",
+      "tagline": "丝路长廊，黄河拉面与大漠牛羊",
+      "overview": "形似如意绵延千余公里，横跨黄土高原、青藏高原与河西走廊。作为古丝绸之路黄金通道，中原农耕与西域游牧文化在此交融，孕育出雄浑厚朴的陇原美食。",
+      "foodCulture": "兰州牛肉面「一清二白三红四绿五黄」誉满全国，河西走廊手抓羊肉、敦煌驴肉黄面、天水麻辣烫与静宁烧鸡则展现甘谷辣椒、高原羊肉与小麦面食的绝妙组合。",
+      "flavorKeywords": [
+        "牛肉拉面",
+        "丝路烧烤",
+        "高原羊肉",
+        "甘谷辣子",
+        "陇原麦面"
+      ],
+      "mustTry": [
+        "兰州牛肉面",
+        "敦煌驴肉黄面",
+        "靖远羊羔肉",
+        "静宁烧鸡"
+      ],
+      "bestSeason": "5—10 月沿河西走廊赏大漠丹霞、尝瓜果与黄面，全年宜吃热腾腾的牛肉面。",
+      "image": "/assets/places/prov-gansu.webp",
+      "imageCaption": "甘肃敦煌莫高窟实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Dunhuang_Mogao_Ku_2013.12.31_12-30-18.jpg",
+        "credit": "Zhangzhugang",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Dunhuang Mogao Ku 2013.12.31 12-30-18.jpg"
+      }
+    },
+    {
+      "slug": "neimenggu",
+      "name": "内蒙古",
+      "fullName": "内蒙古自治区",
+      "region": "华北",
+      "tagline": "辽阔北疆，草原白食与牛羊豪情",
+      "overview": "东西横跨两千四百公里，从呼伦贝尔森林草原、锡林郭勒牧场到河套平原与大漠戈壁，水草丰美。世代逐水草而居的游牧传统，塑造了质朴丰饶的草原食礼。",
+      "foodCulture": "蒙古族传统饮食分「白食（察干伊德）」与「红食（乌兰伊德）」：奶豆腐、奶皮子、咸奶茶醇香温润，手把肉、烤全羊、风干牛肉与河套焖面则尽显草原鲜嫩原味。",
+      "flavorKeywords": [
+        "察干伊德",
+        "草原奶食",
+        "手把牛羊",
+        "咸香奶茶",
+        "风干牛肉"
+      ],
+      "mustTry": [
+        "察干伊德",
+        "烤全羊",
+        "手把肉",
+        "呼和浩特烧麦"
+      ],
+      "bestSeason": "7—9 月草原水草最丰美、牛羊肥壮，秋冬喝滚烫咸奶茶配烤肉。",
+      "image": "/assets/places/prov-neimenggu.webp",
+      "imageCaption": "内蒙古呼伦贝尔草原实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Hulunbuir_Grasslands,_Inner_Mongolia_-_9758734754.jpg",
+        "credit": "Sergio Tittarini",
+        "license": "CC BY 2.0",
+        "fileTitle": "File:Hulunbuir Grasslands, Inner Mongolia - 9758734754.jpg"
+      }
+    },
+    {
+      "slug": "heilongjiang",
+      "name": "黑龙江",
+      "fullName": "黑龙江省",
+      "region": "东北",
+      "tagline": "北国冰城，黑土粮仓与俄式风情",
+      "overview": "松嫩平原与三江平原沃野千里、大兴安岭林海雪原，冬季漫长凛冽。黑土地孕育顶级稻米大豆，中东铁路历史又为哈尔滨增添了独特的欧陆烘焙与熏烤食俗。",
+      "foodCulture": "龙江饮食豪爽热乎、油润咸香：铁锅炖大鹅、锅包肉、杀猪菜、哈尔滨红肠、大列巴与格瓦斯，把黑土山珍、江鱼与冰雪温暖融为一体。",
+      "flavorKeywords": [
+        "黑土稻香",
+        "铁锅慢炖",
+        "果木红肠",
+        "酸甜锅包",
+        "冰雪热食"
+      ],
+      "mustTry": [
+        "哈尔滨红肠",
+        "锅包肉",
+        "五常大米",
+        "大列巴"
+      ],
+      "bestSeason": "冬日赏冰雪吃热气腾腾铁锅炖与红肠，盛夏避暑尝松花江鲜鱼。",
+      "image": "/assets/places/prov-heilongjiang.webp",
+      "imageCaption": "黑龙江哈尔滨圣索菲亚教堂实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:West_facade_of_St._Sophia_Cathedral,_Harbin_(20230721150450).jpg",
+        "credit": "N509FZ",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:West facade of St. Sophia Cathedral, Harbin (20230721150450).jpg"
+      }
+    },
+    {
+      "slug": "jilin",
+      "name": "吉林",
+      "fullName": "吉林省",
+      "region": "东北",
+      "tagline": "长白林海，满族古韵与延边朝鲜风味",
+      "overview": "东枕长白山天池林海、中展松辽黑土平原，满族、朝鲜族与汉族文化深度交融。山珍人参、松花江鱼与稻米果园，为吉林餐桌提供丰富馈赠。",
+      "foodCulture": "吉菜兼收满族宫廷火锅、辽吉熏酱与延边朝鲜族泡菜冷面之长。延吉辣白菜、打糕、米肠与四平李连贵熏肉大饼、乌拉满族火锅都是不容错过的风味名片。",
+      "flavorKeywords": [
+        "延边泡菜",
+        "熏肉大饼",
+        "长白山珍",
+        "满族火锅",
+        "冰爽冷面"
+      ],
+      "mustTry": [
+        "朝鲜族泡菜",
+        "李连贵熏肉大饼",
+        "延吉冷面",
+        "大泉源酒"
+      ],
+      "bestSeason": "夏秋赴长白山赏天池、延吉尝冷面烤肉，冬日品乌拉火锅与冻梨。",
+      "image": "/assets/places/prov-jilin.webp",
+      "imageCaption": "吉林长白山天池实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:20230604_Tian_Chi,_Changbai_Shan.jpg",
+        "credit": "Yumeto",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:20230604 Tian Chi, Changbai Shan.jpg"
+      }
+    },
+    {
+      "slug": "liaoning",
+      "name": "辽宁",
+      "fullName": "辽宁省",
+      "region": "东北",
+      "tagline": "山海辽沈，渤海海鲜与关东熏酱",
+      "overview": "南临黄海与渤海、北接松辽平原，是清初发祥地与东北出海门户。山林、农田与冷水海域交汇，让辽菜在豪放之中多了几分海鲜的鲜甜与宫廷的细作。",
+      "foodCulture": "辽菜以溜、扒、熏、烤见长，大连与丹东冷水海鲜肉质紧实肥美，沈阳鸡架、老边饺子、沟帮子熏鸡与锦州烧烤则点燃了东北最炽热的夜市烟火。",
+      "flavorKeywords": [
+        "冷水海鲜",
+        "关东熏酱",
+        "锦州烧烤",
+        "老边饺子",
+        "盛京御膳"
+      ],
+      "mustTry": [
+        "老边饺子",
+        "沟帮子熏鸡",
+        "大连海参",
+        "锦州烧烤"
+      ],
+      "bestSeason": "夏秋在黄渤海之滨品肥美贝类海鲜，四季逛沈阳老街吃饺子熏鸡。",
+      "image": "/assets/places/prov-liaoning.webp",
+      "imageCaption": "辽宁沈阳故宫建筑群实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Mukden_Palace_drone_view_5_(cropped_%26_rotated).jpg",
+        "credit": "Techyan",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Mukden Palace drone view 5 (cropped & rotated).jpg"
+      }
+    },
+    {
+      "slug": "tianjin",
+      "name": "天津",
+      "fullName": "天津市",
+      "region": "华北",
+      "tagline": "九河下梢，津门早点与卫嘴子江湖",
+      "overview": "海河穿城入渤海，明清漕运兴盛造就「九河下梢天津卫」。码头商贾云集、曲艺茶馆林立，练就了天津人极懂吃、极会吃的「卫嘴子」讲究。",
+      "foodCulture": "津菜偏重河海两鲜，擅长熬、罾、爆、炒；更具传奇色彩的是琳琅满目的津门早点与老字号名吃——狗不理包子、十八街麻花、耳朵眼炸糕与煎饼馃子令人百吃不厌。",
+      "flavorKeywords": [
+        "津门早点",
+        "河海两鲜",
+        "酥香麻花",
+        "传统糕点",
+        "老味酱货"
+      ],
+      "mustTry": [
+        "狗不理包子",
+        "十八街麻花",
+        "耳朵眼炸糕",
+        "煎饼馃子"
+      ],
+      "bestSeason": "春秋漫步五大道与海河沿岸，清晨体验最地道的天津早点江湖。",
+      "image": "/assets/places/prov-tianjin.webp",
+      "imageCaption": "天津海河与天津之眼实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E5%A4%A9%E6%B4%A5%E4%B9%8B%E7%9C%BC%E5%8C%971.jpg",
+        "credit": "KangTyngrwey",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:天津之眼北1.jpg"
+      }
+    },
+    {
+      "slug": "xinjiang",
+      "name": "新疆",
+      "fullName": "新疆维吾尔自治区",
+      "region": "西北",
+      "tagline": "丝路明珠，天山南北的烤馕瓜果香",
+      "overview": "三山夹两盆，占全国六分之一幅员，日照充足、昼夜温差大。古丝绸之路南北两道穿行其间，多民族荟萃，孕育了极致甜蜜的瓜果与香气四溢的西域烤肉面食。",
+      "foodCulture": "新疆饮食热烈丰盛、肉香浓郁：馕坑烤全羊、手抓饭、大盘鸡、拉条子、烤包子配砖茶，善用孜然、洋葱与胡萝卜激发牛羊肉的鲜甜本味。",
+      "flavorKeywords": [
+        "馕坑炙烤",
+        "天山牛羊",
+        "手抓拌面",
+        "瓜果蜜甜",
+        "西域茶香"
+      ],
+      "mustTry": [
+        "新疆烤馕",
+        "手抓饭",
+        "新疆大盘鸡",
+        "烤包子"
+      ],
+      "bestSeason": "7—10 月瓜果飘香、喀纳斯层林尽染，最宜穿行天山南北大快朵颐。",
+      "image": "/assets/places/prov-xinjiang.webp",
+      "imageCaption": "新疆阿勒泰喀纳斯湖山水实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E5%96%80%E7%B4%8D%E6%96%AF%E6%B9%9611.jpg",
+        "credit": "Newbamboo",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:喀納斯湖11.jpg"
+      }
+    },
+    {
+      "slug": "xizang",
+      "name": "西藏",
+      "fullName": "西藏自治区",
+      "region": "西南",
+      "tagline": "雪域高原，酥油青稞与圣城茶香",
+      "overview": "雄踞青藏高原主体，雪峰冰川与雅鲁藏布江河谷相映生辉。高海拔气候使青稞、牦牛与藏羊成为雪域先民的生命之源，也孕育了敬天惜物的藏地食俗。",
+      "foodCulture": "藏餐质朴温润、能量充沛：青稞磨粉拌酥油茶成糌粑，风干牦牛肉嚼劲十足，更有藏面、甜茶、青稞酒与拉萨八廓街的暖心茶馆烟火。",
+      "flavorKeywords": [
+        "雪域青稞",
+        "浓香酥油茶",
+        "高原牦牛",
+        "拉萨甜茶",
+        "藏式面点"
+      ],
+      "mustTry": [
+        "酥油茶",
+        "青稞糌粑",
+        "藏式甜茶",
+        "风干牦牛肉"
+      ],
+      "bestSeason": "5—10 月气候舒爽含氧高，在拉萨茶馆喝甜茶吃藏面最惬意。",
+      "image": "/assets/places/prov-xizang.webp",
+      "imageCaption": "西藏拉萨布达拉宫实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Potala_palace23.jpg",
+        "credit": "Antoine Taveneaux",
+        "license": "CC BY-SA 3.0",
+        "fileTitle": "File:Potala palace23.jpg"
+      }
+    },
+    {
+      "slug": "qinghai",
+      "name": "青海",
+      "fullName": "青海省",
+      "region": "西北",
+      "tagline": "大美三江源，高原草膘牛羊与酸奶",
+      "overview": "长江、黄河、澜沧江发源于此，青海湖碧波浩瀚，昆仑与祁连山脉环抱。多民族农牧交错带，造就了兼有高原粗犷与西北细致的清真及藏族美食。",
+      "foodCulture": "青海饮食以草膘牛羊肉与高原乳制品为核心：手抓羊肉鲜嫩无膻、老酸奶凝脂厚皮、酿皮爽滑筋道，配一碗暖身杂碎汤与熬茶，满口高原纯净滋味。",
+      "flavorKeywords": [
+        "高原羊肉",
+        "厚皮酸奶",
+        "西宁酿皮",
+        "青稞甜醅",
+        "暖胃杂碎"
+      ],
+      "mustTry": [
+        "青海手抓羊肉",
+        "青海老酸奶",
+        "西宁酿皮",
+        "狗浇尿油饼"
+      ],
+      "bestSeason": "7—8 月青海湖油菜花海与草原最美，品味鲜嫩草膘羊肉与冰爽酸奶。",
+      "image": "/assets/places/prov-qinghai.webp",
+      "imageCaption": "青海湖碧水蓝天实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Qinghai_Lake_2016.jpg",
+        "credit": "Sergio Tittarini from Shanghai, China",
+        "license": "CC BY 2.0",
+        "fileTitle": "File:Qinghai Lake 2016.jpg"
+      }
+    },
+    {
+      "slug": "ningxia",
+      "name": "宁夏",
+      "fullName": "宁夏回族自治区",
+      "region": "西北",
+      "tagline": "塞上江南，黄河灌区与盐池滩羊",
+      "overview": "贺兰山挡住风沙、黄河水灌溉出肥沃的宁夏平原，自古享有「天下黄河富宁夏」的美誉。盐碱草原孕育的盐池滩羊，与枸杞、稻米共筑塞上风味。",
+      "foodCulture": "宁夏美食以滩羊为魂，清水手抓羊肉不加多余香料便鲜嫩甘香；羊杂碎、烩小吃、蒿子面与八宝盖碗茶更将回汉饮食文化融为一体。",
+      "flavorKeywords": [
+        "盐池滩羊",
+        "八宝盖碗茶",
+        "塞上枸杞",
+        "黄河稻鲜",
+        "西北面点"
+      ],
+      "mustTry": [
+        "盐池滩羊手抓",
+        "宁夏八宝茶",
+        "中宁枸杞",
+        "吴忠早茶"
+      ],
+      "bestSeason": "夏秋游沙坡头与贺兰山品早茶、吃滩羊手抓，冬日喝暖心羊杂汤。",
+      "image": "/assets/places/prov-ningxia.webp",
+      "imageCaption": "宁夏镇北堡与贺兰山风光实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E9%95%87%E5%8C%97%E5%A0%A1%E8%A5%BF%E5%8C%97%E5%BD%B1%E8%A7%86%E5%9F%8E%E6%A0%87%E5%BF%97.jpg",
+        "credit": "261026CQ",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:镇北堡西北影视城标志.jpg"
+      }
+    },
+    {
+      "slug": "hainan",
+      "name": "海南",
+      "fullName": "海南省",
+      "region": "华南",
+      "tagline": "椰风海韵，热带海岛的清补鲜甜",
+      "overview": "中国最南端的热带岛屿省份，四面环海、椰林婆娑，黎族、苗族与闯海而来的闽粤先民共同织就悠然自得的琼岛生活画卷。",
+      "foodCulture": "琼菜崇尚「清鲜本味、蘸料提鲜」：文昌鸡皮爽肉滑配金橘酱油，糟粕醋海鲜酸辣开胃，加积鸭、和乐蟹与一碗椰奶清补凉、海南粉尽显热带风情。",
+      "flavorKeywords": [
+        "椰风清甜",
+        "四大名菜",
+        "糟粕醋锅",
+        "热带鲜果",
+        "老爸茶点"
+      ],
+      "mustTry": [
+        "文昌鸡",
+        "海南清补凉",
+        "海南粉",
+        "糟粕醋"
+      ],
+      "bestSeason": "11 月至次年 4 月温暖避寒，逛老爸茶馆、吃文昌鸡与海鲜最宜人。",
+      "image": "/assets/places/prov-hainan.webp",
+      "imageCaption": "海南三亚亚龙湾热带海湾实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E4%BA%9A%E9%BE%99%E6%B9%BE.JPG",
+        "credit": "The original uploader was TIY at Chinese Wikipedia.",
+        "license": "CC BY-SA 3.0",
+        "fileTitle": "File:亚龙湾.JPG"
+      }
+    },
+    {
+      "slug": "hongkong",
+      "name": "香港",
+      "fullName": "香港特别行政区",
+      "region": "港澳台",
+      "tagline": "香江百味，茶餐厅烟火与广府匠心",
+      "overview": "维多利亚港连接东西方航道，百余年市井变迁让岭南饮食根基与英式下午茶、东南亚香料在此奇妙交融，成就举世瞩目的「美食天堂」。",
+      "foodCulture": "香港非遗饮食清单收录了丝袜奶茶、菠萝包、蛋挞、盆菜、烧味、虾饺与凉茶等数十项民间技艺，于快节奏都市中守护着地道手工温度。",
+      "flavorKeywords": [
+        "港式奶茶",
+        "茶楼点心",
+        "围村盆菜",
+        "明炉烧味",
+        "冰室烘焙"
+      ],
+      "mustTry": [
+        "港式奶茶",
+        "菠萝包",
+        "广式烧味",
+        "围村盆菜"
+      ],
+      "bestSeason": "秋冬季天朗气清，最宜穿行老街冰室喝热奶茶、叹一盅两件。",
+      "image": "/assets/places/prov-hongkong.webp",
+      "imageCaption": "香港维多利亚港天际线实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Skyline_viewed_from_Victoria_Peak.jpg",
+        "credit": "Haydn Hsin",
+        "license": "CC BY-SA 3.0",
+        "fileTitle": "File:Hong Kong Skyline viewed from Victoria Peak.jpg"
+      }
+    },
+    {
+      "slug": "macao",
+      "name": "澳门",
+      "fullName": "澳门特别行政区",
+      "region": "港澳台",
+      "tagline": "濠江岁月，岭南老味与土生葡菜",
+      "overview": "珠江口西岸的百年商埠，四百余年中西文化和平交汇，孕育出独一无二的「土生葡人美食烹饪技艺」，被联合国教科文组织评为「创意城市美食之都」。",
+      "foodCulture": "澳门饮食既有广式竹升面、杏仁饼、猪扒包与水蟹粥的传统韵味，又融合葡式蛋挞、非洲鸡、免治与马介休的异域香料，步履之间尽是百年饼香。",
+      "flavorKeywords": [
+        "土生葡菜",
+        "手打竹升面",
+        "炭烧杏仁饼",
+        "葡式蛋挞",
+        "老街糖水"
+      ],
+      "mustTry": [
+        "澳门杏仁饼",
+        "葡式蛋挞",
+        "竹升面",
+        "土生葡人美食"
+      ],
+      "bestSeason": "10 月至次年 3 月干爽宜人，漫步历史城区品手信饼点与葡国佳肴。",
+      "image": "/assets/places/prov-macao.webp",
+      "imageCaption": "澳门大三巴牌坊实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Ru%C3%ADnas_de_S%C3%A3o_Paulo_28-09-2023.jpg",
+        "credit": "LN9267",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Ruínas de São Paulo 28-09-2023.jpg"
+      }
+    },
+    {
+      "slug": "taiwan",
+      "name": "台湾",
+      "fullName": "台湾省",
+      "region": "港澳台",
+      "tagline": "宝岛风物，闽粤古早味与夜市百态",
+      "overview": "海峡相望、山海相连，高山茶园与丰饶渔港滋养四季物产。闽南、客家与各省渡海而来的饮食记忆在此生根演化，化作温暖细腻的宝岛风味。",
+      "foodCulture": "台湾美食讲究「古早味」与精致小食，从高山乌龙茶、凤梨酥、太阳饼、卤肉饭、牛肉面到蚵仔煎、润饼与各式夜市甜品，处处透着人情味。",
+      "flavorKeywords": [
+        "高山乌龙",
+        "古早小吃",
+        "夜市烟火",
+        "酥香糕饼",
+        "山海鲜甜"
+      ],
+      "mustTry": [
+        "台湾牛肉面",
+        "凤梨酥",
+        "冻顶乌龙茶",
+        "蚵仔煎"
+      ],
+      "bestSeason": "春秋舒适宜游山城与茶乡，夜晚漫步夜市遍尝宝岛传统小食。",
+      "image": "/assets/places/prov-taiwan.webp",
+      "imageCaption": "台湾九份山城海景实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Jioufen_mountain_view.jpg",
+        "credit": "Peellden",
+        "license": "CC BY-SA 3.0",
+        "fileTitle": "File:Jioufen mountain view.jpg"
+      }
+    }
+  ],
+  "cities": [
+    {
+      "slug": "liuzhou",
+      "province": "广西",
+      "city": "柳州市",
+      "tagline": "一江工业与山水相拥，满城酸笋螺香",
+      "overview": "柳州坐落于蜿蜒如壶的柳江怀抱中，既是西南工业重镇，也是喀斯特山峰入城的山水名城。独特的码头与夜宵文化，让这座城市与一碗螺蛳粉紧密相连。",
+      "foodCulture": "柳州味道以酸、辣、鲜、爽、烫见长。石螺骨汤与发酵酸笋成就国家级非遗柳州螺蛳粉，此外融水滤粉、融安金桔与各式酸嘢同样深入人心。",
+      "flavorKeywords": [
+        "石螺原汤",
+        "老坛酸笋",
+        "干榨米粉",
+        "夜市烟火"
+      ],
+      "image": "/assets/places/city-liuzhou.webp",
+      "imageCaption": "柳州马鞍山俯瞰柳江全景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Liuzhou_City_seen_from_Ma%27an_Mountain.jpg",
+        "credit": "EditQ",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Liuzhou City seen from Ma'an Mountain.jpg"
+      }
+    },
+    {
+      "slug": "guilin",
+      "province": "广西",
+      "city": "桂林市",
+      "tagline": "甲天下山水间，一碗干拌老卤香",
+      "overview": "桂林以漓江峰林秀绝天下，两千余年灵渠沟通湘桂水系。秦汉中原移民与岭南稻作相遇，在这里孕育了历史悠久的桂林米粉技艺。",
+      "foodCulture": "桂林米粉讲求「先干拌、后喝汤」，秘制草本卤水配锅烧、叉烧与酥黄豆香气扑鼻；周边恭城油茶、阳朔啤酒鱼与荔浦芋扣肉各具风姿。",
+      "flavorKeywords": [
+        "秘制老卤",
+        "干拌米粉",
+        "瑶乡油茶",
+        "漓江鱼鲜"
+      ],
+      "image": "/assets/places/city-guilin.webp",
+      "imageCaption": "桂林象鼻山与漓江实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Xiangshan_Scenic_Area_89468-Guilin_(31130832628).jpg",
+        "credit": "xiquinhosilva",
+        "license": "CC BY 2.0",
+        "fileTitle": "File:Xiangshan Scenic Area 89468-Guilin (31130832628).jpg"
+      }
+    },
+    {
+      "slug": "nanning",
+      "province": "广西",
+      "city": "南宁市",
+      "tagline": "绿城烟火夜未央，老友酸辣唤醒味蕾",
+      "overview": "作为广西首府，南宁邕江穿城、绿树成荫，是面向东盟的枢纽都市，也是全区各地民族风味与夜市小吃的大聚会。",
+      "foodCulture": "南宁人爱酸爱鲜，豆豉、酸笋与蒜米爆炒出的老友粉香气猛烈；柠檬鸭、卷筒粉、生榨米粉与色彩斑斓的水果酸嘢构成了南宁昼夜不息的美食版图。",
+      "flavorKeywords": [
+        "老友爆炒",
+        "水果酸嘢",
+        "高峰柠檬鸭",
+        "骑楼夜市"
+      ],
+      "image": "/assets/places/city-nanning.webp",
+      "imageCaption": "南宁青秀区城市天际线实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Skyline_of_China-ASEAN_Business_Center_in_Qingxiu_District.jpg",
+        "credit": "EditQ",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Skyline of China-ASEAN Business Center in Qingxiu District.jpg"
+      }
+    },
+    {
+      "slug": "hangzhou",
+      "province": "浙江",
+      "city": "杭州市",
+      "tagline": "半城山水半城茶，南宋古都的清雅味",
+      "overview": "三面云山一面城，西湖与京杭大运河滋养了杭州千年文韵。南宋临安的市井繁华与精致饮食传统，至今仍在杭城街巷与茶山间延续。",
+      "foodCulture": "杭州饮食清淡雅致、时令鲜明：狮峰龙井手工炒青嫩栗飘香，西湖醋鱼、龙井虾仁、东坡肉、片儿川与定胜糕皆显江南细腻手艺。",
+      "flavorKeywords": [
+        "明前龙井",
+        "杭帮清鲜",
+        "片儿川面",
+        "南宋糕点"
+      ],
+      "image": "/assets/places/city-hangzhou.webp",
+      "imageCaption": "杭州西湖雷峰塔暮色实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Leifeng_Pagoda_at_Dusk.jpg",
+        "credit": "Yinweichen",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Leifeng Pagoda at Dusk.jpg"
+      }
+    },
+    {
+      "slug": "chengdu",
+      "province": "四川",
+      "city": "成都市",
+      "tagline": "锦官城里慢生活，茶馆麻香四溢",
+      "overview": "成都建城两千三百年城址未迁，都江堰引岷江水成就沃野千里。联合国教科文组织授予的亚洲首个「世界美食之都」，烟火气与松弛感并存。",
+      "foodCulture": "成都汇聚川菜精华，从麻婆豆腐、回锅肉、夫妻肺片到钟水饺、龙抄手、担担面与盖碗茶，在麻辣鲜烫之外更讲究细腻复合的调味层次。",
+      "flavorKeywords": [
+        "世界美食之都",
+        "复合川味",
+        "盖碗茶馆",
+        "名优小吃"
+      ],
+      "image": "/assets/places/city-chengdu.webp",
+      "imageCaption": "成都锦里古街实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Jinli_Street_35201-Chengdu_(49068150581).jpg",
+        "credit": "xiquinhosilva",
+        "license": "CC BY 2.0",
+        "fileTitle": "File:Jinli Street 35201-Chengdu (49068150581).jpg"
+      }
+    },
+    {
+      "slug": "yibin",
+      "province": "四川",
+      "city": "宜宾市",
+      "tagline": "万里长江第一城，五粮酒香伴燃面",
+      "overview": "金沙江与岷江在宜宾合流始称长江，蜀南竹海翠波翻涌。得天独厚的微生物气候与优质水源，让宜宾成为享誉世界的「中国酒都」。",
+      "foodCulture": "宜宾饮食既有五粮液传统固态酿酒的醇厚酒香，又有重油无水、花生芽菜提香的宜宾燃面，以及李庄白肉、全竹宴与地道川南烧烤。",
+      "flavorKeywords": [
+        "五粮浓香",
+        "宜宾燃面",
+        "蜀南全竹宴",
+        "李庄刀工"
+      ],
+      "image": "/assets/places/city-yibin.webp",
+      "imageCaption": "宜宾蜀南竹海风光实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Shunanzhuhai-2013-10-11-liuzusai_-_panoramio_(4).jpg",
+        "credit": "liuzusai刘祖赛",
+        "license": "CC BY 3.0",
+        "fileTitle": "File:Shunanzhuhai-2013-10-11-liuzusai - panoramio (4).jpg"
+      }
+    },
+    {
+      "slug": "guangzhou",
+      "province": "广东",
+      "city": "广州市",
+      "tagline": "千年商都食为天，早茶烧腊烟火浓",
+      "overview": "广州自秦汉起便是海上丝绸之路东方大港，西关骑楼、沙面欧韵与现代珠江交织。「食在广州」百年口碑，源自街坊对食材鲜度的极致执着。",
+      "foodCulture": "广州人的一天从「一盅两件」的虾饺、烧卖、艇仔粥开始；白切鸡、明炉烧鹅、老火靓汤、姜撞奶与广式月饼皆代表广府烹饪最高水准。",
+      "flavorKeywords": [
+        "广府早茶",
+        "老火靓汤",
+        "西关小食",
+        "明炉烧腊"
+      ],
+      "image": "/assets/places/city-guangzhou.webp",
+      "imageCaption": "广州沙面历史建筑街区实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:ShaMianBuildings.JPG",
+        "credit": "Ricky Chow",
+        "license": "CC BY-SA 3.0",
+        "fileTitle": "File:ShaMianBuildings.JPG"
+      }
+    },
+    {
+      "slug": "chaozhou",
+      "province": "广东",
+      "city": "潮州市",
+      "tagline": "海滨邹鲁工夫茶，精工细作潮州菜",
+      "overview": "潮州枕韩江、临南海，古牌坊街与广济桥见证千年宋明遗风。作为「世界美食之都」，潮州将精细、清鲜与茶礼融入日常三餐。",
+      "foodCulture": "潮州菜以海鲜烹制、卤水狮头鹅、手工牛肉丸、生腌与鱼饭见长，佐以一泡凤凰单丛工夫茶与各式精致粿品，尽显岭南工匠精神。",
+      "flavorKeywords": [
+        "工夫单丛",
+        "卤水狮头鹅",
+        "手打牛肉丸",
+        "时令粿品"
+      ],
+      "image": "/assets/places/city-chaozhou.webp",
+      "imageCaption": "潮州韩江广济桥实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Guangji_Bridge.JPG",
+        "credit": "小杰杰",
+        "license": "CC BY 3.0",
+        "fileTitle": "File:Guangji Bridge.JPG"
+      }
+    },
+    {
+      "slug": "xian",
+      "province": "陕西",
+      "city": "西安市",
+      "tagline": "古都长安烟火长，钟楼回坊碳水香",
+      "overview": "古称长安，十三朝定都于此，城墙巍峨、钟鼓相望。丝绸之路起点的历史基因，将关中面食与清真牛羊烹调融合出举世闻名的西安味道。",
+      "foodCulture": "在西安，掰一碗牛羊肉泡馍、吃一个酥脆腊汁肉夹馍、嗦一碗油泼扯面，再配酸梅汤与甑糕，满口都是厚重的千年长安风味。",
+      "flavorKeywords": [
+        "牛羊泡馍",
+        "腊汁肉夹馍",
+        "油泼扯面",
+        "回坊清真"
+      ],
+      "image": "/assets/places/city-xian.webp",
+      "imageCaption": "西安钟楼实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Xi%27an_Bell_Tower_1.jpg",
+        "credit": "H2v5o68z",
+        "license": "CC0",
+        "fileTitle": "File:Xi'an Bell Tower 1.jpg"
+      }
+    },
+    {
+      "slug": "lanzhou",
+      "province": "甘肃",
+      "city": "兰州市",
+      "tagline": "黄河穿城唯一省会，一碗清汤拉面魂",
+      "overview": "两山夹一河，黄河自西向东穿兰州城而过，百年中山铁桥横跨河面。丝路渡口的往来商旅，让快手暖胃的牛肉面成为这座城市最响亮的名片。",
+      "foodCulture": "清晨一碗现拉牛肉面讲究「一清二白三红四绿」，午后喝三泡台盖碗茶，入夜逛夜市吃牛奶鸡蛋醪糟、灰豆子与手抓羊肉，西北豪情满溢。",
+      "flavorKeywords": [
+        "手工拉面",
+        "牛骨清汤",
+        "三泡台茶",
+        "甜醅醪糟"
+      ],
+      "image": "/assets/places/city-lanzhou.webp",
+      "imageCaption": "兰州黄河沿岸城市风光实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Skyline_Lanzhou_August_2025.jpg",
+        "credit": "Megalizard29",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Skyline Lanzhou August 2025.jpg"
+      }
+    },
+    {
+      "slug": "dali",
+      "province": "云南",
+      "city": "大理市",
+      "tagline": "风花雪月苍洱间，白族三道茶礼长",
+      "overview": "苍山雪映洱海月，大理曾为南诏、大理国都城，白族民居青瓦白墙点缀田园。温和如春的气候与多元民族风情，孕育了独具诗意的苍洱味道。",
+      "foodCulture": "白族三道茶「一苦二甜三回味」寓意人生；乳扇、喜洲粑粑、砂锅鱼、生皮与大理梅子酿酒，将奶香、湖鲜与果香融合得恰到好处。",
+      "flavorKeywords": [
+        "白族三道茶",
+        "大理乳扇",
+        "喜洲粑粑",
+        "洱海砂锅鱼"
+      ],
+      "image": "/assets/places/city-dali.webp",
+      "imageCaption": "大理崇圣寺三塔实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Dalisanta.jpg",
+        "credit": "The original uploader was TIY at Chinese Wikipedia.",
+        "license": "Public domain",
+        "fileTitle": "File:Dalisanta.jpg"
+      }
+    },
+    {
+      "slug": "kunming",
+      "province": "云南",
+      "city": "昆明市",
+      "tagline": "四季如春滇池畔，一城鲜花菌菇香",
+      "overview": "昆明坐拥高原明珠滇池，四季温润号称「春城」，是全省各地山珍菌菇、花卉与民族美食的汇聚中枢。",
+      "foodCulture": "昆明餐桌随花季菌季流转：过桥米线与小锅米线香气扑鼻，汽锅鸡以蒸汽凝出原汁鲜汤，更有鲜花饼、豆花米线与夏日干巴菌、鸡枞盛宴。",
+      "flavorKeywords": [
+        "汽锅原汤",
+        "小锅米线",
+        "鲜花酥饼",
+        "野生菌宴"
+      ],
+      "image": "/assets/places/city-kunming.webp",
+      "imageCaption": "昆明西山远眺滇池实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E8%A5%BF%E5%B1%B1%E8%BF%9C%E7%9C%BA%E6%BB%87%E6%B1%A0.jpg",
+        "credit": "Emitchan",
+        "license": "CC BY 2.5",
+        "fileTitle": "File:西山远眺滇池.jpg"
+      }
+    },
+    {
+      "slug": "harbin",
+      "province": "黑龙江",
+      "city": "哈尔滨市",
+      "tagline": "冰城欧韵松花江，果木红肠锅包香",
+      "overview": "松花江畔的哈尔滨融合了东北豪情与欧陆建筑风情，中央大街面包石见证百年商贸交融，也塑造了中西合璧的城市味觉。",
+      "foodCulture": "酸甜酥脆的锅包肉、蒜香果木熏制的哈尔滨红肠、松软大列巴与马迭尔冰棍，配上一顿滚烫铁锅炖，是冰城最迷人的冬日治愈。",
+      "flavorKeywords": [
+        "果木红肠",
+        "老式锅包肉",
+        "欧式烘焙",
+        "冰雪夜市"
+      ],
+      "image": "/assets/places/city-harbin.webp",
+      "imageCaption": "哈尔滨中央大街实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Central_Street_at_West_13th_St_(20230721112501).jpg",
+        "credit": "N509FZ",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Central Street at West 13th St (20230721112501).jpg"
+      }
+    },
+    {
+      "slug": "yanji",
+      "province": "吉林",
+      "city": "延吉市",
+      "tagline": "长白山下边城夜，泡菜烤肉冷面香",
+      "overview": "延吉是延边朝鲜族自治州首府，双语招牌林立、街头充满青春活力，是体验中国朝鲜族传统饮食与夜生活的绝佳目的地。",
+      "foodCulture": "延吉手工辣白菜以苹果梨与辣椒面自然发酵，冰碴荞麦冷面配锅包肉、参鸡汤、炭火烤肉、米酒与打糕，每一口都鲜辣酸甜。",
+      "flavorKeywords": [
+        "自然发酵泡菜",
+        "冰碴冷面",
+        "炭火烤肉",
+        "米酒打糕"
+      ],
+      "image": "/assets/places/city-yanji.webp",
+      "imageCaption": "吉林延吉城市风光实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Yanji,_China_(cropped).jpg",
+        "credit": "User:E2568",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Yanji, China (cropped).jpg"
+      }
+    },
+    {
+      "slug": "suzhou",
+      "province": "江苏",
+      "city": "苏州市",
+      "tagline": "小桥流水园林深，不时不食苏式味",
+      "overview": "两千五百年姑苏城水巷纵横、园林甲天下。苏州人极重四时八节的饮食仪轨，从春笋青团到秋蟹冬酿酒，把风雅过成了日常。",
+      "foodCulture": "一碗细如银丝的苏式汤面讲究头汤红白汤与现炒浇头；松鼠鳜鱼、碧螺春茶、采芝斋苏式糖果与桂花糖藕尽显吴地细腻甜鲜。",
+      "flavorKeywords": [
+        "苏式头汤面",
+        "时令糕团",
+        "洞庭碧螺春",
+        "吴地甜鲜"
+      ],
+      "image": "/assets/places/city-suzhou.webp",
+      "imageCaption": "苏州七里山塘水乡街景实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Shantang_Street.jpg",
+        "credit": "钉钉",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Shantang Street.jpg"
+      }
+    },
+    {
+      "slug": "nanjing",
+      "province": "江苏",
+      "city": "南京市",
+      "tagline": "六朝古都秦淮月，无鸭不成金陵席",
+      "overview": "虎踞龙盘、秦淮灯影，南京兼具江南灵秀与江北厚重。明清贡院与秦淮画舫催生了精致的秦淮八绝小吃与炉火纯青的制鸭技艺。",
+      "foodCulture": "「没有一只鸭子能游过长江」——盐水鸭皮白肉嫩清香，烤鸭佐甜咸卤汁，鸭血粉丝汤暖胃鲜美，更有美龄粥、牛肉锅贴与雨花茶传名。",
+      "flavorKeywords": [
+        "金陵盐水鸭",
+        "鸭血粉丝汤",
+        "秦淮八绝",
+        "江南雨花茶"
+      ],
+      "image": "/assets/places/city-nanjing.webp",
+      "imageCaption": "南京夫子庙大成殿实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Dacheng_Hall.JPG",
+        "credit": "Gisling",
+        "license": "CC BY 3.0",
+        "fileTitle": "File:Dacheng Hall.JPG"
+      }
+    },
+    {
+      "slug": "yangzhou",
+      "province": "江苏",
+      "city": "扬州市",
+      "tagline": "运河名城早茶香，淮扬细切见功夫",
+      "overview": "大运河与长江交汇的扬州，唐诗宋词里「烟花三月」的温柔乡，亦是淮扬菜核心发源地与「世界美食之都」。",
+      "foodCulture": "「早上皮包水」的扬州早茶举世闻名：烫干丝刀工细如发丝，蟹黄汤包、三丁包、翡翠烧卖配绿杨春茶，午晚则享狮子头与文思豆腐。",
+      "flavorKeywords": [
+        "扬州早茶",
+        "淮扬刀工",
+        "蟹黄汤包",
+        "清炖狮子头"
+      ],
+      "image": "/assets/places/city-yangzhou.webp",
+      "imageCaption": "扬州瘦西湖五亭桥实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Five_Pavilion_Bridge_and_White_Pagoda_2017.jpg",
+        "credit": "Amarespeco",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Five Pavilion Bridge and White Pagoda 2017.jpg"
+      }
+    },
+    {
+      "slug": "wuhan",
+      "province": "湖北",
+      "city": "武汉市",
+      "tagline": "大江大湖码头城，一个月不重样过早",
+      "overview": "长江与汉江将武汉分为武昌、汉口、汉阳三镇，水陆通衢的码头历史造就了生猛热辣、昼夜鲜活的江城气象。",
+      "foodCulture": "武汉「过早」堪称全国一绝：芝麻酱裹满碱面的热干面、金黄酥香的三鲜豆皮、鲜辣糊汤粉配油条、煨至粉糯的排骨藕汤与夜市油焖大虾。",
+      "flavorKeywords": [
+        "热干面过早",
+        "三鲜豆皮",
+        "排骨藕汤",
+        "码头宵夜"
+      ],
+      "image": "/assets/places/city-wuhan.webp",
+      "imageCaption": "武汉长江大桥实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Wuhan_Yangtze_River_Bridge-1.jpg",
+        "credit": "Fllee",
+        "license": "CC BY-SA 3.0",
+        "fileTitle": "File:Wuhan Yangtze River Bridge-1.jpg"
+      }
+    },
+    {
+      "slug": "changsha",
+      "province": "湖南",
+      "city": "长沙市",
+      "tagline": "山水洲城烟火盛，湘江两岸鲜辣香",
+      "overview": "岳麓山青、湘江北去、橘子洲头绵延江心，三千年楚汉名城长沙如今亦是全国最具烟火气的夜宵与茶饮之都。",
+      "foodCulture": "外焦里嫩灌满蒜辣汤汁的臭豆腐、糖油粑粑、剁椒鱼头、辣椒炒肉、口味虾与一碗清晨手工嗦粉，把湘菜的鲜辣滚烫发挥到极致。",
+      "flavorKeywords": [
+        "长沙臭豆腐",
+        "湘菜小炒",
+        "手工米粉",
+        "不夜烟火"
+      ],
+      "image": "/assets/places/city-changsha.webp",
+      "imageCaption": "长沙岳麓书院实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Entrance_of_Yuelu_Academy_20131120.jpg",
+        "credit": "颐园新居",
+        "license": "CC BY-SA 3.0",
+        "fileTitle": "File:Entrance of Yuelu Academy 20131120.jpg"
+      }
+    },
+    {
+      "slug": "fuzhou",
+      "province": "福建",
+      "city": "福州市",
+      "tagline": "三坊七巷榕荫下，清鲜鱼丸茉莉香",
+      "overview": "有福之州福州群山环抱、闽江入海，三坊七巷保留了完整的明清里坊格局，孕育了温润精致、善烹海鲜汤羹的闽东饮食。",
+      "foodCulture": "佛跳墙汇山珍海味于一坛，荔枝肉酸甜酥脆，鱼丸肉燕皮薄滑爽，捞化、锅边糊与清雅回甘的福州茉莉花茶共构榕城味道。",
+      "flavorKeywords": [
+        "榕城鱼丸肉燕",
+        "红糟闽东菜",
+        "福州茉莉花茶",
+        "传统捞化"
+      ],
+      "image": "/assets/places/city-fuzhou.webp",
+      "imageCaption": "福州三坊七巷俯瞰实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E4%B8%9C%E7%99%BE%E4%B8%AD%E5%BF%83A%E9%A6%8610%E6%A5%BC%E7%9E%AD%E6%9C%9B%E5%8F%B0%E8%A5%BF%E4%B8%89%E5%9D%8A%E4%B8%83%E5%B7%B7.jpg",
+        "credit": "董辰兴",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:东百中心A馆10楼瞭望台西三坊七巷.jpg"
+      }
+    },
+    {
+      "slug": "xiamen",
+      "province": "福建",
+      "city": "厦门市",
+      "tagline": "鹭岛琴声海风暖，沙茶海蛎古早甜",
+      "overview": "海上花园厦门与鼓浪屿隔鹭江相望，南洋侨乡风情与闽南渔村底蕴交融，咖啡香气与传统茶桌在骑楼老街比邻共存。",
+      "foodCulture": "浓香微辣的沙茶面、鲜嫩脆弹的海蛎煎、土笋冻、姜母鸭、花生汤与馅饼，每一口都带着闽南海风的鲜甜与温暖。",
+      "flavorKeywords": [
+        "浓香沙茶面",
+        "姜母鸭",
+        "海蛎煎",
+        "鼓浪屿馅饼"
+      ],
+      "image": "/assets/places/city-xiamen.webp",
+      "imageCaption": "厦门鼓浪屿实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E9%BC%93%E6%B5%AA%E5%B1%BF_-_panoramio.jpg",
+        "credit": "gdczjkk",
+        "license": "CC BY 3.0",
+        "fileTitle": "File:鼓浪屿 - panoramio.jpg"
+      }
+    },
+    {
+      "slug": "quanzhou",
+      "province": "福建",
+      "city": "泉州市",
+      "tagline": "半城烟火半城仙，海丝古港古早味",
+      "overview": "宋元时期东方第一大港「刺桐城」，东西塔耸立千年，宗教古迹与市井骑楼并肩而立，保留着极为纯粹的闽南古早饮食活化石。",
+      "foodCulture": "清晨一碗鲜美面线糊配油条醋肉，正餐尝姜母鸭、润饼菜、烧肉粽与永春老醋猪脚，闲来围坐泡一壶安溪铁观音配四果汤。",
+      "flavorKeywords": [
+        "面线糊配醋肉",
+        "闽南润饼",
+        "永春老醋",
+        "安溪铁观音"
+      ],
+      "image": "/assets/places/city-quanzhou.webp",
+      "imageCaption": "泉州开元寺大雄宝殿实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Quanzhou_Kaiyuan_Temple-the_Hall_of_Mahavira.jpg",
+        "credit": "Tom@HK",
+        "license": "CC BY 2.0",
+        "fileTitle": "File:Quanzhou Kaiyuan Temple-the Hall of Mahavira.jpg"
+      }
+    },
+    {
+      "slug": "jinan",
+      "province": "山东",
+      "city": "济南市",
+      "tagline": "家家泉水户户柳，鲁菜发源泉城味",
+      "overview": "趵突泉、黑虎泉等七十二名泉涌流不息，大明湖碧波映千佛山。作为鲁菜济南派发源地，济南以清汤、奶汤与爆炒闻名天下。",
+      "foodCulture": "甜沫油旋开启泉城清晨，九转大肠、糖醋鲤鱼、爆炒腰花与把子肉彰显鲁菜火候功力，更可用甘冽泉水泡茶品茗。",
+      "flavorKeywords": [
+        "济南鲁菜",
+        "把子肉油旋",
+        "九转大肠",
+        "泉水茗茶"
+      ],
+      "image": "/assets/places/city-jinan.webp",
+      "imageCaption": "济南趵突泉实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Baotu_Spring,_Jinan_in_Oct_2013.jpg",
+        "credit": "Windmemories",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Baotu Spring, Jinan in Oct 2013.jpg"
+      }
+    },
+    {
+      "slug": "qingdao",
+      "province": "山东",
+      "city": "青岛市",
+      "tagline": "红瓦绿树碧海蓝天，哈啤酒吃蛤蜊",
+      "overview": "依山傍海的青岛红瓦掩映、栈桥伸向黄海，百年啤酒酿造史与胶东渔村传统相遇，造就了豪爽鲜美的海滨饮食风尚。",
+      "foodCulture": "辣炒蛤蜊、清蒸海捕大虾、鲅鱼水饺、脂渣配上一袋冰爽鲜打青岛原浆啤酒，是夏夜海风里最具仪式感的青岛味道。",
+      "flavorKeywords": [
+        "胶东海鲜",
+        "青岛鲜啤",
+        "鲅鱼水饺",
+        "流亭猪蹄"
+      ],
+      "image": "/assets/places/city-qingdao.webp",
+      "imageCaption": "青岛栈桥海滨实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E9%9D%92%E5%B2%9B%E6%A0%88%E6%A1%A5_Ehemalige_Landungsbr%C3%BCcke_Qingdao.jpg",
+        "credit": "StefanTsingtauer",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:青岛栈桥 Ehemalige Landungsbrücke Qingdao.jpg"
+      }
+    },
+    {
+      "slug": "zibo",
+      "province": "山东",
+      "city": "淄博市",
+      "tagline": "齐国故都旱码头，周村烧饼与烟火炉",
+      "overview": "淄博曾为春秋战国齐国都城临淄，明清周村商埠繁盛号称「天下第一村」。深厚的博山菜传统与热情好客的民风，让这座古城焕发新光彩。",
+      "foodCulture": "薄如秋叶、酥脆掉渣的国家级非遗周村烧饼闻名遐迩；博山酥锅、豆腐箱、炸春卷与小饼卷小葱的淄博烧烤共同组成齐味图谱。",
+      "flavorKeywords": [
+        "周村烧饼",
+        "博山鲁菜",
+        "小饼烧烤",
+        "古埠酥点"
+      ],
+      "image": "/assets/places/city-zibo.webp",
+      "imageCaption": "淄博八大局风貌实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:20260727_Badaju_Museum,_Zibo,_Shandong_01.jpg",
+        "credit": "祝鱼贵",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:20260727 Badaju Museum, Zibo, Shandong 01.jpg"
+      }
+    },
+    {
+      "slug": "taiyuan",
+      "province": "山西",
+      "city": "太原市",
+      "tagline": "龙城晋阳两千载，面香醋韵古城情",
+      "overview": "汾河穿城而过，晋祠古柏森森，太原见证了两千五百年晋阳风云，也是领略三晋面食与老陈醋文化的绝佳窗口。",
+      "foodCulture": "一碗热气腾腾的「太原头脑」承载明末傅山食疗智慧；过油肉嫩滑鲜香、刀削面与剔尖劲道爽口，老陈醋更是每桌必备的灵魂。",
+      "flavorKeywords": [
+        "太原头脑",
+        "三晋过油肉",
+        "清徐老陈醋",
+        "传统面食"
+      ],
+      "image": "/assets/places/city-taiyuan.webp",
+      "imageCaption": "太原晋祠圣母殿实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E6%99%B4%E5%A4%A9%E4%B8%8B%E7%9A%84%E6%99%8B%E7%A5%A0%E5%9C%A3%E6%AF%8D%E6%AE%BF.jpg",
+        "credit": "Patrick20242023",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:晴天下的晋祠圣母殿.jpg"
+      }
+    },
+    {
+      "slug": "lhasa",
+      "province": "西藏",
+      "city": "拉萨市",
+      "tagline": "日光之城八廓街，甜茶藏面沐暖阳",
+      "overview": "海拔三千六百余米的日光之城，布达拉宫金顶闪耀，大昭寺与八廓街酥油香袅袅。阳光、转经筒与街头甜茶馆构成拉萨最温暖的日常。",
+      "foodCulture": "在老茶馆花几元喝一壶滚烫甜茶、嗦一碗牦牛骨汤藏面，再尝藏包子、酸奶与风干牦牛肉，慢节奏里满是高原的质朴甘甜。",
+      "flavorKeywords": [
+        "拉萨甜茶",
+        "牦牛汤藏面",
+        "青稞糌粑",
+        "高原酸奶"
+      ],
+      "image": "/assets/places/city-lhasa.webp",
+      "imageCaption": "拉萨八廓街实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:LhasaBarskor.jpg",
+        "credit": "Taken by Fanghong",
+        "license": "CC BY 2.5",
+        "fileTitle": "File:LhasaBarskor.jpg"
+      }
+    },
+    {
+      "slug": "urumqi",
+      "province": "新疆",
+      "city": "乌鲁木齐市",
+      "tagline": "天山脚下大巴扎，南北疆风味总汇",
+      "overview": "背靠博格达雪峰，乌鲁木齐是亚欧大陆腹地最具活力的西域都会，国际大巴扎的驼铃乐声与烤肉香气交织出绚丽画卷。",
+      "foodCulture": "在这里可一站吃遍天山南北：刚出馕坑的玫瑰花馕、酥皮烤包子、椒麻鸡、手抓羊肉、拉条子配格瓦斯与冰爽酸奶刨冰。",
+      "flavorKeywords": [
+        "国际大巴扎",
+        "烤包子烤馕",
+        "新疆椒麻鸡",
+        "手抓拉条子"
+      ],
+      "image": "/assets/places/city-urumqi.webp",
+      "imageCaption": "乌鲁木齐天际线与雪山实景",
+      "photoSource": {
+        "url": "https://commons.wikimedia.org/wiki/File:Urumqi_Skyline_July_2019.jpg",
+        "credit": "Albertaont",
+        "license": "CC BY-SA 4.0",
+        "fileTitle": "File:Urumqi Skyline July 2019.jpg"
+      }
+    }
+  ]
+}

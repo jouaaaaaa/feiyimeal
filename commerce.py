@@ -544,6 +544,7 @@ def create_order(db, user_id, body, products_by_id):
             "province": product["province"],
             "city": product["city"],
             "shippingFrom": product["shippingFrom"],
+            "image": product.get("image", ""),
             "skuId": sku["id"],
             "skuName": sku["name"],
             "specNote": sku.get("specNote", ""),

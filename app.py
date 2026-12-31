@@ -32,11 +32,13 @@ import commerce
 import community
 from community import RequestError
 from data.archive_articles import illustrated_catalog, local_traditions
+import places
 from rules import EXPLORATION_VERSION, RULESET_VERSION, WORKSHOP_VERSION, score, score_exploration, score_workshop
 
 ROOT = Path(__file__).resolve().parent
 WEB = (ROOT / "web").resolve()
 PRODUCTS, PRODUCTS_BY_ID = commerce.load_products(ROOT / "data/products.json")
+PLACES = places.load_places(ROOT / "data/places.json", WEB / "assets/administrative-index.json")
 DISHES = json.loads((ROOT / "data/dishes.json").read_text(encoding="utf-8"))
 DISHES.extend(json.loads((ROOT / "data/regional-dishes.json").read_text(encoding="utf-8")))
 DISHES.extend(json.loads((ROOT / "data/national-dishes.json").read_text(encoding="utf-8")))
@@ -1068,6 +1070,23 @@ class Handler(BaseHTTPRequestHandler):
                 catalog = catalog_snapshot(db)
                 items = community.user_reviews(db, user["id"], catalog["dish"], catalog["workshop"])
             return self.json_response({"rows": items})
+        if route == "/api/places":
+            with database() as db:
+                db.execute("BEGIN")
+                dishes = catalog_snapshot(db, public=True)["dish"]
+                result = places.list_places(PLACES, dishes, PRODUCTS)
+            return self.json_response(result, compress_public=True)
+        if route == "/api/places/detail":
+            province = query.get("province", [""])[0]
+            city = query.get("city", [""])[0]
+            with database() as db:
+                db.execute("BEGIN")
+                snap = catalog_snapshot(db, public=True)
+                result = places.place_detail(
+                    PLACES, snap["dish"], PRODUCTS, CUSTOMS,
+                    province=province, city=city,
+                )
+            return self.json_response(result, compress_public=True)
         if route == "/api/shop/products":
             result = commerce.list_products(
                 PRODUCTS,
@@ -1270,7 +1289,9 @@ class Handler(BaseHTTPRequestHandler):
             "/assets/mascot/longlong-run.gif", "/assets/mascot/longlong-run.webp",
         ) or re.fullmatch(
             r"/(?:assets/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(?:css|js|webp|png|jpe?g|ico|woff2|json)", route
-        ) or re.fullmatch(r"/assets/kitchen-2d/(?:tools-[1-3]|ingredients-[1-9]|dishes-[1-5])\.webp", route):
+        ) or re.fullmatch(r"/assets/kitchen-2d/(?:tools-[1-3]|ingredients-[1-9]|dishes-[1-5])\.webp", route) or re.fullmatch(
+            r"/assets/(?:places|products)/[a-zA-Z0-9][a-zA-Z0-9_.-]*\.webp", route
+        ):
             path = WEB / route.lstrip("/")
         else:
             raise RequestError(404, "页面不存在")

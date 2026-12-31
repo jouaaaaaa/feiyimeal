@@ -433,7 +433,7 @@ export function mountAccount(main, user, view, params, onProfile, ctx) {
   const title = registering ? "注册账号" : "登录";
   const requestedReturn = params.get("return");
   const destination = requestedReturn === "#saved" ? "#account?tab=support" : requestedReturn;
-  const accountReturn = /^#(?:(?:dish|cook|buy)\/[A-Za-z0-9_-]+|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|guess|home|shop|checkout(?:\?from=cart)?|settings(?:\?section=addresses)?|account(?:\?tab=(?:orders|recent|favorites|reviews|history))?)$/;
+  const accountReturn = /^#(?:(?:dish|cook|buy)\/[A-Za-z0-9_-]+|place\/[^?#\s]{1,120}|places(?:\?(?:region|q)=[^&#\s]{1,120})?|contribute(?:\?(?:new=1|(?:dish|draft)=[A-Za-z0-9_-]+))?|atlas|kitchen|map|admin|fun|guess|home|shop|checkout(?:\?from=cart)?|settings(?:\?section=addresses)?|account(?:\?tab=(?:orders|recent|favorites|reviews|history))?)$/;
   const cardsReturn = /^#cards(?:\?(?:tab=(?:draw|collection|trail|battle|market|rank)(?:&card=[A-Za-z0-9_-]+(?:%3[Aa]|:)[BAS])?(?:&invite=[A-Za-z0-9_-]{32})?(?:&owned=1)?(?:&q=[^&#]{1,960})?|invite=[A-Za-z0-9_-]{32}))?$/;
   const shopReturn = /^#cook\/[A-Za-z0-9_-]+\?mode=business$/;
   const supportReturn = /^#(?:support(?:\?dish=[A-Za-z0-9_-]+)?|account\?tab=support)$/;

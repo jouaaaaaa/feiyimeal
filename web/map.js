@@ -146,8 +146,12 @@ export function mountMap(root, dishes, showCard, openingId, openingArea) {
       selectedView.replaceChildren();
       return false;
     }
+    const cityHref = place.name && place.name !== place.province
+      ? `#place/${encodeURIComponent(place.province)}/${encodeURIComponent(place.name)}`
+      : `#place/${encodeURIComponent(place.province)}`;
     selectedView.innerHTML = `<div class="place-head">
-      <div><h2 tabindex="-1">${esc(place.name)}</h2><p class="muted small">${esc(place.province)} · ${place.dishes.length} 项饮食非遗</p></div>
+      <div><h2 tabindex="-1"><a class="place-inline-link" href="${cityHref}" title="查看${esc(place.name)}地方介绍">${esc(place.name)}</a></h2>
+        <p class="muted small"><a class="place-inline-link" href="#place/${encodeURIComponent(place.province)}">${esc(place.province)}</a> · ${place.dishes.length} 项饮食非遗 · <a class="text-link" href="${cityHref}">地方介绍 ${icon("chevronRight", { size: 12 })}</a></p></div>
       <span class="dragon-mini" data-dragon="tea" aria-hidden="true"></span>
       <button class="icon-button" type="button" data-close aria-label="关闭地点详情">${icon("close", { size: 17 })}</button>
     </div>

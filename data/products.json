@@ -6,7 +6,11 @@
     "subtitle": "柳州产地直发 · 八小时慢熬螺蛳骨汤 · 爽滑韧道干榨米粉",
     "shopName": "寻味非遗 · 柳州风味旗舰馆",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "广西",
     "city": "柳州市",
     "category": "米粉面点",
@@ -18,11 +22,32 @@
     "reviewCount": 1482,
     "shippingFrom": "广西柳州",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "7天无理由", "产地直供"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔", "假一赔十"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "7天无理由",
+      "产地直供"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔",
+      "假一赔十"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "精选柳州石螺、猪筒骨配二十余味香辛料慢火熬制底汤",
@@ -39,15 +64,76 @@
       "食用建议": "冷水下粉煮8-10分钟捞出，另起锅煮汤入料风味更浓"
     },
     "skus": [
-      {"id": "luosifen-3", "name": "经典原味 · 3袋体验装", "price": 39.9, "originalPrice": 58.0, "stock": 386, "specNote": "320g×3袋", "badge": "热卖"},
-      {"id": "luosifen-5", "name": "加辣加臭 · 5袋家庭装", "price": 59.9, "originalPrice": 89.0, "stock": 214, "specNote": "345g×5袋", "badge": "店长推荐"},
-      {"id": "luosifen-gift", "name": "非遗伴手礼盒 · 8袋臻享装", "price": 98.0, "originalPrice": 138.0, "stock": 92, "specNote": "手提礼盒装", "badge": "送礼优选"}
+      {
+        "id": "luosifen-3",
+        "name": "经典原味 · 3袋体验装",
+        "price": 39.9,
+        "originalPrice": 58.0,
+        "stock": 386,
+        "specNote": "320g×3袋",
+        "badge": "热卖"
+      },
+      {
+        "id": "luosifen-5",
+        "name": "加辣加臭 · 5袋家庭装",
+        "price": 59.9,
+        "originalPrice": 89.0,
+        "stock": 214,
+        "specNote": "345g×5袋",
+        "badge": "店长推荐"
+      },
+      {
+        "id": "luosifen-gift",
+        "name": "非遗伴手礼盒 · 8袋臻享装",
+        "price": 98.0,
+        "originalPrice": 138.0,
+        "stock": 92,
+        "specNote": "手提礼盒装",
+        "badge": "送礼优选"
+      }
     ],
     "reviews": [
-      {"buyer": "阿狸爱吃粉", "spec": "加辣加臭 · 5袋家庭装", "rating": 5, "date": "2026-12-26", "content": "酸笋脆嫩不发苦，汤底螺香味很足，腐竹给得超大一包，煮完满屋都是地道柳州味！", "tags": ["味道正宗", "分量足"]},
-      {"buyer": "山河食客", "spec": "经典原味 · 3袋体验装", "rating": 5, "date": "2026-12-21", "content": "看完非遗档案来下单的，照着说明冷水煮粉确实特别劲道，包装也很厚实没有碎腐竹。", "tags": ["包装严实", "回购多次"]},
-      {"buyer": "南宁小周", "spec": "非遗伴手礼盒 · 8袋臻享装", "rating": 5, "date": "2026-12-18", "content": "买来送北方朋友的，礼盒有非遗风味手卡，朋友说比平时超市买的香很多。", "tags": ["物流很快", "味道正宗"]}
-    ]
+      {
+        "buyer": "阿狸爱吃粉",
+        "spec": "加辣加臭 · 5袋家庭装",
+        "rating": 5,
+        "date": "2026-12-26",
+        "content": "酸笋脆嫩不发苦，汤底螺香味很足，腐竹给得超大一包，煮完满屋都是地道柳州味！",
+        "tags": [
+          "味道正宗",
+          "分量足"
+        ]
+      },
+      {
+        "buyer": "山河食客",
+        "spec": "经典原味 · 3袋体验装",
+        "rating": 5,
+        "date": "2026-12-21",
+        "content": "看完非遗档案来下单的，照着说明冷水煮粉确实特别劲道，包装也很厚实没有碎腐竹。",
+        "tags": [
+          "包装严实",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "南宁小周",
+        "spec": "非遗伴手礼盒 · 8袋臻享装",
+        "rating": 5,
+        "date": "2026-12-18",
+        "content": "买来送北方朋友的，礼盒有非遗风味手卡，朋友说比平时超市买的香很多。",
+        "tags": [
+          "物流很快",
+          "味道正宗"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-luosifen.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Luosifen_at_Guangya,_Liuzhou_(20190420141814).jpg",
+      "credit": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "fileTitle": "File:Luosifen at Guangya, Liuzhou (20190420141814).jpg"
+    }
   },
   {
     "id": "prod-longjing",
@@ -56,7 +142,11 @@
     "subtitle": "浙江杭州西湖产区 · 传统铁锅手工杀青整形 · 扁平挺秀汤色嫩绿",
     "shopName": "寻味非遗 · 江南茗茶甄选馆",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 5.0, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 5.0,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "浙江",
     "city": "杭州市",
     "category": "茗茶饮品",
@@ -68,11 +158,32 @@
     "reviewCount": 876,
     "shippingFrom": "浙江杭州",
     "shippingFee": 0,
-    "tags": ["包邮", "产地直供", "礼盒可送人", "破损包赔"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "顺丰冷链/陆运直达", "假一赔十"],
+    "tags": [
+      "包邮",
+      "产地直供",
+      "礼盒可送人",
+      "破损包赔"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "顺丰冷链/陆运直达",
+      "假一赔十"
+    ],
     "coupons": [
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10},
-      {"id": "c-25", "label": "满199减25", "minAmount": 199, "discount": 25}
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      },
+      {
+        "id": "c-25",
+        "label": "满199减25",
+        "minAmount": 199,
+        "discount": 25
+      }
     ],
     "highlights": [
       "遵循摊放、青锅杀青、回潮、辉锅传统炒制手法，茶形扁平光滑",
@@ -89,15 +200,76 @@
       "食用建议": "85℃山泉水或纯净水冲泡，玻璃杯赏芽叶沉浮"
     },
     "skus": [
-      {"id": "longjing-100", "name": "特级口粮罐 · 100g", "price": 128.0, "originalPrice": 188.0, "stock": 180, "specNote": "铁罐密封装", "badge": "口碑款"},
-      {"id": "longjing-250", "name": "明前臻品礼盒 · 250g", "price": 268.0, "originalPrice": 368.0, "stock": 76, "specNote": "双罐提袋礼盒", "badge": "送礼大气"},
-      {"id": "longjing-trial", "name": "品鉴小罐 · 50g", "price": 68.0, "originalPrice": 96.0, "stock": 260, "specNote": "初尝推荐", "badge": "尝鲜价"}
+      {
+        "id": "longjing-100",
+        "name": "特级口粮罐 · 100g",
+        "price": 128.0,
+        "originalPrice": 188.0,
+        "stock": 180,
+        "specNote": "铁罐密封装",
+        "badge": "口碑款"
+      },
+      {
+        "id": "longjing-250",
+        "name": "明前臻品礼盒 · 250g",
+        "price": 268.0,
+        "originalPrice": 368.0,
+        "stock": 76,
+        "specNote": "双罐提袋礼盒",
+        "badge": "送礼大气"
+      },
+      {
+        "id": "longjing-trial",
+        "name": "品鉴小罐 · 50g",
+        "price": 68.0,
+        "originalPrice": 96.0,
+        "stock": 260,
+        "specNote": "初尝推荐",
+        "badge": "尝鲜价"
+      }
     ],
     "reviews": [
-      {"buyer": "清茶半盏", "spec": "特级口粮罐 · 100g", "rating": 5, "date": "2026-12-25", "content": "开罐就是清冽的豆香，叶底匀齐鲜嫩，入口鲜爽回甘，三泡之后余韵依然很足。", "tags": ["味道正宗", "包装严实"]},
-      {"buyer": "西溪听雨", "spec": "明前臻品礼盒 · 250g", "rating": 5, "date": "2026-12-20", "content": "买来送长辈的，瓷青配色礼盒特别雅致，顺丰次日达，长辈喝了直夸地道。", "tags": ["物流很快", "回购多次"]},
-      {"buyer": "茶小白", "spec": "品鉴小罐 · 50g", "rating": 5, "date": "2026-12-14", "content": "在工坊学完炒青流程来买罐真茶尝尝，85度水冲开一点不涩，喝完准备复购大罐。", "tags": ["味道正宗", "性价比高"]}
-    ]
+      {
+        "buyer": "清茶半盏",
+        "spec": "特级口粮罐 · 100g",
+        "rating": 5,
+        "date": "2026-12-25",
+        "content": "开罐就是清冽的豆香，叶底匀齐鲜嫩，入口鲜爽回甘，三泡之后余韵依然很足。",
+        "tags": [
+          "味道正宗",
+          "包装严实"
+        ]
+      },
+      {
+        "buyer": "西溪听雨",
+        "spec": "明前臻品礼盒 · 250g",
+        "rating": 5,
+        "date": "2026-12-20",
+        "content": "买来送长辈的，瓷青配色礼盒特别雅致，顺丰次日达，长辈喝了直夸地道。",
+        "tags": [
+          "物流很快",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "茶小白",
+        "spec": "品鉴小罐 · 50g",
+        "rating": 5,
+        "date": "2026-12-14",
+        "content": "在工坊学完炒青流程来买罐真茶尝尝，85度水冲开一点不涩，喝完准备复购大罐。",
+        "tags": [
+          "味道正宗",
+          "性价比高"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-longjing.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Longjing_tea.jpg",
+      "credit": "Difference engine",
+      "license": "CC BY-SA 4.0",
+      "fileTitle": "File:Longjing tea.jpg"
+    }
   },
   {
     "id": "prod-duck",
@@ -106,7 +278,11 @@
     "subtitle": "北京老字号工艺 · 枣木明火挂烤 · 真空锁鲜加热即享",
     "shopName": "寻味非遗 · 京味老字号特产馆",
     "shopBadge": "老字号",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.8},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.8
+    },
     "province": "北京",
     "city": "西城区",
     "category": "地方菜肴",
@@ -118,11 +294,32 @@
     "reviewCount": 1105,
     "shippingFrom": "北京丰台",
     "shippingFee": 0,
-    "tags": ["包邮", "顺丰发货", "礼盒装", "破损包赔"],
-    "services": ["全国包邮", "坏损包赔", "48小时内发货", "赠送运费险", "正品保障"],
+    "tags": [
+      "包邮",
+      "顺丰发货",
+      "礼盒装",
+      "破损包赔"
+    ],
+    "services": [
+      "全国包邮",
+      "坏损包赔",
+      "48小时内发货",
+      "赠送运费险",
+      "正品保障"
+    ],
     "coupons": [
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10},
-      {"id": "c-25", "label": "满199减25", "minAmount": 199, "discount": 25}
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      },
+      {
+        "id": "c-25",
+        "label": "满199减25",
+        "minAmount": 199,
+        "discount": 25
+      }
     ],
     "highlights": [
       "精选填鸭经烫皮、挂糖色、晾坯后枣木明火挂炉烤制",
@@ -139,15 +336,76 @@
       "食用建议": "烤箱180℃复烤10分钟外皮微脆，片肉卷饼蘸酱食用"
     },
     "skus": [
-      {"id": "duck-single", "name": "整只经典装（含饼酱）", "price": 119.0, "originalPrice": 168.0, "stock": 145, "specNote": "整鸭1000g+饼酱", "badge": "热销"},
-      {"id": "duck-double", "name": "双鸭家宴礼盒装", "price": 218.0, "originalPrice": 318.0, "stock": 64, "specNote": "整鸭×2+双份饼酱", "badge": "更划算"},
-      {"id": "duck-sliced", "name": "免切精片快手装（半只）", "price": 69.9, "originalPrice": 98.0, "stock": 190, "specNote": "切片500g+饼酱", "badge": "懒人必选"}
+      {
+        "id": "duck-single",
+        "name": "整只经典装（含饼酱）",
+        "price": 119.0,
+        "originalPrice": 168.0,
+        "stock": 145,
+        "specNote": "整鸭1000g+饼酱",
+        "badge": "热销"
+      },
+      {
+        "id": "duck-double",
+        "name": "双鸭家宴礼盒装",
+        "price": 218.0,
+        "originalPrice": 318.0,
+        "stock": 64,
+        "specNote": "整鸭×2+双份饼酱",
+        "badge": "更划算"
+      },
+      {
+        "id": "duck-sliced",
+        "name": "免切精片快手装（半只）",
+        "price": 69.9,
+        "originalPrice": 98.0,
+        "stock": 190,
+        "specNote": "切片500g+饼酱",
+        "badge": "懒人必选"
+      }
     ],
     "reviews": [
-      {"buyer": "胡同串子", "spec": "整只经典装（含饼酱）", "rating": 5, "date": "2026-12-27", "content": "空气炸锅复热完外皮居然微微发脆，肉质不柴，甜面酱调得特别地道，一家三口吃得超满足。", "tags": ["味道正宗", "包装严实"]},
-      {"buyer": "蓉城小七", "spec": "免切精片快手装（半只）", "rating": 5, "date": "2026-12-22", "content": "不用自己片鸭太省心了，配的荷叶饼蒸两分钟又薄又韧，周末在家轻松吃上北京烤鸭。", "tags": ["物流很快", "回购多次"]},
-      {"buyer": "明月照大江", "spec": "双鸭家宴礼盒装", "rating": 5, "date": "2026-12-16", "content": "过节送亲戚很体面，冰袋泡沫箱防护到位，收到还是凉爽的。", "tags": ["包装严实", "物流很快"]}
-    ]
+      {
+        "buyer": "胡同串子",
+        "spec": "整只经典装（含饼酱）",
+        "rating": 5,
+        "date": "2026-12-27",
+        "content": "空气炸锅复热完外皮居然微微发脆，肉质不柴，甜面酱调得特别地道，一家三口吃得超满足。",
+        "tags": [
+          "味道正宗",
+          "包装严实"
+        ]
+      },
+      {
+        "buyer": "蓉城小七",
+        "spec": "免切精片快手装（半只）",
+        "rating": 5,
+        "date": "2026-12-22",
+        "content": "不用自己片鸭太省心了，配的荷叶饼蒸两分钟又薄又韧，周末在家轻松吃上北京烤鸭。",
+        "tags": [
+          "物流很快",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "明月照大江",
+        "spec": "双鸭家宴礼盒装",
+        "rating": 5,
+        "date": "2026-12-16",
+        "content": "过节送亲戚很体面，冰袋泡沫箱防护到位，收到还是凉爽的。",
+        "tags": [
+          "包装严实",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-duck.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Peking_Duck,_2014_(02).jpg",
+      "credit": "City Foodsters",
+      "license": "CC BY 2.0",
+      "fileTitle": "File:Peking Duck, 2014 (02).jpg"
+    }
   },
   {
     "id": "prod-mapo",
@@ -156,7 +414,11 @@
     "subtitle": "四川成都直发 · 三年陈郫县豆瓣配汉源大红袍花椒 · 3分钟复刻麻辣鲜烫",
     "shopName": "寻味非遗 · 天府川味调味铺",
     "shopBadge": "产地直发",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "四川",
     "city": "成都市",
     "category": "腌腊酱味",
@@ -168,11 +430,31 @@
     "reviewCount": 962,
     "shippingFrom": "四川成都",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "7天无理由", "厨房常备"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "7天无理由",
+      "厨房常备"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "严选日晒夜露郫县老豆瓣酱，红油澄亮酱香醇厚",
@@ -189,15 +471,76 @@
       "食用建议": "嫩豆腐切块焯淡盐水后入锅勾两次薄芡，出锅撒花椒面"
     },
     "skus": [
-      {"id": "mapo-4", "name": "麻辣鲜香 · 4袋家常装", "price": 29.9, "originalPrice": 45.0, "stock": 520, "specNote": "80g×4袋", "badge": "人气款"},
-      {"id": "mapo-8", "name": "川味组合 · 8袋囤货装（赠花椒粉）", "price": 49.9, "originalPrice": 78.0, "stock": 310, "specNote": "80g×8袋+花椒粉", "badge": "超值"},
-      {"id": "mapo-jar", "name": "老坛特酿豆瓣酱+麻婆组合礼盒", "price": 68.0, "originalPrice": 96.0, "stock": 140, "specNote": "罐装豆瓣+4袋底料", "badge": "厨艺进阶"}
+      {
+        "id": "mapo-4",
+        "name": "麻辣鲜香 · 4袋家常装",
+        "price": 29.9,
+        "originalPrice": 45.0,
+        "stock": 520,
+        "specNote": "80g×4袋",
+        "badge": "人气款"
+      },
+      {
+        "id": "mapo-8",
+        "name": "川味组合 · 8袋囤货装（赠花椒粉）",
+        "price": 49.9,
+        "originalPrice": 78.0,
+        "stock": 310,
+        "specNote": "80g×8袋+花椒粉",
+        "badge": "超值"
+      },
+      {
+        "id": "mapo-jar",
+        "name": "老坛特酿豆瓣酱+麻婆组合礼盒",
+        "price": 68.0,
+        "originalPrice": 96.0,
+        "stock": 140,
+        "specNote": "罐装豆瓣+4袋底料",
+        "badge": "厨艺进阶"
+      }
     ],
     "reviews": [
-      {"buyer": "米饭杀手", "spec": "麻辣鲜香 · 4袋家常装", "rating": 5, "date": "2026-12-28", "content": "太下饭了！独立附送的汉源花椒粉简直是灵魂，烧出来的豆腐红亮裹汁，两碗米饭轻松光盘。", "tags": ["味道正宗", "回购多次"]},
-      {"buyer": "厨房新人小陈", "spec": "川味组合 · 8袋囤货装（赠花椒粉）", "rating": 5, "date": "2026-12-20", "content": "在工坊练完麻婆豆腐后买的，味道特别正，自己炒都不用额外加盐，麻、辣、鲜、烫全齐了。", "tags": ["性价比高", "味道正宗"]},
-      {"buyer": "巴蜀味蕾", "spec": "老坛特酿豆瓣酱+麻婆组合礼盒", "rating": 5, "date": "2026-12-15", "content": "老豆瓣的酱香味一炒出来就对了，玻璃瓶包了三层气泡柱，一点没漏。", "tags": ["包装严实", "物流很快"]}
-    ]
+      {
+        "buyer": "米饭杀手",
+        "spec": "麻辣鲜香 · 4袋家常装",
+        "rating": 5,
+        "date": "2026-12-28",
+        "content": "太下饭了！独立附送的汉源花椒粉简直是灵魂，烧出来的豆腐红亮裹汁，两碗米饭轻松光盘。",
+        "tags": [
+          "味道正宗",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "厨房新人小陈",
+        "spec": "川味组合 · 8袋囤货装（赠花椒粉）",
+        "rating": 5,
+        "date": "2026-12-20",
+        "content": "在工坊练完麻婆豆腐后买的，味道特别正，自己炒都不用额外加盐，麻、辣、鲜、烫全齐了。",
+        "tags": [
+          "性价比高",
+          "味道正宗"
+        ]
+      },
+      {
+        "buyer": "巴蜀味蕾",
+        "spec": "老坛特酿豆瓣酱+麻婆组合礼盒",
+        "rating": 5,
+        "date": "2026-12-15",
+        "content": "老豆瓣的酱香味一炒出来就对了，玻璃瓶包了三层气泡柱，一点没漏。",
+        "tags": [
+          "包装严实",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-mapo.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Chilli_Cool,_Bloomsbury,_London_(4317717705).jpg",
+      "credit": "Ewan Munro from London, UK",
+      "license": "CC BY-SA 2.0",
+      "fileTitle": "File:Chilli Cool, Bloomsbury, London (4317717705).jpg"
+    }
   },
   {
     "id": "prod-guilin",
@@ -206,7 +549,11 @@
     "subtitle": "广西桂林产地直供 · 廿味草本慢熬卤水 · 鲜湿圆粉筋道爽口",
     "shopName": "寻味非遗 · 柳州风味旗舰馆",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "广西",
     "city": "桂林市",
     "category": "米粉面点",
@@ -218,11 +565,31 @@
     "reviewCount": 734,
     "shippingFrom": "广西桂林",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "7天无理由", "干拌更香"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "7天无理由",
+      "干拌更香"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "桂林老城传统卤水配方，罗汉果、草果、八角慢熬提鲜",
@@ -239,15 +606,76 @@
       "食用建议": "沸水烫粉捞出沥干，趁热拌入全包卤水与酥黄豆，先干拌后喝汤"
     },
     "skus": [
-      {"id": "guilin-3", "name": "鲜湿干拌 · 3袋装", "price": 36.8, "originalPrice": 52.0, "stock": 310, "specNote": "285g×3袋", "badge": "热销"},
-      {"id": "guilin-6", "name": "卤香升级 · 6袋家庭装", "price": 66.0, "originalPrice": 96.0, "stock": 188, "specNote": "285g×6袋", "badge": "家庭优选"},
-      {"id": "guilin-beef", "name": "附卤牛肉片 · 4袋尊享装", "price": 69.9, "originalPrice": 99.0, "stock": 120, "specNote": "含大块卤牛肉包", "badge": "料更足"}
+      {
+        "id": "guilin-3",
+        "name": "鲜湿干拌 · 3袋装",
+        "price": 36.8,
+        "originalPrice": 52.0,
+        "stock": 310,
+        "specNote": "285g×3袋",
+        "badge": "热销"
+      },
+      {
+        "id": "guilin-6",
+        "name": "卤香升级 · 6袋家庭装",
+        "price": 66.0,
+        "originalPrice": 96.0,
+        "stock": 188,
+        "specNote": "285g×6袋",
+        "badge": "家庭优选"
+      },
+      {
+        "id": "guilin-beef",
+        "name": "附卤牛肉片 · 4袋尊享装",
+        "price": 69.9,
+        "originalPrice": 99.0,
+        "stock": 120,
+        "specNote": "含大块卤牛肉包",
+        "badge": "料更足"
+      }
     ],
     "reviews": [
-      {"buyer": "漓江晚风", "spec": "鲜湿干拌 · 3袋装", "rating": 5, "date": "2026-12-24", "content": "卤水真的有老店的味道！不咸不腻带着淡淡草药香，鲜湿粉不用久煮，五分钟就能吃上。", "tags": ["味道正宗", "物流很快"]},
-      {"buyer": "粉面控", "spec": "附卤牛肉片 · 4袋尊享装", "rating": 5, "date": "2026-12-19", "content": "黄豆超级酥脆，酸豆角也很爽口，干拌吃完再加点热骨汤简直完美。", "tags": ["回购多次", "分量足"]},
-      {"buyer": "青禾", "spec": "卤香升级 · 6袋家庭装", "rating": 5, "date": "2026-12-12", "content": "日期很新鲜，六袋装算下来很划算，办公室备着当午餐太方便了。", "tags": ["性价比高", "包装严实"]}
-    ]
+      {
+        "buyer": "漓江晚风",
+        "spec": "鲜湿干拌 · 3袋装",
+        "rating": 5,
+        "date": "2026-12-24",
+        "content": "卤水真的有老店的味道！不咸不腻带着淡淡草药香，鲜湿粉不用久煮，五分钟就能吃上。",
+        "tags": [
+          "味道正宗",
+          "物流很快"
+        ]
+      },
+      {
+        "buyer": "粉面控",
+        "spec": "附卤牛肉片 · 4袋尊享装",
+        "rating": 5,
+        "date": "2026-12-19",
+        "content": "黄豆超级酥脆，酸豆角也很爽口，干拌吃完再加点热骨汤简直完美。",
+        "tags": [
+          "回购多次",
+          "分量足"
+        ]
+      },
+      {
+        "buyer": "青禾",
+        "spec": "卤香升级 · 6袋家庭装",
+        "rating": 5,
+        "date": "2026-12-12",
+        "content": "日期很新鲜，六袋装算下来很划算，办公室备着当午餐太方便了。",
+        "tags": [
+          "性价比高",
+          "包装严实"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-guilin.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:%E6%A1%82%E6%9E%97%E7%B1%B3%E7%B2%89(Guilin_Rice_Noodle_).jpg",
+      "credit": "Flickr user gigijin",
+      "license": "CC BY-SA 2.0",
+      "fileTitle": "File:桂林米粉(Guilin Rice Noodle ).jpg"
+    }
   },
   {
     "id": "prod-oil-tea",
@@ -256,7 +684,11 @@
     "subtitle": "广西恭城原产 · 捶打现熬浓香茶汤 · 暖胃驱寒待客佳品",
     "shopName": "寻味非遗 · 桂北风物专营店",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 4.9, "service": 5.0, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 5.0,
+      "logistics": 4.9
+    },
     "province": "广西",
     "city": "恭城瑶族自治县",
     "category": "茗茶饮品",
@@ -268,11 +700,31 @@
     "reviewCount": 389,
     "shippingFrom": "广西桂林恭城",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "瑶乡特产", "暖胃茶饮"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "瑶乡特产",
+      "暖胃茶饮"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "精选恭城清明谷雨高山老茶叶与本地小黄姜搭配",
@@ -289,15 +741,76 @@
       "食用建议": "热茶汤冲入炒米花生，先品微苦微辣再回甘生津"
     },
     "skus": [
-      {"id": "oiltea-quick", "name": "便携浓汤冲泡装（6杯+炒米）", "price": 56.0, "originalPrice": 79.0, "stock": 175, "specNote": "开水直冲即饮", "badge": "方便省心"},
-      {"id": "oiltea-raw", "name": "传统自打原茶套装（含炒米花生）", "price": 72.0, "originalPrice": 98.0, "stock": 112, "specNote": "原叶+炒米大包", "badge": "地道体验"},
-      {"id": "oiltea-gift", "name": "恭城油茶礼盒（附木槌体验装）", "price": 128.0, "originalPrice": 168.0, "stock": 48, "specNote": "双礼盒+迷你茶槌", "badge": "非遗文创"}
+      {
+        "id": "oiltea-quick",
+        "name": "便携浓汤冲泡装（6杯+炒米）",
+        "price": 56.0,
+        "originalPrice": 79.0,
+        "stock": 175,
+        "specNote": "开水直冲即饮",
+        "badge": "方便省心"
+      },
+      {
+        "id": "oiltea-raw",
+        "name": "传统自打原茶套装（含炒米花生）",
+        "price": 72.0,
+        "originalPrice": 98.0,
+        "stock": 112,
+        "specNote": "原叶+炒米大包",
+        "badge": "地道体验"
+      },
+      {
+        "id": "oiltea-gift",
+        "name": "恭城油茶礼盒（附木槌体验装）",
+        "price": 128.0,
+        "originalPrice": 168.0,
+        "stock": 48,
+        "specNote": "双礼盒+迷你茶槌",
+        "badge": "非遗文创"
+      }
     ],
     "reviews": [
-      {"buyer": "云山客", "spec": "便携浓汤冲泡装（6杯+炒米）", "rating": 5, "date": "2026-12-26", "content": "冬天早上来一碗太暖和了！姜香和茶香融合得特别妙，炒米泡进去咯吱脆。", "tags": ["味道正宗", "暖胃舒服"]},
-      {"buyer": "桂林老表", "spec": "传统自打原茶套装（含炒米花生）", "rating": 5, "date": "2026-12-17", "content": "在外面工作好久没喝到家乡油茶，炒米很香没有哈喇味，茶底够浓够正。", "tags": ["回购多次", "包装严实"]},
-      {"buyer": "茶礼收藏家", "spec": "恭城油茶礼盒（附木槌体验装）", "rating": 5, "date": "2026-12-11", "content": "小木槌做工很精致，一家人周末照着档案说明自己打了一锅，特别有意思。", "tags": ["包装严实", "味道正宗"]}
-    ]
+      {
+        "buyer": "云山客",
+        "spec": "便携浓汤冲泡装（6杯+炒米）",
+        "rating": 5,
+        "date": "2026-12-26",
+        "content": "冬天早上来一碗太暖和了！姜香和茶香融合得特别妙，炒米泡进去咯吱脆。",
+        "tags": [
+          "味道正宗",
+          "暖胃舒服"
+        ]
+      },
+      {
+        "buyer": "桂林老表",
+        "spec": "传统自打原茶套装（含炒米花生）",
+        "rating": 5,
+        "date": "2026-12-17",
+        "content": "在外面工作好久没喝到家乡油茶，炒米很香没有哈喇味，茶底够浓够正。",
+        "tags": [
+          "回购多次",
+          "包装严实"
+        ]
+      },
+      {
+        "buyer": "茶礼收藏家",
+        "spec": "恭城油茶礼盒（附木槌体验装）",
+        "rating": 5,
+        "date": "2026-12-11",
+        "content": "小木槌做工很精致，一家人周末照着档案说明自己打了一锅，特别有意思。",
+        "tags": [
+          "包装严实",
+          "味道正宗"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-oil-tea.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:%E7%BE%8E%E6%BF%83%E6%B0%91%E4%BF%97%E6%9D%91%E5%AE%A2%E5%AE%B6%E6%93%82%E8%8C%B6%E9%AB%94%E9%A9%9780.jpg",
+      "credit": "WEI, WAN-CHEN",
+      "license": "CC BY-SA 4.0",
+      "fileTitle": "File:美濃民俗村客家擂茶體驗80.jpg"
+    }
   },
   {
     "id": "prod-xiaolong",
@@ -306,7 +819,11 @@
     "subtitle": "上海嘉定非遗工艺 · 皮薄馅丰带清鲜肉皮冻 · 顺丰冷链冰袋直达",
     "shopName": "寻味非遗 · 江南面点工坊",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "上海",
     "city": "嘉定区",
     "category": "米粉面点",
@@ -318,11 +835,31 @@
     "reviewCount": 648,
     "shippingFrom": "上海嘉定",
     "shippingFee": 0,
-    "tags": ["冷链包邮", "坏单包赔", "早餐速享", "皮薄汤浓"],
-    "services": ["顺丰冷链包邮", "融化包赔", "48小时内发货", "正品保障"],
+    "tags": [
+      "冷链包邮",
+      "坏单包赔",
+      "早餐速享",
+      "皮薄汤浓"
+    ],
+    "services": [
+      "顺丰冷链包邮",
+      "融化包赔",
+      "48小时内发货",
+      "正品保障"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "延续南翔小笼薄皮紧口手艺，手工捏褶收口不易漏汤",
@@ -339,15 +876,76 @@
       "食用建议": "无需解冻，水开后中大火蒸8分钟，轻提慢移先开窗后喝汤"
     },
     "skus": [
-      {"id": "xiaolong-2", "name": "经典鲜肉 · 2盒装（24只）", "price": 58.0, "originalPrice": 82.0, "stock": 162, "specNote": "附蒸纸+姜醋", "badge": "早餐热销"},
-      {"id": "xiaolong-mix", "name": "鲜肉+蟹粉双拼 · 3盒装（36只）", "price": 108.0, "originalPrice": 149.0, "stock": 88, "specNote": "含2盒鲜肉+1盒蟹粉", "badge": "人气双拼"},
-      {"id": "xiaolong-4", "name": "家庭囤货 · 4盒装（48只）", "price": 105.0, "originalPrice": 156.0, "stock": 95, "specNote": "冷链保温箱发", "badge": "高性价比"}
+      {
+        "id": "xiaolong-2",
+        "name": "经典鲜肉 · 2盒装（24只）",
+        "price": 58.0,
+        "originalPrice": 82.0,
+        "stock": 162,
+        "specNote": "附蒸纸+姜醋",
+        "badge": "早餐热销"
+      },
+      {
+        "id": "xiaolong-mix",
+        "name": "鲜肉+蟹粉双拼 · 3盒装（36只）",
+        "price": 108.0,
+        "originalPrice": 149.0,
+        "stock": 88,
+        "specNote": "含2盒鲜肉+1盒蟹粉",
+        "badge": "人气双拼"
+      },
+      {
+        "id": "xiaolong-4",
+        "name": "家庭囤货 · 4盒装（48只）",
+        "price": 105.0,
+        "originalPrice": 156.0,
+        "stock": 95,
+        "specNote": "冷链保温箱发",
+        "badge": "高性价比"
+      }
     ],
     "reviews": [
-      {"buyer": "魔都早起人", "spec": "鲜肉+蟹粉双拼 · 3盒装（36只）", "rating": 5, "date": "2026-12-27", "content": "冷链送来硬邦邦一点没化，蒸完汤汁超级饱满，蟹粉那盒鲜掉眉毛，配上姜丝醋绝了。", "tags": ["味道正宗", "物流很快"]},
-      {"buyer": "苏小暖", "spec": "经典鲜肉 · 2盒装（24只）", "rating": 5, "date": "2026-12-21", "content": "面皮又薄又有韧性，夹起来不破皮，甜咸适中就是老街的味道。", "tags": ["包装严实", "回购多次"]},
-      {"buyer": "阿木早餐铺", "spec": "家庭囤货 · 4盒装（48只）", "rating": 5, "date": "2026-12-15", "content": "家里小朋友一次能吃一笼，垫纸都配好了，早上蒸八分钟省时省力。", "tags": ["回购多次", "味道正宗"]}
-    ]
+      {
+        "buyer": "魔都早起人",
+        "spec": "鲜肉+蟹粉双拼 · 3盒装（36只）",
+        "rating": 5,
+        "date": "2026-12-27",
+        "content": "冷链送来硬邦邦一点没化，蒸完汤汁超级饱满，蟹粉那盒鲜掉眉毛，配上姜丝醋绝了。",
+        "tags": [
+          "味道正宗",
+          "物流很快"
+        ]
+      },
+      {
+        "buyer": "苏小暖",
+        "spec": "经典鲜肉 · 2盒装（24只）",
+        "rating": 5,
+        "date": "2026-12-21",
+        "content": "面皮又薄又有韧性，夹起来不破皮，甜咸适中就是老街的味道。",
+        "tags": [
+          "包装严实",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "阿木早餐铺",
+        "spec": "家庭囤货 · 4盒装（48只）",
+        "rating": 5,
+        "date": "2026-12-15",
+        "content": "家里小朋友一次能吃一笼，垫纸都配好了，早上蒸八分钟省时省力。",
+        "tags": [
+          "回购多次",
+          "味道正宗"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-xiaolong.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Xiaolongbao_Shanghai.jpg",
+      "credit": "Robigasp",
+      "license": "CC BY-SA 4.0",
+      "fileTitle": "File:Xiaolongbao Shanghai.jpg"
+    }
   },
   {
     "id": "prod-lanzhou",
@@ -356,7 +954,11 @@
     "subtitle": "甘肃兰州直发 · 熬制牛骨清汤配油泼辣子 · 还原西北拉面馆风味",
     "shopName": "寻味非遗 · 丝路西北风物馆",
     "shopBadge": "产地直发",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.8},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.8
+    },
     "province": "甘肃",
     "city": "兰州市",
     "category": "米粉面点",
@@ -368,11 +970,31 @@
     "reviewCount": 612,
     "shippingFrom": "甘肃兰州",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "7天无理由", "汤清味浓"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "7天无理由",
+      "汤清味浓"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "牛棒骨与天然香辛料熬出清亮鲜汤，不浑不腻",
@@ -389,15 +1011,76 @@
       "食用建议": "沸水煮面3分钟捞出，另加350ml沸水冲开原汤浇入即可"
     },
     "skus": [
-      {"id": "lanzhou-3", "name": "二细经典 · 3盒尝鲜装", "price": 42.9, "originalPrice": 62.0, "stock": 280, "specNote": "含牛肉片+辣子", "badge": "热销"},
-      {"id": "lanzhou-6", "name": "细面+二细混搭 · 6盒装", "price": 78.0, "originalPrice": 115.0, "stock": 154, "specNote": "双粗细体验", "badge": "家庭装"},
-      {"id": "lanzhou-extra", "name": "加肉双倍牛肉 · 4盒满足装", "price": 69.0, "originalPrice": 96.0, "stock": 110, "specNote": "双倍牛肉料包", "badge": "肉食优选"}
+      {
+        "id": "lanzhou-3",
+        "name": "二细经典 · 3盒尝鲜装",
+        "price": 42.9,
+        "originalPrice": 62.0,
+        "stock": 280,
+        "specNote": "含牛肉片+辣子",
+        "badge": "热销"
+      },
+      {
+        "id": "lanzhou-6",
+        "name": "细面+二细混搭 · 6盒装",
+        "price": 78.0,
+        "originalPrice": 115.0,
+        "stock": 154,
+        "specNote": "双粗细体验",
+        "badge": "家庭装"
+      },
+      {
+        "id": "lanzhou-extra",
+        "name": "加肉双倍牛肉 · 4盒满足装",
+        "price": 69.0,
+        "originalPrice": 96.0,
+        "stock": 110,
+        "specNote": "双倍牛肉料包",
+        "badge": "肉食优选"
+      }
     ],
     "reviews": [
-      {"buyer": "金城少年", "spec": "二细经典 · 3盒尝鲜装", "rating": 5, "date": "2026-12-25", "content": "那个油泼辣子太香了，辣而不燥，牛骨汤非常清亮，在南方也能解馋了！", "tags": ["味道正宗", "辣子香"]},
-      {"buyer": "晚风煮面", "spec": "加肉双倍牛肉 · 4盒满足装", "rating": 5, "date": "2026-12-19", "content": "牛肉片是真肉切片不是碎渣，煮完加个荷包蛋，夜宵幸福感爆棚。", "tags": ["分量足", "回购多次"]},
-      {"buyer": "河西走廊", "spec": "细面+二细混搭 · 6盒装", "rating": 5, "date": "2026-12-13", "content": "半干面煮出来很有嚼劲，包装结实没有断碎。", "tags": ["包装严实", "物流很快"]}
-    ]
+      {
+        "buyer": "金城少年",
+        "spec": "二细经典 · 3盒尝鲜装",
+        "rating": 5,
+        "date": "2026-12-25",
+        "content": "那个油泼辣子太香了，辣而不燥，牛骨汤非常清亮，在南方也能解馋了！",
+        "tags": [
+          "味道正宗",
+          "辣子香"
+        ]
+      },
+      {
+        "buyer": "晚风煮面",
+        "spec": "加肉双倍牛肉 · 4盒满足装",
+        "rating": 5,
+        "date": "2026-12-19",
+        "content": "牛肉片是真肉切片不是碎渣，煮完加个荷包蛋，夜宵幸福感爆棚。",
+        "tags": [
+          "分量足",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "河西走廊",
+        "spec": "细面+二细混搭 · 6盒装",
+        "rating": 5,
+        "date": "2026-12-13",
+        "content": "半干面煮出来很有嚼劲，包装结实没有断碎。",
+        "tags": [
+          "包装严实",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-lanzhou.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:%E8%98%AD%E5%B7%9E%E7%89%9B%E8%82%89%E6%8B%89%E9%BA%BA.jpg",
+      "credit": "Super koikeyuriko",
+      "license": "CC0",
+      "fileTitle": "File:蘭州牛肉拉麺.jpg"
+    }
   },
   {
     "id": "prod-dezhou",
@@ -406,7 +1089,11 @@
     "subtitle": "山东德州非遗工艺 · 十六味香辛料老汤慢煨 · 肉嫩脱骨香气透骨",
     "shopName": "寻味非遗 · 齐鲁老字号味坊",
     "shopBadge": "老字号",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "山东",
     "city": "德州市",
     "category": "地方菜肴",
@@ -418,11 +1105,32 @@
     "reviewCount": 824,
     "shippingFrom": "山东德州",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "开袋即食", "脱骨鲜香"],
-    "services": ["全国包邮", "坏损包赔", "48小时发货", "赠送运费险", "正品保障"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "开袋即食",
+      "脱骨鲜香"
+    ],
+    "services": [
+      "全国包邮",
+      "坏损包赔",
+      "48小时发货",
+      "赠送运费险",
+      "正品保障"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "遵循别翅整型、抹蜜炸色、老汤文火焖煨传统非遗工序",
@@ -439,15 +1147,76 @@
       "食用建议": "连袋水浴加热10分钟或上锅蒸热，手撕食用更入味"
     },
     "skus": [
-      {"id": "dezhou-500", "name": "五香整只 · 500g真空装", "price": 54.9, "originalPrice": 78.0, "stock": 265, "specNote": "经典五香味", "badge": "热卖"},
-      {"id": "dezhou-2", "name": "双鸡家宴礼盒 · 500g×2只", "price": 99.0, "originalPrice": 146.0, "stock": 130, "specNote": "红色提手礼盒", "badge": "送礼实惠"},
-      {"id": "dezhou-650", "name": "老汤大规格 · 650g臻享装", "price": 69.9, "originalPrice": 98.0, "stock": 118, "specNote": "大只整鸡", "badge": "肉更厚"}
+      {
+        "id": "dezhou-500",
+        "name": "五香整只 · 500g真空装",
+        "price": 54.9,
+        "originalPrice": 78.0,
+        "stock": 265,
+        "specNote": "经典五香味",
+        "badge": "热卖"
+      },
+      {
+        "id": "dezhou-2",
+        "name": "双鸡家宴礼盒 · 500g×2只",
+        "price": 99.0,
+        "originalPrice": 146.0,
+        "stock": 130,
+        "specNote": "红色提手礼盒",
+        "badge": "送礼实惠"
+      },
+      {
+        "id": "dezhou-650",
+        "name": "老汤大规格 · 650g臻享装",
+        "price": 69.9,
+        "originalPrice": 98.0,
+        "stock": 118,
+        "specNote": "大只整鸡",
+        "badge": "肉更厚"
+      }
     ],
     "reviews": [
-      {"buyer": "齐鲁好汉", "spec": "五香整只 · 500g真空装", "rating": 5, "date": "2026-12-26", "content": "蒸热之后真的轻轻一提就脱骨！鸡胸肉都入味不柴，淡淡的五香卤味特别耐吃。", "tags": ["味道正宗", "脱骨软烂"]},
-      {"buyer": "旅途常客", "spec": "双鸡家宴礼盒 · 500g×2只", "rating": 5, "date": "2026-12-20", "content": "小时候坐火车必买的德州扒鸡味道，买两只回家孝敬爸妈，礼盒很结实。", "tags": ["包装严实", "回购多次"]},
-      {"buyer": "大碗吃饭", "spec": "老汤大规格 · 650g臻享装", "rating": 5, "date": "2026-12-14", "content": "个头很实在，拆开连骨头都是香的，配一碗小米粥绝佳。", "tags": ["分量足", "物流很快"]}
-    ]
+      {
+        "buyer": "齐鲁好汉",
+        "spec": "五香整只 · 500g真空装",
+        "rating": 5,
+        "date": "2026-12-26",
+        "content": "蒸热之后真的轻轻一提就脱骨！鸡胸肉都入味不柴，淡淡的五香卤味特别耐吃。",
+        "tags": [
+          "味道正宗",
+          "脱骨软烂"
+        ]
+      },
+      {
+        "buyer": "旅途常客",
+        "spec": "双鸡家宴礼盒 · 500g×2只",
+        "rating": 5,
+        "date": "2026-12-20",
+        "content": "小时候坐火车必买的德州扒鸡味道，买两只回家孝敬爸妈，礼盒很结实。",
+        "tags": [
+          "包装严实",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "大碗吃饭",
+        "spec": "老汤大规格 · 650g臻享装",
+        "rating": 5,
+        "date": "2026-12-14",
+        "content": "个头很实在，拆开连骨头都是香的，配一碗小米粥绝佳。",
+        "tags": [
+          "分量足",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-dezhou.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Single_Dezhou_braised_chicken_wrapped_in_paper_(20170115132902).jpg",
+      "credit": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "fileTitle": "File:Single Dezhou braised chicken wrapped in paper (20170115132902).jpg"
+    }
   },
   {
     "id": "prod-huotui",
@@ -456,7 +1225,11 @@
     "subtitle": "云南宣威原产 · 高原自然风干发酵三年 · 切面玫瑰红醇香回甘",
     "shopName": "寻味非遗 · 彩云之南特产旗舰馆",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 5.0, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 5.0,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "云南",
     "city": "宣威市",
     "category": "腌腊酱味",
@@ -468,11 +1241,32 @@
     "reviewCount": 532,
     "shippingFrom": "云南曲靖宣威",
     "shippingFee": 0,
-    "tags": ["包邮", "三年陈酿", "无骨精切", "煲汤提鲜"],
-    "services": ["全国包邮", "坏损包赔", "48小时发货", "赠送运费险", "假一赔十"],
+    "tags": [
+      "包邮",
+      "三年陈酿",
+      "无骨精切",
+      "煲汤提鲜"
+    ],
+    "services": [
+      "全国包邮",
+      "坏损包赔",
+      "48小时发货",
+      "赠送运费险",
+      "假一赔十"
+    ],
     "coupons": [
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10},
-      {"id": "c-25", "label": "满199减25", "minAmount": 199, "discount": 25}
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      },
+      {
+        "id": "c-25",
+        "label": "满199减25",
+        "minAmount": 199,
+        "discount": 25
+      }
     ],
     "highlights": [
       "严选乌金猪后腿，纯食盐揉搓后经高原四季气候自然风干熟成",
@@ -489,15 +1283,76 @@
       "食用建议": "薄切后温水淘洗两遍去表盐，清蒸15分钟或煲汤鲜味十足"
     },
     "skus": [
-      {"id": "huotui-500", "name": "二年陈上方精切 · 500g", "price": 88.0, "originalPrice": 128.0, "stock": 140, "specNote": "真空分切装", "badge": "家常推荐"},
-      {"id": "huotui-3yr", "name": "三年陈核心中方 · 500g礼盒", "price": 138.0, "originalPrice": 188.0, "stock": 75, "specNote": "红金礼盒装", "badge": "陈香浓郁"},
-      {"id": "huotui-1kg", "name": "整块精修无骨大礼盒 · 1000g", "price": 238.0, "originalPrice": 328.0, "stock": 42, "specNote": "送礼大气装", "badge": "年节臻礼"}
+      {
+        "id": "huotui-500",
+        "name": "二年陈上方精切 · 500g",
+        "price": 88.0,
+        "originalPrice": 128.0,
+        "stock": 140,
+        "specNote": "真空分切装",
+        "badge": "家常推荐"
+      },
+      {
+        "id": "huotui-3yr",
+        "name": "三年陈核心中方 · 500g礼盒",
+        "price": 138.0,
+        "originalPrice": 188.0,
+        "stock": 75,
+        "specNote": "红金礼盒装",
+        "badge": "陈香浓郁"
+      },
+      {
+        "id": "huotui-1kg",
+        "name": "整块精修无骨大礼盒 · 1000g",
+        "price": 238.0,
+        "originalPrice": 328.0,
+        "stock": 42,
+        "specNote": "送礼大气装",
+        "badge": "年节臻礼"
+      }
     ],
     "reviews": [
-      {"buyer": "滇味厨房", "spec": "三年陈核心中方 · 500g礼盒", "rating": 5, "date": "2026-12-27", "content": "打开袋子就能闻到发酵后的腊香，肥瘦相间颜色像玫瑰红，炖了一锅老鸭笋干汤鲜得不得了！", "tags": ["味道正宗", "品质极佳"]},
-      {"buyer": "煲汤达人", "spec": "二年陈上方精切 · 500g", "rating": 5, "date": "2026-12-21", "content": "没有怪味也不死咸，切成小块分装很贴心，每次取一小包刚刚好。", "tags": ["包装严实", "回购多次"]},
-      {"buyer": "冬日暖锅", "spec": "整块精修无骨大礼盒 · 1000g", "rating": 5, "date": "2026-12-16", "content": "买给老家父母过冬煲汤的，肥膘透明油润，家里人都赞不绝口。", "tags": ["物流很快", "味道正宗"]}
-    ]
+      {
+        "buyer": "滇味厨房",
+        "spec": "三年陈核心中方 · 500g礼盒",
+        "rating": 5,
+        "date": "2026-12-27",
+        "content": "打开袋子就能闻到发酵后的腊香，肥瘦相间颜色像玫瑰红，炖了一锅老鸭笋干汤鲜得不得了！",
+        "tags": [
+          "味道正宗",
+          "品质极佳"
+        ]
+      },
+      {
+        "buyer": "煲汤达人",
+        "spec": "二年陈上方精切 · 500g",
+        "rating": 5,
+        "date": "2026-12-21",
+        "content": "没有怪味也不死咸，切成小块分装很贴心，每次取一小包刚刚好。",
+        "tags": [
+          "包装严实",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "冬日暖锅",
+        "spec": "整块精修无骨大礼盒 · 1000g",
+        "rating": 5,
+        "date": "2026-12-16",
+        "content": "买给老家父母过冬煲汤的，肥膘透明油润，家里人都赞不绝口。",
+        "tags": [
+          "物流很快",
+          "味道正宗"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-huotui.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:(24473506755)Xuanwei_ham.jpg",
+      "credit": "Yun Huang Yong from Harbord, Australia",
+      "license": "CC BY 2.0",
+      "fileTitle": "File:(24473506755)Xuanwei ham.jpg"
+    }
   },
   {
     "id": "prod-shaobing",
@@ -506,7 +1361,11 @@
     "subtitle": "山东淄博非遗名点 · 贴炉烘烤双面金黄 · 甜咸双味老少皆宜",
     "shopName": "寻味非遗 · 齐鲁老字号味坊",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "山东",
     "city": "淄博市",
     "category": "糕点蜜饯",
@@ -518,11 +1377,31 @@
     "reviewCount": 915,
     "shippingFrom": "山东淄博",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "独立小包", "非油炸酥脆"],
-    "services": ["全国包邮", "7天无理由退换", "破损包赔", "赠送运费险"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "独立小包",
+      "非油炸酥脆"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "破损包赔",
+      "赠送运费险"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "传统手工延展薄坯，满裹饱满脱皮白芝麻贴炉烘焙",
@@ -539,15 +1418,76 @@
       "食用建议": "配清茶、豆浆或热粥作为茶点与早餐，酥香四溢"
     },
     "skus": [
-      {"id": "shaobing-mix", "name": "甜味+咸味双拼 · 2大盒", "price": 32.8, "originalPrice": 48.0, "stock": 420, "specNote": "180g×2盒", "badge": "人气双拼"},
-      {"id": "shaobing-sweet", "name": "经典原味微甜 · 3盒装", "price": 45.9, "originalPrice": 68.0, "stock": 230, "specNote": "180g×3盒", "badge": "老少皆宜"},
-      {"id": "shaobing-gift", "name": "齐鲁非遗手信礼盒 · 6盒大装", "price": 86.0, "originalPrice": 118.0, "stock": 95, "specNote": "防碎礼箱发", "badge": "伴手礼"}
+      {
+        "id": "shaobing-mix",
+        "name": "甜味+咸味双拼 · 2大盒",
+        "price": 32.8,
+        "originalPrice": 48.0,
+        "stock": 420,
+        "specNote": "180g×2盒",
+        "badge": "人气双拼"
+      },
+      {
+        "id": "shaobing-sweet",
+        "name": "经典原味微甜 · 3盒装",
+        "price": 45.9,
+        "originalPrice": 68.0,
+        "stock": 230,
+        "specNote": "180g×3盒",
+        "badge": "老少皆宜"
+      },
+      {
+        "id": "shaobing-gift",
+        "name": "齐鲁非遗手信礼盒 · 6盒大装",
+        "price": 86.0,
+        "originalPrice": 118.0,
+        "stock": 95,
+        "specNote": "防碎礼箱发",
+        "badge": "伴手礼"
+      }
     ],
     "reviews": [
-      {"buyer": "茶点爱好者", "spec": "甜味+咸味双拼 · 2大盒", "rating": 5, "date": "2026-12-27", "content": "太酥脆了！芝麻给得特别密实，气泡垫包得严严实实居然一片都没碎，配热茶停不下来。", "tags": ["包装严实", "味道正宗"]},
-      {"buyer": "淄博小暖", "spec": "经典原味微甜 · 3盒装", "rating": 5, "date": "2026-12-22", "content": "清甜不齁，配料表干干净净没有乱七八糟的添加剂，给家里老人买了一箱。", "tags": ["回购多次", "配料干净"]},
-      {"buyer": "脆脆鲨", "spec": "齐鲁非遗手信礼盒 · 6盒大装", "rating": 5, "date": "2026-12-16", "content": "拿到公司分给同事一抢而空，大家都说比普通饼干香太多了。", "tags": ["物流很快", "味道正宗"]}
-    ]
+      {
+        "buyer": "茶点爱好者",
+        "spec": "甜味+咸味双拼 · 2大盒",
+        "rating": 5,
+        "date": "2026-12-27",
+        "content": "太酥脆了！芝麻给得特别密实，气泡垫包得严严实实居然一片都没碎，配热茶停不下来。",
+        "tags": [
+          "包装严实",
+          "味道正宗"
+        ]
+      },
+      {
+        "buyer": "淄博小暖",
+        "spec": "经典原味微甜 · 3盒装",
+        "rating": 5,
+        "date": "2026-12-22",
+        "content": "清甜不齁，配料表干干净净没有乱七八糟的添加剂，给家里老人买了一箱。",
+        "tags": [
+          "回购多次",
+          "配料干净"
+        ]
+      },
+      {
+        "buyer": "脆脆鲨",
+        "spec": "齐鲁非遗手信礼盒 · 6盒大装",
+        "rating": 5,
+        "date": "2026-12-16",
+        "content": "拿到公司分给同事一抢而空，大家都说比普通饼干香太多了。",
+        "tags": [
+          "物流很快",
+          "味道正宗"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-shaobing.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Yousu_Shaobing_%E6%B2%B9%E9%85%A5%E7%83%A7%E9%A5%BC_(Flaky_Layered_Flatbread).jpg",
+      "credit": "Amazingloong",
+      "license": "CC BY-SA 4.0",
+      "fileTitle": "File:Yousu Shaobing 油酥烧饼 (Flaky Layered Flatbread).jpg"
+    }
   },
   {
     "id": "prod-fensi",
@@ -556,7 +1496,11 @@
     "subtitle": "山东招远原产 · 100%纯绿豆淀粉漏粉晾晒 · 凉拌煲汤爽滑弹牙",
     "shopName": "寻味非遗 · 齐鲁老字号味坊",
     "shopBadge": "产地直发",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "山东",
     "city": "招远市",
     "category": "米粉面点",
@@ -568,10 +1512,25 @@
     "reviewCount": 510,
     "shippingFrom": "山东烟台招远",
     "shippingFee": 0,
-    "tags": ["包邮", "纯绿豆制作", "7天无理由", "耐煮不断"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔"],
+    "tags": [
+      "包邮",
+      "纯绿豆制作",
+      "7天无理由",
+      "耐煮不断"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      }
     ],
     "highlights": [
       "严格选用纯绿豆淀粉，不掺木薯或玉米粉，丝条晶莹细匀",
@@ -588,15 +1547,76 @@
       "食用建议": "温水浸泡10-15分钟沥干，蒸蒜蓉海鲜或下火锅极佳"
     },
     "skus": [
-      {"id": "fensi-500", "name": "纯绿豆头道粉丝 · 500g（10小捆）", "price": 26.8, "originalPrice": 39.0, "stock": 410, "specNote": "50g×10捆", "badge": "热销"},
-      {"id": "fensi-1000", "name": "家庭囤货双袋 · 1000g（20小捆）", "price": 46.8, "originalPrice": 69.0, "stock": 225, "specNote": "两袋更划算", "badge": "超值"},
-      {"id": "fensi-gift", "name": "招远非遗礼箱 · 1500g装", "price": 68.0, "originalPrice": 98.0, "stock": 85, "specNote": "手提礼箱", "badge": "实惠装"}
+      {
+        "id": "fensi-500",
+        "name": "纯绿豆头道粉丝 · 500g（10小捆）",
+        "price": 26.8,
+        "originalPrice": 39.0,
+        "stock": 410,
+        "specNote": "50g×10捆",
+        "badge": "热销"
+      },
+      {
+        "id": "fensi-1000",
+        "name": "家庭囤货双袋 · 1000g（20小捆）",
+        "price": 46.8,
+        "originalPrice": 69.0,
+        "stock": 225,
+        "specNote": "两袋更划算",
+        "badge": "超值"
+      },
+      {
+        "id": "fensi-gift",
+        "name": "招远非遗礼箱 · 1500g装",
+        "price": 68.0,
+        "originalPrice": 98.0,
+        "stock": 85,
+        "specNote": "手提礼箱",
+        "badge": "实惠装"
+      }
     ],
     "reviews": [
-      {"buyer": "海鲜控阿峰", "spec": "纯绿豆头道粉丝 · 500g（10小捆）", "rating": 5, "date": "2026-12-24", "content": "做蒜蓉粉丝虾太绝了，吸满汤汁依然根根分明不断裂，配料表只有绿豆和水很放心。", "tags": ["味道正宗", "配料干净"]},
-      {"buyer": "煮妇日记", "spec": "家庭囤货双袋 · 1000g（20小捆）", "rating": 5, "date": "2026-12-18", "content": "小捆设计特别好控制用量，凉拌爽口，炖白菜也不糊汤，回购第三次了。", "tags": ["回购多次", "包装严实"]},
-      {"buyer": "烟台小鱼", "spec": "招远非遗礼箱 · 1500g装", "rating": 5, "date": "2026-12-10", "content": "发来纸箱很厚实，粉丝丝细匀净，送亲戚特别实用。", "tags": ["物流很快", "性价比高"]}
-    ]
+      {
+        "buyer": "海鲜控阿峰",
+        "spec": "纯绿豆头道粉丝 · 500g（10小捆）",
+        "rating": 5,
+        "date": "2026-12-24",
+        "content": "做蒜蓉粉丝虾太绝了，吸满汤汁依然根根分明不断裂，配料表只有绿豆和水很放心。",
+        "tags": [
+          "味道正宗",
+          "配料干净"
+        ]
+      },
+      {
+        "buyer": "煮妇日记",
+        "spec": "家庭囤货双袋 · 1000g（20小捆）",
+        "rating": 5,
+        "date": "2026-12-18",
+        "content": "小捆设计特别好控制用量，凉拌爽口，炖白菜也不糊汤，回购第三次了。",
+        "tags": [
+          "回购多次",
+          "包装严实"
+        ]
+      },
+      {
+        "buyer": "烟台小鱼",
+        "spec": "招远非遗礼箱 · 1500g装",
+        "rating": 5,
+        "date": "2026-12-10",
+        "content": "发来纸箱很厚实，粉丝丝细匀净，送亲戚特别实用。",
+        "tags": [
+          "物流很快",
+          "性价比高"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-fensi.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:CookedCellophaneNoodles.jpg",
+      "credit": "Benjwong",
+      "license": "Public domain",
+      "fileTitle": "File:CookedCellophaneNoodles.jpg"
+    }
   },
   {
     "id": "prod-mooncake",
@@ -605,7 +1625,11 @@
     "subtitle": "广东老工艺 · 湖南湘莲慢炒清甜莲蓉 · 油润起沙咸蛋黄",
     "shopName": "寻味非遗 · 岭南饼家旗舰馆",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "广东",
     "city": "深圳市",
     "category": "糕点蜜饯",
@@ -617,11 +1641,31 @@
     "reviewCount": 498,
     "shippingFrom": "广东深圳",
     "shippingFee": 0,
-    "tags": ["包邮", "传统饼模", "礼盒体面", "回油绵软"],
-    "services": ["全国包邮", "7天无理由退换", "破损包赔", "赠送运费险"],
+    "tags": [
+      "包邮",
+      "传统饼模",
+      "礼盒体面",
+      "回油绵软"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "破损包赔",
+      "赠送运费险"
+    ],
     "coupons": [
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10},
-      {"id": "c-25", "label": "满199减25", "minAmount": 199, "discount": 25}
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      },
+      {
+        "id": "c-25",
+        "label": "满199减25",
+        "minAmount": 199,
+        "discount": 25
+      }
     ],
     "highlights": [
       "精选寸三莲手工熬炒纯白莲蓉，绵滑细腻不甜腻",
@@ -638,15 +1682,76 @@
       "食用建议": "切小块搭配普洱、铁观音或单丛茶，解腻增香"
     },
     "skus": [
-      {"id": "mooncake-4", "name": "双黄白莲蓉 · 4枚经典礼盒", "price": 98.0, "originalPrice": 148.0, "stock": 145, "specNote": "125g×4枚", "badge": "经典款"},
-      {"id": "mooncake-mini", "name": "岭南茶点小月饼 · 8枚四味装", "price": 76.0, "originalPrice": 108.0, "stock": 210, "specNote": "莲蓉/豆沙/五仁/陈皮", "badge": "日常茶点"},
-      {"id": "mooncake-6", "name": "臻品锦盒 · 6枚尊享礼盒", "price": 158.0, "originalPrice": 218.0, "stock": 62, "specNote": "附手提袋+茶包", "badge": "送礼大气"}
+      {
+        "id": "mooncake-4",
+        "name": "双黄白莲蓉 · 4枚经典礼盒",
+        "price": 98.0,
+        "originalPrice": 148.0,
+        "stock": 145,
+        "specNote": "125g×4枚",
+        "badge": "经典款"
+      },
+      {
+        "id": "mooncake-mini",
+        "name": "岭南茶点小月饼 · 8枚四味装",
+        "price": 76.0,
+        "originalPrice": 108.0,
+        "stock": 210,
+        "specNote": "莲蓉/豆沙/五仁/陈皮",
+        "badge": "日常茶点"
+      },
+      {
+        "id": "mooncake-6",
+        "name": "臻品锦盒 · 6枚尊享礼盒",
+        "price": 158.0,
+        "originalPrice": 218.0,
+        "stock": 62,
+        "specNote": "附手提袋+茶包",
+        "badge": "送礼大气"
+      }
     ],
     "reviews": [
-      {"buyer": "饮茶先啦", "spec": "岭南茶点小月饼 · 8枚四味装", "rating": 5, "date": "2026-12-26", "content": "小规格平时配凤凰单丛当茶点太合适了，陈皮豆沙和白莲蓉都细腻清甜不发腻。", "tags": ["味道正宗", "不甜腻"]},
-      {"buyer": "花城月色", "spec": "双黄白莲蓉 · 4枚经典礼盒", "rating": 5, "date": "2026-12-19", "content": "皮薄馅厚，蛋黄红润流油，切开香气扑鼻，铁盒还能留着收纳。", "tags": ["包装严实", "回购多次"]},
-      {"buyer": "岭南阿杰", "spec": "臻品锦盒 · 6枚尊享礼盒", "rating": 5, "date": "2026-12-12", "content": "送客户很拿得出手，花纹立体清晰，顺丰送达一点磕碰没有。", "tags": ["物流很快", "包装严实"]}
-    ]
+      {
+        "buyer": "饮茶先啦",
+        "spec": "岭南茶点小月饼 · 8枚四味装",
+        "rating": 5,
+        "date": "2026-12-26",
+        "content": "小规格平时配凤凰单丛当茶点太合适了，陈皮豆沙和白莲蓉都细腻清甜不发腻。",
+        "tags": [
+          "味道正宗",
+          "不甜腻"
+        ]
+      },
+      {
+        "buyer": "花城月色",
+        "spec": "双黄白莲蓉 · 4枚经典礼盒",
+        "rating": 5,
+        "date": "2026-12-19",
+        "content": "皮薄馅厚，蛋黄红润流油，切开香气扑鼻，铁盒还能留着收纳。",
+        "tags": [
+          "包装严实",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "岭南阿杰",
+        "spec": "臻品锦盒 · 6枚尊享礼盒",
+        "rating": 5,
+        "date": "2026-12-12",
+        "content": "送客户很拿得出手，花纹立体清晰，顺丰送达一点磕碰没有。",
+        "tags": [
+          "物流很快",
+          "包装严实"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-mooncake.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Moon_cakes1.jpg",
+      "credit": "Daniela Eftimova",
+      "license": "CC BY-SA 4.0",
+      "fileTitle": "File:Moon cakes1.jpg"
+    }
   },
   {
     "id": "prod-dairy",
@@ -655,7 +1760,11 @@
     "subtitle": "锡林郭勒草原直供 · 纯生牛乳慢煮发酵 · 醇厚浓郁奶香",
     "shopName": "寻味非遗 · 草原白食牧场店",
     "shopBadge": "产地直发",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.8},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.8
+    },
     "province": "内蒙古",
     "city": "正蓝旗",
     "category": "糕点蜜饯",
@@ -667,11 +1776,31 @@
     "reviewCount": 421,
     "shippingFrom": "内蒙古锡林郭勒",
     "shippingFee": 0,
-    "tags": ["包邮", "纯牛乳制作", "草原非遗", "冷链鲜达"],
-    "services": ["全国包邮", "坏损包赔", "48小时发货", "赠送运费险"],
+    "tags": [
+      "包邮",
+      "纯牛乳制作",
+      "草原非遗",
+      "冷链鲜达"
+    ],
+    "services": [
+      "全国包邮",
+      "坏损包赔",
+      "48小时发货",
+      "赠送运费险"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "精选锡林郭勒草原牧场鲜牛乳，沿袭察干伊德自然发酵与熬制传统",
@@ -688,15 +1817,76 @@
       "食用建议": "即食、烤热拉丝或配草原奶茶浸泡食用"
     },
     "skus": [
-      {"id": "dairy-combo", "name": "草原白食三拼（奶豆腐+奶皮+奶条）", "price": 59.9, "originalPrice": 85.0, "stock": 165, "specNote": "400g组合装", "badge": "初尝必选"},
-      {"id": "dairy-tofu", "name": "原味无蔗糖软奶豆腐 · 500g", "price": 68.0, "originalPrice": 96.0, "stock": 110, "specNote": "可烤制拉丝", "badge": "纯正无糖"},
-      {"id": "dairy-gift", "name": "察干伊德非遗大礼盒 · 800g", "price": 118.0, "originalPrice": 158.0, "stock": 58, "specNote": "含砖茶炒米伴礼", "badge": "送礼臻选"}
+      {
+        "id": "dairy-combo",
+        "name": "草原白食三拼（奶豆腐+奶皮+奶条）",
+        "price": 59.9,
+        "originalPrice": 85.0,
+        "stock": 165,
+        "specNote": "400g组合装",
+        "badge": "初尝必选"
+      },
+      {
+        "id": "dairy-tofu",
+        "name": "原味无蔗糖软奶豆腐 · 500g",
+        "price": 68.0,
+        "originalPrice": 96.0,
+        "stock": 110,
+        "specNote": "可烤制拉丝",
+        "badge": "纯正无糖"
+      },
+      {
+        "id": "dairy-gift",
+        "name": "察干伊德非遗大礼盒 · 800g",
+        "price": 118.0,
+        "originalPrice": 158.0,
+        "stock": 58,
+        "specNote": "含砖茶炒米伴礼",
+        "badge": "送礼臻选"
+      }
     ],
     "reviews": [
-      {"buyer": "草原风吹过", "spec": "草原白食三拼（奶豆腐+奶皮+奶条）", "rating": 5, "date": "2026-12-25", "content": "奶香味超级纯正，没有香精味！奶豆腐放平底锅稍微煎一下居然能拉丝，淋一点蜂蜜绝绝子。", "tags": ["味道正宗", "奶香浓郁"]},
-      {"buyer": "呼和浩特小敏", "spec": "原味无蔗糖软奶豆腐 · 500g", "rating": 5, "date": "2026-12-18", "content": "正蓝旗的奶食果然名不虚传，淡淡自然发酵乳香，控糖期也能安心吃。", "tags": ["配料干净", "回购多次"]},
-      {"buyer": "奶茶续命", "spec": "察干伊德非遗大礼盒 · 800g", "rating": 5, "date": "2026-12-13", "content": "附送的砖茶和炒米太贴心了，一整个下午茶氛围直接拉满。", "tags": ["包装严实", "物流很快"]}
-    ]
+      {
+        "buyer": "草原风吹过",
+        "spec": "草原白食三拼（奶豆腐+奶皮+奶条）",
+        "rating": 5,
+        "date": "2026-12-25",
+        "content": "奶香味超级纯正，没有香精味！奶豆腐放平底锅稍微煎一下居然能拉丝，淋一点蜂蜜绝绝子。",
+        "tags": [
+          "味道正宗",
+          "奶香浓郁"
+        ]
+      },
+      {
+        "buyer": "呼和浩特小敏",
+        "spec": "原味无蔗糖软奶豆腐 · 500g",
+        "rating": 5,
+        "date": "2026-12-18",
+        "content": "正蓝旗的奶食果然名不虚传，淡淡自然发酵乳香，控糖期也能安心吃。",
+        "tags": [
+          "配料干净",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "奶茶续命",
+        "spec": "察干伊德非遗大礼盒 · 800g",
+        "rating": 5,
+        "date": "2026-12-13",
+        "content": "附送的砖茶和炒米太贴心了，一整个下午茶氛围直接拉满。",
+        "tags": [
+          "包装严实",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-dairy.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Milk_tofu.JPG",
+      "credit": "Wwbread",
+      "license": "CC BY-SA 3.0",
+      "fileTitle": "File:Milk tofu.JPG"
+    }
   },
   {
     "id": "prod-shaxian",
@@ -705,7 +1895,11 @@
     "subtitle": "福建三明沙县直发 · 现磨烘烤花生酱 · 弹牙碱水面五分钟开吃",
     "shopName": "寻味非遗 · 闽味市井小食馆",
     "shopBadge": "产地直发",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "福建",
     "city": "三明市",
     "category": "米粉面点",
@@ -717,10 +1911,25 @@
     "reviewCount": 1038,
     "shippingFrom": "福建三明沙县",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "7天无理由", "国民夜宵"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "7天无理由",
+      "国民夜宵"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      }
     ],
     "highlights": [
       "精选红衣花生低温焙炒石磨研酱，香浓顺滑挂面十足",
@@ -737,15 +1946,76 @@
       "食用建议": "水开下干面煮4分钟捞出，加两勺煮面汤拌匀花生酱更丝滑"
     },
     "skus": [
-      {"id": "shaxian-5", "name": "招牌花生酱拌面 · 5袋装", "price": 29.9, "originalPrice": 44.0, "stock": 480, "specNote": "165g×5袋", "badge": "热销"},
-      {"id": "shaxian-10", "name": "拌面家庭囤货 · 10袋装（送辣酱）", "price": 54.9, "originalPrice": 82.0, "stock": 260, "specNote": "165g×10袋", "badge": "更划算"},
-      {"id": "shaxian-sauce", "name": "拌面5袋+罐装石磨花生酱组合", "price": 46.8, "originalPrice": 68.0, "stock": 175, "specNote": "附220g罐装酱", "badge": "酱香加倍"}
+      {
+        "id": "shaxian-5",
+        "name": "招牌花生酱拌面 · 5袋装",
+        "price": 29.9,
+        "originalPrice": 44.0,
+        "stock": 480,
+        "specNote": "165g×5袋",
+        "badge": "热销"
+      },
+      {
+        "id": "shaxian-10",
+        "name": "拌面家庭囤货 · 10袋装（送辣酱）",
+        "price": 54.9,
+        "originalPrice": 82.0,
+        "stock": 260,
+        "specNote": "165g×10袋",
+        "badge": "更划算"
+      },
+      {
+        "id": "shaxian-sauce",
+        "name": "拌面5袋+罐装石磨花生酱组合",
+        "price": 46.8,
+        "originalPrice": 68.0,
+        "stock": 175,
+        "specNote": "附220g罐装酱",
+        "badge": "酱香加倍"
+      }
     ],
     "reviews": [
-      {"buyer": "加班吃面王", "spec": "招牌花生酱拌面 · 5袋装", "rating": 5, "date": "2026-12-28", "content": "真的跟店里一模一样！加一点点煮面汤把花生酱化开，裹在筋道面条上香迷糊了。", "tags": ["味道正宗", "性价比高"]},
-      {"buyer": "闽南小鱼", "spec": "拌面5袋+罐装石磨花生酱组合", "rating": 5, "date": "2026-12-20", "content": "单配的那罐花生酱太香了，平时拌青菜沾饺子也能用，无限回购！", "tags": ["回购多次", "分量足"]},
-      {"buyer": "校园夜宵党", "spec": "拌面家庭囤货 · 10袋装（送辣酱）", "rating": 5, "date": "2026-12-15", "content": "送的福建风味微辣酱很提味，十袋装放宿舍很快就分完了。", "tags": ["物流很快", "包装严实"]}
-    ]
+      {
+        "buyer": "加班吃面王",
+        "spec": "招牌花生酱拌面 · 5袋装",
+        "rating": 5,
+        "date": "2026-12-28",
+        "content": "真的跟店里一模一样！加一点点煮面汤把花生酱化开，裹在筋道面条上香迷糊了。",
+        "tags": [
+          "味道正宗",
+          "性价比高"
+        ]
+      },
+      {
+        "buyer": "闽南小鱼",
+        "spec": "拌面5袋+罐装石磨花生酱组合",
+        "rating": 5,
+        "date": "2026-12-20",
+        "content": "单配的那罐花生酱太香了，平时拌青菜沾饺子也能用，无限回购！",
+        "tags": [
+          "回购多次",
+          "分量足"
+        ]
+      },
+      {
+        "buyer": "校园夜宵党",
+        "spec": "拌面家庭囤货 · 10袋装（送辣酱）",
+        "rating": 5,
+        "date": "2026-12-15",
+        "content": "送的福建风味微辣酱很提味，十袋装放宿舍很快就分完了。",
+        "tags": [
+          "物流很快",
+          "包装严实"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-shaxian.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Lo_mein_for_three_food_in_Fang_Yuen_Noodle_Shop.jpg",
+      "credit": "Peachyeung316",
+      "license": "CC BY-SA 4.0",
+      "fileTitle": "File:Lo mein for three food in Fang Yuen Noodle Shop.jpg"
+    }
   },
   {
     "id": "prod-liubiju",
@@ -754,7 +2024,11 @@
     "subtitle": "北京西城百年老字号 · 伏天晒酱多道酱渍 · 脆嫩咸甜佐粥绝配",
     "shopName": "寻味非遗 · 京味老字号特产馆",
     "shopBadge": "老字号",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "北京",
     "city": "西城区",
     "category": "腌腊酱味",
@@ -766,11 +2040,31 @@
     "reviewCount": 782,
     "shippingFrom": "北京大兴",
     "shippingFee": 0,
-    "tags": ["包邮", "百年老字号", "7天无理由", "佐粥下饭"],
-    "services": ["全国包邮", "7天无理由退换", "破损包赔", "赠送运费险"],
+    "tags": [
+      "包邮",
+      "百年老字号",
+      "7天无理由",
+      "佐粥下饭"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "破损包赔",
+      "赠送运费险"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "延续六必居古法盐渍、脱盐、入甜面酱翻缸酱渍工艺",
@@ -787,15 +2081,76 @@
       "食用建议": "配小米粥、豆汁、炸酱面或夹热烧饼食用"
     },
     "skus": [
-      {"id": "liubiju-4", "name": "四味经典瓶装（八宝/瓜/黑菜/萝卜）", "price": 45.8, "originalPrice": 66.0, "stock": 280, "specNote": "180g×4瓶", "badge": "口碑组合"},
-      {"id": "liubiju-bag", "name": "便携小袋早餐装 · 12袋", "price": 34.9, "originalPrice": 49.0, "stock": 390, "specNote": "60g×12袋", "badge": "出行常备"},
-      {"id": "liubiju-gift", "name": "京味八宝礼坛 · 6瓶提盒", "price": 79.0, "originalPrice": 112.0, "stock": 115, "specNote": "送礼大气礼盒", "badge": "孝敬长辈"}
+      {
+        "id": "liubiju-4",
+        "name": "四味经典瓶装（八宝/瓜/黑菜/萝卜）",
+        "price": 45.8,
+        "originalPrice": 66.0,
+        "stock": 280,
+        "specNote": "180g×4瓶",
+        "badge": "口碑组合"
+      },
+      {
+        "id": "liubiju-bag",
+        "name": "便携小袋早餐装 · 12袋",
+        "price": 34.9,
+        "originalPrice": 49.0,
+        "stock": 390,
+        "specNote": "60g×12袋",
+        "badge": "出行常备"
+      },
+      {
+        "id": "liubiju-gift",
+        "name": "京味八宝礼坛 · 6瓶提盒",
+        "price": 79.0,
+        "originalPrice": 112.0,
+        "stock": 115,
+        "specNote": "送礼大气礼盒",
+        "badge": "孝敬长辈"
+      }
     ],
     "reviews": [
-      {"buyer": "老北京早餐", "spec": "四味经典瓶装（八宝/瓜/黑菜/萝卜）", "rating": 5, "date": "2026-12-26", "content": "甜酱八宝菜里还有杏仁和花生，嚼起来咯吱脆，每天早上一碗小米粥配它太舒坦了。", "tags": ["味道正宗", "脆爽可口"]},
-      {"buyer": "四合院的风", "spec": "京味八宝礼坛 · 6瓶提盒", "rating": 5, "date": "2026-12-20", "content": "每个玻璃瓶都有独立泡沫槽，完好无损送达，老妈说还是记忆里的六必居味道。", "tags": ["包装严实", "回购多次"]},
-      {"buyer": "粥铺常客", "spec": "便携小袋早餐装 · 12袋", "rating": 5, "date": "2026-12-13", "content": "一餐一小袋不浪费也不会放坏，甜咸口味恰到好处。", "tags": ["方便卫生", "物流很快"]}
-    ]
+      {
+        "buyer": "老北京早餐",
+        "spec": "四味经典瓶装（八宝/瓜/黑菜/萝卜）",
+        "rating": 5,
+        "date": "2026-12-26",
+        "content": "甜酱八宝菜里还有杏仁和花生，嚼起来咯吱脆，每天早上一碗小米粥配它太舒坦了。",
+        "tags": [
+          "味道正宗",
+          "脆爽可口"
+        ]
+      },
+      {
+        "buyer": "四合院的风",
+        "spec": "京味八宝礼坛 · 6瓶提盒",
+        "rating": 5,
+        "date": "2026-12-20",
+        "content": "每个玻璃瓶都有独立泡沫槽，完好无损送达，老妈说还是记忆里的六必居味道。",
+        "tags": [
+          "包装严实",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "粥铺常客",
+        "spec": "便携小袋早餐装 · 12袋",
+        "rating": 5,
+        "date": "2026-12-13",
+        "content": "一餐一小袋不浪费也不会放坏，甜咸口味恰到好处。",
+        "tags": [
+          "方便卫生",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-liubiju.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:TwoHeadsZhacai.jpg",
+      "credit": "Sjschen",
+      "license": "CC BY-SA 3.0",
+      "fileTitle": "File:TwoHeadsZhacai.jpg"
+    }
   },
   {
     "id": "prod-wuyutai",
@@ -804,7 +2159,11 @@
     "subtitle": "北京东城非遗花茶技艺 · 福建烘青春茶配横州伏天茉莉 · 九窨飘香",
     "shopName": "寻味非遗 · 江南茗茶甄选馆",
     "shopBadge": "老字号",
-    "shopRating": {"desc": 5.0, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 5.0,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "北京",
     "city": "东城区",
     "category": "茗茶饮品",
@@ -816,11 +2175,31 @@
     "reviewCount": 764,
     "shippingFrom": "北京通州",
     "shippingFee": 0,
-    "tags": ["包邮", "非遗窨制", "7天无理由", "花香入骨"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔"],
+    "tags": [
+      "包邮",
+      "非遗窨制",
+      "7天无理由",
+      "花香入骨"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "精选早春烘青毛茶作底，盛夏夜采含苞茉莉鲜花反复窨制起花",
@@ -837,15 +2216,76 @@
       "食用建议": "90℃沸水盖碗冲泡，首泡5秒出汤花香最扬"
     },
     "skus": [
-      {"id": "wuyutai-150", "name": "六窨贡毫口粮罐 · 150g", "price": 78.0, "originalPrice": 116.0, "stock": 230, "specNote": "铁罐密封", "badge": "人气款"},
-      {"id": "wuyutai-250", "name": "九窨特级飘雪罐 · 250g", "price": 148.0, "originalPrice": 198.0, "stock": 118, "specNote": "礼盒提袋装", "badge": "花香更浓"},
-      {"id": "wuyutai-bag", "name": "办公冷热双泡茶包 · 30袋罐", "price": 56.0, "originalPrice": 79.0, "stock": 270, "specNote": "原叶三角茶包", "badge": "办公优选"}
+      {
+        "id": "wuyutai-150",
+        "name": "六窨贡毫口粮罐 · 150g",
+        "price": 78.0,
+        "originalPrice": 116.0,
+        "stock": 230,
+        "specNote": "铁罐密封",
+        "badge": "人气款"
+      },
+      {
+        "id": "wuyutai-250",
+        "name": "九窨特级飘雪罐 · 250g",
+        "price": 148.0,
+        "originalPrice": 198.0,
+        "stock": 118,
+        "specNote": "礼盒提袋装",
+        "badge": "花香更浓"
+      },
+      {
+        "id": "wuyutai-bag",
+        "name": "办公冷热双泡茶包 · 30袋罐",
+        "price": 56.0,
+        "originalPrice": 79.0,
+        "stock": 270,
+        "specNote": "原叶三角茶包",
+        "badge": "办公优选"
+      }
     ],
     "reviews": [
-      {"buyer": "高碎爱好者", "spec": "六窨贡毫口粮罐 · 150g", "rating": 5, "date": "2026-12-27", "content": "打开盖子香气扑面而来，喝起来一点不苦涩，非常鲜爽耐泡，办公室续水五次还有茉莉清香。", "tags": ["味道正宗", "花香持久"]},
-      {"buyer": "京城茶友", "spec": "九窨特级飘雪罐 · 250g", "rating": 5, "date": "2026-12-19", "content": "九窨的鲜灵度真的不一样，冰糖甜感明显，礼盒装送朋友倍有面儿。", "tags": ["包装严实", "回购多次"]},
-      {"buyer": "早C晚T", "spec": "办公冷热双泡茶包 · 30袋罐", "rating": 5, "date": "2026-12-11", "content": "冷泡一晚上带去上班超级清甜解渴，三角包里都是完整原叶。", "tags": ["物流很快", "性价比高"]}
-    ]
+      {
+        "buyer": "高碎爱好者",
+        "spec": "六窨贡毫口粮罐 · 150g",
+        "rating": 5,
+        "date": "2026-12-27",
+        "content": "打开盖子香气扑面而来，喝起来一点不苦涩，非常鲜爽耐泡，办公室续水五次还有茉莉清香。",
+        "tags": [
+          "味道正宗",
+          "花香持久"
+        ]
+      },
+      {
+        "buyer": "京城茶友",
+        "spec": "九窨特级飘雪罐 · 250g",
+        "rating": 5,
+        "date": "2026-12-19",
+        "content": "九窨的鲜灵度真的不一样，冰糖甜感明显，礼盒装送朋友倍有面儿。",
+        "tags": [
+          "包装严实",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "早C晚T",
+        "spec": "办公冷热双泡茶包 · 30袋罐",
+        "rating": 5,
+        "date": "2026-12-11",
+        "content": "冷泡一晚上带去上班超级清甜解渴，三角包里都是完整原叶。",
+        "tags": [
+          "物流很快",
+          "性价比高"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-wuyutai.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Jasmine_tea.jpg",
+      "credit": "KENPEI",
+      "license": "CC BY-SA 3.0",
+      "fileTitle": "File:Jasmine tea.jpg"
+    }
   },
   {
     "id": "prod-wangzhihe",
@@ -854,7 +2294,11 @@
     "subtitle": "北京海淀非遗酿造技艺 · 精选非转基因大豆发酵 · 细腻如脂酱香回味",
     "shopName": "寻味非遗 · 京味老字号特产馆",
     "shopBadge": "老字号",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "北京",
     "city": "海淀区",
     "category": "腌腊酱味",
@@ -866,10 +2310,25 @@
     "reviewCount": 890,
     "shippingFrom": "北京海淀",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "火锅蘸料", "国民酱味"],
-    "services": ["全国包邮", "破损包赔", "48小时发货", "正品保障"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "火锅蘸料",
+      "国民酱味"
+    ],
+    "services": [
+      "全国包邮",
+      "破损包赔",
+      "48小时发货",
+      "正品保障"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      }
     ],
     "highlights": [
       "精选优质非转基因大豆制坯，经传统菌种发酵与红曲腌渍熟成",
@@ -886,15 +2345,76 @@
       "食用建议": "配热馒头、白粥，或与二八麻酱、韭菜花调配涮肉蘸料"
     },
     "skus": [
-      {"id": "wzh-red2", "name": "经典大块红腐乳 · 340g×2瓶", "price": 24.9, "originalPrice": 36.0, "stock": 540, "specNote": "热销双瓶", "badge": "经典款"},
-      {"id": "wzh-combo", "name": "红腐乳+玫瑰腐乳+韭菜花 · 3瓶组", "price": 38.8, "originalPrice": 54.0, "stock": 265, "specNote": "涮肉蘸料黄金搭档", "badge": "火锅绝配"},
-      {"id": "wzh-low", "name": "减盐淡口大块红腐乳 · 340g×2瓶", "price": 28.9, "originalPrice": 42.0, "stock": 195, "specNote": "减盐25%更清爽", "badge": "轻盐款"}
+      {
+        "id": "wzh-red2",
+        "name": "经典大块红腐乳 · 340g×2瓶",
+        "price": 24.9,
+        "originalPrice": 36.0,
+        "stock": 540,
+        "specNote": "热销双瓶",
+        "badge": "经典款"
+      },
+      {
+        "id": "wzh-combo",
+        "name": "红腐乳+玫瑰腐乳+韭菜花 · 3瓶组",
+        "price": 38.8,
+        "originalPrice": 54.0,
+        "stock": 265,
+        "specNote": "涮肉蘸料黄金搭档",
+        "badge": "火锅绝配"
+      },
+      {
+        "id": "wzh-low",
+        "name": "减盐淡口大块红腐乳 · 340g×2瓶",
+        "price": 28.9,
+        "originalPrice": 42.0,
+        "stock": 195,
+        "specNote": "减盐25%更清爽",
+        "badge": "轻盐款"
+      }
     ],
     "reviews": [
-      {"buyer": "涮肉小能手", "spec": "红腐乳+玫瑰腐乳+韭菜花 · 3瓶组", "rating": 5, "date": "2026-12-26", "content": "冬天在家吃铜锅涮肉全靠这三件套调麻酱碗！红腐乳特别细腻化得开，咸香浓郁。", "tags": ["味道正宗", "包装严实"]},
-      {"buyer": "北方大馒头", "spec": "经典大块红腐乳 · 340g×2瓶", "rating": 5, "date": "2026-12-19", "content": "刚蒸好的大白馒头抹上一块红腐乳，小时候的味道瞬间回来了，气泡柱包得很安全。", "tags": ["回购多次", "性价比高"]},
-      {"buyer": "轻食主义", "spec": "减盐淡口大块红腐乳 · 340g×2瓶", "rating": 5, "date": "2026-12-14", "content": "减盐版入口更柔和不齁，拿来做腐乳烧排骨颜色亮堂香气足。", "tags": ["味道正宗", "物流很快"]}
-    ]
+      {
+        "buyer": "涮肉小能手",
+        "spec": "红腐乳+玫瑰腐乳+韭菜花 · 3瓶组",
+        "rating": 5,
+        "date": "2026-12-26",
+        "content": "冬天在家吃铜锅涮肉全靠这三件套调麻酱碗！红腐乳特别细腻化得开，咸香浓郁。",
+        "tags": [
+          "味道正宗",
+          "包装严实"
+        ]
+      },
+      {
+        "buyer": "北方大馒头",
+        "spec": "经典大块红腐乳 · 340g×2瓶",
+        "rating": 5,
+        "date": "2026-12-19",
+        "content": "刚蒸好的大白馒头抹上一块红腐乳，小时候的味道瞬间回来了，气泡柱包得很安全。",
+        "tags": [
+          "回购多次",
+          "性价比高"
+        ]
+      },
+      {
+        "buyer": "轻食主义",
+        "spec": "减盐淡口大块红腐乳 · 340g×2瓶",
+        "rating": 5,
+        "date": "2026-12-14",
+        "content": "减盐版入口更柔和不齁，拿来做腐乳烧排骨颜色亮堂香气足。",
+        "tags": [
+          "味道正宗",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-wangzhihe.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:%E5%B9%BF%E5%90%88%E8%85%90%E4%B9%B3.JPG",
+      "credit": "Victor-boy",
+      "license": "CC BY-SA 3.0",
+      "fileTitle": "File:广合腐乳.JPG"
+    }
   },
   {
     "id": "prod-baoningcu",
@@ -903,7 +2423,11 @@
     "subtitle": "四川南充非遗酿醋技艺 · 小麦麸皮配草本醋曲 · 酸香醇厚柔和不呛",
     "shopName": "寻味非遗 · 天府川味调味铺",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "四川",
     "city": "南充市",
     "category": "腌腊酱味",
@@ -915,11 +2439,31 @@
     "reviewCount": 487,
     "shippingFrom": "四川南充阆中",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "古法酿造", "破损包赔"],
-    "services": ["全国包邮", "破损包赔", "7天无理由退换", "赠送运费险"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "古法酿造",
+      "破损包赔"
+    ],
+    "services": [
+      "全国包邮",
+      "破损包赔",
+      "7天无理由退换",
+      "赠送运费险"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "中国四大名醋之一，以生麸皮为主料并融入传统草本制曲",
@@ -936,15 +2480,76 @@
       "食用建议": "蘸水饺、凉拌木耳黄瓜或烹调糖醋/鱼香川菜"
     },
     "skus": [
-      {"id": "baoning-2", "name": "特级手工麸醋 · 500ml×2瓶", "price": 34.9, "originalPrice": 52.0, "stock": 320, "specNote": "玻璃瓶防震发", "badge": "家常必备"},
-      {"id": "baoning-5yr", "name": "五年陶坛陈酿礼坛 · 500ml×2坛", "price": 68.0, "originalPrice": 98.0, "stock": 124, "specNote": "青花瓷坛礼盒", "badge": "陈香绵厚"},
-      {"id": "baoning-chef", "name": "保宁醋+先市酱油川味双绝组", "price": 59.9, "originalPrice": 86.0, "stock": 160, "specNote": "双非遗调味组", "badge": "主厨推荐"}
+      {
+        "id": "baoning-2",
+        "name": "特级手工麸醋 · 500ml×2瓶",
+        "price": 34.9,
+        "originalPrice": 52.0,
+        "stock": 320,
+        "specNote": "玻璃瓶防震发",
+        "badge": "家常必备"
+      },
+      {
+        "id": "baoning-5yr",
+        "name": "五年陶坛陈酿礼坛 · 500ml×2坛",
+        "price": 68.0,
+        "originalPrice": 98.0,
+        "stock": 124,
+        "specNote": "青花瓷坛礼盒",
+        "badge": "陈香绵厚"
+      },
+      {
+        "id": "baoning-chef",
+        "name": "保宁醋+先市酱油川味双绝组",
+        "price": 59.9,
+        "originalPrice": 86.0,
+        "stock": 160,
+        "specNote": "双非遗调味组",
+        "badge": "主厨推荐"
+      }
     ],
     "reviews": [
-      {"buyer": "川味小厨娘", "spec": "特级手工麸醋 · 500ml×2瓶", "rating": 5, "date": "2026-12-25", "content": "酸味特别柔和圆润，带着淡淡麦香和草本回甘，蘸饺子和凉拌拍黄瓜简直一绝！", "tags": ["味道正宗", "包装严实"]},
-      {"buyer": "爱吃酸的喵", "spec": "五年陶坛陈酿礼坛 · 500ml×2坛", "rating": 5, "date": "2026-12-17", "content": "倒出来挂壁挂得很漂亮，一点不刺鼻，陶瓷坛子看着也很有质感。", "tags": ["品质极佳", "回购多次"]},
-      {"buyer": "糖醋排骨精", "spec": "保宁醋+先市酱油川味双绝组", "rating": 5, "date": "2026-12-10", "content": "做鱼香肉丝和糖醋里脊味道直接提升一个档次，打包超稳当。", "tags": ["物流很快", "味道正宗"]}
-    ]
+      {
+        "buyer": "川味小厨娘",
+        "spec": "特级手工麸醋 · 500ml×2瓶",
+        "rating": 5,
+        "date": "2026-12-25",
+        "content": "酸味特别柔和圆润，带着淡淡麦香和草本回甘，蘸饺子和凉拌拍黄瓜简直一绝！",
+        "tags": [
+          "味道正宗",
+          "包装严实"
+        ]
+      },
+      {
+        "buyer": "爱吃酸的喵",
+        "spec": "五年陶坛陈酿礼坛 · 500ml×2坛",
+        "rating": 5,
+        "date": "2026-12-17",
+        "content": "倒出来挂壁挂得很漂亮，一点不刺鼻，陶瓷坛子看着也很有质感。",
+        "tags": [
+          "品质极佳",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "糖醋排骨精",
+        "spec": "保宁醋+先市酱油川味双绝组",
+        "rating": 5,
+        "date": "2026-12-10",
+        "content": "做鱼香肉丝和糖醋里脊味道直接提升一个档次，打包超稳当。",
+        "tags": [
+          "物流很快",
+          "味道正宗"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-baoningcu.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:HK_Fairwood_Vinegar_Red.jpg",
+      "credit": "No machine-readable author provided. GS417~commonswiki assum",
+      "license": "CC BY-SA 2.5",
+      "fileTitle": "File:HK Fairwood Vinegar Red.jpg"
+    }
   },
   {
     "id": "prod-guoqiao",
@@ -953,7 +2558,11 @@
     "subtitle": "云南红河蒙自直供 · 慢熬老母鸡金汤 · 爽滑干浆米线配九宫料",
     "shopName": "寻味非遗 · 彩云之南特产旗舰馆",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 5.0, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 5.0,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "云南",
     "city": "蒙自市",
     "category": "米粉面点",
@@ -965,11 +2574,31 @@
     "reviewCount": 594,
     "shippingFrom": "云南红河蒙自",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "老鸡原汤", "鲜甜暖胃"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "老鸡原汤",
+      "鲜甜暖胃"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "老母鸡、猪骨配宣威火腿骨慢火吊出金黄浓郁原汤",
@@ -986,15 +2615,76 @@
       "食用建议": "先滚汤入肉蛋菜料，再下焯熟米线，最后点缀香葱菊花"
     },
     "skus": [
-      {"id": "guoqiao-3", "name": "金汤原味 · 3盒体验装", "price": 46.8, "originalPrice": 68.0, "stock": 240, "specNote": "310g×3盒", "badge": "热卖"},
-      {"id": "guoqiao-6", "name": "金汤+菌菇双味 · 6盒家庭装", "price": 86.0, "originalPrice": 128.0, "stock": 145, "specNote": "双汤底体验", "badge": "人气双味"},
-      {"id": "guoqiao-gift", "name": "蒙自九宫格礼盒 · 4盒臻享装", "price": 79.0, "originalPrice": 108.0, "stock": 82, "specNote": "含宣威火腿丁包", "badge": "料更丰富"}
+      {
+        "id": "guoqiao-3",
+        "name": "金汤原味 · 3盒体验装",
+        "price": 46.8,
+        "originalPrice": 68.0,
+        "stock": 240,
+        "specNote": "310g×3盒",
+        "badge": "热卖"
+      },
+      {
+        "id": "guoqiao-6",
+        "name": "金汤+菌菇双味 · 6盒家庭装",
+        "price": 86.0,
+        "originalPrice": 128.0,
+        "stock": 145,
+        "specNote": "双汤底体验",
+        "badge": "人气双味"
+      },
+      {
+        "id": "guoqiao-gift",
+        "name": "蒙自九宫格礼盒 · 4盒臻享装",
+        "price": 79.0,
+        "originalPrice": 108.0,
+        "stock": 82,
+        "specNote": "含宣威火腿丁包",
+        "badge": "料更丰富"
+      }
     ],
     "reviews": [
-      {"buyer": "春城食记", "spec": "金汤+菌菇双味 · 6盒家庭装", "rating": 5, "date": "2026-12-26", "content": "鸡汤底太鲜了！自己卧了个荷包蛋加了两片生菜，菌菇味的香气更是迷人，冬天喝完浑身暖洋洋。", "tags": ["味道正宗", "鲜美暖胃"]},
-      {"buyer": "米线狂热粉", "spec": "金汤原味 · 3盒体验装", "rating": 5, "date": "2026-12-20", "content": "米线爽滑不断条，配菜包很全连酸腌菜都有，还原度非常高。", "tags": ["分量足", "回购多次"]},
-      {"buyer": "滇南归客", "spec": "蒙自九宫格礼盒 · 4盒臻享装", "rating": 5, "date": "2026-12-12", "content": "居然还有一小包宣威火腿丁和干菊花，仪式感拉满，吃得很开心。", "tags": ["包装严实", "物流很快"]}
-    ]
+      {
+        "buyer": "春城食记",
+        "spec": "金汤+菌菇双味 · 6盒家庭装",
+        "rating": 5,
+        "date": "2026-12-26",
+        "content": "鸡汤底太鲜了！自己卧了个荷包蛋加了两片生菜，菌菇味的香气更是迷人，冬天喝完浑身暖洋洋。",
+        "tags": [
+          "味道正宗",
+          "鲜美暖胃"
+        ]
+      },
+      {
+        "buyer": "米线狂热粉",
+        "spec": "金汤原味 · 3盒体验装",
+        "rating": 5,
+        "date": "2026-12-20",
+        "content": "米线爽滑不断条，配菜包很全连酸腌菜都有，还原度非常高。",
+        "tags": [
+          "分量足",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "滇南归客",
+        "spec": "蒙自九宫格礼盒 · 4盒臻享装",
+        "rating": 5,
+        "date": "2026-12-12",
+        "content": "居然还有一小包宣威火腿丁和干菊花，仪式感拉满，吃得很开心。",
+        "tags": [
+          "包装严实",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-guoqiao.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Crossing_the_Bridge_Noodle_at_Qian_Xiang_Yuan.jpg",
+      "credit": "Baycrest",
+      "license": "CC BY-SA 2.5",
+      "fileTitle": "File:Crossing the Bridge Noodle at Qian Xiang Yuan.jpg"
+    }
   },
   {
     "id": "prod-kimchi",
@@ -1003,7 +2693,11 @@
     "subtitle": "吉林延吉原产 · 长白山大白菜苹果梨泥入酱 · 酸辣鲜脆现拌直发",
     "shopName": "寻味非遗 · 东北长白风物铺",
     "shopBadge": "产地直发",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.8},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.8
+    },
     "province": "吉林",
     "city": "延吉市",
     "category": "腌腊酱味",
@@ -1015,10 +2709,25 @@
     "reviewCount": 814,
     "shippingFrom": "吉林延边延吉",
     "shippingFee": 0,
-    "tags": ["包邮", "现做现发", "零防腐剂", "烤肉伴侣"],
-    "services": ["全国包邮", "坏损包赔", "48小时内发货", "赠送运费险"],
+    "tags": [
+      "包邮",
+      "现做现发",
+      "零防腐剂",
+      "烤肉伴侣"
+    ],
+    "services": [
+      "全国包邮",
+      "坏损包赔",
+      "48小时内发货",
+      "赠送运费险"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      }
     ],
     "highlights": [
       "精选延边黄心大白菜，人工盐渍控水后层层手抹辣椒苹果梨蓉酱",
@@ -1035,15 +2744,76 @@
       "食用建议": "初收清脆微甜适合直接吃，冷藏一周后酸香浓郁最宜煮豆腐汤"
     },
     "skus": [
-      {"id": "kimchi-1kg", "name": "切块即食辣白菜 · 1000g双袋", "price": 32.9, "originalPrice": 48.0, "stock": 350, "specNote": "500g×2袋", "badge": "人气款"},
-      {"id": "kimchi-whole", "name": "整颗手撕老味辣白菜 · 1500g", "price": 44.9, "originalPrice": 64.0, "stock": 195, "specNote": "整颗更脆爽", "badge": "地道吃法"},
-      {"id": "kimchi-combo", "name": "延边小菜三拼（辣白菜+萝卜+桔梗）", "price": 49.9, "originalPrice": 72.0, "stock": 140, "specNote": "1500g三味组", "badge": "全家爱吃"}
+      {
+        "id": "kimchi-1kg",
+        "name": "切块即食辣白菜 · 1000g双袋",
+        "price": 32.9,
+        "originalPrice": 48.0,
+        "stock": 350,
+        "specNote": "500g×2袋",
+        "badge": "人气款"
+      },
+      {
+        "id": "kimchi-whole",
+        "name": "整颗手撕老味辣白菜 · 1500g",
+        "price": 44.9,
+        "originalPrice": 64.0,
+        "stock": 195,
+        "specNote": "整颗更脆爽",
+        "badge": "地道吃法"
+      },
+      {
+        "id": "kimchi-combo",
+        "name": "延边小菜三拼（辣白菜+萝卜+桔梗）",
+        "price": 49.9,
+        "originalPrice": 72.0,
+        "stock": 140,
+        "specNote": "1500g三味组",
+        "badge": "全家爱吃"
+      }
     ],
     "reviews": [
-      {"buyer": "延吉在逃吃货", "spec": "切块即食辣白菜 · 1000g双袋", "rating": 5, "date": "2026-12-27", "content": "太正宗了！不是那种工业糖精味，有苹果梨的清甜和微微发酵的酸香，烤肉夹着吃一绝。", "tags": ["味道正宗", "脆爽开胃"]},
-      {"buyer": "汤锅爱好者", "spec": "整颗手撕老味辣白菜 · 1500g", "rating": 5, "date": "2026-12-21", "content": "留了一半放冰箱发了十天煮泡菜肥牛锅，汤底红亮酸辣超级下饭！", "tags": ["回购多次", "分量足"]},
-      {"buyer": "吉林小雪", "spec": "延边小菜三拼（辣白菜+萝卜+桔梗）", "rating": 5, "date": "2026-12-14", "content": "桔梗爽脆辣萝卜咯吱响，防涨袋排气阀包装很专业，一点没漏汤。", "tags": ["包装严实", "物流很快"]}
-    ]
+      {
+        "buyer": "延吉在逃吃货",
+        "spec": "切块即食辣白菜 · 1000g双袋",
+        "rating": 5,
+        "date": "2026-12-27",
+        "content": "太正宗了！不是那种工业糖精味，有苹果梨的清甜和微微发酵的酸香，烤肉夹着吃一绝。",
+        "tags": [
+          "味道正宗",
+          "脆爽开胃"
+        ]
+      },
+      {
+        "buyer": "汤锅爱好者",
+        "spec": "整颗手撕老味辣白菜 · 1500g",
+        "rating": 5,
+        "date": "2026-12-21",
+        "content": "留了一半放冰箱发了十天煮泡菜肥牛锅，汤底红亮酸辣超级下饭！",
+        "tags": [
+          "回购多次",
+          "分量足"
+        ]
+      },
+      {
+        "buyer": "吉林小雪",
+        "spec": "延边小菜三拼（辣白菜+萝卜+桔梗）",
+        "rating": 5,
+        "date": "2026-12-14",
+        "content": "桔梗爽脆辣萝卜咯吱响，防涨袋排气阀包装很专业，一点没漏汤。",
+        "tags": [
+          "包装严实",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-kimchi.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Various_kimchi.jpg",
+      "credit": "국립국어원",
+      "license": "CC BY-SA 2.0 kr",
+      "fileTitle": "File:Various kimchi.jpg"
+    }
   },
   {
     "id": "prod-ligaotang",
@@ -1052,7 +2822,11 @@
     "subtitle": "上海黄浦非遗工艺 · 白梨汁配罗汉果胖大海慢熬 · 入口清凉甘润",
     "shopName": "寻味非遗 · 江南面点工坊",
     "shopBadge": "老字号",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "上海",
     "city": "黄浦区",
     "category": "糕点蜜饯",
@@ -1064,10 +2838,25 @@
     "reviewCount": 562,
     "shippingFrom": "上海黄浦",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "润喉茶糖", "城隍庙老味"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "润喉茶糖",
+      "城隍庙老味"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      }
     ],
     "highlights": [
       "精选新鲜梨汁搭配薄荷、罗汉果、陈皮、甘草等草本古法熬糖翻砂",
@@ -1084,15 +2873,76 @@
       "食用建议": "口含慢化清润舒爽，也可取2块用温开水冲调成草本梨膏饮"
     },
     "skus": [
-      {"id": "ligaotang-2", "name": "草本薄荷+百草双盒装", "price": 36.0, "originalPrice": 52.0, "stock": 310, "specNote": "200g×2盒", "badge": "润喉热销"},
-      {"id": "ligaotang-4", "name": "海派四味礼盒（薄荷/陈皮/桂花/百草）", "price": 66.0, "originalPrice": 94.0, "stock": 148, "specNote": "四味铁盒礼袋", "badge": "伴手礼"},
-      {"id": "ligaotang-mini", "name": "随身独立小糖袋 · 300g", "price": 39.9, "originalPrice": 56.0, "stock": 220, "specNote": "颗颗独立装", "badge": "便携装"}
+      {
+        "id": "ligaotang-2",
+        "name": "草本薄荷+百草双盒装",
+        "price": 36.0,
+        "originalPrice": 52.0,
+        "stock": 310,
+        "specNote": "200g×2盒",
+        "badge": "润喉热销"
+      },
+      {
+        "id": "ligaotang-4",
+        "name": "海派四味礼盒（薄荷/陈皮/桂花/百草）",
+        "price": 66.0,
+        "originalPrice": 94.0,
+        "stock": 148,
+        "specNote": "四味铁盒礼袋",
+        "badge": "伴手礼"
+      },
+      {
+        "id": "ligaotang-mini",
+        "name": "随身独立小糖袋 · 300g",
+        "price": 39.9,
+        "originalPrice": 56.0,
+        "stock": 220,
+        "specNote": "颗颗独立装",
+        "badge": "便携装"
+      }
     ],
     "reviews": [
-      {"buyer": "语文林老师", "spec": "草本薄荷+百草双盒装", "rating": 5, "date": "2026-12-26", "content": "上课讲多了含一块嗓子特别舒服，甜度刚刚好带点清凉草药香，不粘牙。", "tags": ["味道正宗", "清润舒服"]},
-      {"buyer": "外滩散步", "spec": "海派四味礼盒（薄荷/陈皮/桂花/百草）", "rating": 5, "date": "2026-12-18", "content": "铁盒插画很有老上海韵味，桂花和陈皮味尤其惊喜，送给外地朋友很受欢迎。", "tags": ["包装严实", "回购多次"]},
-      {"buyer": "冬日暖茶", "spec": "随身独立小糖袋 · 300g", "rating": 5, "date": "2026-12-11", "content": "独立小包装揣包里不化也不粘手，比普通硬糖好吃多了。", "tags": ["物流很快", "方便携带"]}
-    ]
+      {
+        "buyer": "语文林老师",
+        "spec": "草本薄荷+百草双盒装",
+        "rating": 5,
+        "date": "2026-12-26",
+        "content": "上课讲多了含一块嗓子特别舒服，甜度刚刚好带点清凉草药香，不粘牙。",
+        "tags": [
+          "味道正宗",
+          "清润舒服"
+        ]
+      },
+      {
+        "buyer": "外滩散步",
+        "spec": "海派四味礼盒（薄荷/陈皮/桂花/百草）",
+        "rating": 5,
+        "date": "2026-12-18",
+        "content": "铁盒插画很有老上海韵味，桂花和陈皮味尤其惊喜，送给外地朋友很受欢迎。",
+        "tags": [
+          "包装严实",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "冬日暖茶",
+        "spec": "随身独立小糖袋 · 300g",
+        "rating": 5,
+        "date": "2026-12-11",
+        "content": "独立小包装揣包里不化也不粘手，比普通硬糖好吃多了。",
+        "tags": [
+          "物流很快",
+          "方便携带"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-ligaotang.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:A_image_of_Ginger_Candy_(Inji_Murappa).jpg",
+      "credit": "Thamizhpparithi Maari",
+      "license": "CC BY-SA 4.0",
+      "fileTitle": "File:A image of Ginger Candy (Inji Murappa).jpg"
+    }
   },
   {
     "id": "prod-dianhong",
@@ -1101,7 +2951,11 @@
     "subtitle": "云南临沧凤庆原产 · 大叶种单芽工艺发酵 · 汤色红艳蜜薯花香",
     "shopName": "寻味非遗 · 彩云之南特产旗舰馆",
     "shopBadge": "非遗严选",
-    "shopRating": {"desc": 5.0, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 5.0,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "云南",
     "city": "凤庆县",
     "category": "茗茶饮品",
@@ -1113,11 +2967,31 @@
     "reviewCount": 528,
     "shippingFrom": "云南临沧凤庆",
     "shippingFee": 0,
-    "tags": ["包邮", "高山大叶种", "蜜香回甘", "秋冬暖饮"],
-    "services": ["全国包邮", "7天无理由退换", "赠送运费险", "破损包赔"],
+    "tags": [
+      "包邮",
+      "高山大叶种",
+      "蜜香回甘",
+      "秋冬暖饮"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "赠送运费险",
+      "破损包赔"
+    ],
     "coupons": [
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10},
-      {"id": "c-25", "label": "满199减25", "minAmount": 199, "discount": 25}
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      },
+      {
+        "id": "c-25",
+        "label": "满199减25",
+        "minAmount": 199,
+        "discount": 25
+      }
     ],
     "highlights": [
       "精选凤庆高海拔大叶种春茶肥壮芽叶，古法萎凋揉捻发酵烘焙",
@@ -1134,15 +3008,76 @@
       "食用建议": "90-95℃水温快出汤，可连泡8-10道余韵悠长"
     },
     "skus": [
-      {"id": "dianhong-150", "name": "特级大金针口粮罐 · 150g", "price": 86.0, "originalPrice": 128.0, "stock": 190, "specNote": "单罐密封", "badge": "热销"},
-      {"id": "dianhong-300", "name": "古树金芽双罐礼盒 · 300g", "price": 168.0, "originalPrice": 238.0, "stock": 88, "specNote": "附手提礼袋", "badge": "礼赠优选"},
-      {"id": "dianhong-cake", "name": "滇红工夫茶饼 · 357g", "price": 128.0, "originalPrice": 178.0, "stock": 112, "specNote": "绵纸传统紧压", "badge": "茶友收藏"}
+      {
+        "id": "dianhong-150",
+        "name": "特级大金针口粮罐 · 150g",
+        "price": 86.0,
+        "originalPrice": 128.0,
+        "stock": 190,
+        "specNote": "单罐密封",
+        "badge": "热销"
+      },
+      {
+        "id": "dianhong-300",
+        "name": "古树金芽双罐礼盒 · 300g",
+        "price": 168.0,
+        "originalPrice": 238.0,
+        "stock": 88,
+        "specNote": "附手提礼袋",
+        "badge": "礼赠优选"
+      },
+      {
+        "id": "dianhong-cake",
+        "name": "滇红工夫茶饼 · 357g",
+        "price": 128.0,
+        "originalPrice": 178.0,
+        "stock": 112,
+        "specNote": "绵纸传统紧压",
+        "badge": "茶友收藏"
+      }
     ],
     "reviews": [
-      {"buyer": "红茶控老王", "spec": "特级大金针口粮罐 · 150g", "rating": 5, "date": "2026-12-27", "content": "满满金毫颜值太高了！冲出来满室蜜香薯香，汤水绵滑顺喉，秋冬每天必泡一壶。", "tags": ["味道正宗", "香气浓郁"]},
-      {"buyer": "奶茶自制家", "spec": "古树金芽双罐礼盒 · 300g", "rating": 5, "date": "2026-12-19", "content": "清饮特别甜润，偶尔加点纯牛奶煮焦糖奶茶茶底香得惊艳，比外面的茶饮香多了。", "tags": ["回购多次", "包装严实"]},
-      {"buyer": "山茶花开", "spec": "滇红工夫茶饼 · 357g", "rating": 5, "date": "2026-12-12", "content": "压制松紧度刚好容易撬，耐泡度惊人，越喝越甜。", "tags": ["性价比高", "物流很快"]}
-    ]
+      {
+        "buyer": "红茶控老王",
+        "spec": "特级大金针口粮罐 · 150g",
+        "rating": 5,
+        "date": "2026-12-27",
+        "content": "满满金毫颜值太高了！冲出来满室蜜香薯香，汤水绵滑顺喉，秋冬每天必泡一壶。",
+        "tags": [
+          "味道正宗",
+          "香气浓郁"
+        ]
+      },
+      {
+        "buyer": "奶茶自制家",
+        "spec": "古树金芽双罐礼盒 · 300g",
+        "rating": 5,
+        "date": "2026-12-19",
+        "content": "清饮特别甜润，偶尔加点纯牛奶煮焦糖奶茶茶底香得惊艳，比外面的茶饮香多了。",
+        "tags": [
+          "回购多次",
+          "包装严实"
+        ]
+      },
+      {
+        "buyer": "山茶花开",
+        "spec": "滇红工夫茶饼 · 357g",
+        "rating": 5,
+        "date": "2026-12-12",
+        "content": "压制松紧度刚好容易撬，耐泡度惊人，越喝越甜。",
+        "tags": [
+          "性价比高",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-dianhong.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Yunnan_Jig_(close-up)_%E6%BB%87%E7%BA%A2.jpg",
+      "credit": "A Girl With Tea",
+      "license": "CC BY 2.0",
+      "fileTitle": "File:Yunnan Jig (close-up) 滇红.jpg"
+    }
   },
   {
     "id": "prod-donglaishun",
@@ -1151,7 +3086,11 @@
     "subtitle": "北京东城传统涮肉风味 · 黄金比例芝麻花生酱配韭菜花腐乳 · 冬日暖锅必备",
     "shopName": "寻味非遗 · 京味老字号特产馆",
     "shopBadge": "老字号",
-    "shopRating": {"desc": 4.9, "service": 4.9, "logistics": 4.9},
+    "shopRating": {
+      "desc": 4.9,
+      "service": 4.9,
+      "logistics": 4.9
+    },
     "province": "北京",
     "city": "东城区",
     "category": "地方菜肴",
@@ -1163,11 +3102,31 @@
     "reviewCount": 715,
     "shippingFrom": "北京东城",
     "shippingFee": 0,
-    "tags": ["包邮", "48小时发货", "冬日火锅", "一碗调齐"],
-    "services": ["全国包邮", "7天无理由退换", "破损包赔", "赠送运费险"],
+    "tags": [
+      "包邮",
+      "48小时发货",
+      "冬日火锅",
+      "一碗调齐"
+    ],
+    "services": [
+      "全国包邮",
+      "7天无理由退换",
+      "破损包赔",
+      "赠送运费险"
+    ],
     "coupons": [
-      {"id": "c-5", "label": "满39减5", "minAmount": 39, "discount": 5},
-      {"id": "c-10", "label": "满99减10", "minAmount": 99, "discount": 10}
+      {
+        "id": "c-5",
+        "label": "满39减5",
+        "minAmount": 39,
+        "discount": 5
+      },
+      {
+        "id": "c-10",
+        "label": "满99减10",
+        "minAmount": 99,
+        "discount": 10
+      }
     ],
     "highlights": [
       "延续京味清汤铜锅涮肉蘸料精髓，石磨纯芝麻酱与花生酱黄金调配",
@@ -1184,14 +3143,75 @@
       "食用建议": "清汤锅底沸腾后涮鲜羊肉片，蘸调匀的秘制麻酱配一瓣脆糖蒜"
     },
     "skus": [
-      {"id": "dls-set", "name": "传统涮肉蘸料6件礼组（4-6人份）", "price": 49.9, "originalPrice": 72.0, "stock": 280, "specNote": "含蘸料+清汤料+糖蒜", "badge": "冬日爆款"},
-      {"id": "dls-sauce", "name": "老北京秘制小料独立碗 · 6碗装", "price": 38.9, "originalPrice": 56.0, "stock": 340, "specNote": "撕膜即蘸更方便", "badge": "懒人聚餐"},
-      {"id": "dls-feast", "name": "京味涮锅欢聚大礼盒（8-10人份）", "price": 89.0, "originalPrice": 128.0, "stock": 96, "specNote": "双倍麻酱+酸菜粉丝", "badge": "聚会首选"}
+      {
+        "id": "dls-set",
+        "name": "传统涮肉蘸料6件礼组（4-6人份）",
+        "price": 49.9,
+        "originalPrice": 72.0,
+        "stock": 280,
+        "specNote": "含蘸料+清汤料+糖蒜",
+        "badge": "冬日爆款"
+      },
+      {
+        "id": "dls-sauce",
+        "name": "老北京秘制小料独立碗 · 6碗装",
+        "price": 38.9,
+        "originalPrice": 56.0,
+        "stock": 340,
+        "specNote": "撕膜即蘸更方便",
+        "badge": "懒人聚餐"
+      },
+      {
+        "id": "dls-feast",
+        "name": "京味涮锅欢聚大礼盒（8-10人份）",
+        "price": 89.0,
+        "originalPrice": 128.0,
+        "stock": 96,
+        "specNote": "双倍麻酱+酸菜粉丝",
+        "badge": "聚会首选"
+      }
     ],
     "reviews": [
-      {"buyer": "铜锅小霸王", "spec": "传统涮肉蘸料6件礼组（4-6人份）", "rating": 5, "date": "2026-12-28", "content": "太懂吃涮羊肉的人了！连脆糖蒜和清汤料都配齐了，麻酱浓稠顺滑香气扑鼻，在家吃出老字号感。", "tags": ["味道正宗", "配料齐全"]},
-      {"buyer": "冬日围炉", "spec": "老北京秘制小料独立碗 · 6碗装", "rating": 5, "date": "2026-12-22", "content": "朋友来家里聚餐一人一碗不用洗一堆调料碟，香辣麻酱和原味都特别赞。", "tags": ["方便卫生", "回购多次"]},
-      {"buyer": "胡同大胃王", "spec": "京味涮锅欢聚大礼盒（8-10人份）", "rating": 5, "date": "2026-12-15", "content": "包装喜庆，里面附的羊肉部位介绍小卡还挺长知识，全家吃得很开心。", "tags": ["包装严实", "物流很快"]}
-    ]
+      {
+        "buyer": "铜锅小霸王",
+        "spec": "传统涮肉蘸料6件礼组（4-6人份）",
+        "rating": 5,
+        "date": "2026-12-28",
+        "content": "太懂吃涮羊肉的人了！连脆糖蒜和清汤料都配齐了，麻酱浓稠顺滑香气扑鼻，在家吃出老字号感。",
+        "tags": [
+          "味道正宗",
+          "配料齐全"
+        ]
+      },
+      {
+        "buyer": "冬日围炉",
+        "spec": "老北京秘制小料独立碗 · 6碗装",
+        "rating": 5,
+        "date": "2026-12-22",
+        "content": "朋友来家里聚餐一人一碗不用洗一堆调料碟，香辣麻酱和原味都特别赞。",
+        "tags": [
+          "方便卫生",
+          "回购多次"
+        ]
+      },
+      {
+        "buyer": "胡同大胃王",
+        "spec": "京味涮锅欢聚大礼盒（8-10人份）",
+        "rating": 5,
+        "date": "2026-12-15",
+        "content": "包装喜庆，里面附的羊肉部位介绍小卡还挺长知识，全家吃得很开心。",
+        "tags": [
+          "包装严实",
+          "物流很快"
+        ]
+      }
+    ],
+    "image": "/assets/products/prod-donglaishun.webp",
+    "photoSource": {
+      "url": "https://commons.wikimedia.org/wiki/File:Instant-boiled_mutton_hot_pot_at_Yangfang_Shengli_(20200111153612).jpg",
+      "credit": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "fileTitle": "File:Instant-boiled mutton hot pot at Yangfang Shengli (20200111153612).jpg"
+    }
   }
 ]

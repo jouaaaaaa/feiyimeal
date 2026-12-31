@@ -461,6 +461,9 @@
   border-color: var(--tb-peach-line);
   box-shadow: var(--tb-shadow-hover);
 }
+.tb-card-media-wrap {
+  position: relative;
+}
 .tb-card-media {
   position: relative;
   display: block;
@@ -480,16 +483,25 @@
   position: absolute;
   left: 0.5rem;
   top: 0.5rem;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  padding: 0.16rem 0.48rem;
+  padding: 0.18rem 0.52rem;
   border-radius: 999px;
-  background: rgba(24, 18, 14, 0.66);
+  background: rgba(24, 18, 14, 0.68);
   color: #fff;
   font-size: 0.7rem;
   font-weight: 600;
+  text-decoration: none;
   backdrop-filter: blur(4px);
+  transition: background 160ms ease, transform 160ms ease;
+}
+.tb-card-origin:hover,
+.tb-card-origin:focus-visible {
+  background: var(--tb-orange);
+  color: #fff;
+  transform: translateY(-1px);
 }
 .tb-card-reason {
   position: absolute;
@@ -924,6 +936,20 @@
   font-size: 0.83rem;
 }
 .tb-fav-btn.is-active { color: var(--tb-red); font-weight: 700; }
+.tb-photo-credit {
+  margin: 0.15rem 0 0;
+  font-size: 0.74rem;
+  color: var(--tb-muted);
+  line-height: 1.45;
+}
+.tb-photo-credit a {
+  color: var(--tb-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tb-photo-credit a:hover {
+  color: var(--tb-orange);
+}
 
 /* Right Purchase Column */
 .tb-buy-col { display: grid; gap: 0.78rem; min-width: 0; }

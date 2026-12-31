@@ -7,13 +7,6 @@ const GUEST_ADDRESS_KEY = "xunwei-guest-addresses-v1";
 const GUEST_ORDERS_KEY = "xunwei-guest-orders-v1";
 const CLAIMED_COUPONS_KEY = "xunwei-claimed-coupons-v1";
 
-const DEDICATED_PHOTOS = {
-  luosifen: "/assets/home-detail-luosifen.webp",
-  longjing: "/assets/home-study-longjing.webp",
-  duck: "/assets/home-detail-duck.webp",
-  mapo: "/assets/home-study-mapo.webp",
-};
-
 export const PLATFORM_COUPONS = [
   { id: "c-5", label: "满39减5", minAmount: 39, discount: 5 },
   { id: "c-10", label: "满99减10", minAmount: 99, discount: 10 },
@@ -74,10 +67,21 @@ export async function fetchRecommendations({ dish = "", exclude = "", limit = 8 
   return api(`/api/shop/recommendations${qs ? `?${qs}` : ""}`);
 }
 
+export function productPhotoUrl(product) {
+  if (typeof product?.image === "string" && /^\/assets\/(?:products|places)\/[A-Za-z0-9_.-]+\.webp$/.test(product.image)) {
+    return product.image;
+  }
+  const pid = product?.id || product?.productId || "";
+  if (/^prod-[a-z0-9-]+$/.test(pid)) {
+    return `/assets/products/${pid}.webp`;
+  }
+  return "";
+}
+
 export function productArtwork(product, byId, { eager = false } = {}) {
-  const photo = DEDICATED_PHOTOS[product?.dishId];
+  const photo = productPhotoUrl(product);
   if (photo) {
-    return `<img class="tb-product-photo" src="${photo}" alt="${esc(product.title || "")}" loading="${eager ? "eager" : "lazy"}" decoding="async">`;
+    return `<img class="tb-product-photo" src="${esc(photo)}" alt="${esc(product?.title || "非遗商品实拍")}" loading="${eager ? "eager" : "lazy"}" decoding="async">`;
   }
   const dish = byId?.get(product?.dishId);
   if (dish) {
@@ -173,6 +177,7 @@ export function addToCart(product, sku, quantity = 1) {
       province: product.province,
       city: product.city,
       shippingFrom: product.shippingFrom,
+      image: product.image || "",
       skuId: sku.id,
       skuName: sku.name,
       specNote: sku.specNote || "",
@@ -485,6 +490,7 @@ export async function submitOrder(user, { items, address, couponId = "", payment
       province: p?.province || it.province || "",
       city: p?.city || it.city || "",
       shippingFrom: p?.shippingFrom || it.shippingFrom || "非遗产地仓",
+      image: p?.image || it.image || "",
       skuId: it.skuId,
       skuName: sku?.name || it.skuName,
       specNote: sku?.specNote || it.specNote || "",

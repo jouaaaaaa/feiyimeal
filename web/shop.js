@@ -49,15 +49,26 @@ function toggleFavGood(productId) {
   return next;
 }
 
+function placeHref(province, city = "") {
+  if (!province) return "#places";
+  const p = encodeURIComponent(province);
+  if (!city || city === province) return `#place/${p}`;
+  return `#place/${p}/${encodeURIComponent(city)}`;
+}
+
 function tbProductCard(product, byId, { compact = false } = {}) {
   const firstCoupon = product.coupons?.[0];
   return `
     <article class="tb-card${compact ? " is-compact" : ""}" data-product-card="${esc(product.id)}">
-      <a class="tb-card-media" href="#buy/${esc(product.id)}">
-        ${productArtwork(product, byId)}
-        <span class="tb-card-origin">${icon("mapPin", { size: 12 })} ${esc(product.province)} · ${esc(product.city)}</span>
-        ${product.recommendReason ? `<span class="tb-card-reason">${esc(product.recommendReason)}</span>` : ""}
-      </a>
+      <div class="tb-card-media-wrap">
+        <a class="tb-card-media" href="#buy/${esc(product.id)}">
+          ${productArtwork(product, byId)}
+          ${product.recommendReason ? `<span class="tb-card-reason">${esc(product.recommendReason)}</span>` : ""}
+        </a>
+        <a class="tb-card-origin" href="${placeHref(product.province, product.city)}" title="查看${esc(product.province)}·${esc(product.city)}地方介绍">
+          ${icon("mapPin", { size: 12 })} ${esc(product.province)} · ${esc(product.city)}
+        </a>
+      </div>
       <div class="tb-card-body">
         <h3 class="tb-card-title">
           <a href="#buy/${esc(product.id)}">
@@ -547,10 +558,17 @@ export function mountBuyPage(main, user, productId, params, ctx) {
         <div class="tb-gallery-card-slide is-heritage">
           <p class="tb-slide-kicker">非遗技艺溯源卡</p>
           <h3>${esc(dish?.name || product.title)}</h3>
-          <p class="tb-slide-place">${icon("mapPin", { size: 14 })} ${esc(product.province)} · ${esc(product.city)} · ${esc(product.heritageLevel)}</p>
+          <p class="tb-slide-place">
+            ${icon("mapPin", { size: 14 })}
+            <a class="text-link" href="${placeHref(product.province)}">${esc(product.province)}</a> ·
+            <a class="text-link" href="${placeHref(product.province, product.city)}">${esc(product.city)}</a> · ${esc(product.heritageLevel)}
+          </p>
           <p class="tb-slide-desc">${esc(dish?.summary || product.subtitle)}</p>
           ${dish?.registry?.title ? `<div class="tb-slide-meta"><strong>名录项目：</strong>${esc(dish.registry.title)}${dish.registry.batch ? ` (${esc(dish.registry.batch)})` : ""}</div>` : ""}
-          <a class="button" href="#dish/${esc(product.dishId)}">查看完整非遗档案 ${icon("chevronRight", { size: 14 })}</a>
+          <div class="actions">
+            <a class="button" href="#dish/${esc(product.dishId)}">查看非遗档案 ${icon("chevronRight", { size: 14 })}</a>
+            <a class="button" href="${placeHref(product.province, product.city)}">${icon("mapPin", { size: 14 })} ${esc(product.city)}地方介绍</a>
+          </div>
         </div>
       `;
     } else if (activeGalleryTab === "specs") {
@@ -666,6 +684,7 @@ export function mountBuyPage(main, user, productId, params, ctx) {
     const dish = byId.get(product.dishId);
     const isFav = loadFavGoods().has(product.id);
     const reviewTags = ["全部", ...new Set((product.reviews || []).flatMap(r => r.tags || []))];
+    const src = product.photoSource;
 
     main.innerHTML = `
       <div class="wrap page tb-buy-page">
@@ -674,7 +693,9 @@ export function mountBuyPage(main, user, productId, params, ctx) {
           <span class="tb-crumb-sep">/</span>
           <a class="text-link" href="#shop?category=${encodeURIComponent(product.category)}">${esc(product.category)}</a>
           <span class="tb-crumb-sep">/</span>
-          <span class="tb-crumb-current">${esc(product.province)} · ${esc(product.city)}</span>
+          <a class="text-link" href="${placeHref(product.province)}">${esc(product.province)}</a>
+          <span class="tb-crumb-sep">·</span>
+          <a class="text-link" href="${placeHref(product.province, product.city)}">${esc(product.city)}风土介绍</a>
         </nav>
 
         <header class="tb-shop-strip">
@@ -693,6 +714,7 @@ export function mountBuyPage(main, user, productId, params, ctx) {
             </div>
           </div>
           <div class="tb-shop-strip-actions">
+            <a class="button" href="${placeHref(product.province, product.city)}">${icon("mapPin", { size: 15 })} ${esc(product.city)}风土</a>
             <a class="button" href="#dish/${esc(product.dishId)}">${icon("book", { size: 15 })} 查看非遗档案</a>
             <a class="button" href="#shop">进店逛逛</a>
             <button type="button" class="button tb-cart-btn" data-open-cart>
@@ -707,7 +729,7 @@ export function mountBuyPage(main, user, productId, params, ctx) {
             <div class="tb-gallery-thumbs" role="group" aria-label="切换展示视图">
               <button type="button" class="tb-thumb-btn" data-gallery-tab="main" aria-pressed="true">
                 <span class="tb-thumb-mini">${productArtwork(product, byId)}</span>
-                <small>实景主图</small>
+                <small>实拍主图</small>
               </button>
               <button type="button" class="tb-thumb-btn" data-gallery-tab="heritage" aria-pressed="false">
                 <span class="tb-thumb-icon">${icon("book", { size: 19 })}</span>
@@ -727,8 +749,9 @@ export function mountBuyPage(main, user, productId, params, ctx) {
                 ${icon(isFav ? "heartFill" : "heart", { size: 16 })} <span>${isFav ? "已收藏宝贝" : "收藏宝贝"}</span>
               </button>
               <button type="button" class="text-link" data-copy-product-link>${icon("share", { size: 15 })} 分享链接</button>
-              <a class="text-link" href="#dish/${esc(product.dishId)}">${icon("compass", { size: 15 })} 非遗原档案</a>
+              <a class="text-link" href="${placeHref(product.province, product.city)}">${icon("mapPin", { size: 15 })} 产地介绍</a>
             </div>
+            ${src?.url ? `<p class="tb-photo-credit">实拍图源：<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons · ${esc(src.credit || "CC")}（${esc(src.license || "CC")}）↗</a></p>` : ""}
           </div>
 
           <div class="tb-buy-col">
