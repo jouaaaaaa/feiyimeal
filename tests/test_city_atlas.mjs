@@ -49,14 +49,18 @@ test("regional card illustrations match the article image, tile and attribution"
 
 test("new festival and regional entries have distinct, named illustrations", () => {
   const articles = load("data/archive-articles");
+  const counts = new Map([["2026-12-30", 0], ["2027-01-01", 0]]);
   const tiles = new Set();
   for (const dish of [...load("data/national-dishes"), ...load("data/food-customs")]) {
-    if (articles[dish.id].created !== "2026-12-30") continue;
+    const { created } = articles[dish.id];
+    if (!counts.has(created)) continue;
+    counts.set(created, counts.get(created) + 1);
     const [page, tile, label] = regionalArtwork[dish.id];
     assert.equal(label, dish.name);
     assert.ok(!tiles.has(`${page}/${tile}`), dish.id);
     tiles.add(`${page}/${tile}`);
     assert.ok(dish.ingredients.length && dish.techniques.length, dish.id);
   }
-  assert.equal(tiles.size, 173);
+  assert.equal(counts.get("2026-12-30"), 173);
+  assert.equal(counts.get("2027-01-01"), 90);
 });
