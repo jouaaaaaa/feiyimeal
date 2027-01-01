@@ -151,7 +151,8 @@ class ArchiveBrowser(unittest.TestCase):
                 page.select_option("[data-card-batch]", "all")
                 page.fill("[data-card-search]", "查白歌节")
                 page.wait_for_selector("[data-card-results] .taste-empty")
-                for term, key in [("五色糯米饭", "gx-450110-9"), ("五芳斋", "cn-14728")]:
+                for term, key in [("五色糯米饭", "gx-450110-9"), ("五芳斋", "cn-14728"),
+                                  ("延边冷面", "food-222400-a1ef2635a8"), ("姜撞奶", "food-440113-f38374e153")]:
                     page.fill("[data-card-search]", term)
                     page.wait_for_selector(f'[data-card-results] [data-taste-card="{key}:B"]')
                 page.fill("[data-card-search]", "菠萝包")
@@ -327,6 +328,15 @@ class ArchiveBrowser(unittest.TestCase):
             page.locator(".area-links a").tap()
             page.locator("#atlas-list a").first.wait_for()
             self.assertEqual(page.locator(".results").inner_text(), f"找到 {count} 条档案")
+            page.goto(base + "#atlas")
+            page.locator(".filters [name=q]").fill("建水烧豆腐")
+            entry = page.locator('#atlas-list a[href="#dish/food-532524-200e1d72d1"]').first
+            entry.wait_for()
+            self.assertEqual(page.locator(".results").inner_text(), "找到 1 条档案")
+            article = page.locator(".re-article")
+            entry.tap()
+            self.assertIn("建水西门豆腐", article.inner_text())
+            self.assertIn("heritage-plate-109.webp", article.locator(".re-figure").first.inner_html())
         finally:
             page.close()
 
