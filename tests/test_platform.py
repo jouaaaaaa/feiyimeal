@@ -1037,21 +1037,39 @@ class Api(unittest.TestCase):
 
     def test_local_foods_and_representative_dishes(self):
         added = [dish for dish in app.ILLUSTRATED.values() if dish.get("archiveDate") == "2027-01-02"]
-        self.assertEqual(len(added), 80)
-        self.assertEqual(len({dish["province"] for dish in added}), 10)
+        self.assertEqual(len(added), 156)
+        self.assertEqual(len({dish["province"] for dish in added}), 13)
         city = [dish for dish in added if dish["level"] == "市级"]
         self.assertEqual(len(city), 36)
         self.assertTrue(all("西安市第八批" in dish["registry"]["batch"] for dish in city))
         self.check_regional_foods(city, "公告")
-        provincial = [dish for dish in added if dish["level"] == "省级"]
-        self.assertEqual(len(provincial), 44)
+        provincial = [dish for dish in added if dish["level"] == "省级" and dish["verified"] == "名录"]
+        self.assertEqual(len(provincial), 85)
         self.check_regional_foods(provincial, "名录")
+        national = [dish for dish in added if dish["level"] == "国家级"]
+        self.assertEqual(len(national), 27)
+        self.check_regional_foods(national, "名录")
+        inventory = [dish for dish in added if dish["verified"] == "清单"]
+        self.assertEqual(len(inventory), 8)
+        for dish in inventory:
+            self.assertIn("清单收录的是对应技艺", dish["archive"]["richContent"])
+            self.assertIn(".pdf#page=", dish["source"])
         examples = [d for d in added if d.get("related")]
-        self.assertEqual(len(examples), 15)
+        self.assertEqual(len(examples), 90)
         for dish in examples:
             self.assertIn("关联示例", dish["archive"]["richContent"])
+            for key in dish.get("projectDishes", []):
+                parent = app.FOOD_BY_ID[key]
+                self.assertFalse(parent.get("related"))
+                self.assertEqual(parent["province"], dish["province"])
         events = {d["name"]: d["festivals"][0]["festival"] for d in added if d.get("festivals")}
-        self.assertEqual(events, {"龙泉黄粿": "春节", "安昌腊肠": "春节", "西安北梢门元宵": "元宵节"})
+        self.assertEqual(events, {"龙泉黄粿": "春节", "安昌腊肠": "春节", "西安北梢门元宵": "元宵节",
+                                  "崇明糕": "春节", "王家沙八宝饭": "春节", "王家沙蟹粉汤团": "元宵节",
+                                  "沈大成青团": "清明节", "新塍小月饼": "中秋节", "衢州乌米饭": "立夏",
+                                  "婺式桃花糕": "立春", "婺式樱花烙": "春分"})
+        rice = app.ILLUSTRATED["food-310114-d73142a78d"]
+        self.assertEqual(rice["name"], "徐行蒸糕")
+        self.assertEqual({event["festival"] for event in rice["festivals"]}, {"春节", "重阳节"})
 
     def test_archive_details_cover_national_records_and_survive_catalog_edits(self):
         self.assertLessEqual(app.ARCHIVE_DETAILS.keys(), app.BY_ID.keys())

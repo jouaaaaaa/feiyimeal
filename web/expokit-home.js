@@ -1,4 +1,4 @@
-import { esc, store, stored } from "./common.js";
+import { catalogLevel, esc, store, stored } from "./common.js";
 import { icon } from "./icons.js";
 import { dishIllustration, dishShareArtwork } from "./dish-images.js";
 
@@ -90,7 +90,7 @@ export function expoHome(byId) {
         ${order.map((item,i)=>featuredCard(item,i,i===start)).join("")}
       </ul><button class="cab-arrow cab-next" type="button" data-cab-next aria-controls="expo-feature" aria-label="下一道">${icon("chevronRight",{size:19})}</button></div>
       <div class="cab-stage-caption">
-        <div><span data-cab-level>${esc(pick.level || "")}</span><p data-cab-copy>${esc(pick.summary || "")}</p></div>
+        <div><span data-cab-level>${esc(catalogLevel(pick) || "")}</span><p data-cab-copy>${esc(pick.summary || "")}</p></div>
         <div class="cab-actions"><a data-cab-place href="${placeURL(pick)}">${esc(pick.city || pick.province)}地方介绍</a><a data-cab-archive href="${itemURL(pick)}">查看这份档案</a></div>
       </div>` : "<p>暂时没有可推荐的档案。</p>"}
       <span class="expo-sr" role="status" data-expo-status></span>
@@ -134,7 +134,7 @@ export function mountExpoHome(root, byId) {
       const pl=root.querySelector("[data-cab-place]");
       if(pl){pl.href=placeURL(item);pl.textContent=`${item.city || item.province}地方介绍`;}
       root.querySelector("[data-cab-copy]").textContent=item.summary || "";
-      root.querySelector("[data-cab-level]").textContent=item.level || "";
+      root.querySelector("[data-cab-level]").textContent=catalogLevel(item) || "";
       if(announce) root.querySelector("[data-expo-status]").textContent=prefix+item.name;
       store(key,item.id);
     }

@@ -86,7 +86,7 @@ def _article(item, note):
     state = {"清单": "特别行政区非遗清单有载", "公告": "已核对认定公告", "名录": "名录有载", "报道": "据公开报道收录",
              "待核实": "地方汇总线索，认定信息尚待核实"}.get(item.get("verified"), "国家级名录有载" if r.get("id") else "待核实")
     if item.get("related"):
-        state = "关联示例，名录认定针对关联项目"
+        state = "关联示例，清单收录的是对应技艺" if inventory else "关联示例，名录认定针对关联项目"
     source = item.get("sourceTitle") or item["title"]
     sources = [(source, item.get("source"))] + [(ref["title"], ref["url"]) for ref in a.get("references", [])]
     if note.get("reference"):
@@ -124,7 +124,9 @@ def _article(item, note):
                          申报地区或单位=r.get("applicant"), 认定单位=note.get("authority"))
     standard = _chapter("一、标准非遗档案", [
         ("名录与地域", [
-            ("基础信息", fields(项目名称=project, 别名=note.get("alias"), 非遗级别=level + ("（待核实）" if pending else ""),
+            ("基础信息", fields(**({"关联项目": project, "项目级别": level} if item.get("related") else
+                              {"项目名称": project, "非遗级别": level + ("（待核实）" if pending else "")}),
+                            别名=note.get("alias"),
                             项目编号=r.get("code"), **{("清单序号" if inventory else "名录序号"): r.get("number")},
                             项目类别=a.get("category"), 饮食分类=item["category"])),
             ("认定信息", p(state if pending or inventory or item.get("related") else "") + recognition),

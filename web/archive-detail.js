@@ -1,6 +1,6 @@
 import { esc } from "./common.js";
 import { icon } from "./icons.js";
-import { dishImageCaption } from "./dish-images.js";
+import { dishIllustration, dishImageCaption } from "./dish-images.js";
 
 const sections = [
   ["archive-video", "非遗视频"],
@@ -32,11 +32,32 @@ function reference(title, address) {
   return esc(title);
 }
 
+// Resolve both directions against the visible catalog, including dishes cited by two projects.
+export function projectLinks(item, byId) {
+  const parents = item.related ? (item.projectDishes ?? []).map(id => byId.get(id)).filter(Boolean) : [];
+  const examples = [...byId.values()].filter(other => {
+    if (!other.related || other.id === item.id) return false;
+    if (!item.related) return other.projectDishes?.includes(item.id);
+    return item.source && item.registry?.title && other.source === item.source &&
+      other.registry?.title === item.registry.title;
+  });
+  if (!parents.length && !examples.length) return "";
+  const group = (label, dishes) => dishes.length ? `<nav aria-label="${label}">
+    <h3>${label}</h3><div class="project-foods">${dishes.map(dish =>
+      `<a href="#dish/${esc(dish.id)}">${dishIllustration(dish)}<span>${esc(dish.name)}</span>
+       ${icon("chevronRight", {size: 14})}</a>`).join("")}</div></nav>` : "";
+  return `<section class="panel detail-note dish-projects">
+    ${group("关联技艺", parents)}
+    ${group(item.related ? "同一项目下的其他美食" : "这项技艺有哪些代表美食", examples)}
+    <p class="small muted">名录或清单收录的是技艺，代表美食用于说明具体做法。</p>
+  </section>`;
+}
+
 function overview(item, archive, level) {
   const registry = item.registry;
   const titleIsProject = registry?.id || item.verified === "公告" || item.related;
   const fields = [
-    [item.related ? "关联名录项目" : "项目名称", registry?.title ?? (titleIsProject ? item.title : item.name)],
+    [item.related ? "关联项目" : "项目名称", registry?.title ?? (titleIsProject ? item.title : item.name)],
     [item.verified === "清单" ? "清单类别" : "名录类别", archive.category],
     ["饮食分类", item.category],
     ["非遗级别", level],

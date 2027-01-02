@@ -1,4 +1,4 @@
-import { animateFeedback, esc } from "./common.js";
+import { animateFeedback, catalogLevel, esc } from "./common.js";
 import { areaCodes } from "./coverage.js";
 import { icon } from "./icons.js";
 import { prepareGeographicMap } from "./geographic-map.js";
@@ -158,7 +158,7 @@ export function mountMap(root, dishes, showCard, openingId, openingArea) {
     ${place.dishes.length > 1 ? `<div class="place-dish-list" aria-label="此地项目">${place.dishes.map(dish =>
       `<div class="place-entry${dish === entry ? " is-current" : ""}">
         <a href="#dish/${esc(dish.id)}"><strong>${esc(dish.name)}</strong>
-          <span>${esc(dish.registry?.originalLevel ?? dish.level ?? "国家级")} · 查看档案 ${icon("chevronRight", { size: 12 })}</span>
+          <span>${esc(dish.related ? catalogLevel(dish) : dish.registry?.originalLevel ?? dish.level ?? "国家级")} · 查看档案 ${icon("chevronRight", { size: 12 })}</span>
         </a>
         <button type="button" data-entry="${esc(dish.id)}" aria-label="预览${esc(dish.name)}" aria-pressed="${dish === entry}">预览</button>
       </div>`).join("")}</div>` : ""}
@@ -190,7 +190,7 @@ export function mountMap(root, dishes, showCard, openingId, openingArea) {
   function matchesFilters(dish, query) {
     return (!province.value || dish.province === province.value)
       && (!city.value || areaCodes(dish).includes(city.value))
-      && (!level.value || (dish.level ?? "国家级") === level.value)
+      && (!level.value || (catalogLevel(dish) ?? "国家级") === level.value)
       && (!query || [dish.name, dish.title, dish.province, areaName(dish), dish.city, dish.place?.name, dish.registry?.title,
         dish.registry?.applicant, dish.registry?.code, dish.archive?.distribution, ...(dish.searchTerms ?? []),
         dish.category, ...dish.ingredients, ...dish.techniques].join(" ").toLowerCase().includes(query));

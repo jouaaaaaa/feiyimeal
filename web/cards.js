@@ -636,6 +636,7 @@ export function mountCards(main, user, params, dishes, customs) {
     openDialog(card.name, `<div class="taste-detail-card">${face(card, owned)}</div>
       ${grades ? `<div class="taste-variants" role="group" aria-label="切换同款卡牌等级与战力">${grades}</div>` : ""}
       ${card.dish?.summary ? `<p class="taste-flavor small">${esc(card.dish.summary)}</p>` : ""}
+      ${card.dish?.related ? `<p class="small muted">关联示例 · ${esc(card.dish.registry?.title || card.dish.title)}</p>` : ""}
       <div class="taste-detail-links"><p>${ownership}</p>
       ${card.dish?.verified === "待核实" ? '<p class="small muted">非遗认定待核实</p>' : ""}
       ${card.dish?.category === "饮食习俗" ? `<a class="text-link" href="#dish/${esc(card.dish.id)}">纪念卡 · 查看节日专题</a>` :

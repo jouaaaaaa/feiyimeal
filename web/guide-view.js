@@ -1,4 +1,5 @@
 import { createStreamingParser } from "./assets/guide-parser.js";
+import { catalogLevel } from "./common.js";
 import { dishIllustration, dishImageCaption } from "./dish-images.js";
 import { customLink, dayLabel, festivalEntries, period, mealLabel } from "./festivals.js";
 import { icon } from "./icons.js";
@@ -73,7 +74,7 @@ function locationLabel(item) {
 function summary(item, recipes) {
   const row = el("div", "dish");
   const body = el("div", "description");
-  body.append(el("small", "", [locationLabel(item), item.level].filter(Boolean).join(" · ")),
+  body.append(el("small", "", [locationLabel(item), catalogLevel(item)].filter(Boolean).join(" · ")),
     link(item, "dish", item.name));
   const links = el("div", "links");
   if (item.category === "饮食习俗") links.append(link(item, "dish", "看节日专题"));
@@ -369,7 +370,7 @@ function chart(catalog, province) {
     const counts = new Map();
     const matches = dishes.filter(item => !area.value || item.province === area.value);
     for (const item of matches) {
-      const label = item[by.value];
+      const label = by.value === "level" ? catalogLevel(item) : item[by.value];
       counts.set(label, (counts.get(label) || 0) + 1);
     }
     total.textContent = matches.length + " 条 · 当前收录";

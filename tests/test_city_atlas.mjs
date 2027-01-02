@@ -63,5 +63,5 @@ test("new festival and regional entries have distinct, named illustrations", () 
   }
   assert.equal(counts.get("2026-12-30"), 173);
   assert.equal(counts.get("2027-01-01"), 90);
-  assert.equal(counts.get("2027-01-02"), 80);
+  assert.equal(counts.get("2027-01-02"), 156);
 });

@@ -138,7 +138,7 @@ curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-ba
 
 美食图谱收录具体食物、饮品、调味品、宴席和制作技艺。歌节、祭典、茶礼及其他饮食习俗放在节日专题中。名录将制作技艺与相关习俗合并记载时，标题用食品名，`registry.title` 保留名录原名。仅有节俗认定时，关联食品不单独继承其非遗级别。
 
-`/api/catalog` 分开返回 `dishes`、`customs` 和 `traditions`。本次从原数据移出 165 条习俗、3 条非食品工艺。内置美食档案现有 3,061 条，抽卡池有 9,183 张卡。历史卡牌保留战力、库存和卡组，停止新发。旧节俗的 `#dish/` 和 `#map/` 链接仍可打开对应专题。手把肉关卡保留与德都蒙古全席的关联。澎湖上元乞龟在元宵节专题中，台湾地区的独立美食档案待补录。
+`/api/catalog` 分开返回 `dishes`、`customs` 和 `traditions`。本次从原数据移出 165 条习俗、3 条非食品工艺。内置美食档案现有 3,137 条，抽卡池有 9,411 张卡。历史卡牌保留战力、库存和卡组，停止新发。旧节俗的 `#dish/` 和 `#map/` 链接仍可打开对应专题。手把肉关卡保留与德都蒙古全席的关联。澎湖上元乞龟在元宵节专题中，台湾地区的独立美食档案待补录。
 
 ### 地方档案与核实状态
 
@@ -167,13 +167,17 @@ curl -fsSL https://raw.githubusercontent.com/jouaaaaaa/feiyimeal/main/install-ba
 
 2027 年 1 月 1 日补录 90 条地方美食档案，涉及 15 个省级地区、83 个行政区，配有 90 幅独立示意图和 270 张 B、A、S 级卡牌。档案对应[中国民族文化资源库](https://www.minwang.com.cn/mzwhzyk/)所载 25 份名录中的 41 个条目。按地方做法分档时，项目名称保留总项和本条对应的子项，沿用原序号和项目编号。例如[云南省第四批名录](https://www.minwang.com.cn/mzwhzyk/674771/682705/765186/sjfwzwhycml/765195/765667/index.html)第 92 项下，建水西门豆腐、倘塘黄豆腐与已有的石屏豆腐可以分别检索。名录用于核对收录信息，做法和风味为编辑导读，原表转录异写在项目概述中说明。
 
-2027 年 1 月 2 日补录 80 条美食档案，覆盖 10 个省级地区、42 个行政区，配有 80 幅 AI 生成示意图和 240 张 B、A、S 级卡牌。其中 36 条取自[西安市第八批名录](https://www.sxfycc.com/home/Index/universe_detail.html?id=1170)，其余来自[浙江非遗网](https://www.zjich.cn/)、[上海市非物质文化遗产网](https://www.ichshanghai.cn/)、[陕西省非遗数字博物馆](https://www.sxfycc.com/home/Index/library_detail.html?id=737)及[中国民族文化资源库](https://www.minwang.com.cn/mzwhzyk/)。其中 15 道菜按项目介绍中的代表做法分档，标注为「非遗关联示例」。例如张堰响油鳝丝、张堰糖醋小排等七道菜共用金山堰菜烹饪技艺的认定信息。
+2027 年 1 月 2 日首批补录 80 条美食档案，覆盖 10 个省级地区、42 个行政区，配有 80 幅 AI 生成示意图和 240 张 B、A、S 级卡牌。其中 36 条取自[西安市第八批名录](https://www.sxfycc.com/home/Index/universe_detail.html?id=1170)，其余来自[浙江非遗网](https://www.zjich.cn/)、[上海市非物质文化遗产网](https://www.ichshanghai.cn/)、[陕西省非遗数字博物馆](https://www.sxfycc.com/home/Index/library_detail.html?id=737)及[中国民族文化资源库](https://www.minwang.com.cn/mzwhzyk/)。其中 15 道菜按项目介绍中的代表做法分档，标注为「非遗关联示例」。例如张堰响油鳝丝、张堰糖醋小排等七道菜共用金山堰菜烹饪技艺的认定信息。
+
+同日继续补入 76 条美食档案和 228 张卡牌。上海补齐[崇明糕](https://www.ichshanghai.cn/#type=minglu&id=252&status=end)这一地区的上海米糕制作技艺。另有 75 条取自项目介绍或清单列举的具体食品，例如[沙县小吃](https://www.ihchina.cn/project_details/23591.html)中的扁肉、米冻皮和[塔塔尔族传统糕点](https://www.ihchina.cn/project_details/23797.html)中的恰克恰克。新增 80 幅 AI 示意图，其中 4 幅用于更新原有的叶榭软糕、颛桥桶蒸糕、吕巷白龙糕、徐行蒸糕，保留这四条档案的 ID 与卡牌。
+
+代表菜在数据中保留项目级别和来源，用 `related` 标注。图谱、地图和地区统计将它们归入「相关示例」。`projectDishes` 存放对应技艺的站内档案 ID，允许一道菜关联多个项目。详情页和笼笼按当前公开目录查找双方。比如搜索「上海米糕」可比较五个地方的做法，问笼笼「塔塔尔族传统糕点有哪些」可翻看各款糕点。
 
 ### 节日专题与节令食历
 
 专题目录共 272 个主题，包括食历中的 177 个节日与节俗，以及没有固定节期的生活礼俗。目录覆盖 34 个省级地区，有 43 个民族可供筛选。民族标签依据项目名称或资料记载填写。彝族火把节、傣族泼水节、苗族姊妹节、端午节、那达慕和元宵节另配有专题插图、看点和走访提示。插图为 AI 生成示意图。
 
-`festival-traditions.json` 有 221 个国家级名录项目、230 条地方节期记录。按 `id` 链接至[中国非物质文化遗产网](https://www.ihchina.cn/project.html)项目原文，`area` 使用行政区代码，`until` 可标出连续节期的末日。`festival-foods.json` 另有 145 条与食物有关的记录。`relatedFood` 可双向关联同地的具体美食档案，例如兴义布依族查白歌节与兴义布依族糯食。专题下方的「顺路识一味」只按地域推荐美食，不代表当地节日的特定吃法。
+`festival-traditions.json` 有 221 个国家级名录项目、230 条地方节期记录。按 `id` 链接至[中国非物质文化遗产网](https://www.ihchina.cn/project.html)项目原文，`area` 使用行政区代码，`until` 可标出连续节期的末日。`festival-foods.json` 另有 155 条与食物有关的记录。`relatedFood` 可双向关联同地的具体美食档案，例如兴义布依族查白歌节与兴义布依族糯食。专题下方的「顺路识一味」只按地域推荐美食，不代表当地节日的特定吃法。
 
 地方节期的 `food` 和 `note` 记录吃食与场合，无需新建美食档案。`foodAliases` 记录节令食物的其他叫法和异写，例如「北稍门元宵」可以查到名录中的「北梢门元宵」。`foodKind` 区分节日食物、时令吃法、仪式用食和当地风味。只有名录正文提及相应食俗时才标记 `foodInProject`，其余为编辑补充。当地风味只供走访参考。没有固定节期的饮食习俗在 `food-customs.json` 的 `tastes` 中列举吃食。搜索、专题下载和笼笼共用这些信息。也可以在习俗条目上用 `relatedFood` 关联美食，例如普陀山佛茶茶道专题和普陀佛茶制茶档案可以相互跳转，茶道不占用食历日期。
 

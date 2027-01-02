@@ -183,6 +183,36 @@ class ArchiveBrowser(unittest.TestCase):
                 page.close()
         self.run_browser_check(check)
 
+    def test_project_examples_and_shared_dishes(self):
+        def check(browser, base):
+            page = browser.new_page(viewport={"width": 360, "height": 780}, is_mobile=True, has_touch=True)
+            page.set_default_timeout(16000)
+            page.route("https://**/*", lambda route: route.abort())
+            try:
+                page.goto(base + "#dish/shaxian")
+                nav = page.locator(".dish-projects")
+                self.assertIn("沙县米冻皮", nav.inner_text())
+                nav.get_by_text("沙县扁肉", exact=True).tap()
+                self.assertIn("非遗关联示例", page.locator(".museum-dish-meta").inner_text())
+                nav.locator('a[href="#dish/shaxian"]').tap()
+                self.assertIn("沙县小吃", page.inner_text("main h1"))
+                page.goto(base + "#dish/food-310106-4fc6d9ec28")
+                self.assertIn("王家沙本帮点心", nav.inner_text())
+                self.assertIn("绿波廊点心", nav.inner_text())
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+                nav.get_by_text("绿波廊点心", exact=True).tap()
+                self.assertIn("上海蟹粉小笼", nav.inner_text())
+                page.goto(base + "#atlas")
+                page.fill(".filters [name=q]", "沙县扁肉")
+                page.tap(".museum-filter-drawer summary")
+                page.select_option(".filters [name=level]", "国家级")
+                self.assertEqual(page.locator("#atlas-list .card").count(), 0)
+                page.select_option(".filters [name=level]", "相关示例")
+                self.assertIn("沙县扁肉", page.inner_text("#atlas-list"))
+            finally:
+                page.close()
+        self.run_browser_check(check)
+
     def test_kitchen_practice(self):
         self.run_browser_check(self.check_kitchen)
 
