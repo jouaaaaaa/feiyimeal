@@ -95,8 +95,17 @@ export function customLink(custom, year, event = custom.festivals?.[0]) {
   return "#festival?" + query;
 }
 
+function customEvents(custom) {
+  if (custom.festivals?.length) return custom.festivals;
+  return [{
+    festival: custom.name, when: "依当地生活礼俗", dates: [],
+    food: custom.tastes, foodKind: "食俗举例", relatedFood: custom.relatedFood,
+    place: [...new Set([custom.province, custom.city].filter(Boolean))].join(" · "),
+  }];
+}
+
 export function relatedCustoms(dish, customs, year) {
-  const links = customs.flatMap(custom => (custom.festivals ?? [])
+  const links = customs.flatMap(custom => customEvents(custom)
     .filter(event => event.relatedFood === dish.id)
     .map(event => `<a href="${esc(customLink(custom, year, event))}">${icon("calendar", {size:16})}
       相关节俗 · ${esc(custom.name)} ${icon("chevronRight", {size:14})}</a>`));
@@ -161,7 +170,7 @@ export function schedule(entries, { year, month, day, festival, province, kind, 
     const date = event.dates[index];
     const end = event.ends?.[index];
     const search = [event.festival, event.project, mealLabel(event), event.place, period(event), event.note, event.story,
-      ...(event.communities ?? []), event.category, event.code,
+      ...(event.communities ?? []), ...(event.foodAliases ?? []), event.category, event.code,
       dish?.name, ...(dish?.ingredients ?? []), ...(dish?.techniques ?? [])].join(" ").toLowerCase();
     if (!tokens.every(token => {
       const key = dateToken(token, year);
@@ -250,12 +259,7 @@ export function festivalEntries(dishes, traditions = [], customs = []) {
   const entries = dishes.flatMap(dish => (dish.festivals ?? []).map(event => ({ dish, event })));
   entries.push(...traditions.map(event => ({ event })));
   for (const custom of customs) {
-    const events = custom.festivals?.length ? custom.festivals : [{
-      festival: custom.name, when: "依当地生活礼俗", dates: [],
-      food: custom.tastes, foodKind: "食俗举例",
-      place: [...new Set([custom.province, custom.city].filter(Boolean))].join(" · "),
-    }];
-    for (const event of events) {
+    for (const event of customEvents(custom)) {
       const related = event.relatedFood && dishes.find(d => d.id === event.relatedFood);
       entries.push({custom, related, event: {
         ...event, category: "饮食习俗", project: custom.name, code: custom.registry?.code,

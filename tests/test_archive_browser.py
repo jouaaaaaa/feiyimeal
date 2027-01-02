@@ -127,6 +127,15 @@ class ArchiveBrowser(unittest.TestCase):
                 page.tap("#atlas-list a")
                 page.wait_for_selector(".topic-card")
                 self.assertIn("查白歌节", page.inner_text("[data-directory]"))
+                page.fill(".topic-form [name=q]", "北稍门元宵")
+                self.assertIn("元宵节", page.locator(".topic-card").inner_text())
+                page.goto(base + "#dish/food-330903-9cbe513f23")
+                page.tap("section[aria-label='相关节俗'] a")
+                tea = page.locator(".topic-detail [data-custom='food-330900-67f0d006d4']")
+                self.assertIn("普陀佛茶", tea.inner_text())
+                tea.locator("a[href^='#dish/food-330903-9cbe513f23']").tap()
+                page.wait_for_selector(".re-article")
+                self.assertIn("普陀佛茶", page.inner_text("main h1"))
                 page.goto(base + "#cook/book-203")
                 page.wait_for_selector(".kitchen-modes")
                 self.assertEqual(page.inner_text("main h1"), "手把肉")
@@ -152,7 +161,8 @@ class ArchiveBrowser(unittest.TestCase):
                 page.fill("[data-card-search]", "查白歌节")
                 page.wait_for_selector("[data-card-results] .taste-empty")
                 for term, key in [("五色糯米饭", "gx-450110-9"), ("五芳斋", "cn-14728"),
-                                  ("延边冷面", "food-222400-a1ef2635a8"), ("姜撞奶", "food-440113-f38374e153")]:
+                                  ("延边冷面", "food-222400-a1ef2635a8"), ("姜撞奶", "food-440113-f38374e153"),
+                                  ("北稍门元宵", "food-610100-f3ba69af74"), ("裤带面", "food-610111-8dc8f88bbc")]:
                     page.fill("[data-card-search]", term)
                     page.wait_for_selector(f'[data-card-results] [data-taste-card="{key}:B"]')
                 page.fill("[data-card-search]", "菠萝包")

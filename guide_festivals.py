@@ -150,6 +150,7 @@ def lookup(question, history, dishes, calendar, today):
         regions.update(_places(row))
         communities.update(row.get("communities", []))
         foods.update(x for x in (row.get("food") or "").split("、") if len(x) >= 2)
+        foods.update(row.get("foodAliases", ()))
     topics, locations, groups = _filters(question, names, regions, communities)
     new_subject = bool(topics or locations or groups or _FESTIVE.search(question))
     time_query = question
@@ -226,7 +227,7 @@ def lookup(question, history, dishes, calendar, today):
             continue
         if local_filter and not local_filter.intersection(_places(row)):
             continue
-        if mentioned and not any(x in (row.get("food") or "") for x in mentioned):
+        if mentioned and not any(x in (row.get("food") or "") or x in row.get("foodAliases", ()) for x in mentioned):
             continue
         if mentioned and not topics and row.get("foodKind") in ("当地风味", "仪式用食") and not re.search("风味|仪式|供品", query):
             continue

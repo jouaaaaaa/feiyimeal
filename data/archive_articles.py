@@ -208,6 +208,7 @@ def illustrated_catalog(dishes, sanitize):
                 for event in festivals[key]:
                     events.append({**event, "place": _location(item, note, event.get("site"))})
                     terms.extend((event["festival"], event["food"], event["when"]))
+                    terms.extend(event.get("foodAliases", []))
                     if event.get("site"):
                         terms.append(event["site"])
                 item = {**item, "festivals": events}

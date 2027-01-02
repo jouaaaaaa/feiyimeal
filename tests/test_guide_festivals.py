@@ -38,6 +38,15 @@ class GuideFestivals(unittest.TestCase):
         self.assertIn("依当地生活礼俗", self.ask("梧州早茶习俗")["answer"])
         self.assertIn("虾饺", self.ask("梧州早茶习俗")["answer"])
 
+    def test_local_food_aliases_keep_the_place_and_date(self):
+        for name in ("北稍门元宵", "北梢门元宵", "西安北梢门元宵"):
+            reply = self.ask(f"2027年{name}什么时候吃")
+            self.assertEqual([ref["id"] for ref in reply["festivals"]], ["food-610100-f3ba69af74"])
+            self.assertIn("2027-02-20", reply["answer"])
+        self.assertGreater(len({row["province"] for row in self.ask("元宵节吃什么")["festivals"]}), 1)
+        self.assertIn("龙泉黄粿", self.ask("春节龙泉吃什么")["answer"])
+        self.assertIn("普陀佛茶", self.ask("普陀山佛茶茶道喝什么")["answer"])
+
     def test_travel_food_is_not_confused_with_a_festival_meal(self):
         for term, food in [("凉山火把节", "坨坨肉"), ("三都水族端节", "鱼包韭菜"),
                            ("秀山苗族羊马节", "刨汤长桌宴"), ("同江赫哲族乌日贡大会", "塔尔卡"),

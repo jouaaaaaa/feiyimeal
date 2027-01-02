@@ -1,7 +1,8 @@
 import json
-from gzip import decompress
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from gzip import decompress
+from html import unescape
 from http.cookiejar import CookieJar
 from pathlib import Path
 import tempfile
@@ -1003,19 +1004,16 @@ class Api(unittest.TestCase):
                 for grade in "BAS":
                     self.assertIn(f"{key}:{grade}", app.CARD_POOL.powers)
 
-    def test_regional_food_variants_keep_registry_and_card_links(self):
+    def check_regional_foods(self, added, verified):
         areas = json.loads((app.WEB / "assets/administrative-index.json").read_text(encoding="utf-8"))
-        added = [dish for dish in app.ILLUSTRATED.values() if dish.get("archiveDate") == "2027-01-01"]
-        self.assertEqual(len(added), 90)
-        self.assertEqual(len({(d["source"], d["registry"]["number"]) for d in added}), 41)
         for dish in added:
             key = dish["id"]
             with self.subTest(item=key):
                 self.assertIn(key, app.FOOD_BY_ID)
                 self.assertEqual(areas[dish["place"]["code"]][0], dish["city"])
-                self.assertEqual(dish["verified"], "名录")
+                self.assertEqual(dish["verified"], verified)
                 self.assertTrue(dish["registry"]["applicant"])
-                html = dish["archive"]["richContent"]
+                html = unescape(dish["archive"]["richContent"])
                 self.assertIn(dish["registry"]["title"], html)
                 self.assertIn(dish["source"], html)
                 self.assertIn(dish["archive"]["craft"], html)
@@ -1023,6 +1021,12 @@ class Api(unittest.TestCase):
                 self.assertIn(key, app.CARD_POOL.projects)
                 for grade in "BAS":
                     self.assertIn(f"{key}:{grade}", app.CARD_POOL.powers)
+
+    def test_regional_food_variants_keep_registry_and_card_links(self):
+        added = [dish for dish in app.ILLUSTRATED.values() if dish.get("archiveDate") == "2027-01-01"]
+        self.assertEqual(len(added), 90)
+        self.assertEqual(len({(d["source"], d["registry"]["number"]) for d in added}), 41)
+        self.check_regional_foods(added, "名录")
         noodles = [d for d in added if d["registry"]["title"].startswith("重庆小面制作技艺")]
         self.assertEqual({d["registry"]["number"] for d in noodles}, {56})
         self.assertEqual(len({d["place"]["code"] for d in noodles}), 8)
@@ -1030,6 +1034,24 @@ class Api(unittest.TestCase):
         events = {d["name"]: d["festivals"][0]["festival"] for d in added if d.get("festivals")}
         self.assertEqual(events, {"湖州诸老大粽子": "端午节", "道滘裹蒸粽": "端午节",
                                   "九江煎堆": "春节", "电城炒米饼": "春节"})
+
+    def test_local_foods_and_representative_dishes(self):
+        added = [dish for dish in app.ILLUSTRATED.values() if dish.get("archiveDate") == "2027-01-02"]
+        self.assertEqual(len(added), 80)
+        self.assertEqual(len({dish["province"] for dish in added}), 10)
+        city = [dish for dish in added if dish["level"] == "市级"]
+        self.assertEqual(len(city), 36)
+        self.assertTrue(all("西安市第八批" in dish["registry"]["batch"] for dish in city))
+        self.check_regional_foods(city, "公告")
+        provincial = [dish for dish in added if dish["level"] == "省级"]
+        self.assertEqual(len(provincial), 44)
+        self.check_regional_foods(provincial, "名录")
+        examples = [d for d in added if d.get("related")]
+        self.assertEqual(len(examples), 15)
+        for dish in examples:
+            self.assertIn("关联示例", dish["archive"]["richContent"])
+        events = {d["name"]: d["festivals"][0]["festival"] for d in added if d.get("festivals")}
+        self.assertEqual(events, {"龙泉黄粿": "春节", "安昌腊肠": "春节", "西安北梢门元宵": "元宵节"})
 
     def test_archive_details_cover_national_records_and_survive_catalog_edits(self):
         self.assertLessEqual(app.ARCHIVE_DETAILS.keys(), app.BY_ID.keys())
