@@ -3,7 +3,7 @@ import { expoHome, mountExpoHome } from "./expokit-home.js";
 import { mountProgramList, rememberArchive } from "./reference-pages.js";
 import { homeDetailsMarkup } from "./home-details.js";
 import { analytics } from "./analytics.js";
-import { animateEntrance, animateFeedback, api, esc, setAccount, store, stored, toast } from "./common.js";
+import { animateEntrance, animateFeedback, api, catalogLevel, esc, setAccount, store, stored, toast } from "./common.js";
 import { icon } from "./icons.js";
 import { browserFavorites, mountAccount, mountSettings } from "./account.js";
 import { supportButton, supportBoard, mountSupport } from "./support.js";
@@ -11,7 +11,7 @@ import { mountAdmin } from "./admin.js";
 import { mountArchiveHistory, mountContributions } from "./archive-editor.js";
 import { recipeIntroductions } from "./dish-introductions.js";
 import { archiveStories } from "./archive-stories.js";
-import { archiveSections } from "./archive-detail.js";
+import { archiveSections, projectLinks } from "./archive-detail.js";
 import { customLink, festivalDetails, mountFestivals, relatedCustoms } from "./festivals.js";
 import { mountTopic, mountTopics } from "./festival-topics.js";
 import { mountDanmakuPlayer } from "./danmaku-player.js";
@@ -137,7 +137,7 @@ function atlas(params) {
   let relation = Object.keys(relationNames).find(key => params.get(key));
   let playableOnly = false;
   let viewMode = stored("xunwei-atlas-view") === "list" ? "list" : "grid";
-  const options = (field, label) => `<option value="">${label}</option>${[...new Set(dishes.map(dish => dish[field]))]
+  const options = (field, label) => `<option value="">${label}</option>${[...new Set(dishes.map(dish => field === "level" ? catalogLevel(dish) : dish[field]))]
     .sort((a, b) => a.localeCompare(b, "zh-CN"))
     .map(value => `<option>${esc(value)}</option>`).join("")}`;
   main.innerHTML = `<section class="wrap museum-page museum-atlas" aria-labelledby="museum-atlas-title">
@@ -225,7 +225,7 @@ function atlas(params) {
       const connections = { city: [dish.city], ingredient: dish.ingredients, technique: dish.techniques };
       return (!province.value || dish.province === province.value) &&
         (!category.value || dish.category === category.value) &&
-        (!level.value || dish.level === level.value) &&
+        (!level.value || catalogLevel(dish) === level.value) &&
         (!playableOnly || byDish.has(dish.id)) &&
         (!relation || (relation === "area" ? areaCodes(dish) : connections[relation]).includes(params.get(relation))) &&
         tokens.every(token => words.includes(token));
@@ -320,6 +320,7 @@ function detail(item, seasonYear) {
         <div class="dish-rally" data-support-detail="${esc(item.id)}"></div>
       </section>
     </div>
+    ${projectLinks(item, byId)}
     <section class="panel detail-note dish-place-section" id="dish-place-card" aria-label="产地风土介绍">
       <div data-dish-place-card></div>
     </section>
@@ -1089,8 +1090,9 @@ function coverage(params) {
   const levelOrder = ["国家级", "省级", "市级", "县级", "相关示例"];
   const totals = new Map();
   for (const item of catalog.dishes) {
-    if (!totals.has(item.level)) totals.set(item.level, {count: 0, provinces: new Set()});
-    const group = totals.get(item.level);
+    const level = catalogLevel(item);
+    if (!totals.has(level)) totals.set(level, {count: 0, provinces: new Set()});
+    const group = totals.get(level);
     group.count++;
     group.provinces.add(item.province);
   }

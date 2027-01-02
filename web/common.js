@@ -1,4 +1,5 @@
 const cache = new Map();
+export const catalogLevel = dish => dish.related ? "相关示例" : dish.level;
 const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = value => String(value).replace(/[&<>"']/g, char => entities[char]);
 

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 globalThis.matchMedia = () => ({matches: false});
-const { chinaToday, festivalDetails, schedule } = await import("../web/festivals.js");
+const { chinaToday, festivalDetails, schedule, relatedCustoms } = await import("../web/festivals.js");
 const load = name => JSON.parse(readFileSync(new URL("../data/" + name + ".json", import.meta.url)));
 const dishes = new Map(["dishes", "regional-dishes", "national-dishes", "food-customs"].flatMap(load).map(d => [d.id, d]));
 const { events, dates } = load("festival-foods");
@@ -22,6 +22,14 @@ test("calendar uses the date in China and rolls over to the next holiday", () =>
   assert.match(festivalDetails(item, "2025", "2026-09-26"), /2025-10-06/);
   assert.doesNotMatch(festivalDetails(item, null, "2033-01-01"), /<time/);
   assert.equal(dates["农历腊月初八"][2], "2027-01-15");
+});
+
+test("local food spellings resolve to the same calendar entry", () => {
+  for (const q of ["北稍门元宵", "北梢门元宵"]) {
+    const rows = select({ q, year: "2027" });
+    assert.deepEqual(rows.map(row => row.date), ["2027-02-20"]);
+    assert.deepEqual(rows[0].matches.map(row => row.dish.name), ["西安北梢门元宵"]);
+  }
 });
 
 test("a local custom can fall on three days and span two Gregorian months", () => {
@@ -59,6 +67,17 @@ const customs = load("food-customs").map(custom => ({
   })),
 }));
 const topics = festivalEntries([], traditions, customs);
+test("Putuo tea and its undated custom link both ways without adding a festival date", () => {
+  const tea = dishes.get("food-330903-9cbe513f23");
+  const custom = customs.find(item => item.name === "普陀山佛茶茶道");
+  const [row] = festivalEntries([tea], [], [custom]);
+  assert.equal(row.related, tea);
+  assert.deepEqual(row.event.dates, []);
+  assert.equal(row.event.when, "依当地生活礼俗");
+  assert.match(relatedCustoms(tea, [custom], 2027), /普陀山佛茶茶道/);
+  assert.equal(festivalEntries([], [], [custom])[0].related, undefined);
+});
+
 const groupsFor = options => schedule(topics, { year: "2026", ...options });
 
 test("local observances keep their community, source, place, and date range", () => {

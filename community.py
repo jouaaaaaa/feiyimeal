@@ -1606,7 +1606,7 @@ def _guess_view(db, user_id, day, questions, dishes):
             hint = None if not q["hinted"] else {"text": (
                 f"菜名以「{name[0]}」开头，共 {len(name)} 个字。" if len(name) > 1 else "菜名只有一个字。")}
             current = {"id": q["id"], "index": index, "level": target["level"],
-                       "originalLevel": target.get("registry", {}).get("originalLevel"),
+                       "originalLevel": "相关示例" if target.get("related") else target.get("registry", {}).get("originalLevel"),
                        "province": target["province"], "city": target["city"], "category": target.get("category", ""),
                        "ingredients": target.get("ingredients", [])[:3], "techniques": _guess_techniques(target)[:3],
                        "choices": [{"id": key, "name": dishes[key]["name"]} for key in q["choices"]], "hint": hint}
@@ -3190,10 +3190,37 @@ def _guide_route_shops(result, meta, matches, question):
     return result
 
 
+def _guide_project_foods(question, dishes):
+    """List only explicit examples of a named project in the current public catalog."""
+    match = re.fullmatch(r"(?:请问|说说|介绍一下)?(.+?)(?:都?有哪些|有什么|有啥|有哪几种|包括哪些)"
+                         r"(?:代表性?|特色|具体的?)?(?:美食|菜品|菜式|菜|品种|点心|小吃|糕点|吃食)?[呢吗呀]?[？?]?",
+                         re.sub(r"\s+", "", question))
+    if not match:
+        return
+    projects = {d["id"] for d in dishes.values() if d["name"] == match[1] and not d.get("related")}
+    if not projects:
+        return
+    examples = [d for d in dishes.values() if d.get("related") and projects.intersection(d.get("projectDishes", []))]
+    if not examples:
+        return
+    sources, lines = [], []
+    for n, dish in enumerate(examples[:8], 1):
+        row = _guide_excerpt(dish, n)
+        sources.append({"id": dish["id"], "name": row["名称"], "province": row["省区"], "city": row["地点"],
+                        "level": row["级别"], "verification": row["依据"]})
+        lines.append(f'- **{row["名称"]}**[{n}]　{row.get("技艺") or row.get("简介", "")}')
+    intro = f'「{_guide_clean(match[1], 60)}」的项目介绍里有这些代表美食。认定信息对应整项技艺。'
+    return {"mode": "archive", "layout": "root = Col([Carousel(1)])", "sources": sources,
+            "answer": intro + "\n\n" + "\n".join(lines)}
+
+
 def _guide_local_view(question, history, dishes, calendar):
     chart = _guide_catalog_chart(question, dishes)
     if chart:
         return chart
+    examples = _guide_project_foods(question, dishes)
+    if examples:
+        return examples
     if calendar is not None:
         return guide_festivals.lookup(question, history, dishes, calendar, datetime.now(BEIJING_TIME).date())
 

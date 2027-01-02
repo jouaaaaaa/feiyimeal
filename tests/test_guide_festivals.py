@@ -38,6 +38,32 @@ class GuideFestivals(unittest.TestCase):
         self.assertIn("依当地生活礼俗", self.ask("梧州早茶习俗")["answer"])
         self.assertIn("虾饺", self.ask("梧州早茶习俗")["answer"])
 
+    def test_local_food_aliases_keep_the_place_and_date(self):
+        for name in ("北稍门元宵", "北梢门元宵", "西安北梢门元宵"):
+            reply = self.ask(f"2027年{name}什么时候吃")
+            self.assertEqual([ref["id"] for ref in reply["festivals"]], ["food-610100-f3ba69af74"])
+            self.assertIn("2027-02-20", reply["answer"])
+        self.assertGreater(len({row["province"] for row in self.ask("元宵节吃什么")["festivals"]}), 1)
+        self.assertIn("龙泉黄粿", self.ask("春节龙泉吃什么")["answer"])
+        self.assertIn("普陀佛茶", self.ask("普陀山佛茶茶道喝什么")["answer"])
+
+    def test_project_questions_use_only_public_linked_examples(self):
+        q = "塔塔尔族传统糕点有哪些？"
+        args = (q, [], self.dishes, {}, None)
+        result = community.heritage_answer(*args, calendar=self.calendar)
+        self.assertEqual(result, community.heritage_answer_stream(*args, lambda _: None, calendar=self.calendar))
+        self.assertEqual(result["layout"], "root = Col([Carousel(1)])")
+        self.assertEqual({s["name"] for s in result["sources"]},
+                         {"塔城卡巴克百里西", "塔城巴哈力", "塔城托尔特", "塔城恰克恰克"})
+        self.assertTrue(all("相关示例" in s["level"] for s in result["sources"]))
+        partial = dict(self.dishes)
+        del partial["food-654201-55cb92f1fa"]
+        self.assertNotIn("恰克恰克", community.heritage_answer(q, [], partial, {}, None)["answer"])
+        del partial["cn-23797"]
+        self.assertIsNone(community._guide_project_foods(q, partial))
+        self.assertIsNone(community._guide_project_foods("沙县小吃有哪些适合花生过敏的人", self.dishes))
+        self.assertIn("上海蟹粉小笼", community._guide_project_foods("绿波廊点心有哪些代表美食", self.dishes)["answer"])
+
     def test_travel_food_is_not_confused_with_a_festival_meal(self):
         for term, food in [("凉山火把节", "坨坨肉"), ("三都水族端节", "鱼包韭菜"),
                            ("秀山苗族羊马节", "刨汤长桌宴"), ("同江赫哲族乌日贡大会", "塔尔卡"),

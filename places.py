@@ -115,6 +115,10 @@ def _dish_matches_city(dish, city_name, admin_index):
     return False
 
 
+def _catalog_level(dish):
+    return "相关示例" if dish.get("related") else dish.get("level", "")
+
+
 def _dish_compact(dish):
     return {
         "id": dish["id"],
@@ -122,7 +126,7 @@ def _dish_compact(dish):
         "province": dish["province"],
         "city": dish["city"],
         "category": dish.get("category", ""),
-        "level": dish.get("level", ""),
+        "level": _catalog_level(dish),
         "verified": dish.get("verified", ""),
         "summary": dish.get("summary", ""),
         "ingredients": dish.get("ingredients", [])[:4],
@@ -133,7 +137,7 @@ def _dish_compact(dish):
 def _dish_sort_key(dish):
     return (
         1 if dish.get("verified") == "待核实" else 0,
-        LEVEL_ORDER.get(dish.get("level", ""), 9),
+        LEVEL_ORDER.get(_catalog_level(dish), 9),
         0 if dish.get("summary") else 1,
         dish.get("name", ""),
     )
@@ -145,7 +149,7 @@ def _archive_stats(items):
     ing_counts = Counter()
     tech_counts = Counter()
     for d in items:
-        level_counts[d.get("level") or "其他"] += 1
+        level_counts[_catalog_level(d) or "其他"] += 1
         if d.get("category"):
             cat_counts[d["category"]] += 1
         for ing in d.get("ingredients") or []:

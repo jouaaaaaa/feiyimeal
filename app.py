@@ -330,7 +330,8 @@ def catalog_snapshot(db, public=False):
             if category == "饮食习俗":
                 source = ILLUSTRATED.get(key, {})
                 # A staff edit can predate the calendar. Keep its linked observances and tags.
-                metadata = {k: source[k] for k in ("festivals", "communities", "customNote", "tastes") if k in source}
+                metadata = {k: source[k] for k in ("festivals", "communities", "customNote", "tastes", "relatedFood")
+                            if k in source}
                 catalog["customs"][key] = {**metadata, **item, "category": category}
                 del catalog["dish"][key]
             elif category == "传统工艺":

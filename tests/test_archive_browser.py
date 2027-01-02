@@ -127,6 +127,15 @@ class ArchiveBrowser(unittest.TestCase):
                 page.tap("#atlas-list a")
                 page.wait_for_selector(".topic-card")
                 self.assertIn("查白歌节", page.inner_text("[data-directory]"))
+                page.fill(".topic-form [name=q]", "北稍门元宵")
+                self.assertIn("元宵节", page.locator(".topic-card").inner_text())
+                page.goto(base + "#dish/food-330903-9cbe513f23")
+                page.tap("section[aria-label='相关节俗'] a")
+                tea = page.locator(".topic-detail [data-custom='food-330900-67f0d006d4']")
+                self.assertIn("普陀佛茶", tea.inner_text())
+                tea.locator("a[href^='#dish/food-330903-9cbe513f23']").tap()
+                page.wait_for_selector(".re-article")
+                self.assertIn("普陀佛茶", page.inner_text("main h1"))
                 page.goto(base + "#cook/book-203")
                 page.wait_for_selector(".kitchen-modes")
                 self.assertEqual(page.inner_text("main h1"), "手把肉")
@@ -152,7 +161,8 @@ class ArchiveBrowser(unittest.TestCase):
                 page.fill("[data-card-search]", "查白歌节")
                 page.wait_for_selector("[data-card-results] .taste-empty")
                 for term, key in [("五色糯米饭", "gx-450110-9"), ("五芳斋", "cn-14728"),
-                                  ("延边冷面", "food-222400-a1ef2635a8"), ("姜撞奶", "food-440113-f38374e153")]:
+                                  ("延边冷面", "food-222400-a1ef2635a8"), ("姜撞奶", "food-440113-f38374e153"),
+                                  ("北稍门元宵", "food-610100-f3ba69af74"), ("裤带面", "food-610111-8dc8f88bbc")]:
                     page.fill("[data-card-search]", term)
                     page.wait_for_selector(f'[data-card-results] [data-taste-card="{key}:B"]')
                 page.fill("[data-card-search]", "菠萝包")
@@ -169,6 +179,36 @@ class ArchiveBrowser(unittest.TestCase):
                 page.locator(".re-article img").evaluate("img => { img.loading = 'eager'; return img.decode(); }")
                 self.assertIn("特别行政区非遗清单有载", page.locator(".re-article").inner_text())
                 self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+            finally:
+                page.close()
+        self.run_browser_check(check)
+
+    def test_project_examples_and_shared_dishes(self):
+        def check(browser, base):
+            page = browser.new_page(viewport={"width": 360, "height": 780}, is_mobile=True, has_touch=True)
+            page.set_default_timeout(16000)
+            page.route("https://**/*", lambda route: route.abort())
+            try:
+                page.goto(base + "#dish/shaxian")
+                nav = page.locator(".dish-projects")
+                self.assertIn("沙县米冻皮", nav.inner_text())
+                nav.get_by_text("沙县扁肉", exact=True).tap()
+                self.assertIn("非遗关联示例", page.locator(".museum-dish-meta").inner_text())
+                nav.locator('a[href="#dish/shaxian"]').tap()
+                self.assertIn("沙县小吃", page.inner_text("main h1"))
+                page.goto(base + "#dish/food-310106-4fc6d9ec28")
+                self.assertIn("王家沙本帮点心", nav.inner_text())
+                self.assertIn("绿波廊点心", nav.inner_text())
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+                nav.get_by_text("绿波廊点心", exact=True).tap()
+                self.assertIn("上海蟹粉小笼", nav.inner_text())
+                page.goto(base + "#atlas")
+                page.fill(".filters [name=q]", "沙县扁肉")
+                page.tap(".museum-filter-drawer summary")
+                page.select_option(".filters [name=level]", "国家级")
+                self.assertEqual(page.locator("#atlas-list .card").count(), 0)
+                page.select_option(".filters [name=level]", "相关示例")
+                self.assertIn("沙县扁肉", page.inner_text("#atlas-list"))
             finally:
                 page.close()
         self.run_browser_check(check)

@@ -71,7 +71,7 @@ export function topicGroups(entries, {province, community, kind, q = ""} = {}) {
     if (kind === "custom" && !row.custom) continue;
     if ((province && province !== locationOf(row)) || (community && !groupsOf(row).includes(community))) continue;
     const words = [event.festival, event.place, event.story, event.note, mealLabel(event), event.category, labelOf(row),
-      ...groupsOf(row), period(event)].join(" ").toLowerCase();
+      ...(event.foodAliases ?? []), ...groupsOf(row), period(event)].join(" ").toLowerCase();
     if (!tokens.every(token => words.includes(token))) continue;
     if (!groups.has(event.festival)) groups.set(event.festival, []);
     groups.get(event.festival).push(row);
